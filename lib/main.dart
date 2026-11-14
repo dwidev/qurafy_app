@@ -1,4 +1,7 @@
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 import 'package:overlay_support/overlay_support.dart';
 
 import 'dart:ui';
@@ -24,6 +27,8 @@ import 'package:qurafy_app/features/focus_lock/presentation/bloc/focus_lock_bloc
 import 'package:qurafy_app/features/focus_lock/presentation/bloc/focus_lock_event.dart';
 import 'package:qurafy_app/features/focus_lock/presentation/widgets/focus_lock_failure_listener.dart';
 import 'package:qurafy_app/features/focus_lock/presentation/widgets/focus_lock_status_refresh.dart';
+import 'package:qurafy_app/features/prayer_time/presentation/bloc/adhan_bloc.dart';
+import 'package:qurafy_app/features/prayer_time/presentation/bloc/adhan_event.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
@@ -53,7 +58,18 @@ Future<void> main() async {
   // 3. Configure Dependencies (GetIt / Injectable)
   await configureDependencies();
 
-  // 4. Background audio: satu handler khusus chapter player, sehingga player
+  // 4. Zona waktu untuk penjadwalan alarm waktu sholat. Plugin notifikasi
+  //    memakai `tz.local`, jadi zona perangkat harus dipasang sebelum alarm
+  //    pertama dijadwalkan.
+  tz_data.initializeTimeZones();
+  try {
+    final localZone = await FlutterTimezone.getLocalTimezone();
+    tz.setLocalLocation(tz.getLocation(localZone.identifier));
+  } catch (_) {
+    // Zona bawaan paket sudah cukup bila platform tidak menjawab.
+  }
+
+  // 5. Background audio: satu handler khusus chapter player, sehingga player
   // lain (audio ayat, word audio, suara latar) tidak ikut terikat padanya.
   await AudioService.init(
     builder: () => getIt<ChapterAudioHandler>(),
@@ -65,13 +81,13 @@ Future<void> main() async {
     ),
   );
 
-  // 5. Siapkan push & presenter notifikasi.
+  // 6. Siapkan push & presenter notifikasi.
   await getIt<ReminderPushNotificationService>().initialize();
   await getIt<SystemPushNotificationService>().initialize();
   await getIt<ReminderNotificationPresenter>().initialize();
   await getIt<SystemNotificationPresenter>().initialize();
 
-  // 6. init locale
+  // 7. init locale
   await initializeDateFormatting('id_ID', null);
 
   runApp(const MyApp());
@@ -92,6 +108,13 @@ class MyApp extends StatelessWidget {
         // tema akan menyusul begitu dashboard tampil.
         BlocProvider(create: (_) => getIt<SettingsBloc>()),
         BlocProvider(create: (_) => getIt<PrayerTimeBloc>()),
+        // `lazy: false`: jadwal waktu sholat harus dipasang sejak aplikasi
+        // hidup, bukan menunggu layar yang pertama membacanya (kalau tidak,
+        // membuka app lalu menutupnya di layar login berarti tanpa alarm).
+        BlocProvider(
+          lazy: false,
+          create: (_) => getIt<AdhanBloc>()..add(const AdhanLoadRequested()),
+        ),
         // Shield hidup di level OS dan dipakai beberapa layar sekaligus
         // (sheet fokus, sesi fisik, sesi digital, splash), jadi state-nya
         // dipegang satu instance di akar aplikasi.

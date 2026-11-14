@@ -6,6 +6,7 @@ import '../../../../core/design_system/habit_icon.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/cards/qf_adhan_playing_banner.dart';
 import '../../../../core/widgets/sheets/reading_session_formatter.dart';
 import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
@@ -15,6 +16,9 @@ import '../../../notification/presentation/bloc/notification_badge_bloc.dart';
 import '../../../notification/presentation/bloc/notification_badge_event.dart';
 import '../../../notification/presentation/bloc/notification_badge_state.dart';
 import '../../../prayer_time/domain/entities/prayer_schedule.dart';
+import '../../../prayer_time/presentation/bloc/adhan_bloc.dart';
+import '../../../prayer_time/presentation/bloc/adhan_event.dart';
+import '../../../prayer_time/presentation/bloc/adhan_state.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_event.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_state.dart';
@@ -229,6 +233,25 @@ class _HomePageViewState extends State<_HomePageView>
                       unreadCount: badge.total,
                     ),
                   ),
+            ),
+            SliverToBoxAdapter(
+              child: BlocBuilder<AdhanBloc, AdhanState>(
+                buildWhen: (previous, current) =>
+                    previous.playingPrayer != current.playingPrayer,
+                builder: (context, adhanState) {
+                  final prayer = adhanState.playingPrayer;
+                  if (prayer == null) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.all(QurafySpacing.space4),
+                    child: QfAdhanPlayingBanner(
+                      prayerName: PrayerSchedule.getPrayerName(prayer),
+                      onStop: () => context.read<AdhanBloc>().add(
+                        const AdhanStopRequested(),
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
             SliverToBoxAdapter(
               child: BlocBuilder<HomeBloc, HomeState>(

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Bunyi notifikasi Android dirujuk lewat nama resource dari Dart
+  (`RawResourceAndroidNotificationSound`), bukan dari kode Java/Kotlin. Tanpa
+  penanda ini, resource shrinker pada build rilis menghapusnya dan plugin
+  melaporkan `invalid_sound`, sehingga adzan jatuh ke notifikasi senyap.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/adhan_full" />

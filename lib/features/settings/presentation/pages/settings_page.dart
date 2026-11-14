@@ -349,6 +349,13 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                               context.push(AppRouter.notificationSettingsPath);
                             },
                           ),
+                          SettingsItem(
+                            icon: LucideIcons.volume2,
+                            title: 'Suara adzan',
+                            onTap: () {
+                              context.push(AppRouter.adhanSettingsPath);
+                            },
+                          ),
                         ],
                       ),
                       const SizedBox(height: QurafySpacing.space4 + 4),

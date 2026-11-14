@@ -44,6 +44,13 @@ abstract class BaseNotificationPresenter {
   static Stream<NotificationResponse> get globalResponses =>
       _actionController.stream;
 
+  /// Instance plugin bersama, `null` sebelum [ensurePluginInitialized] selesai.
+  ///
+  /// Dipakai fitur yang butuh menjadwalkan notifikasi sendiri (mis. alarm
+  /// waktu sholat) supaya tidak membuat instance kedua yang berebut delegate
+  /// platform dengan presenter yang sudah ada.
+  static FlutterLocalNotificationsPlugin? get sharedPlugin => _plugin;
+
   /// Konfigurasi kanal Android untuk presenter turunan.
   PushChannelConfig get channelConfig;
 

@@ -16,6 +16,10 @@ class StorageKeys {
   static const String weeklyRecapDismissed = 'weekly_recap_dismissed';
   static const String locationOnboardingDone = 'onboarding_location_done';
 
+  /// Preferensi suara waktu sholat (mode, sakelar induk, waktu aktif).
+  /// Per perangkat, bukan per akun: alarm dan berkas bunyi hidup di perangkat.
+  static const String adhanSettings = 'adhan_settings_v1';
+
   /// Harga emas terakhir (rupiah per troy ounce) dan waktu simpannya, dipakai
   /// kalkulator zakat saat jaringan gagal.
   static const String goldPriceIdrPerOunce = 'zakat_gold_price_idr_per_ounce';

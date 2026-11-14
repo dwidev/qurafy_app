@@ -62,7 +62,12 @@ dependencies:
   # Simpan kartu bagikan ke Galeri foto (MediaStore / Photos).
   gal: ^3.0.0
   flutter_timezone: ^5.1.0
+  # Zona waktu untuk penjadwalan notifikasi (zonedSchedule).
+  timezone: ^0.10.1
   just_audio: ^0.10.6
+  # Ducking musik aplikasi lain saat adzan diputar (sudah transitif lewat
+  # just_audio, dipakai langsung di AdhanAudioService).
+  audio_session: ^0.2.4
   scroll_to_index: ^3.0.1
   qr_flutter: ^4.1.0
   mobile_scanner: ^7.0.1
@@ -93,6 +98,7 @@ flutter:
     - assets/images/
     - assets/images/reciters/
     - assets/quran/
+    - assets/audio/adhan/
 
   fonts:
     - family: KFGQPC Uthmanic Hafs

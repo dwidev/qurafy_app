@@ -302,16 +302,35 @@ import '../../features/onboarding/presentation/cubit/location_permission_cubit.d
     as _i418;
 import '../../features/onboarding/presentation/cubit/onboarding_gate_cubit.dart'
     as _i981;
+import '../../features/prayer_time/data/datasources/adhan_settings_local_data_source.dart'
+    as _i969;
+import '../../features/prayer_time/data/datasources/prayer_alarm_local_data_source.dart'
+    as _i92;
 import '../../features/prayer_time/data/datasources/prayer_time_local_data_source.dart'
     as _i912;
+import '../../features/prayer_time/data/repositories/adhan_settings_repository_impl.dart'
+    as _i16;
 import '../../features/prayer_time/data/repositories/prayer_time_repository_impl.dart'
     as _i414;
+import '../../features/prayer_time/domain/repositories/adhan_settings_repository.dart'
+    as _i139;
+import '../../features/prayer_time/domain/repositories/prayer_alarm_scheduler.dart'
+    as _i765;
 import '../../features/prayer_time/domain/repositories/prayer_time_repository.dart'
     as _i568;
 import '../../features/prayer_time/domain/services/prayer_widget_data_service.dart'
     as _i234;
+import '../../features/prayer_time/domain/usecases/get_adhan_settings_use_case.dart'
+    as _i272;
 import '../../features/prayer_time/domain/usecases/get_prayer_schedule_use_case.dart'
     as _i175;
+import '../../features/prayer_time/domain/usecases/get_prayer_week_schedule_use_case.dart'
+    as _i943;
+import '../../features/prayer_time/domain/usecases/save_adhan_settings_use_case.dart'
+    as _i315;
+import '../../features/prayer_time/domain/usecases/sync_prayer_alarms_use_case.dart'
+    as _i917;
+import '../../features/prayer_time/presentation/bloc/adhan_bloc.dart' as _i260;
 import '../../features/prayer_time/presentation/bloc/prayer_time_bloc.dart'
     as _i806;
 import '../../features/qibla/data/datasources/qibla_compass_data_source.dart'
@@ -506,6 +525,7 @@ import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
 import '../reader/reading_session_draft_repository.dart' as _i103;
 import '../security/reflection_cipher_service.dart' as _i590;
+import '../services/audio/adhan_audio_service.dart' as _i289;
 import '../services/audio/ambient_audio_service.dart' as _i429;
 import '../services/audio/chapter_audio_handler.dart' as _i290;
 import '../services/audio/chapter_audio_player_service.dart' as _i253;
@@ -554,6 +574,10 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i59.FirebaseAuth>(() => registerModule.firebaseAuth);
     gh.lazySingleton<_i116.GoogleSignIn>(() => registerModule.googleSignIn);
     gh.lazySingleton<_i630.AliceService>(() => _i630.AliceService());
+    gh.lazySingleton<_i289.AdhanAudioService>(
+      () => _i289.AdhanAudioService(),
+      dispose: (i) => i.dispose(),
+    );
     gh.lazySingleton<_i429.AmbientAudioService>(
       () => _i429.AmbientAudioService(),
       dispose: (i) => i.dispose(),
@@ -627,6 +651,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i460.SharedPreferences>(),
       ),
     );
+    gh.lazySingleton<_i969.AdhanSettingsLocalDataSource>(
+      () => _i969.AdhanSettingsLocalDataSource(gh<_i460.SharedPreferences>()),
+    );
     gh.lazySingleton<_i310.ReadingSessionDraftLocalDataSource>(
       () => _i310.ReadingSessionDraftLocalDataSource(
         gh<_i460.SharedPreferences>(),
@@ -640,6 +667,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i997.QiblaLocalDataSource>(
       () => _i997.QiblaLocalDataSourceImpl(gh<_i669.LocationService>()),
+    );
+    gh.lazySingleton<_i765.PrayerAlarmScheduler>(
+      () => _i92.PrayerAlarmLocalDataSource(),
     );
     gh.lazySingleton<_i491.QiblaCompassDataSource>(
       () => const _i491.QiblaCompassDataSourceImpl(),
@@ -745,6 +775,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i234.PrayerWidgetDataService>(),
       ),
     );
+    gh.lazySingleton<_i139.AdhanSettingsRepository>(
+      () => _i16.AdhanSettingsRepositoryImpl(
+        gh<_i969.AdhanSettingsLocalDataSource>(),
+      ),
+    );
     gh.factory<_i874.GetGoldPricePerGramUseCase>(
       () => _i874.GetGoldPricePerGramUseCase(gh<_i712.GoldPriceRepository>()),
     );
@@ -759,6 +794,10 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i175.GetPrayerScheduleUseCase>(
       () => _i175.GetPrayerScheduleUseCase(gh<_i568.PrayerTimeRepository>()),
+    );
+    gh.factory<_i943.GetPrayerWeekScheduleUseCase>(
+      () =>
+          _i943.GetPrayerWeekScheduleUseCase(gh<_i568.PrayerTimeRepository>()),
     );
     gh.lazySingleton<_i188.SettingsRemoteDataSource>(
       () => _i188.SettingsRemoteDataSourceImpl(gh<_i667.DioClient>()),
@@ -789,6 +828,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i997.QiblaLocalDataSource>(),
         gh<_i491.QiblaCompassDataSource>(),
       ),
+    );
+    gh.factory<_i272.GetAdhanSettingsUseCase>(
+      () => _i272.GetAdhanSettingsUseCase(gh<_i139.AdhanSettingsRepository>()),
+    );
+    gh.factory<_i315.SaveAdhanSettingsUseCase>(
+      () => _i315.SaveAdhanSettingsUseCase(gh<_i139.AdhanSettingsRepository>()),
     );
     gh.lazySingleton<_i630.NotificationRepository>(
       () => _i407.NotificationRepositoryImpl(
@@ -844,6 +889,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i689.UserTimezoneRemoteDataSource>(
       () => _i689.UserTimezoneRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.factory<_i917.SyncPrayerAlarmsUseCase>(
+      () => _i917.SyncPrayerAlarmsUseCase(
+        gh<_i568.PrayerTimeRepository>(),
+        gh<_i765.PrayerAlarmScheduler>(),
+      ),
     );
     gh.factory<_i806.PrayerTimeBloc>(
       () => _i806.PrayerTimeBloc(gh<_i175.GetPrayerScheduleUseCase>()),
@@ -1097,6 +1148,17 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i331.SubscriptionRepositoryImpl(
         gh<_i663.SubscriptionRemoteDataSource>(),
         gh<_i289.EntitlementLocalDataSource>(),
+      ),
+    );
+    gh.factory<_i260.AdhanBloc>(
+      () => _i260.AdhanBloc(
+        gh<_i272.GetAdhanSettingsUseCase>(),
+        gh<_i315.SaveAdhanSettingsUseCase>(),
+        gh<_i917.SyncPrayerAlarmsUseCase>(),
+        gh<_i943.GetPrayerWeekScheduleUseCase>(),
+        gh<_i765.PrayerAlarmScheduler>(),
+        gh<_i289.AdhanAudioService>(),
+        gh<_i290.ChapterAudioHandler>(),
       ),
     );
     gh.factory<_i201.ReminderSettingsBloc>(

@@ -22,7 +22,7 @@ class PrayerTimeRepositoryImpl implements PrayerTimeRepository {
   }
 
   @override
-  Future<List<PrayerSchedule>> getPrayerWeekSchedule() {
-    return _localDataSource.calculateWeekSchedule();
+  Future<List<PrayerSchedule>> getPrayerWeekSchedule({int days = 7}) {
+    return _localDataSource.calculateWeekSchedule(days: days);
   }
 }
