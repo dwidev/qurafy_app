@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
-import 'package:qurafy_app/features/quran/domain/entities/reciter.dart';
+import 'package:qurafy_app/core/widgets/reader/qf_reciter_audio_avatar.dart';
 
 import '../../domain/entities/player_track.dart';
 
 /// Identitas track di puncak layar pemutar: cakram qari berbingkai gradient,
 /// nama surah Arab, lalu nama latin beserta metanya.
 ///
-/// Saat audio diputar, cakram memancarkan denyut lingkaran halus sebagai tanda
-/// bahwa murottal sedang berjalan.
+/// Saat audio diputar, cakram memancarkan gelombang ombak lembut lewat
+/// [QfReciterAudioAvatar] — animasi yang sama dengan avatar qari di header
+/// pembaca Quran.
 class PlayerArtwork extends StatelessWidget {
   final PlayerTrack track;
   final bool isPlaying;
@@ -34,18 +33,11 @@ class PlayerArtwork extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               _PulseRing(isPlaying: isPlaying),
-              Container(
-                width: 208.0,
-                height: 208.0,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: colors.accent.withValues(alpha: 0.15),
-                    width: 1.0,
-                  ),
-                ),
+              QfReciterAudioAvatar(
+                reciterId: track.reciter.id,
+                isPlaying: isPlaying,
+                size: 208.0,
               ),
-              _ReciterDisc(reciter: track.reciter),
             ],
           ),
         ),
@@ -85,67 +77,12 @@ class PlayerArtwork extends StatelessWidget {
   }
 }
 
-/// Cakram bundar berisi foto qari — pengganti artwork album yang tidak dimiliki
-/// murottal. Bingkai gradient tipis menandai bahwa inilah fokus layar.
-class _ReciterDisc extends StatelessWidget {
-  final Reciter reciter;
-
-  const _ReciterDisc({required this.reciter});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Container(
-      width: 176.0,
-      height: 176.0,
-      padding: const EdgeInsets.all(8.0),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: colors.surface,
-        border: Border.all(color: colors.edge, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: colors.accent.withValues(alpha: 0.16),
-            blurRadius: 32.0,
-            spreadRadius: 2.0,
-          ),
-          ...qfCardShadow(context),
-        ],
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(4.0),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              colors.accent.withValues(alpha: 0.85),
-              colors.accent.withValues(alpha: 0.18),
-            ],
-          ),
-        ),
-        child: ClipOval(
-          child: Image.asset(
-            'assets/images/reciters/${reciter.id}.jpg',
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Container(
-              color: colors.surface,
-              alignment: Alignment.center,
-              child: Icon(LucideIcons.mic, size: 40.0, color: colors.muted),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Denyut dua lingkaran yang memancar dari cakram selama audio diputar.
+/// Tiga lingkaran denyut yang memancar bergantian dari cakram selama audio
+/// diputar, lalu berhenti sejenak sebelum siklus berikutnya.
 ///
-/// Dua fase dipakai supaya gelombangnya terlihat bersambung; saat audio jeda
-/// atau sistem meminta animasi dikurangi, denyut berhenti sepenuhnya.
+/// Satu putaran controller memuat jendela aktif untuk ketiga gelombang, sisanya
+/// jeda. Saat audio pause atau sistem meminta animasi dikurangi, denyut
+/// berhenti sepenuhnya.
 class _PulseRing extends StatefulWidget {
   final bool isPlaying;
 
@@ -157,6 +94,14 @@ class _PulseRing extends StatefulWidget {
 
 class _PulseRingState extends State<_PulseRing>
     with SingleTickerProviderStateMixin {
+  /// Porsi satu putaran yang dipakai gelombang; sisanya jeda sebelum ulang.
+  static const double _activeFraction = 0.78;
+  static const int _waveCount = 3;
+  static const double _waveStep = 0.34;
+  static const double _waveSpan = 0.32;
+  static const double _minSize = 176.0;
+  static const double _maxSize = 236.0;
+
   late final AnimationController _controller;
 
   @override
@@ -164,7 +109,7 @@ class _PulseRingState extends State<_PulseRing>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2200),
+      duration: const Duration(milliseconds: 5000),
     );
   }
 
@@ -208,12 +153,16 @@ class _PulseRingState extends State<_PulseRing>
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, child) {
+          final cycle = _controller.value;
+          if (cycle >= _activeFraction) return const SizedBox.shrink();
+          final local = cycle / _activeFraction;
+
           return Stack(
             alignment: Alignment.center,
             clipBehavior: Clip.none,
             children: [
-              _buildRing(colors, _controller.value),
-              _buildRing(colors, (_controller.value + 0.5) % 1.0),
+              for (var i = 0; i < _waveCount; i++)
+                _buildRing(colors, (local - i * _waveStep) / _waveSpan),
             ],
           );
         },
@@ -222,9 +171,12 @@ class _PulseRingState extends State<_PulseRing>
   }
 
   Widget _buildRing(QurafyColors colors, double progress) {
-    final size = 176.0 + 40.0 * progress;
+    if (progress <= 0.0 || progress >= 1.0) return const SizedBox.shrink();
+
+    final size = _minSize + (_maxSize - _minSize) * progress;
+    final fade = (1.0 - progress) * (1.0 - progress);
     return Opacity(
-      opacity: (1.0 - progress) * 0.35,
+      opacity: fade * 0.5,
       child: Container(
         width: size,
         height: size,
