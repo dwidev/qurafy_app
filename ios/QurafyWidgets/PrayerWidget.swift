@@ -211,29 +211,93 @@ private struct QfWidgetMargins: ViewModifier {
 private extension View {
     func qfWidgetMargins() -> some View { modifier(QfWidgetMargins()) }
 
-    func qfWidgetSurface() -> some View {
-        modifier(QfWidgetSurface())
+    func qfWidgetSurface(gradient: LinearGradient? = nil) -> some View {
+        modifier(QfWidgetSurface(gradient: gradient))
     }
 }
 
 private struct QfWidgetSurface: ViewModifier {
+    var gradient: LinearGradient? = nil
+
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOSApplicationExtension 17.0, *) {
             content.containerBackground(for: .widget) {
                 ZStack {
-                    WidgetTheme.surface
+                    gradient ?? WidgetTheme.surface
                     WidgetTheme.sheen
                 }
             }
         } else {
             content.background(
                 ZStack {
-                    WidgetTheme.surface
+                    gradient ?? WidgetTheme.surface
                     WidgetTheme.sheen
                 }
             )
         }
+    }
+}
+
+/// Latar widget kecil: warna suasana per waktu sholat yang sama dengan
+/// `PrayerAtmosphereColors` di home Flutter. Warna mentah home terlalu terang
+/// untuk teks putih, jadi tiap tint dicampur 55% ke arah dasar gelap widget
+/// sebelum digradasi seperti `PrayerVisuals.getGradient` (mode gelap).
+private enum PrayerBackdrop {
+    struct Tint {
+        let red: Double
+        let green: Double
+        let blue: Double
+
+        init(_ hex: UInt32) {
+            red = Double((hex >> 16) & 0xFF) / 255
+            green = Double((hex >> 8) & 0xFF) / 255
+            blue = Double(hex & 0xFF) / 255
+        }
+
+        init(red: Double, green: Double, blue: Double) {
+            self.red = red
+            self.green = green
+            self.blue = blue
+        }
+
+        var color: Color { Color(red: red, green: green, blue: blue) }
+    }
+
+    private static let base = Tint(0x0A0A0A)
+
+    private static func tint(for key: PrayerKey) -> Tint {
+        switch key {
+        case .subuh: return Tint(0x8E7B9E)
+        case .dzuhur: return Tint(0x6FA8D8)
+        case .ashar: return Tint(0xE2C39B)
+        case .maghrib: return Tint(0xE8B7C8)
+        case .isya: return Tint(0x1E2340)
+        }
+    }
+
+    static func gradient(for key: PrayerKey) -> LinearGradient {
+        let start = mix(tint(for: key), toward: base, amount: 0.55)
+        let weights: [Double] = [0, 0.34, 0.62, 0.82, 1]
+        let locations: [Double] = [0, 0.28, 0.55, 0.78, 1]
+        return LinearGradient(
+            stops: zip(weights, locations).map {
+                Gradient.Stop(
+                    color: mix(start, toward: base, amount: $0.0).color,
+                    location: $0.1
+                )
+            },
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+
+    private static func mix(_ tint: Tint, toward target: Tint, amount: Double) -> Tint {
+        Tint(
+            red: tint.red + (target.red - tint.red) * amount,
+            green: tint.green + (target.green - tint.green) * amount,
+            blue: tint.blue + (target.blue - tint.blue) * amount
+        )
     }
 }
 
@@ -420,7 +484,7 @@ struct PrayerFocusView: View {
             }
         }
         .qfWidgetMargins()
-        .qfWidgetSurface()
+        .qfWidgetSurface(gradient: entry.active.map(PrayerBackdrop.gradient))
     }
 
     private func content(_ day: PrayerDay, _ active: PrayerKey) -> some View {
