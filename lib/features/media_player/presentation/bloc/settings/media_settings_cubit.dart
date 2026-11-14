@@ -6,46 +6,76 @@ import 'package:just_audio/just_audio.dart';
 
 import '../../../../../core/services/audio/chapter_audio_player_service.dart';
 import '../../../../../core/services/media/ambient_media_service.dart';
+import '../../../domain/entities/media_settings.dart';
 import '../../../domain/entities/player_repeat_mode.dart';
+import '../../../domain/repositories/media_settings_repository.dart';
 import 'media_settings_state.dart';
 
 /// Preferensi pemutaran: pengulangan, kecepatan, lanjut otomatis, timer tidur,
 /// dan audio latar belakang.
 ///
-/// Nilai yang memengaruhi player langsung diterapkan ke service; cubit ini
-/// tidak menyimpan antrean atau posisi.
+/// Nilai yang bertahan di perangkat dibaca sekali di constructor lalu ditulis
+/// ulang setiap berubah. Timer tidur tidak dipersist karena hanya berlaku untuk
+/// sesi mendengarkan saat ini.
 @injectable
 class MediaSettingsCubit extends Cubit<MediaSettingsState> {
   final ChapterAudioPlayerService _player;
   final AmbientMediaService _ambientMedia;
+  final MediaSettingsRepository _repository;
 
   Timer? _sleepTimer;
   DateTime? _sleepDeadline;
 
-  MediaSettingsCubit(this._player, this._ambientMedia)
+  MediaSettingsCubit(this._player, this._ambientMedia, this._repository)
     : super(const MediaSettingsState()) {
-    unawaited(_player.setLoopMode(_loopModeOf(state.repeatMode)));
-    unawaited(_player.setSpeed(state.speed));
+    final settings = _repository.readSettings();
+    emit(
+      state.copyWith(
+        repeatMode: settings.repeatMode,
+        speed: settings.speed,
+        autoNext: settings.autoNext,
+        backgroundAudioEnabled: settings.backgroundAudioEnabled,
+      ),
+    );
+    unawaited(_player.setLoopMode(_loopModeOf(settings.repeatMode)));
+    unawaited(_player.setSpeed(settings.speed));
   }
 
   void setRepeatMode(PlayerRepeatMode mode) {
     emit(state.copyWith(repeatMode: mode));
     unawaited(_player.setLoopMode(_loopModeOf(mode)));
+    _persist();
   }
 
   void setSpeed(double speed) {
     emit(state.copyWith(speed: speed));
     unawaited(_player.setSpeed(speed));
+    _persist();
   }
 
   bool toggleAutoNext() {
     final enabled = !state.autoNext;
     emit(state.copyWith(autoNext: enabled));
+    _persist();
     return enabled;
   }
 
   void setBackgroundAudio(bool enabled) {
     emit(state.copyWith(backgroundAudioEnabled: enabled));
+    _persist();
+  }
+
+  void _persist() {
+    unawaited(
+      _repository.saveSettings(
+        MediaSettings(
+          repeatMode: state.repeatMode,
+          speed: state.speed,
+          autoNext: state.autoNext,
+          backgroundAudioEnabled: state.backgroundAudioEnabled,
+        ),
+      ),
+    );
   }
 
   /// [minutes] `null` mematikan timer. Nilai `0` juga dianggap mati.

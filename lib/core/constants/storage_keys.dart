@@ -8,6 +8,10 @@ class StorageKeys {
   static const String appTheme = 'settings_theme';
   static const String readerSettings = 'settings_reader';
 
+  /// Preferensi pemutar murottal sebagai satu JSON. Sufiks versi menjaga data
+  /// lama tetap terbaca saat bentuk penyimpanan berubah.
+  static const String mediaSettings = 'media_settings_v1';
+
   /// Draft sesi baca untuk recovery — dipakai mushaf fisik & reader digital
   /// (`ReadingSessionDraft`). Nilai `read_focus_session` dipertahankan dari
   /// versi lama (`FocusSession`) agar draft yang sedang berjalan tidak hilang.

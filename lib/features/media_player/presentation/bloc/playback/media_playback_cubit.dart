@@ -11,6 +11,7 @@ import '../../../../../core/services/media/ambient_media_service.dart';
 import '../../../domain/entities/ambient_media.dart';
 import '../../../domain/entities/ambient_sound.dart';
 import '../../../domain/entities/player_track.dart';
+import '../../../domain/repositories/media_settings_repository.dart';
 import 'media_playback_state.dart';
 
 /// Mengurus audio + video: memutar antrean, posisi, dan suara latar.
@@ -22,6 +23,7 @@ import 'media_playback_state.dart';
 class MediaPlaybackCubit extends Cubit<MediaPlaybackState> {
   final ChapterAudioPlayerService _player;
   final AmbientMediaService _ambientMedia;
+  final MediaSettingsRepository _settings;
 
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   List<PlayerTrack> _queue = const [];
@@ -31,8 +33,18 @@ class MediaPlaybackCubit extends Cubit<MediaPlaybackState> {
   bool _ambientWasActiveBeforeBackground = false;
   Duration _lastEmittedPosition = Duration.zero;
 
-  MediaPlaybackCubit(this._player, this._ambientMedia)
+  MediaPlaybackCubit(this._player, this._ambientMedia, this._settings)
     : super(const MediaPlaybackState()) {
+    final settings = _settings.readSettings();
+    emit(
+      state.copyWith(
+        quranVolume: settings.quranVolume,
+        ambientVolume: settings.ambientVolume,
+      ),
+    );
+    unawaited(_player.setVolume(settings.quranVolume));
+    unawaited(_ambientMedia.setVolume(settings.ambientVolume));
+
     _bindPlayer();
     _ambientMedia.addListener(_onAmbientMediaChanged);
   }
@@ -255,6 +267,15 @@ class MediaPlaybackCubit extends Cubit<MediaPlaybackState> {
     final clamped = volume.clamp(0.0, 1.0).toDouble();
     emit(state.copyWith(quranVolume: clamped));
     unawaited(_player.setVolume(clamped));
+  }
+
+  void persistVolumes() {
+    unawaited(
+      _settings.saveVolumes(
+        quranVolume: state.quranVolume,
+        ambientVolume: state.ambientVolume,
+      ),
+    );
   }
 
   /// Dipanggil saat aplikasi masuk ke latar belakang.

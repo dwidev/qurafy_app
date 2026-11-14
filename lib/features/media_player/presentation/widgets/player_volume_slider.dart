@@ -13,11 +13,16 @@ class PlayerVolumeSlider extends StatelessWidget {
   final double value;
   final ValueChanged<double> onChanged;
 
+  /// Dipanggil sekali setelah jari dilepas. Dipakai untuk menyimpan preferensi
+  /// supaya geseran slider tidak menulis disk puluhan kali.
+  final ValueChanged<double>? onChangeEnd;
+
   const PlayerVolumeSlider({
     super.key,
     required this.label,
     required this.value,
     required this.onChanged,
+    this.onChangeEnd,
   });
 
   @override
@@ -50,7 +55,11 @@ class PlayerVolumeSlider extends StatelessWidget {
                     gradient: kPlayerTrackGradient,
                   ),
                 ),
-                child: Slider(value: value, onChanged: onChanged),
+                child: Slider(
+                  value: value,
+                  onChanged: onChanged,
+                  onChangeEnd: onChangeEnd,
+                ),
               ),
             ),
             Icon(LucideIcons.volume2, size: 15.0, color: colors.muted),

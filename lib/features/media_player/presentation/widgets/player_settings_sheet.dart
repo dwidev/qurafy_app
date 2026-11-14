@@ -9,6 +9,7 @@ import 'package:qurafy_app/core/widgets/pickers/qf_inline_time_picker.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_feature_wrapper.dart';
 
 import '../../domain/entities/ambient_sound.dart';
+import '../../domain/entities/media_settings.dart';
 import '../../domain/entities/player_repeat_mode.dart';
 import '../bloc/playback/media_playback_cubit.dart';
 import '../bloc/playback/media_playback_state.dart';
@@ -58,7 +59,7 @@ class PlayerSettingsSheet extends StatefulWidget {
 }
 
 class _PlayerSettingsSheetState extends State<PlayerSettingsSheet> {
-  static const _speeds = [0.75, 1.0, 1.25, 1.5, 2.0];
+  static const _speeds = MediaSettings.speeds;
   static const _sleepOptions = [15, 30, 60];
 
   bool _customSelected = false;
@@ -202,12 +203,14 @@ class _PlayerSettingsSheetState extends State<PlayerSettingsSheet> {
                         label: 'Murottal',
                         value: playback.quranVolume,
                         onChanged: playbackCubit.setQuranVolume,
+                        onChangeEnd: (_) => playbackCubit.persistVolumes(),
                       ),
                       const SizedBox(height: 8.0),
                       PlayerVolumeSlider(
                         label: 'Suara latar',
                         value: playback.ambientVolume,
                         onChanged: playbackCubit.setAmbientVolume,
+                        onChangeEnd: (_) => playbackCubit.persistVolumes(),
                       ),
                       const SizedBox(height: 24.0),
                       QfSectionLabel(

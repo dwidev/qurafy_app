@@ -250,6 +250,10 @@ import '../../features/khatam_group/presentation/bloc/rotation_board/group_rotat
     as _i695;
 import '../../features/khatam_group/presentation/bloc/user_search/user_search_bloc.dart'
     as _i120;
+import '../../features/media_player/data/repositories/media_settings_repository_impl.dart'
+    as _i48;
+import '../../features/media_player/domain/repositories/media_settings_repository.dart'
+    as _i910;
 import '../../features/media_player/presentation/bloc/catalog/media_catalog_cubit.dart'
     as _i406;
 import '../../features/media_player/presentation/bloc/playback/media_playback_cubit.dart'
@@ -542,6 +546,7 @@ import '../services/reminder_notification_presenter.dart' as _i829;
 import '../services/reminder_push_notification_service.dart' as _i774;
 import '../services/system_notification_presenter.dart' as _i569;
 import '../services/system_push_notification_service.dart' as _i491;
+import '../storage/qurafy_cache_manager.dart' as _i60;
 import '../storage/secure_storage_service.dart' as _i666;
 import 'register_module.dart' as _i291;
 
@@ -642,6 +647,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i637.KhatamNotificationCenter(
         gh<_i569.SystemNotificationPresenter>(),
       ),
+    );
+    gh.lazySingleton<_i60.QurafyCacheManager>(
+      () => _i60.QurafyCacheManager(gh<_i460.SharedPreferences>()),
     );
     gh.lazySingleton<_i695.FocusLockLocalDataSource>(
       () => _i695.FocusLockLocalDataSource(gh<_i460.SharedPreferences>()),
@@ -746,6 +754,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i365.LocationOnboardingLocalDataSource>(),
       ),
     );
+    gh.lazySingleton<_i910.MediaSettingsRepository>(
+      () => _i48.MediaSettingsRepositoryImpl(gh<_i60.QurafyCacheManager>()),
+    );
     gh.lazySingleton<_i259.CalendarRemoteDataSource>(
       () => _i259.CalendarRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -808,20 +819,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i460.SharedPreferences>(),
       ),
     );
-    gh.factory<_i268.MediaPlaybackCubit>(
-      () => _i268.MediaPlaybackCubit(
-        gh<_i253.ChapterAudioPlayerService>(),
-        gh<_i144.AmbientMediaService>(),
-      ),
+    gh.lazySingleton<_i208.KhatamRemoteDataSource>(
+      () => _i208.KhatamRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
     gh.factory<_i74.MediaSettingsCubit>(
       () => _i74.MediaSettingsCubit(
         gh<_i253.ChapterAudioPlayerService>(),
         gh<_i144.AmbientMediaService>(),
+        gh<_i910.MediaSettingsRepository>(),
       ),
-    );
-    gh.lazySingleton<_i208.KhatamRemoteDataSource>(
-      () => _i208.KhatamRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
     gh.lazySingleton<_i994.QiblaRepository>(
       () => _i232.QiblaRepositoryImpl(
@@ -916,6 +922,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i590.ReflectionCipherService>(
       () => _i590.ReflectionCipherServiceImpl(gh<_i666.SecureStorageService>()),
+    );
+    gh.factory<_i268.MediaPlaybackCubit>(
+      () => _i268.MediaPlaybackCubit(
+        gh<_i253.ChapterAudioPlayerService>(),
+        gh<_i144.AmbientMediaService>(),
+        gh<_i910.MediaSettingsRepository>(),
+      ),
     );
     gh.factory<_i167.ZakatBloc>(
       () => _i167.ZakatBloc(
