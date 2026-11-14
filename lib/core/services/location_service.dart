@@ -14,28 +14,29 @@ class AppLocation {
   final String name;
 }
 
-/// Titik pengguna dari GPS beserta nama kotanya. Satu siklus muat (jadwal
-/// sholat, arah kiblat) cukup menembak GPS sekali, jadi hasilnya disimpan
-/// sebentar. TTL pendek supaya perpindahan kota tetap terdeteksi.
+/// Titik pengguna dari GPS beserta nama kotanya.
+///
+/// Tidak ada cache: setiap pemanggil memakai posisi terkini supaya perpindahan
+/// kota langsung terdeteksi. Request yang datang bersamaan tetap digabung agar
+/// GPS tidak ditembak berkali-kali.
 @lazySingleton
 class LocationService {
-  static const Duration _cacheTtl = Duration(minutes: 10);
+  static const Duration _geocodeTimeout = Duration(seconds: 2);
 
-  AppLocation? _cached;
-  DateTime? _cachedAt;
+  Future<AppLocation?>? _inFlight;
+
+  LocationService();
 
   /// `null` bila layanan lokasi mati atau izin ditolak; pemanggil yang
   /// memutuskan fallback-nya (jadwal sholat memakai Jakarta, arah kiblat
   /// berhenti dengan pesan error).
-  Future<AppLocation?> resolve() async {
-    final cached = _cached;
-    final cachedAt = _cachedAt;
-    if (cached != null &&
-        cachedAt != null &&
-        DateTime.now().difference(cachedAt) < _cacheTtl) {
-      return cached;
-    }
+  Future<AppLocation?> resolve() {
+    return _inFlight ??= _resolve().whenComplete(() {
+      _inFlight = null;
+    });
+  }
 
+  Future<AppLocation?> _resolve() async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) return null;
@@ -49,32 +50,41 @@ class LocationService {
         return null;
       }
 
-      final position = await Geolocator.getCurrentPosition(
+      final position = await _position();
+      if (position == null) return null;
+
+      return AppLocation(
+        latitude: position.latitude,
+        longitude: position.longitude,
+        name: await _cityName(position.latitude, position.longitude),
+      );
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// Fix baru dengan batas waktu, lalu posisi terakhir dari OS sebagai
+  /// fallback. Di dalam ruangan, fix sering tidak selesai dalam empat detik;
+  /// tanpa fallback ini jadwal langsung jatuh ke Jakarta. Posisi terakhir
+  /// tidak disimpan aplikasi, jadi bukan cache milik Qurafy.
+  Future<Position?> _position() async {
+    try {
+      return await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.low,
           timeLimit: Duration(seconds: 4),
         ),
       );
-
-      final resolved = AppLocation(
-        latitude: position.latitude,
-        longitude: position.longitude,
-        name: await _cityName(position.latitude, position.longitude),
-      );
-      _cached = resolved;
-      _cachedAt = DateTime.now();
-      return resolved;
     } catch (_) {
-      return null;
+      return Geolocator.getLastKnownPosition();
     }
   }
 
   Future<String> _cityName(double latitude, double longitude) async {
     try {
-      final placemarks = await Geocoding().placemarkFromCoordinates(
-        latitude,
-        longitude,
-      );
+      final placemarks = await Geocoding()
+          .placemarkFromCoordinates(latitude, longitude)
+          .timeout(_geocodeTimeout);
       if (placemarks.isEmpty) return 'Indonesia';
 
       final place = placemarks.first;
