@@ -207,57 +207,71 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                 ],
 
                 const SizedBox(height: QurafySpacing.space4),
-                QfSurfaceCard(
-                  child: InkWell(
-                    onTap: () => context.push(AppRouter.readerPreferencesPath),
-                    child: Padding(
-                      padding: const EdgeInsets.all(QurafySpacing.space4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                LucideIcons.slidersHorizontal,
-                                color: colors.ink,
-                                size: 20,
+                AnimatedSwitcher(
+                  duration: Duration(milliseconds: 500),
+                  child: !_isPhysical
+                      ? QfSurfaceCard(
+                          child: InkWell(
+                            onTap: () =>
+                                context.push(AppRouter.readerPreferencesPath),
+                            child: Padding(
+                              padding: const EdgeInsets.all(
+                                QurafySpacing.space4,
                               ),
-                              const SizedBox(width: QurafySpacing.space3),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Preferensi Bacaan',
-                                      style: typography.body.copyWith(
-                                        fontWeight: FontWeight.w600,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        LucideIcons.slidersHorizontal,
                                         color: colors.ink,
-                                        fontSize: 14.0,
+                                        size: 20,
                                       ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Atur untuk kenyamanan membaca anda.',
-                                      style: typography.caption.copyWith(
+                                      const SizedBox(
+                                        width: QurafySpacing.space3,
+                                      ),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Preferensi Bacaan',
+                                              style: typography.body.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                                color: colors.ink,
+                                                fontSize: 14.0,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              'Atur untuk kenyamanan membaca anda.',
+                                              style: typography.caption
+                                                  .copyWith(
+                                                    color: colors.muted,
+                                                    fontSize: 11.0,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.arrow_forward_ios_rounded,
                                         color: colors.muted,
-                                        fontSize: 11.0,
+                                        size: 18,
                                       ),
-                                    ),
-                                  ],
-                                ),
+                                      const SizedBox(
+                                        width: QurafySpacing.space3,
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
-                              Icon(
-                                Icons.arrow_forward_ios_rounded,
-                                color: colors.muted,
-                                size: 18,
-                              ),
-                              const SizedBox(width: QurafySpacing.space3),
-                            ],
+                            ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
+                        )
+                      : SizedBox.shrink(),
                 ),
 
                 const SizedBox(height: QurafySpacing.space6),
