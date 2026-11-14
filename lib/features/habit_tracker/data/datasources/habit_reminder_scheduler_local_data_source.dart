@@ -100,7 +100,7 @@ class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
       await plugin.zonedSchedule(
         id,
         habit.title,
-        'Waktunya menjalankan habit ini.',
+        'Sedikit saja hari ini, yang penting konsisten. Ayo mulai!',
         tz.TZDateTime.from(next, tz.local),
         _details(),
         androidScheduleMode: await _scheduleMode(plugin),
