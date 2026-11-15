@@ -26,7 +26,9 @@ class MediaCatalogCubit extends Cubit<MediaCatalogState> {
     if (recitationId != null) _preferredRecitationId = recitationId;
     emit(const MediaCatalogState(status: MediaCatalogStatus.loading));
 
-    final recitersResult = await _getRecitations('id');
+    final recitersResult = await _getRecitations(
+      const GetRecitationsParams(hasChapterAudio: true),
+    );
     final reciters = recitersResult.getOrElse((_) => const <Reciter>[]);
     if (isClosed) return;
 

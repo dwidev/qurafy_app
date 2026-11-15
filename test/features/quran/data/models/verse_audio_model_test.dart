@@ -154,6 +154,8 @@ void main() {
           'languageName': 'indonesian',
         },
         'sampleAudioUrl': 'https://verses.quran.com/Alafasy/mp3/001001.mp3',
+        'hasAyahAudio': false,
+        'hasChapterAudio': true,
       };
 
       final reciter = ReciterModel.fromJson(json);
@@ -166,6 +168,18 @@ void main() {
         reciter.sampleAudioUrl,
         'https://verses.quran.com/Alafasy/mp3/001001.mp3',
       );
+      expect(reciter.hasAyahAudio, isFalse);
+      expect(reciter.hasChapterAudio, isTrue);
+    });
+
+    test('ReciterModel defaults both audio flags to true when absent', () {
+      final reciter = ReciterModel.fromJson({
+        'id': 7,
+        'reciterName': 'Mishari Rashid al-`Afasy',
+      });
+
+      expect(reciter.hasAyahAudio, isTrue);
+      expect(reciter.hasChapterAudio, isTrue);
     });
   });
 }

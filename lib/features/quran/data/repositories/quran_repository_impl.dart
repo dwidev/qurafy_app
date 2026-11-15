@@ -51,10 +51,18 @@ class QuranRepositoryImpl extends QuranRepositoryBase {
   }
 
   @override
-  Future<List<Reciter>> getRecitations({String language = 'id'}) {
+  Future<List<Reciter>> getRecitations({
+    String language = 'id',
+    bool? hasAyahAudio,
+    bool? hasChapterAudio,
+  }) {
     return cached(
-      'quran:recitations:$language',
-      () => remoteDataSource.getRecitations(language: language),
+      'quran:recitations:$language:ayah:$hasAyahAudio:chapter:$hasChapterAudio',
+      () => remoteDataSource.getRecitations(
+        language: language,
+        hasAyahAudio: hasAyahAudio,
+        hasChapterAudio: hasChapterAudio,
+      ),
     );
   }
 

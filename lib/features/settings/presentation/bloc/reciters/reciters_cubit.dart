@@ -10,9 +10,12 @@ class RecitersCubit extends Cubit<RecitersState> {
 
   RecitersCubit(this._getRecitations) : super(const RecitersInitial());
 
+  /// Preferensi bacaan hanya menawarkan qari ber-audio per ayat.
   Future<void> loadReciters({String language = 'id'}) async {
     emit(const RecitersLoading());
-    final result = await _getRecitations(language);
+    final result = await _getRecitations(
+      GetRecitationsParams(language: language, hasAyahAudio: true),
+    );
     result.fold(
       (failure) => emit(RecitersError(failure.message)),
       (reciters) => emit(RecitersLoaded(reciters)),

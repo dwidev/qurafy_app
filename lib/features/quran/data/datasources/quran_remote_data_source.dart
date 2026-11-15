@@ -15,7 +15,11 @@ import '../models/verse_page_model.dart';
 abstract class QuranRemoteDataSource {
   Future<QuranMetadataModel> getMetadata();
   Future<List<SurahModel>> getChapters();
-  Future<List<ReciterModel>> getRecitations({String language = 'id'});
+  Future<List<ReciterModel>> getRecitations({
+    String language = 'id',
+    bool? hasAyahAudio,
+    bool? hasChapterAudio,
+  });
 
   /// Semua track full-surah milik satu qari (§2.12).
   Future<List<ChapterAudioTrackModel>> getReciterChapters(int recitationId);
@@ -65,10 +69,18 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
   }
 
   @override
-  Future<List<ReciterModel>> getRecitations({String language = 'id'}) async {
+  Future<List<ReciterModel>> getRecitations({
+    String language = 'id',
+    bool? hasAyahAudio,
+    bool? hasChapterAudio,
+  }) async {
+    final query = <String, dynamic>{'language': language};
+    if (hasAyahAudio != null) query['hasAyahAudio'] = hasAyahAudio;
+    if (hasChapterAudio != null) query['hasChapterAudio'] = hasChapterAudio;
+
     final response = await _client.get(
       ApiEndpoints.quranRecitations,
-      queryParameters: {'language': language},
+      queryParameters: query,
     );
     final raw = response.data as Map<String, dynamic>;
     final data = raw['data'] as List<dynamic>;

@@ -7,6 +7,10 @@ class Reciter extends Equatable {
   final String? translatedName;
   final String? sampleAudioUrl;
 
+  /// Qari punya audio per ayat; dipakai pemilih qari untuk preferensi bacaan
+  /// (`docs/api-contract.md` §2.6).
+  final bool hasAyahAudio;
+
   /// Qari punya audio full-surah; `false` berarti halaman album tidak boleh
   /// dibuka (`docs/api-contract.md` §2.6).
   final bool hasChapterAudio;
@@ -17,6 +21,7 @@ class Reciter extends Equatable {
     this.style,
     this.translatedName,
     this.sampleAudioUrl,
+    this.hasAyahAudio = true,
     this.hasChapterAudio = true,
   });
 
@@ -32,6 +37,7 @@ class Reciter extends Equatable {
     style,
     translatedName,
     sampleAudioUrl,
+    hasAyahAudio,
     hasChapterAudio,
   ];
 }

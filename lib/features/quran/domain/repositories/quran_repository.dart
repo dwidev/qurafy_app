@@ -12,7 +12,11 @@ import '../../../khatam_group/domain/entities/group_relay_slot_verses.dart';
 abstract class QuranRepository {
   Future<QuranMetadata> getMetadata();
   Future<List<Surah>> getChapters();
-  Future<List<Reciter>> getRecitations({String language = 'id'});
+  Future<List<Reciter>> getRecitations({
+    String language = 'id',
+    bool? hasAyahAudio,
+    bool? hasChapterAudio,
+  });
   Future<ReciterChapterTracks> getReciterChapterTracks(int recitationId);
   Future<VersePage> getChapterVerses(
     int chapterNumber, {
