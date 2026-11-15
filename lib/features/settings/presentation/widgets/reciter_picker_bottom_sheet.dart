@@ -1,13 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:just_audio/just_audio.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/services/audio/quran_audio_player_service.dart';
-import 'package:qurafy_app/core/widgets/pickers/qf_reciter_grid.dart';
+import 'package:qurafy_app/core/widgets/pickers/qf_reciter_preview_grid.dart';
 import 'package:qurafy_app/features/quran/domain/entities/reciter.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/reciters/reciters_cubit.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/reciters/reciters_state.dart';
@@ -16,7 +12,7 @@ import 'package:qurafy_app/features/settings/presentation/bloc/reciters/reciters
 ///
 /// Pengguna dapat memutar cuplikan audio tiap qari atau memilih qari
 /// favorit untuk bacaan murottal.
-class ReciterPickerBottomSheet extends StatefulWidget {
+class ReciterPickerBottomSheet extends StatelessWidget {
   final int selectedReciterId;
   final ValueChanged<Reciter> onReciterSelected;
 
@@ -48,64 +44,6 @@ class ReciterPickerBottomSheet extends StatefulWidget {
         ),
       ),
     );
-  }
-
-  @override
-  State<ReciterPickerBottomSheet> createState() =>
-      _ReciterPickerBottomSheetState();
-}
-
-class _ReciterPickerBottomSheetState extends State<ReciterPickerBottomSheet> {
-  int? _playingReciterId;
-  bool _isPlayingSample = false;
-  late final QuranAudioPlayerService _audioService;
-  StreamSubscription<PlayerState>? _playerStateSub;
-
-  @override
-  void initState() {
-    super.initState();
-    _audioService = getIt<QuranAudioPlayerService>();
-    _playerStateSub = _audioService.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed) {
-        if (mounted && _playingReciterId != null && _isPlayingSample) {
-          setState(() {
-            _playingReciterId = null;
-            _isPlayingSample = false;
-          });
-        }
-      } else if (state.playing &&
-          (state.processingState == ProcessingState.ready ||
-              state.processingState == ProcessingState.buffering)) {
-        _isPlayingSample = true;
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _playerStateSub?.cancel();
-    _audioService.stop();
-    super.dispose();
-  }
-
-  /// Menyalakan atau menghentikan cuplikan audio untuk qari yang dipilih.
-  void _togglePlaySample(Reciter reciter) {
-    if (_playingReciterId == reciter.id) {
-      _isPlayingSample = false;
-      _audioService.stop();
-      setState(() {
-        _playingReciterId = null;
-      });
-    } else {
-      final sampleUrl = reciter.sampleAudioUrl;
-      if (sampleUrl != null && sampleUrl.isNotEmpty) {
-        _isPlayingSample = false;
-        setState(() {
-          _playingReciterId = reciter.id;
-        });
-        _audioService.playSample(sampleUrl);
-      }
-    }
   }
 
   @override
@@ -227,13 +165,11 @@ class _ReciterPickerBottomSheetState extends State<ReciterPickerBottomSheet> {
                       );
                     }
 
-                    return QfReciterGrid(
+                    return QfReciterPreviewGrid(
                       reciters: reciters,
-                      selectedReciterId: widget.selectedReciterId,
-                      previewingReciterId: _playingReciterId,
-                      onPreviewToggle: _togglePlaySample,
+                      selectedReciterId: selectedReciterId,
                       onSelected: (reciter) {
-                        widget.onReciterSelected(reciter);
+                        onReciterSelected(reciter);
                         Navigator.of(context).pop();
                       },
                     );

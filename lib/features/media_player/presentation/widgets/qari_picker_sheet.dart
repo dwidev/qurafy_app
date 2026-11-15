@@ -2,22 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/widgets/pickers/qf_reciter_grid.dart';
+import 'package:qurafy_app/core/widgets/pickers/qf_reciter_preview_grid.dart';
 
 import '../bloc/catalog/media_catalog_cubit.dart';
 import '../bloc/catalog/media_catalog_state.dart';
+import '../bloc/playback/media_playback_cubit.dart';
 import 'player_sheet_header.dart';
 
 /// Lembar pemilihan qari murottal di pemutar.
 ///
-/// Grid-nya memakai `QfReciterGrid` yang sama dengan pemilih qari di
-/// preferensi bacaan.
+/// Grid-nya memakai `QfReciterPreviewGrid` yang sama dengan pemilih qari di
+/// preferensi bacaan, lengkap dengan tombol cuplikan audio.
 class QariPickerSheet extends StatelessWidget {
-  const QariPickerSheet({super.key});
+  final VoidCallback? onSampleStarted;
+
+  const QariPickerSheet({super.key, this.onSampleStarted});
 
   static Future<void> show(BuildContext context) {
     final colors = context.colors;
-    final cubit = context.read<MediaCatalogCubit>();
+    final catalogCubit = context.read<MediaCatalogCubit>();
+    final playbackCubit = context.read<MediaPlaybackCubit>();
 
     return showModalBottomSheet<void>(
       context: context,
@@ -26,8 +30,14 @@ class QariPickerSheet extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.0)),
       ),
-      builder: (_) =>
-          BlocProvider.value(value: cubit, child: const QariPickerSheet()),
+      builder: (_) => BlocProvider.value(
+        value: catalogCubit,
+        child: QariPickerSheet(
+          onSampleStarted: () {
+            if (playbackCubit.state.isPlaying) playbackCubit.togglePlay();
+          },
+        ),
+      ),
     );
   }
 
@@ -53,9 +63,10 @@ class QariPickerSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 16.0),
                   Expanded(
-                    child: QfReciterGrid(
+                    child: QfReciterPreviewGrid(
                       reciters: state.reciters,
                       selectedReciterId: state.selectedReciter?.id,
+                      onSampleStarted: onSampleStarted,
                       onSelected: (reciter) async {
                         final selected = await context
                             .read<MediaCatalogCubit>()
