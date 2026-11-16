@@ -165,13 +165,15 @@ Tercapai = warna tier/emas + label terang; belum tercapai = `surface` →
 `QfMilestonePreviewCard` di `settings_page.dart`, tepat setelah `ProfileCard`.
 Isi:
 
-1. Judul `Pencapaian` 16px w600 + subtitle `Lencana tertinggi: <judul> · <tier>`
-   (atau `Selesaikan jadwal untuk membuka lencana pertama` bila belum ada).
+1. Judul `Pencapaian` 16px w600 + subtitle tetap
+   `Tilawah yang tenang, jejaknya tersimpan.` (tidak menampilkan lencana
+   tertinggi lagi).
 2. Tautan `Lihat semua` (accent) → `/milestones`.
-3. Empat slot di atas satu garis track. Badge 48px (tertinggi 50px), judul trofi
-   11px, label kategori (`Tertinggi`, `Khatam`, `Jadwal`, `Streak`, `Spesial`,
-   `Juz`, `Tuntas`, `Target`). Garis track diwarnai `accent` sampai slot terakhir
-   yang tercapai, sisanya `edgeSoft`.
+3. Empat slot di atas satu garis track. Badge 48px (lencana skor tertinggi
+   50px), judul trofi 11px, label kategori (`Khatam`, `Jadwal`, `Streak`,
+   `Spesial`, `Juz`, `Tuntas`, `Target`). Slot skor tertinggi **tanpa label**
+   (penekanan hanya lewat ukuran 50px + cincin accent). Garis track diwarnai
+   `accent` sampai slot terakhir yang tercapai, sisanya `edgeSoft`.
 
 Empat slot dipilih di klien:
 

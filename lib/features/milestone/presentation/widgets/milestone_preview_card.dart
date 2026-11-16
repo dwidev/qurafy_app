@@ -72,10 +72,6 @@ class MilestonePreviewCard extends StatelessWidget {
       }
     }
 
-    final subtitle = highestTrophy != null
-        ? 'Lencana tertinggi: ${highestTrophy.title} · ${_tierName(highestTrophy.tier)}'
-        : 'Selesaikan jadwal untuk membuka lencana pertama';
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -98,7 +94,7 @@ class MilestonePreviewCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2.0),
                   Text(
-                    subtitle,
+                    'Tilawah yang tenang, jejaknya tersimpan.',
                     style: typography.caption.copyWith(
                       fontSize: 12.0,
                       color: colors.muted,
@@ -252,7 +248,7 @@ class MilestonePreviewCard extends StatelessWidget {
         trophy: highest,
         achieved: true,
         isHighest: true,
-        categoryTag: 'Tertinggi',
+        categoryTag: 'Langka',
       ),
     ];
 
@@ -324,14 +320,6 @@ class MilestonePreviewCard extends StatelessWidget {
 
     return candidateTrophies.take(_visibleSlots).toList();
   }
-
-  String _tierName(TrophyTier tier) => switch (tier) {
-    TrophyTier.common => 'Umum',
-    TrophyTier.rare => 'Langka',
-    TrophyTier.epic => 'Epik',
-    TrophyTier.mythic => 'Mitos',
-    TrophyTier.legendary => 'Legendaris',
-  };
 }
 
 typedef QfMilestonePreviewCard = MilestonePreviewCard;
@@ -404,12 +392,7 @@ class _MilestoneTrackItem extends StatelessWidget {
     final achieved = slot.achieved;
 
     return Semantics(
-      label:
-          '${trophy.title}, ${isHighest
-              ? 'lencana tertinggi'
-              : achieved
-              ? 'tercapai'
-              : 'belum tercapai'}',
+      label: '${trophy.title}, ${achieved ? 'tercapai' : 'belum tercapai'}',
       button: achieved,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -418,7 +401,7 @@ class _MilestoneTrackItem extends StatelessWidget {
                 context,
                 trophy: trophy,
                 achieved: true,
-                caption: isHighest ? 'Lencana Tertinggi' : 'Tercapai',
+                caption: 'Tercapai',
               )
             : null,
         child: Column(
@@ -482,21 +465,7 @@ class _MilestoneTrackItem extends StatelessWidget {
             ),
             const SizedBox(height: 2.0),
             if (isHighest)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(LucideIcons.sparkles, size: 10.0, color: colors.accent),
-                  const SizedBox(width: 3.0),
-                  Text(
-                    'Tertinggi',
-                    style: typography.caption.copyWith(
-                      fontSize: 10.0,
-                      fontWeight: FontWeight.w600,
-                      color: colors.accent,
-                    ),
-                  ),
-                ],
-              )
+              const SizedBox.shrink()
             else if (achieved)
               Text(
                 slot.categoryTag,
