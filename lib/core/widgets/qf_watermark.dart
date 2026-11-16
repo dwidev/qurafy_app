@@ -30,7 +30,7 @@ class QfWatermark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Image.asset(  
+        Image.asset(
           'assets/logo.png',
           width: logoSize,
           height: logoSize,
