@@ -6,6 +6,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_circle_button.dart';
+import 'package:qurafy_app/core/widgets/qf_watermark.dart';
+import 'package:qurafy_app/features/share_card/domain/constants/share_card_constants.dart';
 
 /// Bar navigasi atas kartu bagikan (tombol kembali dan tombol tutup lingkaran).
 class TrophyShareCardTopBar extends StatelessWidget {
@@ -241,32 +243,15 @@ class TrophyShareCardFooter extends StatelessWidget {
             opacity: ((morph - 0.4) / 0.6).clamp(0.0, 1.0),
             child: IgnorePointer(
               ignoring: morph < 0.8,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              child: Column(
                 children: [
-                  Container(
-                    width: 14.0,
-                    height: 14.0,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(3.0),
-                      image: const DecorationImage(
-                        image: AssetImage('assets/logo.png'),
-                        fit: BoxFit.contain,
-                      ),
-                    ),
+                  const QfWatermark(
+                    logoSize: 22,
+                    gap: 1.0,
+                    color: Colors.black,
                   ),
-                  const SizedBox(width: 5.0),
                   Text(
-                    'Qurafy',
-                    style: typography.fontVoice.copyWith(
-                      fontSize: 12.0,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF0A0A0A),
-                    ),
-                  ),
-                  const SizedBox(width: 4.0),
-                  Text(
-                    '· qurafy.app',
+                    kShareCardDomainLabel,
                     style: typography.caption.copyWith(
                       fontSize: 9.5,
                       color: const Color(0xFF6B7280),
