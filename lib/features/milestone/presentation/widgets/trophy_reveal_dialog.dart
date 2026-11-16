@@ -12,6 +12,7 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/qf_mini_toast.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_card_backdrop.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_share_card.dart';
 import 'package:qurafy_app/features/share_card/presentation/services/share_card_image_service.dart';
 
@@ -92,6 +93,65 @@ class _TrophyRevealState extends State<_TrophyReveal>
   );
   double _frozenRotation = 0.0;
   final GlobalKey _cardBoundaryKey = GlobalKey();
+
+  /// Mode edit latar: swipe ala PageView mengganti foto lebih dulu, lalu
+  /// gradasi.
+  bool _editing = false;
+  bool _backdropPicked = false;
+  int _backdropIndex = 0;
+  double _photoOpacity = 0.7;
+  double _gradientOpacity = 0.7;
+  final PageController _backdropController = PageController();
+
+  TrophyCardBackdrop get _backdrop => trophyCardBackdrops[_backdropIndex];
+
+  /// Batas kepekaan latar: bawah hampir transparan, atas tidak pernah
+  /// mentok penuh supaya kartu tidak terlalu terang.
+  static const double _minBackdropOpacity = 0.25;
+  static const double _maxBackdropOpacity = 0.9;
+
+  double get _backdropOpacity =>
+      _backdrop.isPhoto ? _photoOpacity : _gradientOpacity;
+
+  void _onEditCard() {
+    setState(() {
+      _editing = true;
+      _backdropPicked = true;
+    });
+    QfMiniToast.show(
+      context,
+      'Geser kanan atau kiri untuk mengganti background',
+      icon: LucideIcons.moveHorizontal,
+    );
+  }
+
+  void _onBackdropSlider(double value) {
+    final clamped = value.clamp(_minBackdropOpacity, _maxBackdropOpacity);
+    setState(() {
+      if (_backdrop.isPhoto) {
+        _photoOpacity = clamped;
+      } else {
+        _gradientOpacity = clamped;
+      }
+    });
+  }
+
+  void _onBackdropPageChanged(int index) {
+    setState(() {
+      _backdropIndex = index;
+      _backdropPicked = true;
+    });
+  }
+
+  /// Kembali ke tampilan lencana awal: latar yang dipilih ikut dilepas.
+  void _onBackToReveal() {
+    setState(() {
+      _editing = false;
+      _backdropPicked = false;
+      _backdropIndex = 0;
+    });
+    _shareCardController.reverse();
+  }
 
   String get _description => MilestoneTrophyNarrative.resolve(
     widget.trophy,
@@ -209,6 +269,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
     _controller.dispose();
     _ambientController.dispose();
     _shareCardController.dispose();
+    _backdropController.dispose();
     super.dispose();
   }
 
@@ -247,6 +308,14 @@ class _TrophyRevealState extends State<_TrophyReveal>
                           : (_shareCardController.isDismissed
                                 ? _ambientController.value
                                 : _frozenRotation);
+                      // Gradasi terang tetap memakai tinta gelap.
+                      final lightSurface =
+                          _backdropPicked && _backdrop.usesDarkInk;
+                      final cardPadding = lerpDouble(
+                        QurafySpacing.space3,
+                        QurafySpacing.space5,
+                        morph,
+                      )!;
 
                       return Column(
                         mainAxisSize: MainAxisSize.min,
@@ -254,7 +323,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
                           TrophyShareCardTopBar(
                             morph: morph,
                             cardWidth: cardWidth,
-                            onBack: () => _shareCardController.reverse(),
+                            onBack: _onBackToReveal,
                             onClose: () => Navigator.of(context).maybePop(),
                           ),
                           RepaintBoundary(
@@ -264,22 +333,18 @@ class _TrophyRevealState extends State<_TrophyReveal>
                               height: cardHeight,
                               child: Container(
                                 clipBehavior: Clip.none,
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: QurafySpacing.space4,
-                                  vertical: lerpDouble(
-                                    QurafySpacing.space3,
-                                    QurafySpacing.space5,
-                                    morph,
-                                  )!,
-                                ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: morph),
+                                  color: _backdropPicked && !lightSurface
+                                      ? Colors.black
+                                      : Colors.white.withValues(alpha: morph),
                                   borderRadius: BorderRadius.circular(22.0),
-                                  border: Border.all(
-                                    color: const Color(0xFFE5E7EB)
-                                        .withValues(alpha: morph),
-                                    width: 1.0,
-                                  ),
+                                  border: _backdropPicked
+                                      ? null
+                                      : Border.all(
+                                          color: const Color(0xFFE5E7EB)
+                                              .withValues(alpha: morph),
+                                          width: 1.0,
+                                        ),
                                   boxShadow: [
                                     BoxShadow(
                                       color: Colors.black.withValues(
@@ -290,81 +355,158 @@ class _TrophyRevealState extends State<_TrophyReveal>
                                     ),
                                   ],
                                 ),
-                                child: Column(
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  clipBehavior: Clip.none,
                                   children: [
-                                    TrophyShareCardHeader(morph: morph),
-                                    Expanded(
-                                      child: Center(
-                                        child: TrophyShareCardContent(
-                                          badge: _RevealBadge(
-                                            trophy: widget.trophy,
-                                            achieved: widget.achieved,
-                                            progress: reduceMotion
-                                                ? 1.0
-                                                : _controller.value,
-                                            ambientRotation: ambientRotation,
-                                            radiantOpacity: 1.0,
+                                    if (_backdropPicked)
+                                      Positioned.fill(
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            22.0,
                                           ),
-                                          title: widget.trophy.title,
-                                          caption: widget.caption,
-                                          description: _description,
-                                          morph: morph,
+                                          child: PageView.builder(
+                                            controller: _backdropController,
+                                            physics: _editing
+                                                ? const PageScrollPhysics()
+                                                : const NeverScrollableScrollPhysics(),
+                                            onPageChanged:
+                                                _onBackdropPageChanged,
+                                            itemCount:
+                                                trophyCardBackdrops.length,
+                                            itemBuilder: (context, index) {
+                                              final backdrop =
+                                                  trophyCardBackdrops[index];
+                                              return TrophyCardBackdropLayer(
+                                                backdrop: backdrop,
+                                                opacity: backdrop.isPhoto
+                                                    ? _photoOpacity
+                                                    : _gradientOpacity,
+                                              );
+                                            },
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    TrophyShareCardFooter(
-                                      morph: morph,
-                                      initialActions: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
+                                    Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: QurafySpacing.space4,
+                                        vertical: cardPadding,
+                                      ),
+                                      child: Column(
                                         children: [
-                                          _OverlayAction(
-                                            label: 'Tutup',
-                                            onTap: () =>
-                                                Navigator.of(context)
-                                                    .maybePop(),
+                                          TrophyShareCardHeader(
+                                            morph: morph,
+                                            onBackground: _backdropPicked,
+                                            lightSurface: lightSurface,
                                           ),
-                                          if (widget.achieved) ...[
-                                            Container(
-                                              width: 1.0,
-                                              height: 20.0,
-                                              color: Colors.white.withValues(
-                                                alpha: 0.16,
+                                          Expanded(
+                                            child: Center(
+                                              child: TrophyShareCardContent(
+                                                badge: _RevealBadge(
+                                                  trophy: widget.trophy,
+                                                  achieved: widget.achieved,
+                                                  progress: reduceMotion
+                                                      ? 1.0
+                                                      : _controller.value,
+                                                  ambientRotation:
+                                                      ambientRotation,
+                                                  radiantOpacity: 1.0,
+                                                ),
+                                                title: widget.trophy.title,
+                                                caption: widget.caption,
+                                                description: _description,
+                                                morph: morph,
+                                                onBackground: _backdropPicked,
+                                                lightSurface: lightSurface,
                                               ),
                                             ),
-                                            _OverlayAction(
-                                              label: 'Bagikan',
-                                              icon: LucideIcons.share2,
-                                              emphasized: true,
-                                              onTap: () {
-                                                _frozenRotation =
-                                                    _ambientController.value;
-                                                _ambientController.stop();
-                                                _shareCardController.forward();
-                                              },
+                                          ),
+                                          TrophyShareCardFooter(
+                                            morph: morph,
+                                            onBackground: _backdropPicked,
+                                            lightSurface: lightSurface,
+                                            initialActions: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                _OverlayAction(
+                                                  label: 'Tutup',
+                                                  onTap: () =>
+                                                      Navigator.of(context)
+                                                          .maybePop(),
+                                                ),
+                                                if (widget.achieved) ...[
+                                                  Container(
+                                                    width: 1.0,
+                                                    height: 20.0,
+                                                    color: Colors.white
+                                                        .withValues(
+                                                          alpha: 0.16,
+                                                        ),
+                                                  ),
+                                                  _OverlayAction(
+                                                    label: 'Bagikan',
+                                                    icon: LucideIcons.share2,
+                                                    emphasized: true,
+                                                    onTap: () {
+                                                      _frozenRotation =
+                                                          _ambientController
+                                                              .value;
+                                                      _ambientController.stop();
+                                                      _shareCardController
+                                                          .forward();
+                                                    },
+                                                  ),
+                                                ],
+                                              ],
                                             ),
-                                          ],
+                                          ),
                                         ],
                                       ),
                                     ),
+                                    if (_editing && _backdropPicked)
+                                      Positioned(
+                                        left: 0.0,
+                                        right: 0.0,
+                                        top: (cardPadding / 2) + 1,
+                                        child: TrophyShareCardIndicator(
+                                          index: _backdropIndex,
+                                          count: trophyCardBackdrops.length,
+                                          lightSurface: lightSurface,
+                                        ),
+                                      ),
                                   ],
                                 ),
                               ),
                             ),
                           ),
-                          TrophyShareCardBottomActions(
-                            morph: morph,
-                            cardWidth: cardWidth,
-                            onEdit: () {
-                              QfMiniToast.show(
-                                context,
-                                'Fitur kustomisasi kartu segera hadir',
-                                icon: LucideIcons.palette,
-                              );
-                            },
-                            onSave: _onSaveCard,
-                            onShare: _onShareCard,
-                            onCopyText: _onCopyText,
+                          SizedBox(height: QurafySpacing.space4),
+                          AnimatedSwitcher(
+                            duration: Duration(milliseconds: 500),
+                            child: _editing
+                                ? TrophyShareCardEditBar(
+                                    morph: morph,
+                                    cardWidth: cardWidth,
+                                    label: _backdrop.isPhoto
+                                        ? 'Opasitas foto · ${_backdrop.label}'
+                                        : 'Kekuatan gradasi · ${_backdrop.label}',
+                                    valueLabel:
+                                        '${(_backdropOpacity * 100).round()}%',
+                                    value: _backdropOpacity,
+                                    min: _minBackdropOpacity,
+                                    max: _maxBackdropOpacity,
+                                    onChanged: _onBackdropSlider,
+                                    onDone: () =>
+                                        setState(() => _editing = false),
+                                  )
+                                : TrophyShareCardBottomActions(
+                                    morph: morph,
+                                    cardWidth: cardWidth,
+                                    onEdit: _onEditCard,
+                                    onSave: _onSaveCard,
+                                    onShare: _onShareCard,
+                                    onCopyText: _onCopyText,
+                                  ),
                           ),
                         ],
                       );
