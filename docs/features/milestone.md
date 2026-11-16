@@ -1,472 +1,331 @@
-# Milestone
+# Milestone & Trofi
 
-Status: **rencana, belum dikerjakan.** Dokumen ini menetapkan definisi, data, dan
-tampilan milestone sebelum satu baris kode ditulis.
+Status: **UI selesai dengan data dummy; koneksi server belum.** Dokumen ini
+mencatat bentuk yang sudah ada di aplikasi. Untuk aturan hitung dan kontrak
+endpoint lihat dokumen terpisah: `docs/backend-milestone-spec.md`.
 
-Terkait: `docs/qurafy-pro-expansion.md` §3.9 (peta 30 juz), `docs/api-contract.md`
-§8 (analytics), `docs/notifications.md` (kategori `pencapaian`),
-`docs/design-system.md`.
+Terkait: `docs/prd-mvp.md`, `docs/design-system.md`,
+`docs/backend-milestone-spec.md`, `docs/notifications.md`
+(kategori `pencapaian`).
 
 ---
 
-## 1. Ringkasan & keputusan
+## 1. Ringkasan
 
-Milestone adalah penanda **juz yang sudah tuntas dibaca lewat Qurafy**, ditampilkan
-seperti lemari trofi pribadi: 4 lencana terdekat di kartu profil, sisanya di layar
-grid "Pencapaian".
+Milestone adalah lemari trofi pribadi. Empat lencana terdekat tampil di kartu
+Pengaturan; seluruh koleksi (43 lencana) ada di layar Pencapaian. Setiap lencana
+yang sudah tercapai bisa dibuka dalam overlay gelap, lalu disimpan atau
+dibagikan sebagai gambar kartu pencapaian 9:16 dengan latar yang bisa diatur.
 
 | Keputusan | Nilai |
 | --- | --- |
-| Satuan | Juz tuntas (bukan halaman, bukan persentase) |
-| Tangga | 1 · 5 · 10 · 15 · 20 · 25 juz, lalu **Khatam** |
-| Trofi khatam berulang | ke-1 · ke-2 · ke-3 · ke-5 · ke-10 (muncul di layar) |
-| Trofi kegiatan | 1 · 10 · 50 · 100 jadwal selesai (muncul di grid) |
 | Sumber angka | Server (BE menghitung), aplikasi hanya menampilkan |
-| Lokasi UI | Kartu profil (Pengaturan) → 4 lencana + baris "Lihat semua" → layar grid |
-| Rute baru | `/milestones` (`milestonesPath`), satu file layar |
-| Tier | Milestone **Free**; peta 30 juz penuh tetap **Pro** |
-| Tahap pertama | UI + data dummy, tanpa BLoC/usecase/API |
+| Satuan progres | Juz tuntas · jadwal selesai · khatam · hari streak |
+| Koleksi langka | Lima lencana berbasis momen/tahun (`isSpecial`) |
+| Katalog trofi | Hardcoded di aplikasi (`milestone_trophy.dart`) — identitas visual milik klien |
+| Tier | Milestone **Free**; analytics tetap Pro dan tidak dipakai |
+| Data akun | Dummy (`milestone_demo.dart`) sampai endpoint tersedia |
 
-Alasan memilih juz: ia satuan asli Al-Qur'an, jadi angkanya langsung bermakna
-("5 juz" lebih berarti daripada "100 halaman"). Angka juz juga tidak perlu
-dijelaskan ulang oleh teks.
+Alasan juz jadi satuan utama: ia satuan asli Al-Qur'an, jadi angkanya langsung
+bermakna ("5 juz" lebih berarti daripada "100 halaman") dan tidak perlu
+dijelaskan ulang.
 
 ---
 
-## 2. Kondisi kode saat ini (fakta, bukan asumsi)
+## 2. Fakta kode saat ini
 
-| Komponen | Lokasi | Status |
+| Bagian | Lokasi | Status |
 | --- | --- | --- |
-| Kartu profil | `lib/features/settings/presentation/widgets/settings_widgets.dart` (`ProfileCard`) | Ada |
-| Layar Pengaturan | `lib/features/settings/presentation/pages/settings_page.dart` | Ada; profil berada di dalam layar ini, tidak ada layar profil terpisah |
-| Batas 30 juz (`startPage`) | `GET /quran/metadata` → `juzList[]`, di-cache lokal | Ada |
-| Total bacaan seumur hidup | `GET /analytics?period=all` → `totalPagesRead`, `totalKhatamCompleted` | Ada, **Pro** |
-| Notifikasi pencapaian | `category=pencapaian`, `kind=first_plan` / `khatam_completed` | Ada |
-| Agregat juz tuntas | — | **Belum ada di API** |
+| Entity + katalog 43 trofi | `lib/features/milestone/domain/entities/milestone_trophy.dart` | Ada |
+| Penggambar lencana vektor | `lib/features/milestone/presentation/widgets/trophy_badge.dart` | Ada |
+| Tile lencana | `.../presentation/widgets/milestone_trophy_tile.dart` | Ada |
+| Kartu profil (4 lencana) | `.../presentation/widgets/milestone_preview_card.dart` | Ada |
+| Layar Pencapaian | `.../presentation/pages/milestone_page.dart` | Ada |
+| Layar Kegiatan (tangga penuh) | `.../presentation/pages/milestone_activity_page.dart` | Ada |
+| Overlay reveal + kartu bagikan | `.../presentation/widgets/trophy_reveal_dialog.dart` dan `trophy_share_card.dart` | Ada |
+| Latar kartu bagikan | `.../presentation/widgets/trophy_card_backdrop.dart` | Ada |
+| Angka dummy | `.../presentation/milestone_demo.dart` | Ada, satu sumber |
+| Rute | `AppRouter.milestonesPath = '/milestones'`, `milestoneActivitiesPath = '/milestones/activities'` | Ada |
+| Entri di Pengaturan | `settings_page.dart` → `QfMilestonePreviewCard` (typedef) | Ada |
+| Warna tier lencana | `lib/core/design_system/trophy_palette.dart` | Ada |
+| Fetch BE | — | **Belum ada** (belum ada cubit/usecase/repository) |
 
-Kesimpulan: tidak ada endpoint yang bisa menjawab "berapa juz yang sudah tuntas
-seumur hidup". `totalPagesRead` **tidak boleh** dipakai sebagai pengganti — baca
-ulang juz 1 lima kali akan terbaca "5 juz" padahal tidak pernah keluar dari juz 1,
-dan pengguna bisa mendapat lencana Khatam tanpa khatam.
-
-Karena itu tahap pertama sengaja UI-only dengan angka dummy.
-
----
-
-## 3. Definisi "juz tuntas" (aturan hitung, untuk BE)
-
-1. Satu juz dinyatakan tuntas bila **seluruh halaman** dalam rentangnya tercakup
-   jadwal yang berstatus `completed`.
-2. Rentang halaman juz diambil dari metadata: `[startPage(juz), startPage(juz+1) - 1]`.
-   Juz 30 berakhir di halaman 604. Batas ini **tidak** 20 halaman rata — juz 1
-   adalah halaman 1–21.
-3. Halaman dihitung dari jadwal yang selesai, bukan dari sesi parsial. Sesi baca
-   setengah juz tidak menambah apa pun sampai jadwalnya ditandai selesai.
-4. Perhitungan **lintas plan dan lintas waktu**, dideduplikasi per nomor juz. Juz
-   yang tuntas di dua plan berbeda tetap dihitung satu.
-5. Plan yang dibatalkan/diregenerasi tidak menghapus juz yang sudah tuntas — riwayat
-   bacaan tidak boleh hilang (PRD §4).
-6. Hari dalam status jeda belum dihitung; setelah jadwalnya selesai, baru dihitung.
-7. Khatam berulang **tidak menambah juz unik**. Karena itu jumlah khatam dikirim
-   sebagai angka terpisah (`khatamCount`), bukan digabung ke tangga juz.
-
-Konsekuensi yang harus diterima dan tidak boleh disembunyikan: pengguna yang
-membaca 18 dari 20 halaman sebuah juz belum mendapat lencana juz itu. Lencana
-menandai tuntas, bukan "hampir".
+Tidak ada state loading/error karena belum ada jaringan. Semua angka berasal
+dari konstanta dummy yang sama untuk kartu profil dan layar grid.
 
 ---
 
-## 4. Tangga milestone
+## 3. Katalog trofi (43)
 
-| # | Label | Syarat | Alasan |
+Katalog tinggal di aplikasi. BE **tidak** mengirim daftar trofi, judul, tier,
+atau bentuk — cukup angka progres dan kode koleksi langka (lihat
+`docs/backend-milestone-spec.md`).
+
+| Keluarga | Jumlah | Progres | Field BE |
 | --- | --- | --- | --- |
-| 1 | `1` | 1 juz tuntas | Kemenangan pertama; titik paling menentukan untuk bertahan |
-| 2 | `5` | 5 juz tuntas | Ritme wajar untuk plan 30 hari |
-| 3 | `10` | 10 juz tuntas | Sepertiga Al-Qur'an |
-| 4 | `15` | 15 juz tuntas | Separuh jalan |
-| 5 | `20` | 20 juz tuntas | Dua pertiga |
-| 6 | `25` | 25 juz tuntas | Mendekati akhir |
-| 7 | `Khatam` | 30 juz tuntas | Seluruh Al-Qur'an |
+| Juz | 7 | `juzCompleted` | `juzCompleted` |
+| Kegiatan | 17 | `schedulesCompleted` | `schedulesCompleted` |
+| Istiqamah (streak) | 7 | `currentStreakDays` | `currentStreakDays` |
+| Khatam | 7 | `khatamCount` | `khatamCount` |
+| Koleksi langka | 5 | kode dari BE | `specialUnlocked[].code` |
 
-Trofi khatam berulang — sumbu berbeda (pengulangan), hanya muncul di layar grid,
-tidak pernah dicampur ke deret 4 lencana di profil:
+### 3.1 Juz (`kJuzTrophies`)
 
-| Label | Syarat |
-| --- | --- |
-| `Khatam ke-1` | `khatamCount >= 1` |
-| `Khatam ke-2` | `khatamCount >= 2` |
-| `Khatam ke-3` | `khatamCount >= 3` |
-| `Khatam ke-5` | `khatamCount >= 5` |
-| `Khatam ke-10` | `khatamCount >= 10` |
-
-Trofi kegiatan — bukan jumlah juz, tapi jumlah jadwal yang sudah dituntaskan
-bersama Qurafy. Sumbu ketiga, memakai `schedulesCompleted`:
-
-| Label | Syarat |
-| --- | --- |
-| `1 jadwal` | `schedulesCompleted >= 1` |
-| `10 jadwal` | `schedulesCompleted >= 10` |
-| `50 jadwal` | `schedulesCompleted >= 50` |
-| `100 jadwal` | `schedulesCompleted >= 100` |
-
-Total trofi = 7 juz + 4 kegiatan + 5 khatam = **16**. `Khatam` (30 juz) menandai
-seluruh Al-Qur'an tuntas; `Khatam ke-1` menandai khatam pertama yang dicatat
-server sebagai khatam selesai. Keduanya bisa muncul bersamaan dan itu memang
-disengaja. Layar menampilkan ketiganya; profil hanya juz, karena dua sumbu lain
-jarang bergerak dan akan menggeser tujuan berikutnya di kartu profil.
-
----
-
-## 5. Yang tidak dibangun
-
-- **Papan peringkat, perbandingan dengan pengguna lain, angka yang memeringkat** —
-  dilarang `BR-NOTIF-11`.
-- **Penghitung "berapa yang terlewat"** — dilarang `BR-NOTIF-3`.
-- **Layar trofi di dalam alur Pemberitahuan, atau papan peringkat** — ditolak
-  `docs/notifications.md` §5.6. Lemari trofi pribadi di profil (keputusan produk)
-  tetap tidak memuat angka peringkat, perbandingan, atau urutan pengguna lain.
-- **Lencana berbasis durasi, jumlah ayat, atau jumlah sesi** ("24 jam", "1.000 ayat",
-  "100 sesi"). Tidak diminta, tidak bermakna sekilas, dan menambah state permanen
-  yang harus dijaga selamanya.
-- **Streak sebagai milestone.** Streak mudah rusak dan mendorong rasa bersalah;
-  dokumen produk berulang kali menolaknya.
-- **Menyimpan status milestone di perangkat.** Server adalah sumber kebenaran.
-
----
-
-## 6. Kontrak data (usulan untuk BE)
-
-Milestone **tidak** boleh menumpang `GET /analytics` karena endpoint itu dibatasi
-Pro (`ANALYTICS_PRO_REQUIRED`), sedangkan milestone Free. Usulan endpoint terpisah:
-
-### 6.1 Get Milestones
-
-- **Endpoint:** `GET /api/v1/milestones`
-- **Auth:** Bearer Token
-- **Query/header:** tidak ada. Ini agregat seumur hidup, jadi tanggal dan zona
-  waktu tidak mengubah hasil.
-
-**Response `200 OK`:**
-
-```json
-{
-  "code": "200",
-  "message": "success",
-  "data": {
-    "juzCompleted": 8,
-    "completedJuz": [1, 2, 3, 4, 5, 6, 7, 8],
-    "schedulesCompleted": 42,
-    "khatamCount": 1
-  }
-}
-```
-
-| Field | Tipe | Keterangan |
-| --- | --- | --- |
-| `juzCompleted` | integer 0–30 | Jumlah juz tuntas. Cukup untuk tangga lencana. |
-| `completedJuz` | array integer | Nomor juz yang tuntas, urut naik. Dipakai peta 30 juz (Pro). |
-| `khatamCount` | integer ≥ 0 | Jumlah khatam selesai, termasuk pengulangan. |
-
-Catatan:
-
-- `nextMilestone` dan daftar `achieved[]` sengaja **tidak** diminta. Keduanya bisa
-  diturunkan dari `juzCompleted`; menambahkannya hanya menambah dua sumber
-  kebenaran.
-- Teks perayaan tetap milik server lewat notifikasi `pencapaian` yang sudah ada
-  (`BR-NOTIF-3`). Aplikasi tidak menyusun ulang kalimatnya.
-- Bila BE belum bisa menyediakan `completedJuz` pada rilis pertama, `juzCompleted`
-  saja sudah cukup; peta 30 juz menyusul.
-
----
-
-## 7. Tampilan
-
-Bentuknya lemari trofi pribadi: **4 lencana** di kartu profil, lalu **16 trofi**
-di layar "Pencapaian". Tidak ada halaman detail per trofi, tidak ada animasi.
-
-### 7.1 Kartu profil — 4 lencana + "Lihat semua"
-
-Di `settings_page.dart`, tepat setelah `ProfileCard`, sebelum "Aktivitas & Simpanan":
-
-```
-Pencapaian                                   8 juz    <- QfSectionLabel + trailing
-┌──────────────────────────────────────────────────┐
-│      ◉          ○          ○          ○          │
-│      5         10         15         20          │
-├──────────────────────────────────────────────────┤
-│  Lihat semua pencapaian                     ›    │
-└──────────────────────────────────────────────────┘
-```
-
-Isi kartu, atas ke bawah:
-
-1. **Deret 4 lencana**, padding `space3` horizontal, `space4` atas-bawah. Tiap
-   lencana mengambil lebar sama (`Expanded`), isi: perisai 64px + label 12px
-   di tengah.
-2. **Divider** 1px `edgeSoft`, selebar kartu (bukan ber-padding).
-3. **Baris "Lihat semua pencapaian"**: teks `body` 14 w500 `ink` di kiri,
-   `LucideIcons.chevronRight` 18 `faint` di kanan, padding `space4` × `space3`.
-   Baris ini `InkWell` selebar kartu — bentuk yang sama dengan baris Pro di
-   `ProfileCard`, jadi profil punya satu bahasa untuk "baris yang membuka sesuatu".
-
-**Jendela 4 lencana tidak selalu 1·5·10·15.** Yang tampil adalah lencana di sekitar
-progres sekarang, supaya selalu ada satu yang menyala dan tiga tujuan berikutnya:
-
-```
-lastAchieved = indeks lencana juz terakhir yang tercapai   // -1 bila belum ada
-start        = clamp(lastAchieved, 0, 3)                    // 7 lencana - 4 = 3
-tampil       = lencanaJuz[start .. start + 3]
-```
-
-Contoh: 8 juz → `5 10 15 20`; 0 juz → `1 5 10 15`; 30 juz → `15 20 25 Khatam`.
-Trofi khatam berulang **tidak** masuk deret ini.
-
-Trailing label seksi memakai `"<n> juz"` dari angka yang sama dengan lencana.
-
-### 7.2 Bentuk lencana
-
-Satu bentuk untuk semua trofi (`QfTrophyBadge`): **perisai berujung runcing ala
-mihrab**, lebar 64px di profil dan 72/64/56px di layar Pencapaian, rasio 52:60.
-Yang berbeda
-antartrofi hanya **angka di tengah** dan **warna tingkat** — bukan ikon.
-
-**Angka, bukan ikon.** Isi perisai adalah angka pencapaian (`1`, `5`, `10`, …,
-`30`, `2`, `3`, `5`, `10`) dari `MilestoneTrophy.target`, diset Inter w600 pada
-40% lebar perisai. Tiga alasan:
-
-1. Angka adalah satu-satunya pembeda yang tidak menambah kosakata visual baru,
-   sehingga lima belas trofi tetap terbaca sebagai satu koleksi.
-2. Ikon garis dari pustaka umum (Lucide dan sejenisnya) membuat semua lencana
-   terasa berasal dari templat yang sama; itu justru slop yang ingin dihindari.
-3. Angka Arab-Indic sempat dicoba dan gagal terbaca pada 56px bagi pembaca
-   Indonesia. Angka Latin menang karena jelas.
-
-**Tingkat menentukan bentuk dan warna** ([TrophyTier]). Trofi yang lebih langka
-tidak hanya berubah warna, siluetnya juga berubah:
-
-| Tingkat | Trofi | Bentuk | Warna |
+| Target | Judul | Tier | Bentuk |
 | --- | --- | --- | --- |
-| `common` | 1 · 5 · 10 · 15 juz, 1 · 10 jadwal | perisai mihrab | slate `#55657D` → `#2B3542` |
-| `rare` | 20 · 25 juz, 50 jadwal, khatam ke-2 | segi delapan sama sisi | petrol `#1E4E79` → `#0A2337` |
-| `epic` | Khatam (30 juz), 100 jadwal, khatam ke-3/5/10 | medali berkelopak (rosette 8) | wine `#6B1F3A` → `#2A0A16`, tepi emas `#D3B072` |
+| 1 | `1 juz` | common | shield (bawaan) |
+| 5 | `5 juz` | common | shield |
+| 10 | `10 juz` | rare | octagon |
+| 15 | `15 juz` | rare | octagon |
+| 20 | `20 juz` | epic | rosette |
+| 25 | `25 juz` | mythic | star |
+| 30 | `Khatam` | legendary | crown |
 
-Alasan bentuk ikut berubah: warna saja sulit dibedakan oleh sebagian mata dan
-hilang di mode kontras tinggi; siluet berbeda tetap terbaca. Rosette dipilih
-untuk puncak karena pola kelopak adalah geometri Islam yang lazim dan terasa
-lebih khidmat daripada bintang.
+### 3.2 Kegiatan (`kActivityTrophies`)
 
-Warna ini **bukan hijau** dan hidup di satu tempat saja:
-`lib/core/design_system/trophy_palette.dart`. Alasannya: tiga tingkat hijau
-tidak cukup berbeda pada lencana 56px, sedangkan hierarki kelangkaan harus
-terbaca sekilas. Rampanya sengaja gelap supaya angka putih tetap kontras; emas
-hanya muncul di tingkat tertinggi. Hijau tetap milik brand (panel mihrab, tombol,
-aksen lain), jadi lencana tidak bersaing dengan identitas app.
+Target: `1, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800,
+900, 1000` jadwal selesai.
 
-**Efek timbul** dibangun berlapis, bukan gradien datar:
+- `common`: 1–75
+- `rare`: 100–200
+- `epic`: 250–300
+- `mythic`: 400 (star)
+- `legendary`: 500 (crown), 600 (dome), 700 (mihrab), 800 (lantern),
+  900 (shamsa), 1000 (tripleCrown)
 
-1. Bayangan lembut di bawah perisai (`drawShadow`, elevasi 2,8).
-2. Badan perisai bergradasi sesuai tingkat, arah 135°.
-3. Bayangan dalam di tepi atas (hitam 22% → transparan) — inilah yang membuat
-   lencana terbaca punya ketebalan, bukan stiker.
-4. Bezel: garis tepi bergradasi putih 75% di atas → 3% di bawah, lebar 1,6.
-   Tingkat `epic` memakai tepi `accent` supaya tetap terasa Qurafy.
-5. Kilau atas (putih 20% → transparan, berhenti di 34/56 supaya tidak ada garis
-   potong) dan bayangan bawah (hitam 20%).
-6. Garis gema perisai di dalam (skala 0,84, putih 30%) sebagai satu detail
-   arsitektural.
-7. Angka putih dengan bayangan tipis 0,8 unit agar ikut terlihat dicetak.
+### 3.3 Istiqamah (`kStreakTrophies`)
 
-Gradien hanya dipakai untuk badan perisai, bukan lapisan lain. Aset SVG tidak
-dipakai karena `flutter_svg` tidak ada di tech stack; path vektor digambar di
-`CustomPaint` dan tetap bisa diekspor.
+Target: `10, 20, 30, 40, 50, 75, 100` hari streak. Tier: 10 common, 20–30 rare,
+40–50 epic, 75 mythic (star), 100 legendary (tripleCrown).
 
-- Tercapai: warna tingkat + angka putih.
-- Belum tercapai: `surface` → `edgeSoft`, tepi `muted` 40%, angka `muted`.
-  Bukan `faint` — kontras `faint` di atas putih hanya ~2,5:1 dan gagal untuk
-  angka maupun teks 11px.
+### 3.4 Khatam (`kKhatamTrophies`)
 
-### 7.3 Layar "Pencapaian"
+Target: `1, 2, 3, 5, 7, 8, 10` khatam. Tier: 1 common, 2–3 rare, 5 epic,
+7 mythic (star), 8 legendary (crown), 10 legendary (tripleCrown).
 
-Rute `/milestones` (`AppRouter.milestonesPath`), file
-`lib/features/milestone/presentation/pages/milestone_page.dart`. Tampilan akhir:
-`docs/assets/milestone-page.png`.
+### 3.5 Koleksi langka (`kSpecialTrophies`)
 
-Hierarki dibawa ukuran lencana, bukan kotak: juz paling besar (perjalanan utama),
-kegiatan satu tingkat di bawahnya, khatam ulang paling kecil.
+| Kode BE (usulan) | Judul | Syarat | Tier & bentuk |
+| --- | --- | --- | --- |
+| `pioneer_2026` | `Perintis 2026` | Akun dibuat pada tahun peluncuran 2026 | mythic · shamsa + logo |
+| `ramadan_khatam_2027` | `Khatam Ramadan 2027` | Khatam 30 juz di dalam Ramadan 1448 H | legendary · dome |
+| `dawn_guard` | `Penjaga Fajar` | Menyelesaikan jadwal tilawah waktu fajar | epic · lantern |
+| `night_guard` | `Penjaga Malam` | Menyelesaikan tilawah di sepertiga malam | epic · mihrab |
+| `ramadan_presence_2027` | `Ramadan 2027` | **Aktivitas apa pun** di Qurafy selama Ramadan 1448 H / 2027 | rare · ketupat (emas) |
 
-```
-←  Pencapaian
-
-Juz tuntas                     8
-Jadwal selesai                42
-Khatam                         1
-
-Juz                            2 dari 7
-[1] [5] [10]                      <- 72px, 3 per baris
-[15] [20] [25]
-[30]
-
-Kegiatan                       2 dari 4
-[1] [10] [50]                     <- 64px
-[100]
-
-Khatam ulang                   1 dari 5
-[1] [2] [3]                       <- 56px
-[5] [10]
-```
-
-Spesifikasi:
-
-- `Scaffold` `paper`, `AppBar` seperti `bookmarks_page.dart`: panah kiri 20
-  `ink`, judul "Pencapaian" 18 w500 `ink`, tanpa elevation.
-- **Ringkasan berbentuk daftar nilai**: tiga baris, label 13px `muted` di kiri
-  dan angka 16px w500 `ink` rata kanan. Pemisahnya hanya jarak 10px; tanpa
-  garis, kotak, atau bar. Alasan: tiga angka ini satu kalimat fakta tentang
-  perjalanan, dan daftar nilai membaca lebih tenang daripada tiga kolom angka
-  yang saling berebut perhatian. Hierarki tetap ada karena angkanya lebih berat
-  dari labelnya.
-- **Tiga rak trofi** (`_TrophyShelf`): judul kecil dengan trailing `"<n> dari
-  <m>"`, lalu `Wrap` 4 kolom dengan lebar item dihitung dari `LayoutBuilder`
-  supaya tidak pernah overflow di 320px.
-- Ukuran lencana: **72px** (juz), **64px** (kegiatan), **56px** (khatam ulang).
-  Perbedaan ukuran adalah hierarki isi, bukan dekorasi.
-- **Tiga lencana per baris** untuk semua rak, sesuai keputusan produk. Baris
-  terakhir yang belum penuh dibiarkan rata kiri, tidak dipaksa center.
-- Judul trofi 11px (`ink` tercapai, `muted` belum, w600 untuk yang berikutnya).
-  Keterangan 10px: `"Tercapai"`, atau `"<n> juz lagi"` / `"<n> jadwal lagi"` /
-  `"<n> khatam lagi"`; memakai `accentDeep` untuk yang tercapai dan yang
-  berikutnya, `muted` untuk sisanya.
-- Tanpa kartu per seksi, tanpa bayangan, tanpa panel gradasi. Pemisah antarseksi
-  24px ruang.
-- Semua trofi selalu tampil; layar ini peta jalan, bukan rak barang yang sudah
-  didapat.
-- Satu-satunya ikon adalah panah kembali di AppBar (navigasi, bukan hiasan).
-
-### 7.4 Interaksi
-
-- **Setiap lencana bisa diketuk** (profil maupun layar Pencapaian). Ketukan
-  membuka overlay **gelap ber-blur** (hanya trofi yang sudah tercapai;
-  trofi terkunci tidak bisa diketuk dan tidak punya splash), mengikuti `KhatamDayCompletedShareOverlay`:
-  `barrierColor` hitam 78%, `BackdropFilter` blur 8px yang ikut animasi masuk,
-  tanpa kartu putih. Lencana 168px di tengah, judul 24px, keterangan 13px.
-  Tema dipaksa `QurafyTheme.dark` supaya token teks tetap putih.
-- Lencana membesar sambil berputar satu putaran penuh pada sumbu Y, lalu kilau
-  putih menyapu **dari tepi kiri ke luar tepi kanan** dan meredup sampai habis.
-  Di akhir animasi masker kilau dilepas, sehingga lencana kembali ke warna
-  aslinya tanpa sisa sorotan. Total ~1,1 detik, tidak berulang.
-- Tujuan gerak: menandai bahwa lencana bisa diperiksa lebih dekat, bukan hiasan.
-  Tidak ada loop, tidak ada animasi saat idle.
-- Aksi di dasar overlay berupa dua teks berpemisah tipis, sama seperti overlay
-  khatam selesai: **"Tutup"** (muted) dan **"Bagikan"** (putih, dengan ikon
-  `share2`). Bagikan memakai `share_plus` dengan teks
-  `"Aku sudah mencapai <judul> di Qurafy."` — tanpa tautan atau angka tambahan.
-- Trofi yang belum tercapai **tidak punya tombol bagikan**: tidak ada yang bisa
-  dibagikan.
-- Menutup: aksi "Tutup" atau tombol kembali Android. Barrier tidak bisa ditutup
-  dengan ketukan di luar; pengguna memilih "Tutup" atau "Bagikan".
-- Baris "Lihat semua pencapaian" di profil tetap `context.push` ke
-  `AppRouter.milestonesPath`; kembali lewat panah kiri.
-- Konten dibungkus `Material`, sehingga tidak ada garis bawah kuning bawaan
-  Flutter pada teks.
-
-### 7.5 Keadaan layar
-
-| Keadaan | Profil | Grid |
-| --- | --- | --- |
-| Memuat | Skeleton 4 perisai 56 + garis label (`QfSkeleton`), tinggi kartu tetap | Skeleton 3×2 tile |
-| Galat | Kartu tetap muncul, isi diganti satu baris "Belum bisa dimuat" + teks tombol "Coba lagi" | Layar galat: ikon, pesan, tombol "Coba lagi" |
-| Kosong (0 juz) | Lencana `1 5 10 15`, semua belum tercapai | Semua tile belum tercapai; tidak ada teks khusus |
-
-Dummy tahap pertama: `juzCompleted = 8`, `schedulesCompleted = 42`,
-`khatamCount = 1` → profil menampilkan `5 10 15 20` (5 menyala); grid menampilkan
-Khatam (30 juz) belum tercapai, 50 jadwal "8 jadwal lagi", dan Khatam ke-2
-"1 khatam lagi".
-
-### 7.6 Aksesibilitas
-
-- Setiap lencana/tile punya label semantik: `"5 juz, tercapai"`,
-  `"10 juz, 2 juz lagi"`, `"Khatam ke-2, 1 khatam lagi"`.
-- Baris "Lihat semua pencapaian" adalah satu tombol dengan target ketuk selebar
-  kartu (≥48px tinggi) dan label semantik yang sama dengan teksnya.
-- Semua teks kecil memakai `muted` minimal; `faint` hanya untuk ikon dekoratif
-  chevron, bukan untuk informasi.
-- Animasi reveal menghormati `MediaQuery.disableAnimations`: bila gerak
-  dimatikan sistem, lencana langsung tampil besar tanpa putaran dan kilau.
-- Status tidak hanya dibedakan warna: selalu ada kata "Tercapai" / "n lagi".
+Koleksi langka tidak memakai tangga target; statusnya murni dari daftar kode
+yang dikirim BE. Judul, deskripsi, tier, dan bentuk tetap milik aplikasi.
+Definisi syarat tiap kode ada di `docs/backend-milestone-spec.md` §4.
 
 ---
 
-## 8. Tier
+## 4. Bahasa visual lencana
 
-| Bagian | Free | Pro |
-| --- | --- | --- |
-| Lemari trofi (4 lencana di profil + 16 trofi) | ✓ | ✓ |
-| Peta 30 juz + jejak seumur hidup | — | ✓ (`qurafy-pro-expansion.md` §3.9) |
+`TrophyBadge` menggambar path vektor di `CustomPaint` (tanpa `flutter_svg`),
+rasio 52:60, ukuran: **48px** di kartu profil (50px untuk lencana tertinggi) dan
+**64px** di semua rak layar Pencapaian. Overlay reveal memakai **168px**.
 
-Milestone sengaja tidak dipagari: fungsinya memotivasi, dan memagari motivasi
-membuat pengguna Free tidak punya alasan kembali. Kedalaman visual (peta) yang
-dijual, bukan pencapaiannya.
+Lima tingkat, masing-masing beda siluet **dan** warna:
+
+| Tier | Warna (badan) | Tepi | Bentuk bawaan |
+| --- | --- | --- | --- |
+| `common` | slate `#55657D → #2B3542` | putih 75% | shield |
+| `rare` | petrol `#1E4E79 → #0A2337` | putih 60% | octagon |
+| `epic` | wine `#6B1F3A → #2A0A16` | emas `#D3B072` | rosette |
+| `mythic` | hijau `#064E3B → #022C22` | mint `#6EE7B7` | star |
+| `legendary` | emas `#FCD34D → #92400E` | emas terang `#FFFBEB` | crown |
+
+Bentuk khusus yang mengesampingkan bawaan tier: shield, octagon, rosette, crown,
+star, crescent, dome, mihrab, lantern, shamsa, gate, gem, celestial, tripleCrown,
+dan **ketupat**.
+
+Efek timbul: bayangan luar (elevasi 2,8), gradien badan 135°, bayangan dalam di
+tepi atas, bezel bergradasi, gloss atas, bayangan bawah, garis gema di dalam
+(skala 0,84), dan label/ikon dengan bayangan tipis. Tier legendary menambah halo
+emas radial dan sapuan kilau diagonal.
+
+### 4.1 Ketupat (Ramadan 2027)
+
+Satu-satunya lencana yang selalu memakai gradien emas mahkota tanpa mengubah
+tier-nya (`rare`). Bentuknya badan ketupat gemuk + dua daun di atas + ekor di
+bawah, dengan **facet 3D** (empat sisi dari tengah badan) dan **anyaman**:
+celah anyaman krem terang, strap emas, garis jahitan tipis. Label `2027` memakai
+tinta coklat gelap `#4A2A05` agar kontras di atas emas; tidak memakai ikon.
+Alasan bentuk khusus: koleksi langka harus beda siluet, bukan hanya beda warna.
+
+Tercapai = warna tier/emas + label terang; belum tercapai = `surface` →
+`edgeSoft`, tepi `muted` 40%, label `muted` (bukan `faint`, kontrasnya gagal).
 
 ---
 
-## 9. Tahapan implementasi
+## 5. Permukaan UI
 
-### Tahap 1 — UI dengan data dummy (selesai)
+### 5.1 Kartu profil — 4 lencana
 
-- [x] `lib/core/widgets/qf_trophy_badge.dart` — perisai trofi vektor, dua keadaan
-      (tercapai/belum), lebar 56px.
-- [x] `lib/core/widgets/cards/qf_milestone_preview_card.dart` — deret 4 lencana,
-      divider, baris "Lihat semua pencapaian" (`onSeeAll`).
-      Ditempatkan di `core/` karena profil ada di feature `settings` sedangkan
-      layar grid ada di feature `milestone`; aturan repo melarang import widget
-      antar-feature.
-- [x] `lib/features/milestone/presentation/pages/milestone_page.dart` — grid dua
-      seksi ("Juz", "Khatam berulang") + tile.
-- [x] `lib/features/milestone/presentation/milestone_demo.dart` — angka dummy
-      `8` juz dan `1` khatam, satu sumber untuk kedua permukaan.
-- [x] Daftarkan `AppRouter.milestonesPath = '/milestones'` + `GoRoute`
-      (`core/router/app_router.dart`).
-- [x] Sisipkan `QfMilestonePreviewCard` di `settings_page.dart` dengan angka dummy
-      dan `onSeeAll` → `context.push`.
-- [x] `lib/core/widgets/milestone_catalog.dart` — 16 trofi: target, label, dan
-      judul grid. Semua memakai medali yang sama.
-- [ ] Cek manual di perangkat: gradient, ikon per trofi, grid 15 tile, dan
-      pergeseran jendela profil. Belum ada test widget untuk tahap ini.
+`QfMilestonePreviewCard` di `settings_page.dart`, tepat setelah `ProfileCard`.
+Isi:
 
-Gate: tidak ada Bloc, usecase, repository, atau API yang tersentuh; angka dummy
-hanya hidup di satu tempat (pemanggil), bukan di dalam widget.
+1. Judul `Pencapaian` 16px w600 + subtitle `Lencana tertinggi: <judul> · <tier>`
+   (atau `Selesaikan jadwal untuk membuka lencana pertama` bila belum ada).
+2. Tautan `Lihat semua` (accent) → `/milestones`.
+3. Empat slot di atas satu garis track. Badge 48px (tertinggi 50px), judul trofi
+   11px, label kategori (`Tertinggi`, `Khatam`, `Jadwal`, `Streak`, `Spesial`,
+   `Juz`, `Tuntas`, `Target`). Garis track diwarnai `accent` sampai slot terakhir
+   yang tercapai, sisanya `edgeSoft`.
 
-### Tahap 2 — Sambung server (menunggu BE)
+Empat slot dipilih di klien:
 
-- [ ] Feature `lib/features/milestone/`: entity `MilestoneProgress`
-      (`juzCompleted`, `completedJuz`, `khatamCount`), repository, usecase, cubit.
-- [ ] `GET /api/v1/milestones` + mapping error sesuai `docs/api-contract.md`.
-- [ ] Ganti angka dummy di kedua permukaan; satu sumber state, jangan fetch dua kali.
-- [ ] Widget tetap presentational; angka berasal dari state di pemanggil, bukan
-      pemanggilan usecase di UI.
+1. Lencana tertinggi = skor `tierWeight + target`
+   (`legendary 50000, mythic 40000, epic 30000, rare 20000, common 10000`).
+2. Diisi lencana terbaik per kategori (khatam, jadwal, streak, spesial, juz).
+3. Sisa slot diisi target terdekat yang belum tercapai (`isNext` = yang pertama).
+4. Bila belum ada lencana sama sekali: `1 jadwal`, `10 hari streak`, `1 juz`,
+   `Perintis 2026` (semua belum tercapai, slot pertama ditandai `Target`).
 
-### Tahap 3 — Perayaan (opsional, terpisah)
+### 5.2 Layar Pencapaian
 
-Notifikasi `pencapaian` saat lencana baru terbuka, teks dari server. Bukan bagian
-dari tahap 2.
+Rute `/milestones`, urutan rak:
+
+1. **Kegiatan** — 64px, 3 per baris, jendela **6 trofi** digeser mengikuti
+   progres, minimal mulai target 50. Trailing `n dari 17` + chevron →
+   `/milestones/activities` (tangga penuh 17 trofi, 3 per baris).
+2. **Istiqamah** — 7 trofi, semua tampil.
+3. **Juz** — 7 trofi, semua tampil.
+4. **Khatam** — 7 trofi, semua tampil.
+5. **Koleksi Langka** — 5 trofi, 2 per baris (badge lebih besar per slot).
+
+Aturan tampilan:
+
+- `QfSectionLabel` dengan trailing `n dari m` (12px `muted`).
+- Lencana 64px + judul 11px + keterangan 10px. Keterangan: `Tercapai`, atau
+  `<sisa> <unit> lagi` (jadwal/hari/juz/khatam), atau teks khusus koleksi
+  (`Akun rilis 2026`, `Khatam di Ramadan`, `Tilawah saat Subuh`,
+  `Sepertiga malam`, `Aktif di Ramadan`, `Terkunci`).
+- Trofi berikutnya (`isNext`) memakai judul w600 dan keterangan `accentDeep`.
+- Semua trofi selalu tampil, termasuk yang terkunci — layar ini peta jalan.
+- Tidak ada kartu, bayangan, atau panel gelap; pemisah antarseksi 24px.
+
+### 5.3 Tile lencana
+
+`MilestoneTrophyTile`: `InkWell` radius `radiusXl`, padding vertikal `space1`.
+Trofi terkunci **tidak** punya `onTap` dan tidak punya splash. Semua tile punya
+label semantik `<judul>, <keterangan>`; `button: achieved`.
+
+### 5.4 Overlay reveal
+
+Ketukan lencana tercapai membuka `showGeneralDialog`:
+
+- Barrier hitam 78%, `BackdropFilter` blur 8px, tanpa kartu putih, tema dipaksa
+  `QurafyTheme.dark`.
+- Animasi: lencana 168px membesar + berputar satu putaran sumbu Y (~1,1 dtk),
+  sapuan kilau putih dari kiri ke kanan, lalu berhenti. Tier legendary/mythic
+  star mendapat radiant backdrop yang berputar lembut (14 dtk loop) saat idle.
+  `MediaQuery.disableAnimations` mematikan rotasi/loop.
+- Kartu pencapaian 333px dalam overlay: tinggi morph 386 → 592px, latar putih,
+  border tipis, sudut 22px saat belum ada background.
+- Isi kartu: header `PENCAPAIAN · 1448 H · 2026 M`, lencana, judul, caption
+  (`Tercapai`/`Lencana Tertinggi`), deskripsi naratif, footer watermark
+  (logo + `Qurafy` + `qurafy.app`).
+- Aksi awal: `Tutup` dan `Bagikan` (membuka kartu penuh). Setelah kartu terbuka:
+  baris tombol bulat **Edit · Simpan · Bagikan · Salin Teks**.
+- Kembali: mengecilkan kartu dan **melepas background** yang dipilih.
+- Simpan: `ShareCardImageService.capture` → galeri, nama file
+  `qurafy-trofi-<slug-judul>`. Bagikan: share sheet gambar + teks
+  `<judul>\n<caption>\n<deskripsi>\n\nQurafy · qurafy.app`. Salin Teks: teks
+  yang sama ke clipboard. Toast kecil untuk sukses/gagal.
+
+### 5.5 Edit background kartu bagikan (gratis)
+
+Tombol **Edit** membuka mode edit (bukan fitur Pro; dibatalkan sengaja supaya
+momen selebrasi tidak dipagari):
+
+- Toast petunjuk: `Geser kanan atau kiri untuk mengganti background`.
+- Latar berupa `PageView` di dalam kartu: **10 foto** dulu
+  (`kaaba, haram, madinah, payung, masjid, desert, gunung, forest, sea, malam`),
+  lalu **16 gradasi**. Swipe hanya aktif saat mode edit; di luar edit
+  `NeverScrollableScrollPhysics`.
+- Opacity slider kontekstual: `Opasitas foto · <nama>` atau
+  `Kekuatan gradasi · <nama>`, rentang **25%–90%**, default **70%**.
+- Dasar kartu **hitam** saat background aktif (opacity rendah memudar ke hitam,
+  bukan putih); gradasi terang (kapas/krem/dll.) tetap memakai dasar putih dan
+  tinta gelap. Border kartu dihilangkan saat background aktif.
+- Foto diberi tirai hitam 25% agar teks putih terbaca. Gradasi gelap mengalir
+  dari atas (vertikal, gelap di atas); gradasi terang tetap diagonal.
+- Teks, header, dan watermark otomatis putih saat background aktif (gelap di
+  gradasi terang).
+- Indikator titik (26 titik, aktif hijau `accent`) diletakkan di dalam kartu,
+  di tengah ruang antara watermark dan tepi bawah.
+- Tombol `Selesai` menutup mode edit; pilihan background tetap menempel sampai
+  tombol Kembali ditekan.
+- Latar di dalam `RepaintBoundary`, jadi Simpan/Bagikan ikut membawa background.
+
+Sumber data latar memakai enum share card (`ShareCardBackdrop`,
+`ShareCardGradient`) agar tidak ada aset/palet baru.
+
+---
+
+## 6. Aksesibilitas & gerak
+
+- Label semantik per tile: `<judul>, <keterangan>`; hanya trofi tercapai yang
+  ditandai `button`.
+- Status tidak hanya dibedakan warna: selalu ada kata `Tercapai` / `n lagi`.
+- Ukuran teks kecil minimal `muted`; `faint` hanya untuk chevron dekoratif.
+- Reveal menghormati `MediaQuery.disableAnimations`.
+- Indikator titik background belum punya label semantik; navigasi utamanya tetap
+  swipe (belum ada alternatif tombol).
+
+---
+
+## 7. Ketergantungan backend
+
+Milestone **Free** dan membutuhkan agregat seumur hidup yang tidak tersedia di
+endpoint analytics (Pro). Kontrak lengkap, definisi hitung, kode koleksi langka,
+dan acceptance checklist ada di `docs/backend-milestone-spec.md`.
+
+Ringkasnya, mobile hanya butuh `GET /api/v1/milestones` dengan:
+
+| Field | Dipakai untuk |
+| --- | --- |
+| `juzCompleted`, `completedJuz` | Rak Juz, skor lencana tertinggi, peta 30 juz Pro |
+| `schedulesCompleted` | Rak Kegiatan + halaman Kegiatan |
+| `khatamCount` | Rak Khatam |
+| `currentStreakDays` | Rak Istiqamah |
+| `specialUnlocked[].code` | Rak Koleksi Langka |
+
+Sampai endpoint tersedia, aplikasi memakai angka dummy di `milestone_demo.dart`.
+
+## 8. Integrasi state (tahap berikutnya)
+
+1. `MilestoneProgress` entity + repository + `GetMilestones` usecase + cubit di
+   `lib/features/milestone/`.
+2. `settings_page.dart` dan `milestone_page.dart` membaca satu state yang sama
+   (jangan fetch dua kali); parameter widget tetap presentational.
+3. Hapus `milestone_demo.dart` setelah state tersambung.
+4. Tidak ada BLoC/usecase yang dipanggil langsung dari widget selain lewat cubit.
+
+---
+
+## 9. Yang tidak dibangun
+
+- Papan peringkat, perbandingan pengguna, angka yang memeringkat
+  (`BR-NOTIF-11`).
+- Penghitung "berapa yang terlewat" (`BR-NOTIF-3`).
+- Lencana berbasis durasi/jumlah ayat/jumlah sesi.
+- Streak sebagai pengganti milestone (dipakai sebagai satu sumbu, bukan hukuman).
+- Menyimpan status trofi permanen di perangkat.
+- Pro gating untuk Edit background kartu share (dibatalkan; lihat §5.5).
 
 ---
 
 ## 10. Risiko & pertanyaan terbuka
 
-1. **Batas halaman → juz** harus dihitung dari metadata, bukan `page / 20`. Unit
-   test wajib ada untuk fungsi ini (juz 1 = 1–21, juz 30 berakhir 604).
-2. **Jadwal yang tuntas tapi juz-nya belum** tidak memberi lencana apa pun. Ini
-   sengaja; kalau produk ingin umpan balik lebih rapat, tambahkan progres "juz
-   berjalan" — tapi itu fitur berbeda, bukan lencana.
-3. **`completedJuz` untuk peta Pro** membutuhkan kepastian dari BE apakah
-   agregasinya bisa dihitung per-request atau perlu tabel rollup harian.
-4. **Nama field final** (`juzCompleted`, `completedJuz`, `khatamCount`) baru usulan;
-   harus disepakati BE sebelum tahap 2 dimulai.
-5. **Daftar 16 trofi masih tertutup di aplikasi.** Menambah trofi baru nanti berarti
-   mengubah grid, jendela 4 lencana, dan kontrak data sekaligus. Sampai ada
-   keputusan produk, jangan menambah trofi di luar dua sumbu di §4.
-6. **Jendela 4 lencana bergeser saat progres naik.** Itu disengaja (fokus ke tujuan
-   berikutnya), tapi artinya lencana "1 juz" hilang dari profil setelah pengguna
-   lewat jauh — tetap terlihat di grid. Jangan menambahkan animasi pergeseran pada
-   rilis pertama.
+1. **Katalog 43 trofi hardcoded**: menambah lencana berarti rilis aplikasi dan
+   memperbarui dokumen ini + test. Kode koleksi langka di `docs/backend-milestone-spec.md`
+   harus tetap sinkron dengan judul di katalog.
+2. **Indikator titik background** belum punya alternatif non-swipe untuk
+   aksesibilitas.
+3. **Dua lencana Khatam** (`Khatam` 30 juz dan `Khatam ke-1`) bisa muncul
+   bersamaan; itu disengaja, jangan digabung. Demikian juga `Khatam Ramadan 2027`
+   dan `Ramadan 2027` adalah lencana berbeda (khatam penuh vs sekadar aktif).
+4. **Angka dummy harus dihapus** dari `milestone_demo.dart` begitu state server
+   tersambung, agar tidak ada dua sumber kebenaran.
