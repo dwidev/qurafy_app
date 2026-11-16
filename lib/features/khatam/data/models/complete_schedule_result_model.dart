@@ -1,4 +1,5 @@
 import '../../domain/entities/complete_schedule_result.dart';
+import '../../../milestone/data/models/milestone_overlay_model.dart';
 import 'khatam_progress_model.dart';
 import 'schedule_reflection_model.dart';
 
@@ -9,6 +10,7 @@ class CompleteScheduleResultModel extends CompleteScheduleResult {
     required super.isPlanCompleted,
     required super.progress,
     super.reflection,
+    super.milestone,
   });
 
   factory CompleteScheduleResultModel.fromJson(Map<String, dynamic> json) {
@@ -23,6 +25,7 @@ class CompleteScheduleResultModel extends CompleteScheduleResult {
       reflection: reflectionObj != null
           ? ScheduleReflectionModel.fromJson(reflectionObj).toDomain()
           : null,
+      milestone: MilestoneOverlayModel.tryFromJson(json['milestone']),
     );
   }
 

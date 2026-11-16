@@ -10,6 +10,7 @@ import '../../domain/entities/complete_schedule_result.dart';
 import '../../domain/repositories/khatam_repository.dart';
 import '../../domain/usecases/complete_schedule_use_case.dart';
 import '../../../share_card/domain/entities/share_card_session_reference.dart';
+import '../../../milestone/presentation/milestone_unlock_presenter.dart';
 import '../bloc/today_schedule/today_schedule_bloc.dart';
 import '../bloc/today_schedule/today_schedule_event.dart';
 import '../bloc/today_schedule/today_schedule_state.dart';
@@ -142,11 +143,17 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
   ///
   /// Called by the host's BlocListener — kept here so the navigation logic
   /// stays co-located with the rest of the completion flow.
-  void finishSession(
+  ///
+  /// Lencana yang baru terbuka ditampilkan lebih dulu, sebelum halaman ditutup
+  /// atau berpindah ke layar khatam tuntas — momennya hanya sekali.
+  Future<void> finishSession(
     BuildContext context,
     CompleteScheduleResult result, {
     String? selectedFeelingEmoji,
-  }) {
+  }) async {
+    await MilestoneUnlockPresenter.present(context, result.milestone);
+    if (!context.mounted) return;
+
     if (!result.isPlanCompleted) {
       context.pop(
         KhatamScheduleCompletion(

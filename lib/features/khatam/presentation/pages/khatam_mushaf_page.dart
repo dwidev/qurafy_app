@@ -29,6 +29,7 @@ import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../khatam_group/presentation/bloc/group_reading_session/group_reading_session_bloc.dart';
 import '../../../khatam_group/presentation/bloc/group_reading_session/group_reading_session_state.dart';
+import '../../../milestone/presentation/milestone_unlock_presenter.dart';
 import '../../../quran/domain/entities/mushaf_page.dart';
 import '../../../quran/domain/entities/position.dart';
 import '../../../quran/presentation/pages/tajweed_info_page.dart';
@@ -731,7 +732,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     return BlocProvider.value(
       value: _todayScheduleBloc,
       child: BlocListener<TodayScheduleBloc, TodayScheduleState>(
-        listener: (context, state) {
+        listener: (context, state) async {
           if (state is TodayScheduleSaving && _isSavingSession) {
             QfLoadingDialog.show(context);
           } else if (state is TodayScheduleSessionSaved) {
@@ -739,6 +740,11 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
             if (_isSavingSession) {
               _isSavingSession = false;
               if (context.mounted) {
+                await MilestoneUnlockPresenter.present(
+                  context,
+                  state.session.milestone,
+                );
+                if (!context.mounted) return;
                 QfMiniToast.show(
                   context,
                   'Sesi tersimpan',

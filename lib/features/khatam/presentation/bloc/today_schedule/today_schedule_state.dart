@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../domain/entities/complete_schedule_result.dart';
 import '../../../domain/entities/khatam_schedule.dart';
+import '../../../domain/entities/reading_session.dart';
 
 abstract class TodayScheduleState extends Equatable {
   const TodayScheduleState();
@@ -52,7 +53,13 @@ class TodayScheduleSaving extends TodayScheduleState {
 
 /// Sesi baca berhasil disimpan.
 class TodayScheduleSessionSaved extends TodayScheduleState {
-  const TodayScheduleSessionSaved();
+  /// Response server, membawa `milestone.newlyUnlocked` untuk perayaan.
+  final ReadingSession session;
+
+  const TodayScheduleSessionSaved(this.session);
+
+  @override
+  List<Object?> get props => [session];
 }
 
 /// Gagal menyimpan sesi baca.

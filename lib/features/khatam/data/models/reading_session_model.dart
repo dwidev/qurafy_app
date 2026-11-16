@@ -1,4 +1,5 @@
 import '../../../../core/data/reading_duration_parser.dart';
+import '../../../milestone/data/models/milestone_overlay_model.dart';
 import '../../domain/entities/reading_session.dart';
 import 'reading_position_model.dart';
 
@@ -13,6 +14,7 @@ class ReadingSessionModel extends ReadingSession {
     required super.endedAt,
     required super.duration,
     super.resumePosition,
+    super.milestone,
   });
 
   factory ReadingSessionModel.fromJson(Map<String, dynamic> json) {
@@ -50,6 +52,7 @@ class ReadingSessionModel extends ReadingSession {
                   as Map<String, dynamic>,
             )
           : null,
+      milestone: MilestoneOverlayModel.tryFromJson(json['milestone']),
     );
   }
 

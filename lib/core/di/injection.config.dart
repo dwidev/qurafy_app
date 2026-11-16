@@ -268,6 +268,16 @@ import '../../features/media_player/presentation/bloc/playback/media_playback_cu
     as _i268;
 import '../../features/media_player/presentation/bloc/settings/media_settings_cubit.dart'
     as _i74;
+import '../../features/milestone/data/datasources/milestone_remote_data_source.dart'
+    as _i247;
+import '../../features/milestone/data/repositories/milestone_repository_impl.dart'
+    as _i131;
+import '../../features/milestone/domain/repositories/milestone_repository.dart'
+    as _i504;
+import '../../features/milestone/domain/usecases/get_milestones_use_case.dart'
+    as _i754;
+import '../../features/milestone/presentation/cubit/milestone_cubit.dart'
+    as _i77;
 import '../../features/notification/data/datasources/notification_remote_data_source.dart'
     as _i906;
 import '../../features/notification/data/repositories/notification_repository_impl.dart'
@@ -835,6 +845,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i460.SharedPreferences>(),
       ),
     );
+    gh.lazySingleton<_i247.MilestoneRemoteDataSource>(
+      () => _i247.MilestoneRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
     gh.lazySingleton<_i208.KhatamRemoteDataSource>(
       () => _i208.KhatamRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -920,6 +933,10 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i806.PrayerTimeBloc>(
       () => _i806.PrayerTimeBloc(gh<_i175.GetPrayerScheduleUseCase>()),
+    );
+    gh.lazySingleton<_i504.MilestoneRepository>(
+      () =>
+          _i131.MilestoneRepositoryImpl(gh<_i247.MilestoneRemoteDataSource>()),
     );
     gh.lazySingleton<_i403.TafsirRepository>(
       () => _i898.TafsirRepositoryImpl(gh<_i393.TafsirRemoteDataSource>()),
@@ -1151,6 +1168,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i259.CalendarRemoteDataSource>(),
         gh<_i579.HabitRepository>(),
       ),
+    );
+    gh.factory<_i754.GetMilestonesUseCase>(
+      () => _i754.GetMilestonesUseCase(gh<_i504.MilestoneRepository>()),
     );
     gh.factory<_i1064.GetSettingsUseCase>(
       () => _i1064.GetSettingsUseCase(gh<_i674.SettingsRepository>()),
@@ -1471,6 +1491,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i33.WatchGroupSessionCreatedUseCase(
         gh<_i989.KhatamGroupRepository>(),
       ),
+    );
+    gh.factory<_i77.MilestoneCubit>(
+      () => _i77.MilestoneCubit(gh<_i754.GetMilestonesUseCase>()),
     );
     gh.factory<_i74.GetCalendarMonthUseCase>(
       () => _i74.GetCalendarMonthUseCase(gh<_i740.CalendarRepository>()),

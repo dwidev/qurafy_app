@@ -13,6 +13,7 @@ import '../../../khatam/presentation/bloc/today_schedule/today_schedule_bloc.dar
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_event.dart';
 import '../../../khatam/presentation/reader/khatam_schedule_completion.dart';
 import '../../../khatam/presentation/widgets/feel_after_read_overlay.dart';
+import '../../../milestone/presentation/milestone_unlock_presenter.dart';
 import '../../../share_card/domain/entities/share_card_session_reference.dart';
 
 /// Runs the post-save completion flow for a physical (mushaf) reading session:
@@ -109,12 +110,15 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
   ///
   /// Called by the host's BlocListener — kept here so the navigation logic
   /// stays co-located with the rest of the completion flow.
-  void finishSession(
+  Future<void> finishSession(
     BuildContext context,
     CompleteScheduleResult result, {
     String? selectedFeelingEmoji,
     required String planTitle,
-  }) {
+  }) async {
+    await MilestoneUnlockPresenter.present(context, result.milestone);
+    if (!context.mounted) return;
+
     if (!result.isPlanCompleted) {
       context.pop(
         KhatamScheduleCompletion(

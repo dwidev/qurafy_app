@@ -7,7 +7,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
-import '../../../milestone/presentation/widgets/milestone_preview_card.dart';
 import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
@@ -15,7 +14,7 @@ import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
-import '../../../milestone/presentation/milestone_demo.dart';
+import '../../../milestone/presentation/widgets/milestone_preview_host.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../subscription/presentation/cubit/entitlement_state.dart';
 import '../../domain/entities/user_settings.dart';
@@ -309,12 +308,7 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       ),
                       const SizedBox(height: QurafySpacing.space4 + 4),
 
-                      QfMilestonePreviewCard(
-                        juzCompleted: kDemoJuzCompleted,
-                        schedulesCompleted: kDemoSchedulesCompleted,
-                        khatamCount: kDemoKhatamCount,
-                        currentStreak: kDemoStreakDays,
-                        unlockedSpecialTitles: kDemoUnlockedSpecialTitles,
+                      MilestonePreviewHost(
                         onSeeAll: () {
                           context.push(AppRouter.milestonesPath);
                         },

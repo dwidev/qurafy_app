@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/utils/reading_duration.dart';
+import '../../../milestone/domain/entities/milestone_overlay.dart';
 import '../../../quran/domain/entities/position.dart';
 
 /// Satu sesi baca pada sebuah schedule khatam.
@@ -24,6 +25,10 @@ class ReadingSession extends Equatable {
   /// bacaan sudah tuntas / server belum mengirim.
   final Position? resumePosition;
 
+  /// Lencana yang baru terbuka karena sesi ini (contract §13.3). `null` untuk
+  /// item riwayat dan bila server tidak mengirim blok `milestone`.
+  final MilestoneOverlay? milestone;
+
   const ReadingSession({
     required this.id,
     required this.scheduleId,
@@ -34,6 +39,7 @@ class ReadingSession extends Equatable {
     required this.endedAt,
     required this.duration,
     this.resumePosition,
+    this.milestone,
   });
 
   /// Menit untuk ditampilkan — sudah dibulatkan server, tanpa konversi lokal.
@@ -50,6 +56,7 @@ class ReadingSession extends Equatable {
     endedAt,
     duration,
     resumePosition,
+    milestone,
   ];
 }
 

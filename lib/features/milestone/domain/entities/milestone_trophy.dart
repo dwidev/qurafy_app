@@ -501,3 +501,24 @@ const List<MilestoneTrophy> kSpecialTrophies = [
     isSpecial: true,
   ),
 ];
+
+/// Seluruh 43 lencana, urut keluarga seperti di layar Pencapaian.
+const List<MilestoneTrophy> kAllTrophies = [
+  ...kJuzTrophies,
+  ...kActivityTrophies,
+  ...kKhatamTrophies,
+  ...kStreakTrophies,
+  ...kSpecialTrophies,
+];
+
+final Map<String, MilestoneTrophy> _trophiesByCode = {
+  for (final trophy in kAllTrophies)
+    if (trophy.code != null) trophy.code!: trophy,
+};
+
+/// Lencana untuk kode dari server (`milestone.newlyUnlocked`).
+///
+/// Kode tak dikenal sengaja menghasilkan `null`: contract §13.1 mewajibkan
+/// klien mengabaikannya supaya lencana baru dari server tidak membuat crash
+/// sebelum katalog aplikasi ikut diperbarui.
+MilestoneTrophy? milestoneTrophyByCode(String code) => _trophiesByCode[code];

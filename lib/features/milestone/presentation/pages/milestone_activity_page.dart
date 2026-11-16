@@ -1,40 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
+import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 
-import '../milestone_demo.dart';
+import '../cubit/milestone_cubit.dart';
+import '../cubit/milestone_state.dart';
 import '../widgets/milestone_trophy_tile.dart';
 
 /// Semua trofi kegiatan: dari 10 jadwal sampai 9000 jadwal.
 ///
 /// Rak di layar Pencapaian hanya menampilkan enam trofi di sekitar progres;
 /// halaman ini menyimpan tangga lengkapnya supaya tidak ada pencapaian yang
-/// hilang dari pandangan.
-///
-/// shortcut: angka masih dummy dari [milestone_demo], diganti state cubit saat
-/// `GET /api/v1/milestones` tersedia.
+/// hilang dari pandangan. Angka berasal dari `GET /api/v1/milestones` (§13.2).
 class MilestoneActivityPage extends StatelessWidget {
-  /// Jumlah jadwal yang sudah diselesaikan bersama Qurafy.
-  final int schedulesCompleted;
+  const MilestoneActivityPage({super.key});
 
-  const MilestoneActivityPage({
-    super.key,
-    this.schedulesCompleted = kDemoSchedulesCompleted,
-  });
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => getIt<MilestoneCubit>()..load(),
+      child: const _MilestoneActivityPageView(),
+    );
+  }
+}
+
+class _MilestoneActivityPageView extends StatelessWidget {
+  const _MilestoneActivityPageView();
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final nextTarget = kActivityTrophies
-        .firstWhere(
-          (trophy) => schedulesCompleted < trophy.target,
-          orElse: () => kActivityTrophies.last,
-        )
-        .target;
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -55,40 +55,97 @@ class MilestoneActivityPage extends StatelessWidget {
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          QurafySpacing.space5,
-          QurafySpacing.space4,
-          QurafySpacing.space5,
-          QurafySpacing.space8,
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            const perRow = 3;
-            final itemWidth =
-                (constraints.maxWidth - (perRow - 1) * QurafySpacing.space2) /
-                perRow;
-            return Wrap(
-              spacing: QurafySpacing.space2,
-              runSpacing: QurafySpacing.space4,
-              children: [
-                for (final trophy in kActivityTrophies)
-                  SizedBox(
-                    width: itemWidth,
-                    child: MilestoneTrophyTile(
-                      trophy: trophy,
-                      achieved: schedulesCompleted >= trophy.target,
-                      isNext: trophy.target == nextTarget,
-                      caption: schedulesCompleted >= trophy.target
-                          ? 'Tercapai'
-                          : '${trophy.target - schedulesCompleted} jadwal lagi',
-                      size: 64.0,
+      body: BlocBuilder<MilestoneCubit, MilestoneState>(
+        builder: (context, state) {
+          if (state is MilestoneInitial || state is MilestoneLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state is MilestoneError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(QurafySpacing.space6),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      state.message,
+                      textAlign: TextAlign.center,
+                      style: typography.body.copyWith(color: colors.muted),
                     ),
-                  ),
-              ],
+                    const SizedBox(height: QurafySpacing.space3),
+                    TextButton(
+                      onPressed: () => context.read<MilestoneCubit>().load(),
+                      child: Text(
+                        'Coba lagi',
+                        style: typography.body.copyWith(
+                          color: colors.accent,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             );
-          },
-        ),
+          }
+
+          return _ActivityLadder(
+            schedulesCompleted:
+                (state as MilestoneLoaded).progress.schedulesCompleted,
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ActivityLadder extends StatelessWidget {
+  final int schedulesCompleted;
+
+  const _ActivityLadder({required this.schedulesCompleted});
+
+  @override
+  Widget build(BuildContext context) {
+    final nextTarget = kActivityTrophies
+        .firstWhere(
+          (trophy) => schedulesCompleted < trophy.target,
+          orElse: () => kActivityTrophies.last,
+        )
+        .target;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        QurafySpacing.space5,
+        QurafySpacing.space4,
+        QurafySpacing.space5,
+        QurafySpacing.space8,
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const perRow = 3;
+          final itemWidth =
+              (constraints.maxWidth - (perRow - 1) * QurafySpacing.space2) /
+              perRow;
+          return Wrap(
+            spacing: QurafySpacing.space2,
+            runSpacing: QurafySpacing.space4,
+            children: [
+              for (final trophy in kActivityTrophies)
+                SizedBox(
+                  width: itemWidth,
+                  child: MilestoneTrophyTile(
+                    trophy: trophy,
+                    achieved: schedulesCompleted >= trophy.target,
+                    isNext: trophy.target == nextTarget,
+                    caption: schedulesCompleted >= trophy.target
+                        ? 'Tercapai'
+                        : '${trophy.target - schedulesCompleted} jadwal lagi',
+                    size: 64.0,
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

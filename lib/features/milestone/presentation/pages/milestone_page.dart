@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
+import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
+import 'package:qurafy_app/core/widgets/qf_info_dialog.dart';
+import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
+import 'package:qurafy_app/features/milestone/domain/entities/milestone_progress.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 
+import '../cubit/milestone_cubit.dart';
+import '../cubit/milestone_state.dart';
 import '../widgets/milestone_trophy_tile.dart';
-
-import '../milestone_demo.dart';
 
 /// Layar Pencapaian: tiga keluarga trofi dengan bobot berbeda.
 ///
@@ -18,32 +23,21 @@ import '../milestone_demo.dart';
 /// kegiatan dan khatam turun satu tingkat. Tidak ada kartu, tidak ada panel
 /// gelap: hierarki dibawa ukuran lencana, tipografi, dan ruang.
 ///
-/// shortcut: angka masih dummy dari [milestone_demo], diganti state cubit saat
-/// `GET /api/v1/milestones` tersedia.
+/// Angka berasal dari `GET /api/v1/milestones` (§13.2), bukan konstanta lokal.
 class MilestonePage extends StatelessWidget {
-  /// Jumlah juz yang sudah tuntas.
-  final int juzCompleted;
+  const MilestonePage({super.key});
 
-  /// Jumlah jadwal yang sudah diselesaikan bersama Qurafy.
-  final int schedulesCompleted;
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => getIt<MilestoneCubit>()..load(),
+      child: const _MilestonePageView(),
+    );
+  }
+}
 
-  /// Jumlah khatam yang sudah selesai, termasuk pengulangan.
-  final int khatamCount;
-
-  /// Rekor hari streak membaca berturut-turut.
-  final int currentStreak;
-
-  /// Kumpulan judul lencana koleksi langka yang sudah didapat.
-  final Set<String> unlockedSpecialTitles;
-
-  const MilestonePage({
-    super.key,
-    this.juzCompleted = kDemoJuzCompleted,
-    this.schedulesCompleted = kDemoSchedulesCompleted,
-    this.khatamCount = kDemoKhatamCount,
-    this.currentStreak = kDemoStreakDays,
-    this.unlockedSpecialTitles = kDemoUnlockedSpecialTitles,
-  });
+class _MilestonePageView extends StatelessWidget {
+  const _MilestonePageView();
 
   @override
   Widget build(BuildContext context) {
@@ -69,74 +63,175 @@ class MilestonePage extends StatelessWidget {
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          QurafySpacing.space5,
-          QurafySpacing.space4,
-          QurafySpacing.space5,
-          QurafySpacing.space8,
-        ),
+      body: BlocBuilder<MilestoneCubit, MilestoneState>(
+        builder: (context, state) {
+          if (state is MilestoneInitial || state is MilestoneLoading) {
+            return const _MilestoneSkeleton();
+          }
+          if (state is MilestoneError) {
+            return _MilestoneErrorView(
+              message: state.message,
+              onRetry: () => context.read<MilestoneCubit>().load(),
+            );
+          }
+
+          return _MilestoneShelfList(
+            progress: (state as MilestoneLoaded).progress,
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _MilestoneShelfList extends StatelessWidget {
+  final MilestoneProgress progress;
+
+  const _MilestoneShelfList({required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    final unlockedCodes = progress.unlockedSpecialCodes;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        QurafySpacing.space5,
+        QurafySpacing.space4,
+        QurafySpacing.space5,
+        QurafySpacing.space8,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _TrophyShelf(
+            title: 'Kegiatan',
+            trophies: kActivityTrophies,
+            progress: progress.schedulesCompleted,
+            unit: 'jadwal',
+            size: 64.0,
+            perRow: 3,
+            windowSize: 6,
+            info: _kegiatanInfo,
+            onSeeAll: () => context.push(AppRouter.milestoneActivitiesPath),
+          ),
+          const SizedBox(height: QurafySpacing.space6),
+          _TrophyShelf(
+            title: 'Istiqamah',
+            trophies: kStreakTrophies,
+            progress: progress.longestStreakDays,
+            unit: 'hari',
+            size: 64.0,
+            perRow: 3,
+            info: _istiqamahInfo,
+          ),
+          const SizedBox(height: QurafySpacing.space6),
+          _TrophyShelf(
+            title: 'Juz',
+            trophies: kJuzTrophies,
+            progress: progress.juzCompleted,
+            unit: 'juz',
+            size: 64.0,
+            perRow: 3,
+            info: _juzInfo,
+          ),
+          const SizedBox(height: QurafySpacing.space6),
+          _TrophyShelf(
+            title: 'Khatam',
+            trophies: kKhatamTrophies,
+            progress: progress.khatamCount,
+            unit: 'khatam',
+            size: 64.0,
+            perRow: 3,
+            info: _khatamInfo,
+          ),
+          const SizedBox(height: QurafySpacing.space6),
+          _TrophyShelf(
+            title: 'Koleksi Langka',
+            trophies: kSpecialTrophies,
+            progress: 0,
+            unit: '',
+            size: 64.0,
+            perRow: 2,
+            info: _koleksiLangkaInfo,
+            isAchieved: (t) => t.code != null && unlockedCodes.contains(t.code),
+            captionBuilder: (t, achieved) {
+              if (achieved) return 'Tercapai';
+              return switch (t.title) {
+                'Perintis 2026' => 'Akun rilis 2026',
+                'Khatam Ramadan 2027' => 'Khatam di Ramadan',
+                'Penjaga Fajar' => 'Tilawah saat Subuh',
+                'Penjaga Malam' => 'Sepertiga malam',
+                'Ramadan 2027' => 'Aktif di Ramadan',
+                _ => 'Terkunci',
+              };
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MilestoneSkeleton extends StatelessWidget {
+  const _MilestoneSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        QurafySpacing.space5,
+        QurafySpacing.space4,
+        QurafySpacing.space5,
+        QurafySpacing.space8,
+      ),
+      children: [
+        for (var i = 0; i < 4; i++) ...[
+          const QfSkeleton(width: 90, height: 13),
+          const SizedBox(height: QurafySpacing.space4),
+          const QfSkeleton(
+            width: double.infinity,
+            height: 96,
+            borderRadius: 16,
+          ),
+          const SizedBox(height: QurafySpacing.space6),
+        ],
+      ],
+    );
+  }
+}
+
+class _MilestoneErrorView extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+
+  const _MilestoneErrorView({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(QurafySpacing.space6),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _TrophyShelf(
-              title: 'Kegiatan',
-              trophies: kActivityTrophies,
-              progress: schedulesCompleted,
-              unit: 'jadwal',
-              size: 64.0,
-              perRow: 3,
-              windowSize: 6,
-              minTarget: 50,
-              onSeeAll: () => context.push(AppRouter.milestoneActivitiesPath),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: typography.body.copyWith(color: colors.muted),
             ),
-            const SizedBox(height: QurafySpacing.space6),
-            _TrophyShelf(
-              title: 'Istiqamah',
-              trophies: kStreakTrophies,
-              progress: currentStreak,
-              unit: 'hari',
-              size: 64.0,
-              perRow: 3,
-            ),
-            const SizedBox(height: QurafySpacing.space6),
-            _TrophyShelf(
-              title: 'Juz',
-              trophies: kJuzTrophies,
-              progress: juzCompleted,
-              unit: 'juz',
-              size: 64.0,
-              perRow: 3,
-            ),
-            const SizedBox(height: QurafySpacing.space6),
-            _TrophyShelf(
-              title: 'Khatam',
-              trophies: kKhatamTrophies,
-              progress: khatamCount,
-              unit: 'khatam',
-              size: 64.0,
-              perRow: 3,
-            ),
-            const SizedBox(height: QurafySpacing.space6),
-            _TrophyShelf(
-              title: 'Koleksi Langka',
-              trophies: kSpecialTrophies,
-              progress: 0,
-              unit: '',
-              size: 64.0,
-              perRow: 2,
-              isAchieved: (t) => unlockedSpecialTitles.contains(t.title),
-              captionBuilder: (t, achieved) {
-                if (achieved) return 'Tercapai';
-                return switch (t.title) {
-                  'Perintis 2026' => 'Akun rilis 2026',
-                  'Khatam Ramadan 2027' => 'Khatam di Ramadan',
-                  'Penjaga Fajar' => 'Tilawah saat Subuh',
-                  'Penjaga Malam' => 'Sepertiga malam',
-                  'Ramadan 2027' => 'Aktif di Ramadan',
-                  _ => 'Terkunci',
-                };
-              },
+            const SizedBox(height: QurafySpacing.space3),
+            TextButton(
+              onPressed: onRetry,
+              child: Text(
+                'Coba lagi',
+                style: typography.body.copyWith(
+                  color: colors.accent,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ],
         ),
@@ -144,6 +239,47 @@ class MilestonePage extends StatelessWidget {
     );
   }
 }
+
+const _kegiatanInfo = [
+  QfInfoSection(
+    'Lencana bertambah setiap jadwal tilawah harian yang kamu tuntaskan. '
+    'Angkanya dihitung seumur hidup, lintas semua rencana khatam.',
+  ),
+];
+
+const _istiqamahInfo = [
+  QfInfoSection(
+    'Tangga hari membaca berturut-turut dari bacaan personal. '
+    'Bacaan Khatam Bareng tidak memutus atau menambah streak pribadi.',
+  ),
+];
+
+const _juzInfo = [
+  QfInfoSection(
+    'Satu juz dianggap tuntas bila seluruh halamannya sudah tercakup '
+    'jadwal yang selesai, boleh dari beberapa rencana. Membaca sebagian '
+    'halaman belum menuntaskan juz itu.',
+  ),
+];
+
+const _khatamInfo = [
+  QfInfoSection(
+    'Lencana Khatam hanya terbuka bila kamu menuntaskan khatam penuh 30 juz '
+    'dari Al-Fatihah ayat 1 dalam satu rencana Qurafy.',
+  ),
+  QfInfoSection(
+    'Rencana yang dimulai dari tengah mushaf — misalnya juz 14 sampai 30 — '
+    'tidak dihitung sebagai khatam, tetapi juz yang selesai tetap menambah '
+    'lencana Juz.',
+  ),
+];
+
+const _koleksiLangkaInfo = [
+  QfInfoSection(
+    'Lencana momen khusus yang tidak memakai tangga angka. Sekali terbuka, '
+    'lencana ini tetap tercapai selamanya.',
+  ),
+];
 
 /// Satu keluarga trofi: judul kecil, lalu deret lencana dengan lebar tetap.
 class _TrophyShelf extends StatelessWidget {
@@ -154,11 +290,11 @@ class _TrophyShelf extends StatelessWidget {
   final double size;
   final int perRow;
 
-  /// Bila diisi, hanya sekian trofi yang tampil, digeser mengikuti progres.
+  /// Bila diisi, hanya sekian trofi yang tampil.
   final int? windowSize;
 
-  /// Trofi paling awal yang boleh muncul di jendela.
-  final int? minTarget;
+  /// Penjelasan keluarga lencana; bila ada, ikon `i` muncul di samping judul.
+  final List<QfInfoSection>? info;
 
   /// Ketukan pada trailing; bila diisi, trailing menjadi tautan.
   final VoidCallback? onSeeAll;
@@ -177,7 +313,7 @@ class _TrophyShelf extends StatelessWidget {
     required this.size,
     required this.perRow,
     this.windowSize,
-    this.minTarget,
+    this.info,
     this.onSeeAll,
     this.isAchieved,
     this.captionBuilder,
@@ -198,6 +334,14 @@ class _TrophyShelf extends StatelessWidget {
       children: [
         QfSectionLabel(
           title,
+          onInfo: info == null
+              ? null
+              : () => QfInfoDialog.show(
+                  context: context,
+                  title: title,
+                  icon: LucideIcons.info,
+                  sections: info!,
+                ),
           trailing: onSeeAll == null
               ? Text(
                   '$achievedCount dari ${trophies.length}',
@@ -293,13 +437,11 @@ extension on _TrophyShelf {
     final size = windowSize;
     if (size == null || trophies.length <= size) return trophies;
 
-    final minStart = minTarget == null
-        ? 0
-        : trophies.indexWhere((trophy) => trophy.target >= minTarget!);
-    final start = achievedCount.clamp(
-      minStart < 0 ? 0 : minStart,
-      trophies.length - size,
-    );
+    // Jendela bergeser satu halaman penuh (2 baris) hanya setelah halaman
+    // sebelumnya tuntas. Selama belum penuh, yang sudah didapat tetap tampil
+    // di depan, bukan hilang tergeser satu per satu.
+    final pageStart = (achievedCount ~/ size) * size;
+    final start = pageStart.clamp(0, trophies.length - size);
     return trophies.sublist(start, start + size);
   }
 }

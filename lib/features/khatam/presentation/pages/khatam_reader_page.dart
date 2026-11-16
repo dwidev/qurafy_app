@@ -11,6 +11,7 @@ import '../../../../core/widgets/reader/qf_verse_reader_shell.dart';
 import '../../../../features/quran/domain/entities/position.dart';
 import '../../../../features/quran/presentation/reader/verse_sources/schedule_verse_source.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
+import '../../../milestone/presentation/milestone_unlock_presenter.dart';
 import '../../domain/entities/complete_schedule_result.dart';
 import '../../../settings/domain/entities/user_settings.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
@@ -175,6 +176,13 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
       }
 
       _session.saveSilently(force: true);
+      if (result is TodayScheduleSessionSaved) {
+        await MilestoneUnlockPresenter.present(
+          context,
+          result.session.milestone,
+        );
+      }
+      if (!context.mounted) return;
       context.pop();
     }
   }

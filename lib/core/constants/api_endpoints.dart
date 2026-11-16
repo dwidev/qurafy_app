@@ -152,6 +152,9 @@ class ApiEndpoints {
   // Weekly Recap
   static const String weeklyRecap = '/api/v1/recaps/weekly';
 
+  // Milestones (Free, snapshot seumur hidup) §13.2
+  static const String milestones = '/api/v1/milestones';
+
   // Calendar (jadwal berjalan: personal + Khatam Bareng, read-only) §11
   static const String calendar = '/api/v1/calendar';
   static const String calendarWeek = '/api/v1/calendar/week';

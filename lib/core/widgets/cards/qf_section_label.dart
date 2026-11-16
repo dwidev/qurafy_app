@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
@@ -19,7 +20,10 @@ class QfSectionLabel extends StatelessWidget {
   /// Widget kecil di ujung kanan baris, mis. jumlah item.
   final Widget? trailing;
 
-  const QfSectionLabel(this.text, {super.key, this.trailing});
+  /// Bila diisi, ikon `i` kecil muncul tepat di sebelah kanan [text].
+  final VoidCallback? onInfo;
+
+  const QfSectionLabel(this.text, {super.key, this.trailing, this.onInfo});
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +39,7 @@ class QfSectionLabel extends StatelessWidget {
       ),
     );
 
-    if (trailing == null) return label;
+    if (trailing == null && onInfo == null) return label;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -43,9 +47,34 @@ class QfSectionLabel extends StatelessWidget {
         // Label mengambil sisa ruang dan memendek lebih dulu; `trailing`
         // diberi kelonggaran sendiri supaya widget kanan yang lebar (mis.
         // navigator periode) tidak memaksa baris meluber.
-        Expanded(child: label),
-        const Spacer(),
-        Flexible(child: trailing!),
+        Flexible(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: label),
+              if (onInfo != null) ...[
+                const SizedBox(width: 4.0),
+                Semantics(
+                  label: 'Penjelasan $text',
+                  button: true,
+                  child: InkWell(
+                    onTap: onInfo,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4.0),
+                      child: Icon(
+                        LucideIcons.info,
+                        size: 14.0,
+                        color: colors.faint,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (trailing != null) ...[const Spacer(), Flexible(child: trailing!)],
       ],
     );
   }

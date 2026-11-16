@@ -58,7 +58,7 @@ class TodayScheduleBloc extends Bloc<TodayScheduleEvent, TodayScheduleState> {
     final result = await _createReadingSession(event.params);
     result.fold(
       (failure) => emit(TodayScheduleSessionSaveError(failure.message)),
-      (_) => emit(const TodayScheduleSessionSaved()),
+      (session) => emit(TodayScheduleSessionSaved(session)),
     );
   }
 }

@@ -294,7 +294,7 @@ Ringkasnya, mobile hanya butuh `GET /api/v1/milestones` dengan:
 
 | Field | Dipakai untuk |
 | --- | --- |
-| `juzCompleted`, `completedJuz` | Rak Juz, skor lencana tertinggi, peta 30 juz Pro |
+| `juzCompleted` | Rak Juz + skor lencana tertinggi |
 | `schedulesCompleted` | Rak Kegiatan + halaman Kegiatan |
 | `khatamCount` | Rak Khatam |
 | `currentStreakDays` | Rak Istiqamah |
