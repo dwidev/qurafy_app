@@ -95,13 +95,18 @@ class TrophyBadge extends StatelessWidget {
             TrophyTier.mythic => TrophyPalette.mythicEnd,
             TrophyTier.legendary => TrophyPalette.legendaryEnd,
           };
-    final rimTop = switch (tier) {
-      TrophyTier.common => white.withValues(alpha: 0.75),
-      TrophyTier.rare => white.withValues(alpha: 0.60),
-      TrophyTier.epic => TrophyPalette.epicRim,
-      TrophyTier.mythic => TrophyPalette.mythicRim,
-      TrophyTier.legendary => TrophyPalette.legendaryRim,
-    };
+    final rimTop = resolvedShape == TrophyShape.ketupat
+        ? TrophyPalette.legendaryRim
+        : switch (tier) {
+            TrophyTier.common => white.withValues(alpha: 0.75),
+            TrophyTier.rare => white.withValues(alpha: 0.60),
+            TrophyTier.epic => TrophyPalette.epicRim,
+            TrophyTier.mythic => TrophyPalette.mythicRim,
+            TrophyTier.legendary => TrophyPalette.legendaryRim,
+          };
+
+    /// Di atas emas, tinta gelap lebih terbaca daripada putih.
+    final goldInk = achieved && resolvedShape == TrophyShape.ketupat;
 
     return SizedBox(
       width: size,
@@ -125,7 +130,11 @@ class TrophyBadge extends StatelessWidget {
                 line: achieved ? white.withValues(alpha: 0.30) : colors.edge,
                 inset: Colors.black.withValues(alpha: achieved ? 0.22 : 0.04),
                 gloss: _fill(
-                  white.withValues(alpha: achieved ? 0.20 : 0.30),
+                  white.withValues(
+                    alpha: achieved
+                        ? (resolvedShape == TrophyShape.ketupat ? 0.10 : 0.20)
+                        : 0.30,
+                  ),
                   white.withValues(alpha: 0.0),
                 ),
                 shade: _fill(
@@ -194,8 +203,12 @@ class TrophyBadge extends StatelessWidget {
                       ? Icon(
                           icon,
                           size: size * 0.34,
-                          color: achieved ? white : colors.muted,
-                          shadows: achieved
+                          color: goldInk
+                              ? const Color(0xFF4A2A05)
+                              : achieved
+                              ? white
+                              : colors.muted,
+                          shadows: achieved && !goldInk
                               ? [
                                   Shadow(
                                     color: Colors.black.withValues(alpha: 0.55),
@@ -215,8 +228,12 @@ class TrophyBadge extends StatelessWidget {
                             height: 1.0,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.6,
-                            color: achieved ? white : colors.muted,
-                            shadows: achieved
+                            color: goldInk
+                                ? const Color(0xFF4A2A05)
+                                : achieved
+                                ? white
+                                : colors.muted,
+                            shadows: achieved && !goldInk
                                 ? [
                                     Shadow(
                                       color: Colors.black.withValues(
@@ -411,6 +428,7 @@ class _TrophyBadgePainter extends CustomPainter {
     TrophyShape.gate => _gate,
     TrophyShape.gem => _gem,
     TrophyShape.celestial => _celestial,
+    TrophyShape.ketupat => _ketupat,
     TrophyShape.tripleCrown => _crown,
   };
 
@@ -436,6 +454,7 @@ class _TrophyBadgePainter extends CustomPainter {
   static final Path _gate = _buildGate();
   static final Path _gem = _buildGem();
   static final Path _celestial = _buildCelestial();
+  static final Path _ketupat = _buildKetupat();
   static final Path _rosette = _buildRosette();
 
   static final Path _crownBaseBand = Path()
@@ -602,6 +621,33 @@ class _TrophyBadgePainter extends CustomPainter {
       ..close();
   }
 
+  static Path _buildKetupat() {
+    return Path()
+      ..moveTo(21.6, 11.6)
+      ..cubicTo(21.8, 7.0, 24.0, 3.2, 27.0, 0.8)
+      ..cubicTo(27.6, 3.8, 27.4, 8.0, 26.2, 11.6)
+      ..close()
+      ..moveTo(26.4, 11.6)
+      ..cubicTo(28.8, 8.0, 31.2, 5.2, 34.4, 3.4)
+      ..cubicTo(33.0, 6.8, 31.4, 9.8, 29.8, 12.8)
+      ..close()
+      ..addPath(_ketupatBody, Offset.zero)
+      ..moveTo(23.4, 45.0)
+      ..cubicTo(26.0, 49.0, 28.4, 53.0, 30.2, 56.8)
+      ..cubicTo(30.8, 58.0, 31.4, 59.0, 32.3, 59.6)
+      ..cubicTo(31.3, 59.7, 30.6, 59.3, 30.0, 58.7)
+      ..cubicTo(27.6, 54.8, 24.8, 49.8, 22.2, 45.6)
+      ..close();
+  }
+
+  static final Path _ketupatBody = Path()
+    ..moveTo(26.0, 10.6)
+    ..cubicTo(33.6, 14.6, 41.0, 20.0, 44.6, 27.6)
+    ..cubicTo(41.4, 35.4, 34.2, 41.6, 27.4, 46.4)
+    ..cubicTo(20.4, 41.8, 12.6, 35.4, 7.4, 28.2)
+    ..cubicTo(10.4, 20.4, 18.4, 14.6, 26.0, 10.6)
+    ..close();
+
   static Path _buildCelestial() {
     final path = Path();
     const center = Offset(26.0, 31.0);
@@ -671,13 +717,15 @@ class _TrophyBadgePainter extends CustomPainter {
     return path..close();
   }
 
-  static Path _echoOf(Path outline) => outline.transform(
+  static Path _scaledOutline(Path outline, double factor) => outline.transform(
     (Matrix4.identity()
           ..translateByDouble(26.0, 30.0, 0.0, 1.0)
-          ..scaleByDouble(0.84, 0.84, 1.0, 1.0)
+          ..scaleByDouble(factor, factor, 1.0, 1.0)
           ..translateByDouble(-26.0, -30.0, 0.0, 1.0))
         .storage,
   );
+
+  static Path _echoOf(Path outline) => _scaledOutline(outline, 0.84);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -689,6 +737,7 @@ class _TrophyBadgePainter extends CustomPainter {
         achieved &&
         (tier == TrophyTier.legendary ||
             shape == TrophyShape.crown ||
+            shape == TrophyShape.ketupat ||
             shape == TrophyShape.tripleCrown);
 
     if (isGoldActive) {
@@ -765,6 +814,7 @@ class _TrophyBadgePainter extends CustomPainter {
             (shape == TrophyShape.star ||
                 shape == TrophyShape.shamsa ||
                 shape == TrophyShape.gem ||
+                shape == TrophyShape.ketupat ||
                 shape == TrophyShape.celestial)
             ? StrokeJoin.miter
             : StrokeJoin.round
@@ -775,7 +825,8 @@ class _TrophyBadgePainter extends CustomPainter {
         shape != TrophyShape.tripleCrown &&
         shape != TrophyShape.star &&
         shape != TrophyShape.gem &&
-        shape != TrophyShape.celestial) {
+        shape != TrophyShape.celestial &&
+        shape != TrophyShape.ketupat) {
       canvas.drawPath(
         _echoOf(outline),
         Paint()
@@ -855,6 +906,10 @@ class _TrophyBadgePainter extends CustomPainter {
       if (achieved) {
         _drawSparkle(canvas, const Offset(40.0, 16.0), 2.5);
       }
+    }
+
+    if (shape == TrophyShape.ketupat) {
+      _paintKetupat(canvas, outline);
     }
 
     if (shape == TrophyShape.celestial) {
@@ -1115,6 +1170,72 @@ class _TrophyBadgePainter extends CustomPainter {
     }
 
     canvas.restore();
+  }
+
+  /// Bayangan sisi dan anyaman ketupat: facet dari tengah badan ke tiap sudut
+  /// plus pita diagonal sebagai celah anyaman.
+  void _paintKetupat(Canvas canvas, Path outline) {
+    const center = Offset(26.0, 28.5);
+    const top = Offset(26.0, 10.6);
+    const right = Offset(44.6, 27.6);
+    const bottom = Offset(27.4, 46.4);
+    const left = Offset(7.4, 28.2);
+
+    void facet(Offset a, Offset b, Color color) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(a.dx, a.dy)
+          ..lineTo(b.dx, b.dy)
+          ..lineTo(center.dx, center.dy)
+          ..close(),
+        Paint()..color = color,
+      );
+    }
+
+    canvas.save();
+    canvas.clipPath(_ketupatBody);
+    facet(top, right, Colors.white.withValues(alpha: 0.12));
+    facet(right, bottom, Colors.black.withValues(alpha: 0.10));
+    facet(bottom, left, Colors.black.withValues(alpha: 0.18));
+    facet(left, top, Colors.white.withValues(alpha: 0.04));
+
+    final gapPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.8
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFFFFF4D6).withValues(alpha: 0.92);
+    final seamPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      ..color = const Color(0xFF5C3604).withValues(alpha: 0.40);
+    for (var i = -2; i <= 2; i++) {
+      final offset = i * 11.0;
+      canvas.drawLine(
+        Offset(6.0 + offset, 8.0),
+        Offset(46.0 + offset, 48.0),
+        gapPaint,
+      );
+      canvas.drawLine(
+        Offset(46.0 + offset, 8.0),
+        Offset(6.0 + offset, 48.0),
+        gapPaint,
+      );
+      canvas.drawLine(
+        Offset(7.6 + offset, 8.0),
+        Offset(47.6 + offset, 48.0),
+        seamPaint,
+      );
+      canvas.drawLine(
+        Offset(44.4 + offset, 8.0),
+        Offset(4.4 + offset, 48.0),
+        seamPaint,
+      );
+    }
+    canvas.restore();
+
+    if (achieved) {
+      _drawSparkle(canvas, const Offset(22.0, 19.0), 1.8);
+    }
   }
 
   static void _drawSparkle(Canvas canvas, Offset center, double r) {

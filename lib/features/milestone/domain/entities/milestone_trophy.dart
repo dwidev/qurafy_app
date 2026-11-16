@@ -17,6 +17,9 @@ enum TrophyShape {
   gem,
   celestial,
   tripleCrown,
+
+  /// Anyaman ketupat: lencana koleksi Ramadan.
+  ketupat,
 }
 
 /// Tingkat kelangkaan trofi.
@@ -437,6 +440,15 @@ const List<MilestoneTrophy> kSpecialTrophies = [
     label: 'Malam',
     title: 'Penjaga Malam',
     description: 'Menyelesaikan tilawah dan tadabbur ayat suci di keheningan malam hari.',
+    isSpecial: true,
+  ),
+  MilestoneTrophy(
+    target: 2027,
+    tier: TrophyTier.rare,
+    shape: TrophyShape.ketupat,
+    label: '1448 H',
+    title: 'Ramadan 2027',
+    description: 'Koleksi langka: hadir dan beraktivitas di Qurafy selama Ramadan 1448 H / 2027.',
     isSpecial: true,
   ),
 ];

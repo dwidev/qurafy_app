@@ -72,4 +72,16 @@ void main() {
       );
     });
   });
+
+  test('koleksi langka memuat lencana Ramadan 2027 berbentuk ketupat', () {
+    final ramadan = kSpecialTrophies.firstWhere(
+      (t) => t.title == 'Ramadan 2027',
+    );
+
+    expect(ramadan.isSpecial, isTrue);
+    expect(ramadan.tier, TrophyTier.rare);
+    expect(ramadan.shape, TrophyShape.ketupat);
+    expect(ramadan.label, '1448 H');
+    expect(ramadan.description, isNotEmpty);
+  });
 }

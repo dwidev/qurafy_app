@@ -130,9 +130,10 @@ class MilestonePage extends StatelessWidget {
                 if (achieved) return 'Tercapai';
                 return switch (t.title) {
                   'Perintis 2026' => 'Akun rilis 2026',
-                  'Khatam Ramadan 2026' => 'Khatam di Ramadan',
+                  'Khatam Ramadan 2027' => 'Khatam di Ramadan',
                   'Penjaga Fajar' => 'Tilawah saat Subuh',
                   'Penjaga Malam' => 'Sepertiga malam',
+                  'Ramadan 2027' => 'Aktif di Ramadan',
                   _ => 'Terkunci',
                 };
               },
