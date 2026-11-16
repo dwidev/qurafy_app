@@ -1,0 +1,98 @@
+import 'package:flutter/material.dart';
+
+import 'package:qurafy_app/core/design_system/spacing.dart';
+import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
+
+import 'trophy_badge.dart';
+import 'trophy_reveal_dialog.dart';
+
+/// Satu trofi di rak Pencapaian: lencana, judul, dan keterangan status.
+///
+/// Trofi yang belum tercapai tidak bisa diketuk, jadi tidak ada splash dan
+/// tidak ada overlay kosong.
+class MilestoneTrophyTile extends StatelessWidget {
+  final MilestoneTrophy trophy;
+  final bool achieved;
+  final bool isNext;
+  final String caption;
+  final double size;
+
+  const MilestoneTrophyTile({
+    super.key,
+    required this.trophy,
+    required this.achieved,
+    required this.isNext,
+    required this.caption,
+    required this.size,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Semantics(
+      label: '${trophy.title}, $caption',
+      button: achieved,
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+        onTap: achieved
+            ? () => showTrophyReveal(
+                context,
+                trophy: trophy,
+                achieved: true,
+                caption: 'Tercapai',
+              )
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space1),
+          child: Column(
+            children: [
+              TrophyBadge(
+                target: trophy.target,
+                tier: trophy.tier,
+                achieved: achieved,
+                size: size,
+                shape: trophy.shape,
+                icon: trophy.icon,
+                customLabel: trophy.customLabel,
+                imageAsset: trophy.imageAsset,
+              ),
+              const SizedBox(height: QurafySpacing.space2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  trophy.title,
+                  maxLines: 1,
+                  style: typography.caption.copyWith(
+                    fontSize: 11.0,
+                    height: 1.2,
+                    fontWeight: isNext ? FontWeight.w600 : FontWeight.w400,
+                    color: achieved ? colors.ink : colors.muted,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2.0),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  caption,
+                  maxLines: 1,
+                  style: typography.caption.copyWith(
+                    fontSize: 10.0,
+                    height: 1.2,
+                    color: achieved || isNext
+                        ? colors.accentDeep
+                        : colors.muted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

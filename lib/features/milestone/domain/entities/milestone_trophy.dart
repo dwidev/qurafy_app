@@ -1,0 +1,442 @@
+import 'package:flutter/widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+/// Siluet bentuk lencana trofi.
+enum TrophyShape {
+  shield,
+  octagon,
+  rosette,
+  crown,
+  star,
+  crescent,
+  dome,
+  mihrab,
+  lantern,
+  shamsa,
+  gate,
+  gem,
+  celestial,
+  tripleCrown,
+}
+
+/// Tingkat kelangkaan trofi.
+enum TrophyTier {
+  /// Tangga awal: slate kelabu perak.
+  common,
+
+  /// Tengah tangga: petrol biru laut dalam.
+  rare,
+
+  /// Puncak menengah: anggur marun dengan tepi emas.
+  epic,
+
+  /// Tingkat tinggi baru: zamrud gelap khas Qurafy dengan kilau bintang 8.
+  mythic,
+
+  /// Paling puncak: mahkota emas mulia bercahaya penuh.
+  legendary,
+}
+
+/// Satu trofi yang bisa diraih: angka target, tingkat warna, label pendek, dan
+/// judul grid.
+class MilestoneTrophy {
+  /// Ambang angka: juz tuntas, jadwal selesai, atau jumlah khatam.
+  final int target;
+
+  /// Warna medali: makin tinggi tangganya, makin pekat.
+  final TrophyTier tier;
+
+  /// Label pendek di deret profil, mis. `"10"` atau `"Khatam"`.
+  final String label;
+
+  /// Judul di grid, mis. `"10 juz"` atau `"Khatam ke-2"`.
+  final String title;
+
+  /// Bentuk khusus trofi jika ingin mengesampingkan bentuk bawaan tier.
+  final TrophyShape? shape;
+
+  /// Ikon opsional untuk lencana tematik (mis. fajar, malam).
+  final IconData? icon;
+
+  /// Teks kustom jika ingin berbeda dari `$target`.
+  final String? customLabel;
+
+  /// Berkas gambar/logo opsional (mis. logo Qurafy pada Perintis).
+  final String? imageAsset;
+
+  /// Penanda lencana koleksi langka (bukan tangga bertahap biasa).
+  final bool isSpecial;
+
+  /// Keterangan atau deskripsi lengkap capaian trofi.
+  final String? description;
+
+  const MilestoneTrophy({
+    required this.target,
+    required this.tier,
+    required this.label,
+    required this.title,
+    this.shape,
+    this.icon,
+    this.customLabel,
+    this.imageAsset,
+    this.isSpecial = false,
+    this.description,
+  });
+}
+
+/// Klasifikasi kategori narasi dan generator deskripsi trofi pencapaian.
+enum MilestoneTrophyNarrative {
+  ramadan,
+  pioneer,
+  dawn,
+  night,
+  khatamOrdinal,
+  khatamFirst,
+  juz,
+  schedule,
+  streak,
+  custom;
+
+  /// Menghasilkan deskripsi pencapaian berdasarkan data trofi atau override.
+  static String resolve(MilestoneTrophy trophy, {String? overrideDescription}) {
+    if (overrideDescription != null && overrideDescription.isNotEmpty) {
+      return overrideDescription;
+    }
+    if (trophy.description != null && trophy.description!.isNotEmpty) {
+      return trophy.description!;
+    }
+    final title = trophy.title.toLowerCase();
+    if (trophy.isSpecial) {
+      if (title.contains('ramadan')) {
+        return 'Menuntaskan seluruh 30 juz Al-Qur\'an selama bulan suci Ramadan 1447 H.';
+      }
+      if (title.contains('perintis')) {
+        return 'Lencana kehormatan bagi pembaca generasi awal Qurafy pada tahun peluncuran perdana.';
+      }
+      if (title.contains('fajar')) {
+        return 'Konsisten menyelesaikan jadwal tilawah Al-Qur\'an di waktu fajar menyingsing.';
+      }
+      if (title.contains('malam')) {
+        return 'Menyelesaikan tilawah dan tadabbur ayat suci di keheningan malam hari.';
+      }
+    }
+    if (title.contains('khatam ke-')) {
+      return 'Dedikasi menuntaskan ${trophy.title} 30 juz Al-Qur\'an bersama Qurafy.';
+    }
+    if (title == 'khatam') {
+      return 'Menuntaskan seluruh 30 juz Al-Qur\'an dengan istiqamah.';
+    }
+    if (title.contains('juz')) {
+      return 'Berhasil menuntaskan pembacaan ${trophy.title} Al-Qur\'an.';
+    }
+    if (title.contains('jadwal')) {
+      return 'Dedikasi menuntaskan ${trophy.title} tilawah harian bersama Qurafy.';
+    }
+    if (title.contains('streak')) {
+      return 'Konsisten menjaga rutinitas membaca Al-Qur\'an selama ${trophy.title}.';
+    }
+    return 'Pencapaian istimewa membaca Al-Qur\'an bersama Qurafy.';
+  }
+}
+
+/// Tangga juz: dari perisai awal hingga mahkota emas di juz ke-30 (Khatam).
+const List<MilestoneTrophy> kJuzTrophies = [
+  MilestoneTrophy(
+    target: 1,
+    tier: TrophyTier.common,
+    label: '1',
+    title: '1 juz',
+  ),
+  MilestoneTrophy(
+    target: 5,
+    tier: TrophyTier.common,
+    label: '5',
+    title: '5 juz',
+  ),
+  MilestoneTrophy(
+    target: 10,
+    tier: TrophyTier.rare,
+    label: '10',
+    title: '10 juz',
+  ),
+  MilestoneTrophy(
+    target: 15,
+    tier: TrophyTier.rare,
+    label: '15',
+    title: '15 juz',
+  ),
+  MilestoneTrophy(
+    target: 20,
+    tier: TrophyTier.epic,
+    label: '20',
+    title: '20 juz',
+  ),
+  MilestoneTrophy(
+    target: 25,
+    tier: TrophyTier.mythic,
+    shape: TrophyShape.star,
+    label: '25',
+    title: '25 juz',
+  ),
+  MilestoneTrophy(
+    target: 30,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.crown,
+    label: 'Khatam',
+    title: 'Khatam',
+  ),
+];
+
+/// Kegiatan: jumlah jadwal yang sudah dituntaskan bersama Qurafy.
+const List<MilestoneTrophy> kActivityTrophies = [
+  MilestoneTrophy(
+    target: 1,
+    tier: TrophyTier.common,
+    label: '1',
+    title: '1 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 10,
+    tier: TrophyTier.common,
+    label: '10',
+    title: '10 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 25,
+    tier: TrophyTier.common,
+    label: '25',
+    title: '25 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 50,
+    tier: TrophyTier.common,
+    label: '50',
+    title: '50 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 75,
+    tier: TrophyTier.common,
+    label: '75',
+    title: '75 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 100,
+    tier: TrophyTier.rare,
+    label: '100',
+    title: '100 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 150,
+    tier: TrophyTier.rare,
+    label: '150',
+    title: '150 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 200,
+    tier: TrophyTier.rare,
+    label: '200',
+    title: '200 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 250,
+    tier: TrophyTier.epic,
+    label: '250',
+    title: '250 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 300,
+    tier: TrophyTier.epic,
+    label: '300',
+    title: '300 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 400,
+    tier: TrophyTier.mythic,
+    shape: TrophyShape.star,
+    label: '400',
+    title: '400 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 500,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.crown,
+    label: '500',
+    title: '500 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 600,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.dome,
+    label: '600',
+    title: '600 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 700,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.mihrab,
+    label: '700',
+    title: '700 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 800,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.lantern,
+    label: '800',
+    title: '800 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 900,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.shamsa,
+    label: '900',
+    title: '900 jadwal',
+  ),
+  MilestoneTrophy(
+    target: 1000,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.tripleCrown,
+    label: '1000',
+    title: '1000 jadwal',
+  ),
+];
+
+/// Tangga khatam 30 juz berulang.
+const List<MilestoneTrophy> kKhatamTrophies = [
+  MilestoneTrophy(
+    target: 1,
+    tier: TrophyTier.common,
+    label: 'Ke-1',
+    title: 'Khatam ke-1',
+  ),
+  MilestoneTrophy(
+    target: 2,
+    tier: TrophyTier.rare,
+    label: 'Ke-2',
+    title: 'Khatam ke-2',
+  ),
+  MilestoneTrophy(
+    target: 3,
+    tier: TrophyTier.rare,
+    label: 'Ke-3',
+    title: 'Khatam ke-3',
+  ),
+  MilestoneTrophy(
+    target: 5,
+    tier: TrophyTier.epic,
+    label: 'Ke-5',
+    title: 'Khatam ke-5',
+  ),
+  MilestoneTrophy(
+    target: 7,
+    tier: TrophyTier.mythic,
+    shape: TrophyShape.star,
+    label: 'Ke-7',
+    title: 'Khatam ke-7',
+  ),
+  MilestoneTrophy(
+    target: 8,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.crown,
+    label: 'Ke-8',
+    title: 'Khatam ke-8',
+  ),
+  MilestoneTrophy(
+    target: 10,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.tripleCrown,
+    label: 'Ke-10',
+    title: 'Khatam ke-10',
+  ),
+];
+
+/// Tangga istiqamah: jumlah hari membaca berturut-turut tanpa jeda.
+const List<MilestoneTrophy> kStreakTrophies = [
+  MilestoneTrophy(
+    target: 10,
+    tier: TrophyTier.common,
+    label: '10',
+    title: '10 hari streak',
+  ),
+  MilestoneTrophy(
+    target: 20,
+    tier: TrophyTier.rare,
+    label: '20',
+    title: '20 hari streak',
+  ),
+  MilestoneTrophy(
+    target: 30,
+    tier: TrophyTier.rare,
+    label: '30',
+    title: '30 hari streak',
+  ),
+  MilestoneTrophy(
+    target: 40,
+    tier: TrophyTier.epic,
+    label: '40',
+    title: '40 hari streak',
+  ),
+  MilestoneTrophy(
+    target: 50,
+    tier: TrophyTier.epic,
+    label: '50',
+    title: '50 hari streak',
+  ),
+  MilestoneTrophy(
+    target: 75,
+    tier: TrophyTier.mythic,
+    shape: TrophyShape.star,
+    label: '75',
+    title: '75 hari streak',
+  ),
+  MilestoneTrophy(
+    target: 100,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.tripleCrown,
+    label: '100',
+    title: '100 hari streak',
+  ),
+];
+
+/// Koleksi langka: momentum eksklusif, tahun rilis, dan waktu ibadah utama.
+const List<MilestoneTrophy> kSpecialTrophies = [
+  MilestoneTrophy(
+    target: 2026,
+    tier: TrophyTier.mythic,
+    shape: TrophyShape.shamsa,
+    imageAsset: 'assets/logo.png',
+    label: '2026',
+    title: 'Perintis 2026',
+    description: 'Lencana kehormatan bagi pembaca generasi awal Qurafy pada tahun peluncuran perdana.',
+    isSpecial: true,
+  ),
+  MilestoneTrophy(
+    target: 2026,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.dome,
+    icon: LucideIcons.moonStar,
+    label: '1447 H',
+    title: 'Khatam Ramadan 2026',
+    description: 'Menuntaskan seluruh 30 juz Al-Qur\'an selama bulan suci Ramadan 1447 H.',
+    isSpecial: true,
+  ),
+  MilestoneTrophy(
+    target: 1,
+    tier: TrophyTier.epic,
+    shape: TrophyShape.lantern,
+    icon: LucideIcons.sunMedium,
+    label: 'Fajar',
+    title: 'Penjaga Fajar',
+    description: 'Konsisten menyelesaikan jadwal tilawah Al-Qur\'an di waktu fajar menyingsing.',
+    isSpecial: true,
+  ),
+  MilestoneTrophy(
+    target: 1,
+    tier: TrophyTier.epic,
+    shape: TrophyShape.mihrab,
+    icon: LucideIcons.sparkles,
+    label: 'Malam',
+    title: 'Penjaga Malam',
+    description: 'Menyelesaikan tilawah dan tadabbur ayat suci di keheningan malam hari.',
+    isSpecial: true,
+  ),
+];

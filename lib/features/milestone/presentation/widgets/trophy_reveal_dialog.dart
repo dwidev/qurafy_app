@@ -1,0 +1,712 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import 'package:qurafy_app/core/design_system/spacing.dart';
+import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/qf_mini_toast.dart';
+import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_share_card.dart';
+import 'package:qurafy_app/features/share_card/presentation/services/share_card_image_service.dart';
+
+/// Membuka satu trofi di atas latar gelap ber-blur dengan animasi mekar lencana
+/// dan kartu pencapaian 9:16 yang bisa dibagikan.
+Future<void> showTrophyReveal(
+  BuildContext context, {
+  required MilestoneTrophy trophy,
+  required bool achieved,
+  required String caption,
+  String? description,
+}) {
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    barrierLabel: 'Pencapaian',
+    barrierColor: Colors.black.withValues(alpha: 0.78),
+    transitionDuration: const Duration(milliseconds: 320),
+    pageBuilder: (_, _, _) => _TrophyReveal(
+      trophy: trophy,
+      achieved: achieved,
+      caption: caption,
+      description: description,
+    ),
+    transitionBuilder: (_, animation, _, child) {
+      final curve = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: 8.0 * curve.value,
+          sigmaY: 8.0 * curve.value,
+        ),
+        child: FadeTransition(
+          opacity: curve,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.96, end: 1.0).animate(curve),
+            child: child,
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _TrophyReveal extends StatefulWidget {
+  final MilestoneTrophy trophy;
+  final bool achieved;
+  final String caption;
+  final String? description;
+
+  const _TrophyReveal({
+    required this.trophy,
+    required this.achieved,
+    required this.caption,
+    this.description,
+  });
+
+  @override
+  State<_TrophyReveal> createState() => _TrophyRevealState();
+}
+
+class _TrophyRevealState extends State<_TrophyReveal>
+    with TickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+  late final AnimationController _ambientController = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 14),
+  );
+  late final AnimationController _shareCardController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 480),
+  );
+  double _frozenRotation = 0.0;
+  final GlobalKey _cardBoundaryKey = GlobalKey();
+
+  String get _description => MilestoneTrophyNarrative.resolve(
+    widget.trophy,
+    overrideDescription: widget.description,
+  );
+
+  String get _fileName {
+    final slug = widget.trophy.title
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    return slug.isEmpty ? 'qurafy-trofi' : 'qurafy-trofi-$slug';
+  }
+
+  /// Menyimpan gambar kartu pencapaian ke galeri foto perangkat pengguna.
+  Future<void> _onSaveCard() async {
+    final images = getIt<ShareCardImageService>();
+    try {
+      final bytes = await images.capture(_cardBoundaryKey);
+      await images.saveToGallery(bytes, name: _fileName);
+      if (mounted) {
+        QfMiniToast.show(
+          context,
+          'Kartu tersimpan di Galeri',
+          icon: LucideIcons.circleCheck,
+          accent: true,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        QfMiniToast.show(
+          context,
+          'Gagal menyimpan kartu',
+          icon: LucideIcons.circleAlert,
+        );
+      }
+    }
+  }
+
+  /// Membuka share sheet sistem untuk membagikan gambar dan teks pencapaian.
+  Future<void> _onShareCard() async {
+    final images = getIt<ShareCardImageService>();
+    try {
+      final bytes = await images.capture(_cardBoundaryKey);
+      final shareText =
+          '${widget.trophy.title}\n${widget.caption}\n$_description\n\nQurafy · qurafy.app';
+      await images.share(bytes, name: _fileName, text: shareText);
+    } catch (_) {
+      if (mounted) {
+        QfMiniToast.show(
+          context,
+          'Gagal membagikan kartu',
+          icon: LucideIcons.circleAlert,
+        );
+      }
+    }
+  }
+
+  /// Menyalin judul, status capaian, dan deskripsi ke clipboard sistem.
+  Future<void> _onCopyText() async {
+    final shareText =
+        '${widget.trophy.title}\n${widget.caption}\n$_description\n\nQurafy · qurafy.app';
+    await Clipboard.setData(ClipboardData(text: shareText));
+    if (mounted) {
+      QfMiniToast.show(
+        context,
+        'Teks pencapaian disalin',
+        icon: LucideIcons.copy,
+        accent: true,
+      );
+    }
+  }
+
+  bool get _isLegendary =>
+      widget.trophy.tier == TrophyTier.legendary ||
+      widget.trophy.shape == TrophyShape.crown ||
+      widget.trophy.shape == TrophyShape.tripleCrown ||
+      widget.trophy.shape == TrophyShape.crescent ||
+      widget.trophy.shape == TrophyShape.dome ||
+      widget.trophy.shape == TrophyShape.mihrab ||
+      widget.trophy.shape == TrophyShape.lantern ||
+      widget.trophy.shape == TrophyShape.shamsa ||
+      widget.trophy.shape == TrophyShape.gate ||
+      widget.trophy.shape == TrophyShape.gem ||
+      widget.trophy.shape == TrophyShape.celestial;
+
+  bool get _isStar =>
+      widget.trophy.shape == TrophyShape.star ||
+      (widget.trophy.shape == null && widget.trophy.tier == TrophyTier.mythic);
+
+  bool get _hasRadiance => _isLegendary || _isStar;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.forward();
+    if (widget.achieved && _hasRadiance) {
+      _ambientController.repeat();
+    }
+    _shareCardController.addStatusListener((status) {
+      if (status == AnimationStatus.dismissed) {
+        if (mounted && widget.achieved && _hasRadiance) {
+          _ambientController.forward(from: _frozenRotation).then((_) {
+            if (mounted && _shareCardController.value == 0.0) {
+              _ambientController.repeat();
+            }
+          });
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _ambientController.dispose();
+    _shareCardController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+    return Material(
+      color: Colors.transparent,
+      child: Theme(
+        data: QurafyTheme.dark,
+        child: Builder(
+          builder: (context) {
+            return SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: QurafySpacing.space5,
+                    vertical: QurafySpacing.space4,
+                  ),
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([
+                      _controller,
+                      _ambientController,
+                      _shareCardController,
+                    ]),
+                    builder: (context, _) {
+                      final morph = Curves.easeInOutCubic.transform(
+                        _shareCardController.value,
+                      );
+
+                      const cardWidth = 333.0;
+                      final cardHeight = lerpDouble(386.0, 592.0, morph)!;
+                      final ambientRotation = reduceMotion
+                          ? 0.0
+                          : (_shareCardController.isDismissed
+                                ? _ambientController.value
+                                : _frozenRotation);
+
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TrophyShareCardTopBar(
+                            morph: morph,
+                            cardWidth: cardWidth,
+                            onBack: () => _shareCardController.reverse(),
+                            onClose: () => Navigator.of(context).maybePop(),
+                          ),
+                          RepaintBoundary(
+                            key: _cardBoundaryKey,
+                            child: SizedBox(
+                              width: cardWidth,
+                              height: cardHeight,
+                              child: Container(
+                                clipBehavior: Clip.none,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: QurafySpacing.space4,
+                                  vertical: lerpDouble(
+                                    QurafySpacing.space3,
+                                    QurafySpacing.space5,
+                                    morph,
+                                  )!,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: morph),
+                                  borderRadius: BorderRadius.circular(22.0),
+                                  border: Border.all(
+                                    color: const Color(0xFFE5E7EB)
+                                        .withValues(alpha: morph),
+                                    width: 1.0,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.28 * morph,
+                                      ),
+                                      blurRadius: 28.0,
+                                      offset: const Offset(0.0, 10.0),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  children: [
+                                    TrophyShareCardHeader(morph: morph),
+                                    Expanded(
+                                      child: Center(
+                                        child: TrophyShareCardContent(
+                                          badge: _RevealBadge(
+                                            trophy: widget.trophy,
+                                            achieved: widget.achieved,
+                                            progress: reduceMotion
+                                                ? 1.0
+                                                : _controller.value,
+                                            ambientRotation: ambientRotation,
+                                            radiantOpacity: 1.0,
+                                          ),
+                                          title: widget.trophy.title,
+                                          caption: widget.caption,
+                                          description: _description,
+                                          morph: morph,
+                                        ),
+                                      ),
+                                    ),
+                                    TrophyShareCardFooter(
+                                      morph: morph,
+                                      initialActions: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          _OverlayAction(
+                                            label: 'Tutup',
+                                            onTap: () =>
+                                                Navigator.of(context)
+                                                    .maybePop(),
+                                          ),
+                                          if (widget.achieved) ...[
+                                            Container(
+                                              width: 1.0,
+                                              height: 20.0,
+                                              color: Colors.white.withValues(
+                                                alpha: 0.16,
+                                              ),
+                                            ),
+                                            _OverlayAction(
+                                              label: 'Bagikan',
+                                              icon: LucideIcons.share2,
+                                              emphasized: true,
+                                              onTap: () {
+                                                _frozenRotation =
+                                                    _ambientController.value;
+                                                _ambientController.stop();
+                                                _shareCardController.forward();
+                                              },
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          TrophyShareCardBottomActions(
+                            morph: morph,
+                            cardWidth: cardWidth,
+                            onEdit: () {
+                              QfMiniToast.show(
+                                context,
+                                'Fitur kustomisasi kartu segera hadir',
+                                icon: LucideIcons.palette,
+                              );
+                            },
+                            onSave: _onSaveCard,
+                            onShare: _onShareCard,
+                            onCopyText: _onCopyText,
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Lencana yang membesar, berputar satu putaran, lalu berkilau di atas cahaya radiant.
+class _RevealBadge extends StatelessWidget {
+  final MilestoneTrophy trophy;
+  final bool achieved;
+  final double progress;
+  final double ambientRotation;
+  final double radiantOpacity;
+
+  const _RevealBadge({
+    required this.trophy,
+    required this.achieved,
+    required this.progress,
+    required this.ambientRotation,
+    this.radiantOpacity = 1.0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final spin = Curves.easeOutCubic.transform(
+      (progress / 0.7).clamp(0.0, 1.0),
+    );
+    final scale =
+        0.72 +
+        0.28 * Curves.easeOutBack.transform((progress / 0.6).clamp(0.0, 1.0));
+    final shine = ((progress - 0.55) / 0.45).clamp(0.0, 1.0);
+
+    Widget badgeWidget = TrophyBadge(
+      target: trophy.target,
+      tier: trophy.tier,
+      achieved: achieved,
+      size: 168.0,
+      shape: trophy.shape,
+      icon: trophy.icon,
+      customLabel: trophy.customLabel,
+      imageAsset: trophy.imageAsset,
+      ornamented: true,
+    );
+
+    if (shine > 0.0 && shine < 1.0) {
+      badgeWidget = ShaderMask(
+        blendMode: BlendMode.srcATop,
+        shaderCallback: (bounds) => LinearGradient(
+          begin: Alignment(-1.6 + shine * 3.2, -1.0),
+          end: Alignment(-0.6 + shine * 3.2, 1.0),
+          colors: [
+            Colors.white.withValues(alpha: 0.0),
+            Colors.white.withValues(alpha: 0.55 * (1.0 - shine)),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+          stops: const [0.0, 0.5, 1.0],
+        ).createShader(bounds),
+        child: badgeWidget,
+      );
+    }
+
+    final isLegendary =
+        trophy.tier == TrophyTier.legendary ||
+        trophy.shape == TrophyShape.crown ||
+        trophy.shape == TrophyShape.tripleCrown ||
+        trophy.shape == TrophyShape.crescent ||
+        trophy.shape == TrophyShape.dome ||
+        trophy.shape == TrophyShape.mihrab ||
+        trophy.shape == TrophyShape.lantern ||
+        trophy.shape == TrophyShape.shamsa ||
+        trophy.shape == TrophyShape.gate ||
+        trophy.shape == TrophyShape.gem ||
+        trophy.shape == TrophyShape.celestial;
+    final isStar =
+        trophy.shape == TrophyShape.star ||
+        (trophy.shape == null && trophy.tier == TrophyTier.mythic);
+    final hasRadiance = isLegendary || isStar;
+
+    return SizedBox(
+      width: 168.0,
+      height: 168.0,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          if (achieved && hasRadiance && radiantOpacity > 0.01)
+            Positioned(
+              width: 340.0,
+              height: 340.0,
+              child: Opacity(
+                opacity: radiantOpacity.clamp(0.0, 1.0),
+                child: _RadiantBackdrop(
+                  progress: progress,
+                  ambientRotation: ambientRotation,
+                  isCrown: isLegendary,
+                ),
+              ),
+            ),
+          Transform.scale(
+            scale: scale,
+            child: Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0015)
+                ..rotateY(2 * math.pi * spin),
+              child: badgeWidget,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Cahaya radiant yang mekar dan berputar lembut di belakang trofi.
+class _RadiantBackdrop extends StatelessWidget {
+  final double progress;
+  final double ambientRotation;
+  final bool isCrown;
+
+  const _RadiantBackdrop({
+    required this.progress,
+    required this.ambientRotation,
+    required this.isCrown,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final burstScale =
+        0.35 +
+        0.65 * Curves.easeOutBack.transform((progress / 0.65).clamp(0.0, 1.0));
+    final burstOpacity = ((progress - 0.05) / 0.35).clamp(0.0, 1.0);
+
+    return Opacity(
+      opacity: burstOpacity,
+      child: Transform.scale(
+        scale: burstScale,
+        child: SizedBox(
+          width: 340.0,
+          height: 340.0,
+          child: CustomPaint(
+            painter: _RadiantBackdropPainter(
+              rotation: ambientRotation * 2 * math.pi,
+              isCrown: isCrown,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RadiantBackdropPainter extends CustomPainter {
+  final double rotation;
+  final bool isCrown;
+
+  const _RadiantBackdropPainter({
+    required this.rotation,
+    required this.isCrown,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final maxRadius = size.width / 2;
+
+    final outerRadius = isCrown ? maxRadius * 0.95 : maxRadius * 0.76;
+    canvas.drawCircle(
+      center,
+      outerRadius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            (isCrown ? const Color(0xFFF59E0B) : const Color(0xFF10B981))
+                .withValues(alpha: isCrown ? 0.36 : 0.16),
+            (isCrown ? const Color(0xFFB45309) : const Color(0xFF064E3B))
+                .withValues(alpha: isCrown ? 0.14 : 0.05),
+            Colors.transparent,
+          ],
+          stops: const [0.0, 0.60, 1.0],
+        ).createShader(Rect.fromCircle(center: center, radius: outerRadius)),
+    );
+
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(rotation);
+    canvas.translate(-center.dx, -center.dy);
+
+    final rayCount = isCrown ? 16 : 8;
+    final innerR = isCrown ? maxRadius * 0.22 : maxRadius * 0.28;
+    final outerR = isCrown ? maxRadius * 0.92 : maxRadius * 0.70;
+    final raysPath = Path();
+
+    for (var i = 0; i < rayCount; i++) {
+      final angle = i * 2 * math.pi / rayCount;
+      final halfWidth = math.pi / (rayCount * (isCrown ? 2.4 : 3.4));
+
+      final p1 = Offset(
+        center.dx + innerR * math.cos(angle - halfWidth * 0.4),
+        center.dy + innerR * math.sin(angle - halfWidth * 0.4),
+      );
+      final p2 = Offset(
+        center.dx + outerR * math.cos(angle - halfWidth),
+        center.dy + outerR * math.sin(angle - halfWidth),
+      );
+      final p3 = Offset(
+        center.dx + outerR * math.cos(angle + halfWidth),
+        center.dy + outerR * math.sin(angle + halfWidth),
+      );
+      final p4 = Offset(
+        center.dx + innerR * math.cos(angle + halfWidth * 0.4),
+        center.dy + innerR * math.sin(angle + halfWidth * 0.4),
+      );
+
+      raysPath
+        ..moveTo(p1.dx, p1.dy)
+        ..lineTo(p2.dx, p2.dy)
+        ..lineTo(p3.dx, p3.dy)
+        ..lineTo(p4.dx, p4.dy)
+        ..close();
+    }
+
+    final rayShader = RadialGradient(
+      colors: [
+        (isCrown ? const Color(0xFFFFFBEB) : const Color(0xFFA7F3D0))
+            .withValues(alpha: isCrown ? 0.48 : 0.20),
+        (isCrown ? const Color(0xFFFDE68A) : const Color(0xFF34D399))
+            .withValues(alpha: isCrown ? 0.32 : 0.08),
+        Colors.transparent,
+      ],
+      stops: const [0.15, 0.55, 1.0],
+    ).createShader(Rect.fromCircle(center: center, radius: outerR));
+
+    canvas.drawPath(raysPath, Paint()..shader = rayShader);
+    canvas.restore();
+
+    final coreRadius = isCrown ? maxRadius * 0.55 : maxRadius * 0.40;
+    canvas.drawCircle(
+      center,
+      coreRadius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.white.withValues(alpha: isCrown ? 0.90 : 0.45),
+            (isCrown ? const Color(0xFFFDE68A) : const Color(0xFFA7F3D0))
+                .withValues(alpha: isCrown ? 0.65 : 0.22),
+            (isCrown ? const Color(0xFFF59E0B) : const Color(0xFF059669))
+                .withValues(alpha: isCrown ? 0.28 : 0.08),
+            Colors.transparent,
+          ],
+          stops: const [0.0, 0.35, 0.70, 1.0],
+        ).createShader(Rect.fromCircle(center: center, radius: coreRadius)),
+    );
+
+    if (isCrown) {
+      _drawSparkle(canvas, Offset(center.dx - 85.0, center.dy - 65.0), 4.5);
+      _drawSparkle(canvas, Offset(center.dx + 90.0, center.dy - 55.0), 5.5);
+      _drawSparkle(canvas, Offset(center.dx - 75.0, center.dy + 80.0), 3.8);
+      _drawSparkle(canvas, Offset(center.dx + 80.0, center.dy + 75.0), 4.2);
+    }
+  }
+
+  static void _drawSparkle(Canvas canvas, Offset pos, double r) {
+    canvas.drawCircle(
+      pos,
+      r * 1.2,
+      Paint()..color = const Color(0xFFFDE68A).withValues(alpha: 0.40),
+    );
+    final ray = Path()
+      ..moveTo(pos.dx, pos.dy - r * 1.8)
+      ..lineTo(pos.dx + r * 0.3, pos.dy)
+      ..lineTo(pos.dx, pos.dy + r * 1.8)
+      ..lineTo(pos.dx - r * 0.3, pos.dy)
+      ..close()
+      ..moveTo(pos.dx - r * 1.8, pos.dy)
+      ..lineTo(pos.dx, pos.dy + r * 0.3)
+      ..lineTo(pos.dx + r * 1.8, pos.dy)
+      ..lineTo(pos.dx - r * 0.3, pos.dy)
+      ..close();
+    canvas.drawPath(ray, Paint()..color = Colors.white.withValues(alpha: 0.90));
+    canvas.drawCircle(pos, r * 0.35, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_RadiantBackdropPainter oldDelegate) =>
+      oldDelegate.rotation != rotation || oldDelegate.isCrown != isCrown;
+}
+
+class _OverlayAction extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final VoidCallback onTap;
+  final bool emphasized;
+
+  const _OverlayAction({
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.emphasized = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final color = emphasized ? colors.ink : colors.muted;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: QurafySpacing.space4,
+          vertical: QurafySpacing.space2,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 16.0, color: color),
+              const SizedBox(width: 6.0),
+            ],
+            Text(
+              label,
+              style: typography.body.copyWith(
+                fontSize: 15.0,
+                fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

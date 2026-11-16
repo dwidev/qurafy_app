@@ -35,6 +35,8 @@ import '../../features/notification/presentation/pages/notification_settings_pag
 import '../../features/onboarding/presentation/pages/location_permission_page.dart';
 import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/journey/presentation/pages/journey_calendar_page.dart';
+import '../../features/milestone/presentation/pages/milestone_activity_page.dart';
+import '../../features/milestone/presentation/pages/milestone_page.dart';
 import '../../features/weekly_recap/presentation/pages/weekly_recap_detail_page.dart';
 import '../../features/media_player/presentation/pages/media_player_page.dart';
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
@@ -92,6 +94,8 @@ class AppRouter {
   static const String shareCardSessionPath = '/share-card/tilawah';
   static const String journeyCalendarPath = '/journey/calendar';
   static const String bookmarksPath = '/bookmarks';
+  static const String milestonesPath = '/milestones';
+  static const String milestoneActivitiesPath = '/milestones/activities';
   static const String dashboardPath = '/home/dashboard';
   static const String planPath = '/home/plan';
   static const String surahPath = '/home/surah';
@@ -215,6 +219,14 @@ class AppRouter {
       GoRoute(
         path: bookmarksPath,
         builder: (context, state) => const BookmarksPage(),
+      ),
+      GoRoute(
+        path: milestonesPath,
+        builder: (context, state) => const MilestonePage(),
+      ),
+      GoRoute(
+        path: milestoneActivitiesPath,
+        builder: (context, state) => const MilestoneActivityPage(),
       ),
       GoRoute(
         path: quranReaderPath,
