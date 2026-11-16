@@ -155,30 +155,35 @@ const List<MilestoneTrophy> kJuzTrophies = [
     tier: TrophyTier.common,
     label: '1',
     title: '1 juz',
+    code: 'juz_1',
   ),
   MilestoneTrophy(
     target: 5,
     tier: TrophyTier.common,
     label: '5',
     title: '5 juz',
+    code: 'juz_5',
   ),
   MilestoneTrophy(
     target: 10,
     tier: TrophyTier.rare,
     label: '10',
     title: '10 juz',
+    code: 'juz_10',
   ),
   MilestoneTrophy(
     target: 15,
     tier: TrophyTier.rare,
     label: '15',
     title: '15 juz',
+    code: 'juz_15',
   ),
   MilestoneTrophy(
     target: 20,
     tier: TrophyTier.epic,
     label: '20',
     title: '20 juz',
+    code: 'juz_20',
   ),
   MilestoneTrophy(
     target: 25,
@@ -186,6 +191,7 @@ const List<MilestoneTrophy> kJuzTrophies = [
     shape: TrophyShape.star,
     label: '25',
     title: '25 juz',
+    code: 'juz_25',
   ),
   MilestoneTrophy(
     target: 30,
@@ -193,6 +199,7 @@ const List<MilestoneTrophy> kJuzTrophies = [
     shape: TrophyShape.crown,
     label: 'Khatam',
     title: 'Khatam',
+    code: 'juz_30',
   ),
 ];
 
@@ -203,60 +210,70 @@ const List<MilestoneTrophy> kActivityTrophies = [
     tier: TrophyTier.common,
     label: '1',
     title: '1 jadwal',
+    code: 'activity_1',
   ),
   MilestoneTrophy(
     target: 10,
     tier: TrophyTier.common,
     label: '10',
     title: '10 jadwal',
+    code: 'activity_10',
   ),
   MilestoneTrophy(
     target: 25,
     tier: TrophyTier.common,
     label: '25',
     title: '25 jadwal',
+    code: 'activity_25',
   ),
   MilestoneTrophy(
     target: 50,
     tier: TrophyTier.common,
     label: '50',
     title: '50 jadwal',
+    code: 'activity_50',
   ),
   MilestoneTrophy(
     target: 75,
     tier: TrophyTier.common,
     label: '75',
     title: '75 jadwal',
+    code: 'activity_75',
   ),
   MilestoneTrophy(
     target: 100,
     tier: TrophyTier.rare,
     label: '100',
     title: '100 jadwal',
+    code: 'activity_100',
   ),
   MilestoneTrophy(
     target: 150,
     tier: TrophyTier.rare,
     label: '150',
     title: '150 jadwal',
+    code: 'activity_150',
   ),
   MilestoneTrophy(
     target: 200,
     tier: TrophyTier.rare,
     label: '200',
     title: '200 jadwal',
+    code: 'activity_200',
   ),
   MilestoneTrophy(
     target: 250,
     tier: TrophyTier.epic,
     label: '250',
     title: '250 jadwal',
+    code: 'activity_250',
   ),
   MilestoneTrophy(
     target: 300,
     tier: TrophyTier.epic,
     label: '300',
     title: '300 jadwal',
+    code: 'activity_300',
   ),
   MilestoneTrophy(
     target: 400,
@@ -264,6 +281,7 @@ const List<MilestoneTrophy> kActivityTrophies = [
     shape: TrophyShape.star,
     label: '400',
     title: '400 jadwal',
+    code: 'activity_400',
   ),
   MilestoneTrophy(
     target: 500,
@@ -271,6 +289,7 @@ const List<MilestoneTrophy> kActivityTrophies = [
     shape: TrophyShape.crown,
     label: '500',
     title: '500 jadwal',
+    code: 'activity_500',
   ),
   MilestoneTrophy(
     target: 600,
@@ -278,6 +297,7 @@ const List<MilestoneTrophy> kActivityTrophies = [
     shape: TrophyShape.dome,
     label: '600',
     title: '600 jadwal',
+    code: 'activity_600',
   ),
   MilestoneTrophy(
     target: 700,
@@ -285,6 +305,7 @@ const List<MilestoneTrophy> kActivityTrophies = [
     shape: TrophyShape.mihrab,
     label: '700',
     title: '700 jadwal',
+    code: 'activity_700',
   ),
   MilestoneTrophy(
     target: 800,
@@ -292,6 +313,7 @@ const List<MilestoneTrophy> kActivityTrophies = [
     shape: TrophyShape.lantern,
     label: '800',
     title: '800 jadwal',
+    code: 'activity_800',
   ),
   MilestoneTrophy(
     target: 900,
@@ -299,6 +321,7 @@ const List<MilestoneTrophy> kActivityTrophies = [
     shape: TrophyShape.shamsa,
     label: '900',
     title: '900 jadwal',
+    code: 'activity_900',
   ),
   MilestoneTrophy(
     target: 1000,
@@ -306,6 +329,7 @@ const List<MilestoneTrophy> kActivityTrophies = [
     shape: TrophyShape.tripleCrown,
     label: '1000',
     title: '1000 jadwal',
+    code: 'activity_1000',
   ),
 ];
 
@@ -316,24 +340,28 @@ const List<MilestoneTrophy> kKhatamTrophies = [
     tier: TrophyTier.common,
     label: 'Ke-1',
     title: 'Khatam ke-1',
+    code: 'khatam_1',
   ),
   MilestoneTrophy(
     target: 2,
     tier: TrophyTier.rare,
     label: 'Ke-2',
     title: 'Khatam ke-2',
+    code: 'khatam_2',
   ),
   MilestoneTrophy(
     target: 3,
     tier: TrophyTier.rare,
     label: 'Ke-3',
     title: 'Khatam ke-3',
+    code: 'khatam_3',
   ),
   MilestoneTrophy(
     target: 5,
     tier: TrophyTier.epic,
     label: 'Ke-5',
     title: 'Khatam ke-5',
+    code: 'khatam_5',
   ),
   MilestoneTrophy(
     target: 7,
@@ -341,6 +369,7 @@ const List<MilestoneTrophy> kKhatamTrophies = [
     shape: TrophyShape.star,
     label: 'Ke-7',
     title: 'Khatam ke-7',
+    code: 'khatam_7',
   ),
   MilestoneTrophy(
     target: 8,
@@ -348,6 +377,7 @@ const List<MilestoneTrophy> kKhatamTrophies = [
     shape: TrophyShape.crown,
     label: 'Ke-8',
     title: 'Khatam ke-8',
+    code: 'khatam_8',
   ),
   MilestoneTrophy(
     target: 10,
@@ -355,6 +385,7 @@ const List<MilestoneTrophy> kKhatamTrophies = [
     shape: TrophyShape.tripleCrown,
     label: 'Ke-10',
     title: 'Khatam ke-10',
+    code: 'khatam_10',
   ),
 ];
 
@@ -422,6 +453,7 @@ const List<MilestoneTrophy> kSpecialTrophies = [
     imageAsset: 'assets/logo.png',
     label: '2026',
     title: 'Perintis 2026',
+    code: 'pioneer_2026',
     description: 'Lencana kehormatan bagi pembaca generasi awal Qurafy pada tahun peluncuran perdana.',
     isSpecial: true,
   ),
@@ -432,6 +464,7 @@ const List<MilestoneTrophy> kSpecialTrophies = [
     icon: LucideIcons.moonStar,
     label: '1448 H',
     title: 'Khatam Ramadan 2027',
+    code: 'ramadan_khatam_2027',
     description: 'Menuntaskan seluruh 30 juz Al-Qur\'an selama bulan suci Ramadan 1448 H.',
     isSpecial: true,
   ),
@@ -442,6 +475,7 @@ const List<MilestoneTrophy> kSpecialTrophies = [
     icon: LucideIcons.sunMedium,
     label: 'Fajar',
     title: 'Penjaga Fajar',
+    code: 'dawn_guard',
     description: 'Konsisten menyelesaikan jadwal tilawah Al-Qur\'an di waktu fajar menyingsing.',
     isSpecial: true,
   ),
@@ -452,6 +486,7 @@ const List<MilestoneTrophy> kSpecialTrophies = [
     icon: LucideIcons.sparkles,
     label: 'Malam',
     title: 'Penjaga Malam',
+    code: 'night_guard',
     description: 'Menyelesaikan tilawah dan tadabbur ayat suci di keheningan malam hari.',
     isSpecial: true,
   ),
@@ -461,6 +496,7 @@ const List<MilestoneTrophy> kSpecialTrophies = [
     shape: TrophyShape.ketupat,
     label: '1448 H',
     title: 'Ramadan 2027',
+    code: 'ramadan_presence_2027',
     description: 'Koleksi langka: hadir dan beraktivitas di Qurafy selama Ramadan 1448 H / 2027.',
     isSpecial: true,
   ),

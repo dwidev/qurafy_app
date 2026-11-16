@@ -59,7 +59,8 @@ dari konstanta dummy yang sama untuk kartu profil dan layar grid.
 
 Katalog tinggal di aplikasi. BE **tidak** mengirim daftar trofi, judul, tier,
 atau bentuk — cukup angka progres dan kode koleksi langka (lihat
-`docs/backend-milestone-spec.md`).
+`docs/backend-milestone-spec.md`). Semua 43 lencana punya `code` stabil
+(`MilestoneTrophy.code`) untuk daftar badge dari BE di tahap berikutnya.
 
 | Keluarga | Jumlah | Progres | Field BE |
 | --- | --- | --- | --- |
@@ -81,10 +82,12 @@ atau bentuk — cukup angka progres dan kode koleksi langka (lihat
 | 25 | `25 juz` | mythic | star |
 | 30 | `Khatam` | legendary | crown |
 
+Kode: `juz_<target>` (mis. `juz_30`).
+
 ### 3.2 Kegiatan (`kActivityTrophies`)
 
 Target: `1, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800,
-900, 1000` jadwal selesai.
+900, 1000` jadwal selesai. Kode: `activity_<target>` (mis. `activity_1000`).
 
 - `common`: 1–75
 - `rare`: 100–200
@@ -103,7 +106,8 @@ Target: `10, 20, 30, 40, 50, 75, 100` hari streak. Tier: 10 common, 20–30 rare
 ### 3.4 Khatam (`kKhatamTrophies`)
 
 Target: `1, 2, 3, 5, 7, 8, 10` khatam. Tier: 1 common, 2–3 rare, 5 epic,
-7 mythic (star), 8 legendary (crown), 10 legendary (tripleCrown).
+7 mythic (star), 8 legendary (crown), 10 legendary (tripleCrown). Kode:
+`khatam_<target>` (mis. `khatam_10`).
 
 ### 3.5 Koleksi langka (`kSpecialTrophies`)
 

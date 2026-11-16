@@ -73,20 +73,33 @@ void main() {
     });
   });
 
-  test('semua lencana streak punya kode stabil dan unik', () {
-    final codes = kStreakTrophies.map((t) => t.code).toList();
+  test('semua 43 lencana punya kode stabil dan unik', () {
+    final all = [
+      ...kJuzTrophies,
+      ...kActivityTrophies,
+      ...kKhatamTrophies,
+      ...kStreakTrophies,
+      ...kSpecialTrophies,
+    ];
+    final codes = all.map((t) => t.code).toList();
 
+    expect(all.length, 43);
     expect(codes, everyElement(isNotNull));
-    expect(codes.toSet().length, kStreakTrophies.length);
-    expect(codes, [
-      'streak_10',
-      'streak_20',
-      'streak_30',
-      'streak_40',
-      'streak_50',
-      'streak_75',
-      'streak_100',
-    ]);
+    expect(codes.toSet().length, all.length);
+    expect(kJuzTrophies.last.code, 'juz_30');
+    expect(kActivityTrophies.last.code, 'activity_1000');
+    expect(kKhatamTrophies.last.code, 'khatam_10');
+    expect(kStreakTrophies.last.code, 'streak_100');
+    expect(
+      kSpecialTrophies.map((t) => t.code),
+      containsAll([
+        'pioneer_2026',
+        'ramadan_khatam_2027',
+        'dawn_guard',
+        'night_guard',
+        'ramadan_presence_2027',
+      ]),
+    );
   });
 
   test('koleksi langka memuat lencana Ramadan 2027 berbentuk ketupat', () {
