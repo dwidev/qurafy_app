@@ -10,7 +10,7 @@ const int kDemoKhatamCount = 10;
 const int kDemoStreakDays = 100;
 const Set<String> kDemoUnlockedSpecialTitles = {
   'Perintis 2026',
-  'Khatam Ramadan 2026',
+  'Khatam Ramadan 2027',
   'Penjaga Fajar',
   'Penjaga Malam',
 };

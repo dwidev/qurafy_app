@@ -111,7 +111,7 @@ enum MilestoneTrophyNarrative {
     final title = trophy.title.toLowerCase();
     if (trophy.isSpecial) {
       if (title.contains('ramadan')) {
-        return 'Menuntaskan seluruh 30 juz Al-Qur\'an selama bulan suci Ramadan 1447 H.';
+        return 'Menuntaskan seluruh 30 juz Al-Qur\'an selama bulan suci Ramadan 1448 H.';
       }
       if (title.contains('perintis')) {
         return 'Lencana kehormatan bagi pembaca generasi awal Qurafy pada tahun peluncuran perdana.';
@@ -413,13 +413,13 @@ const List<MilestoneTrophy> kSpecialTrophies = [
     isSpecial: true,
   ),
   MilestoneTrophy(
-    target: 2026,
+    target: 2027,
     tier: TrophyTier.legendary,
     shape: TrophyShape.dome,
     icon: LucideIcons.moonStar,
-    label: '1447 H',
-    title: 'Khatam Ramadan 2026',
-    description: 'Menuntaskan seluruh 30 juz Al-Qur\'an selama bulan suci Ramadan 1447 H.',
+    label: '1448 H',
+    title: 'Khatam Ramadan 2027',
+    description: 'Menuntaskan seluruh 30 juz Al-Qur\'an selama bulan suci Ramadan 1448 H.',
     isSpecial: true,
   ),
   MilestoneTrophy(

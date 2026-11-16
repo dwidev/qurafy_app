@@ -89,7 +89,7 @@ class TrophyShareCardTopBar extends StatelessWidget {
   }
 }
 
-/// Header atas kartu pencapaian ("PENCAPAIAN · 1447 H · 2026 M").
+/// Header atas kartu pencapaian ("PENCAPAIAN · 1448 H · 2026 M").
 class TrophyShareCardHeader extends StatelessWidget {
   final double morph;
 
@@ -135,7 +135,7 @@ class TrophyShareCardHeader extends StatelessWidget {
                 ),
               ),
               Text(
-                '1447 H · 2026 M',
+                '1448 H · 2026 M',
                 style: typography.caption.copyWith(
                   fontSize: 9.0,
                   fontWeight: FontWeight.w500,
