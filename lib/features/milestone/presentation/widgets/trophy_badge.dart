@@ -307,7 +307,9 @@ class TripleCrownBadge extends StatelessWidget {
 
     return SizedBox(
       width: size * 1.28,
-      height: size,
+      // Tinggi mengikuti rasio lencana 52:60 supaya mahkota tidak terpotong
+      // dan angka tetap di tengah.
+      height: size * 60 / 52,
       child: Stack(
         alignment: Alignment.center,
         clipBehavior: Clip.none,

@@ -621,7 +621,8 @@ class _RevealBadge extends StatelessWidget {
               transform: Matrix4.identity()
                 ..setEntry(3, 2, 0.0015)
                 ..rotateY(2 * math.pi * spin),
-              child: badgeWidget,
+              // Lencana 52:60; FittedBox menjaga rasio tanpa memotong label.
+              child: FittedBox(fit: BoxFit.contain, child: badgeWidget),
             ),
           ),
         ],
