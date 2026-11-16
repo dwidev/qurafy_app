@@ -3,7 +3,7 @@
 enum ShareCardBackdrop {
   none('Tanpa', null),
   kaaba("Ka'bah", 'assets/images/kaaba.jpg'),
-  haram('Haram', 'assets/images/haram.jpg'),
+  haram('Makkah', 'assets/images/haram.jpg'),
   madinah('Madinah', 'assets/images/madinah.jpg'),
   payung('Payung', 'assets/images/payung.jpg'),
   masjid('Masjid', 'assets/images/masjid.jpg'),
