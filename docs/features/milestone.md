@@ -96,7 +96,9 @@ Target: `1, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800,
 ### 3.3 Istiqamah (`kStreakTrophies`)
 
 Target: `10, 20, 30, 40, 50, 75, 100` hari streak. Tier: 10 common, 20–30 rare,
-40–50 epic, 75 mythic (star), 100 legendary (tripleCrown).
+40–50 epic, 75 mythic (star), 100 legendary (tripleCrown). Tiap trofi punya
+`code` stabil: `streak_10`, `streak_20`, `streak_30`, `streak_40`, `streak_50`,
+`streak_75`, `streak_100` — disiapkan untuk daftar badge dari BE.
 
 ### 3.4 Khatam (`kKhatamTrophies`)
 

@@ -73,6 +73,22 @@ void main() {
     });
   });
 
+  test('semua lencana streak punya kode stabil dan unik', () {
+    final codes = kStreakTrophies.map((t) => t.code).toList();
+
+    expect(codes, everyElement(isNotNull));
+    expect(codes.toSet().length, kStreakTrophies.length);
+    expect(codes, [
+      'streak_10',
+      'streak_20',
+      'streak_30',
+      'streak_40',
+      'streak_50',
+      'streak_75',
+      'streak_100',
+    ]);
+  });
+
   test('koleksi langka memuat lencana Ramadan 2027 berbentuk ketupat', () {
     final ramadan = kSpecialTrophies.firstWhere(
       (t) => t.title == 'Ramadan 2027',

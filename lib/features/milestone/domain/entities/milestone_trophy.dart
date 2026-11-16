@@ -73,6 +73,11 @@ class MilestoneTrophy {
   /// Keterangan atau deskripsi lengkap capaian trofi.
   final String? description;
 
+  /// Kode stabil untuk lencana yang statusnya datang dari BE. Dipakai saat BE
+  /// mengirim daftar badge yang sudah didapat; kode tidak boleh berubah setelah
+  /// dirilis.
+  final String? code;
+
   const MilestoneTrophy({
     required this.target,
     required this.tier,
@@ -84,6 +89,7 @@ class MilestoneTrophy {
     this.imageAsset,
     this.isSpecial = false,
     this.description,
+    this.code,
   });
 }
 
@@ -359,30 +365,35 @@ const List<MilestoneTrophy> kStreakTrophies = [
     tier: TrophyTier.common,
     label: '10',
     title: '10 hari streak',
+    code: 'streak_10',
   ),
   MilestoneTrophy(
     target: 20,
     tier: TrophyTier.rare,
     label: '20',
     title: '20 hari streak',
+    code: 'streak_20',
   ),
   MilestoneTrophy(
     target: 30,
     tier: TrophyTier.rare,
     label: '30',
     title: '30 hari streak',
+    code: 'streak_30',
   ),
   MilestoneTrophy(
     target: 40,
     tier: TrophyTier.epic,
     label: '40',
     title: '40 hari streak',
+    code: 'streak_40',
   ),
   MilestoneTrophy(
     target: 50,
     tier: TrophyTier.epic,
     label: '50',
     title: '50 hari streak',
+    code: 'streak_50',
   ),
   MilestoneTrophy(
     target: 75,
@@ -390,6 +401,7 @@ const List<MilestoneTrophy> kStreakTrophies = [
     shape: TrophyShape.star,
     label: '75',
     title: '75 hari streak',
+    code: 'streak_75',
   ),
   MilestoneTrophy(
     target: 100,
@@ -397,6 +409,7 @@ const List<MilestoneTrophy> kStreakTrophies = [
     shape: TrophyShape.tripleCrown,
     label: '100',
     title: '100 hari streak',
+    code: 'streak_100',
   ),
 ];
 
