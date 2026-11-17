@@ -30,6 +30,7 @@ import '../../../weekly_recap/presentation/widgets/weekly_recap_banner_host.dart
 import '../bloc/home_bloc.dart';
 import '../widgets/adhan_banner_host.dart';
 import '../widgets/dashboard_shortcut_cards.dart';
+import '../widgets/dashboard_shortcut_menu.dart';
 import '../widgets/home_analytics_tile.dart';
 import '../widgets/home_dashboard_body.dart';
 import '../widgets/home_empty_state.dart';
@@ -336,6 +337,9 @@ class _HomePageViewState extends State<_HomePageView>
                     onCalendarTap: () =>
                         context.push(AppRouter.journeyCalendarPath),
                     onHabitTap: () => context.push(AppRouter.habitTrackerPath),
+                  ),
+                  menuSection: DashboardShortcutMenu(
+                    onTap: (route) => context.push(route),
                   ),
                   groupInvite: PersonalPlanInviteCard(
                     onCreatePlan: () =>

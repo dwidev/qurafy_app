@@ -12,6 +12,7 @@ class HomeDashboardBody extends StatelessWidget {
   final bool hasGroup;
   final Widget? emptyState;
   final Widget? shortcutSection;
+  final Widget? menuSection;
   final Widget? planSection;
   final Widget? groupInvite;
   final Widget? groupCard;
@@ -24,6 +25,7 @@ class HomeDashboardBody extends StatelessWidget {
     required this.hasGroup,
     this.emptyState,
     this.shortcutSection,
+    this.menuSection,
     this.planSection,
     this.groupInvite,
     this.groupCard,
@@ -43,23 +45,33 @@ class HomeDashboardBody extends StatelessWidget {
     // itu perlu didahului jarak. Dihitung sekali supaya menambah section baru
     // tidak perlu mengubah semua kondisi di bawah.
     final hasLeadSection =
-        shortcutSection != null || hasPlan || groupInvite != null;
+        shortcutSection != null ||
+        menuSection != null ||
+        hasPlan ||
+        groupInvite != null;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Pintasan Jadwal & Habit punya section sendiri di paling atas,
-          // terpisah dari statistik agar tidak menyatu dengan kartu lain.
-          if (shortcutSection != null) ...[shortcutSection!],
+          // Menu pintasan duduk paling atas: satu kartu per tujuan.
+          if (menuSection != null) ...[menuSection!],
+
+          // Kartu Jadwal & Habit menyusul, punya section sendiri agar tidak
+          // menyatu dengan kartu lain.
+          if (shortcutSection != null) ...[
+            if (menuSection != null)
+              const SizedBox(height: QurafySpacing.space3),
+            shortcutSection!,
+          ],
 
           if (hasPlan) ...[
-            if (shortcutSection != null)
+            if (shortcutSection != null || menuSection != null)
               const SizedBox(height: QurafySpacing.space3),
             ?planSection,
           ] else if (groupInvite != null) ...[
-            if (shortcutSection != null)
+            if (shortcutSection != null || menuSection != null)
               const SizedBox(height: QurafySpacing.space3),
             groupInvite!,
           ],

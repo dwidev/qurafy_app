@@ -13,6 +13,8 @@ void main() {
   // Penanda sederhana untuk tiap bagian, agar tes fokus ke ada/tidaknya bagian,
   // bukan ke isi setiap widget.
   const empty = Key('empty');
+  const shortcut = Key('shortcut');
+  const menu = Key('menu');
   const plan = Key('plan');
   const groupCard = Key('group');
   const invite = Key('invite');
@@ -32,6 +34,8 @@ void main() {
             hasPlan: hasPlan,
             hasGroup: hasGroup,
             emptyState: const SizedBox(key: empty),
+            shortcutSection: const SizedBox(key: shortcut),
+            menuSection: const SizedBox(key: menu),
             planSection: const SizedBox(key: plan),
             groupInvite: const SizedBox(key: invite),
             groupCard: const SizedBox(key: groupCard),
@@ -56,6 +60,9 @@ void main() {
       // Yang diminta eksplisit: statistik & ayat disembunyikan.
       expect(find.byKey(stats), findsNothing);
       expect(find.byKey(invite), findsNothing);
+      // Menu pintasan ikut hilang bersama dashboard kosong.
+      expect(find.byKey(menu), findsNothing);
+      expect(find.byKey(shortcut), findsNothing);
     });
 
     testWidgets('B. plan saja: plan + kartu grup, tanpa ajakan plan', (
@@ -68,6 +75,14 @@ void main() {
       expect(find.byKey(stats), findsOneWidget);
       expect(find.byKey(empty), findsNothing);
       expect(find.byKey(invite), findsNothing);
+      expect(find.byKey(menu), findsOneWidget);
+
+      // Menu pintasan duduk paling atas: di atas kartu Jadwal/Habit.
+      final menuY = tester.getTopLeft(find.byKey(menu)).dy;
+      final shortcutY = tester.getTopLeft(find.byKey(shortcut)).dy;
+      final planY = tester.getTopLeft(find.byKey(plan)).dy;
+      expect(shortcutY, greaterThan(menuY));
+      expect(planY, greaterThan(shortcutY));
     });
 
     testWidgets('C. grup saja: ajakan plan + grup (sekali) + statistik', (
