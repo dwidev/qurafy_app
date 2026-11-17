@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/services/notification_permission_service.dart';
+import '../../../../core/utils/date_formatters.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_form_card.dart';
 import '../../../../core/widgets/chips/qf_pill.dart';
@@ -55,6 +56,11 @@ class _HabitFormPageState extends State<HabitFormPage> {
   /// notifikasi — jam notifikasi ada di kartu Pengingat.
   String _schedule = '';
 
+  /// Tanggal pertama habit boleh dicentang. `null` = belum dipilih, server
+  /// memakai hari ini. Boleh di masa depan; server menandainya `upcoming`
+  /// sampai tanggal itu tiba (`docs/api-contract.md` §12.2).
+  DateTime? _startDate;
+
   /// Pengingat harian. [HabitReminder.defaultTime] dipakai sebagai nilai awal;
   /// `_reminderTouched` mencegah pengingat ikut tersimpan bila pengguna tidak
   /// pernah menyentuh kartu ini.
@@ -92,6 +98,8 @@ class _HabitFormPageState extends State<HabitFormPage> {
       orElse: () => habitCategoryCatalog.first,
     );
     _schedule = initial.scheduleLabel.trim();
+    final startDate = initial.startDate;
+    if (startDate != null) _startDate = DateTime.parse(startDate);
     _isPinned = initial.isPinned;
     _reminderTouched = initial.reminder != null;
     _reminderEnabled = initial.reminder?.enabled ?? false;
@@ -114,7 +122,8 @@ class _HabitFormPageState extends State<HabitFormPage> {
     super.dispose();
   }
 
-  bool get _canSave => _nameController.text.trim().isNotEmpty;
+  bool get _canSave =>
+      _nameController.text.trim().isNotEmpty && _startDate != null;
 
   String get _reminderLabel =>
       '${_reminderHour.toString().padLeft(2, '0')}:'
@@ -158,7 +167,9 @@ class _HabitFormPageState extends State<HabitFormPage> {
 
   void _save() {
     final name = _nameController.text.trim();
-    if (name.isEmpty) return;
+    final startDate = _startDate;
+    if (name.isEmpty || startDate == null) return;
+    final startDateKey = Habit.dateKey(startDate);
 
     final isIncrement = _mode == HabitMode.increment;
     final reminder = _reminderTouched
@@ -177,6 +188,9 @@ class _HabitFormPageState extends State<HabitFormPage> {
 
     final initial = widget.initial;
     if (initial != null) {
+      // PATCH hanya membawa startDate bila benar-benar berubah, supaya habit
+      // lama tanpa startDate tidak tiba-tiba dipindah ke hari ini.
+      final baseline = initial.startDate ?? Habit.dateKey(DateTime.now());
       Navigator.of(context).pop(
         initial.copyWith(
           title: name,
@@ -185,6 +199,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
           targetUnit: targetUnit,
           isPinned: _isPinned,
           reminder: reminder,
+          startDate: startDateKey == baseline ? null : startDateKey,
         ),
       );
       return;
@@ -203,6 +218,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
         targetUnit: targetUnit,
         isPinned: _isPinned,
         reminder: reminder,
+        startDate: startDateKey,
       ),
     );
   }
@@ -235,6 +251,45 @@ class _HabitFormPageState extends State<HabitFormPage> {
     final current = int.tryParse(_targetController.text.trim()) ?? 1;
     final next = (current + delta).clamp(1, 9999);
     setState(() => _targetController.text = '$next');
+  }
+
+  /// Pilih tanggal mulai. Tanggal lampau tidak ditawarkan: habit yang sudah
+  /// berjalan tidak perlu dimundurkan, dan server menolak startDate yang
+  /// mendahului entry yang ada (`docs/api-contract.md` §12.3).
+  Future<void> _pickStartDate() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final current = _startDate;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current == null || current.isBefore(today) ? today : current,
+      firstDate: today,
+      lastDate: DateTime(now.year + 3),
+      helpText: 'Pilih tanggal mulai',
+    );
+    if (picked != null) setState(() => _startDate = picked);
+  }
+
+  bool get _startsInFuture {
+    final startDate = _startDate;
+    return startDate != null &&
+        Habit.dateKey(startDate).compareTo(Habit.dateKey(DateTime.now())) > 0;
+  }
+
+  /// Label tanggal mulai: `Hari ini`, `Besok`, atau tanggal penuh. Kosong bila
+  /// belum dipilih.
+  String get _startDateLabel {
+    final startDate = _startDate;
+    if (startDate == null) return '';
+    final now = DateTime.now();
+    final days = DateTime(
+      startDate.year,
+      startDate.month,
+      startDate.day,
+    ).difference(DateTime(now.year, now.month, now.day)).inDays;
+    if (days == 0) return 'Hari ini';
+    if (days == 1) return 'Besok';
+    return formatShortDate(startDate);
   }
 
   void _onTargetChanged(String val) {
@@ -487,6 +542,46 @@ class _HabitFormPageState extends State<HabitFormPage> {
 
               const QfCardDivider(),
 
+              // Mulai — boleh di masa depan; habit tampil "Mendatang" sampai
+              // tanggal ini tiba.
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _pickStartDate,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Mulai',
+                        style: typo.body.copyWith(
+                          fontSize: 13.5,
+                          color: colors.ink,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      _startDate == null
+                          ? 'Pilih tanggal mulai'
+                          : _startDateLabel,
+                      style: typo.body.copyWith(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: _startDate == null
+                            ? colors.faint
+                            : colors.accent,
+                      ),
+                    ),
+                    const SizedBox(width: 4.0),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: 15.0,
+                      color: colors.faint,
+                    ),
+                  ],
+                ),
+              ),
+
+              const QfCardDivider(),
+
               // Pin — sakelar yang sama dengan pengaturan notifikasi.
               _PinRow(
                 value: _isPinned,
@@ -686,6 +781,15 @@ class _HabitFormPageState extends State<HabitFormPage> {
                           height: 1.6,
                         ),
                       ),
+                    if (_startsInFuture)
+                      TextSpan(
+                        text: ' · mulai $_startDateLabel',
+                        style: typo.body.copyWith(
+                          color: colors.muted,
+                          fontSize: 13.0,
+                          height: 1.6,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -711,7 +815,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
 
           const SizedBox(height: QurafySpacing.space6),
           QfButton(
-            // Tombol mati sampai nama habit dan waktu diisi.
+            // Tombol mati sampai nama habit dan tanggal mulai diisi.
             onPressed: _canSave ? _save : null,
             variant: QfButtonVariant.dark,
             size: QfButtonSize.lg,

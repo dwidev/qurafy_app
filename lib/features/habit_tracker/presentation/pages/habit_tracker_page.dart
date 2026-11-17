@@ -83,6 +83,9 @@ class _HabitTrackerView extends StatelessWidget {
               final loaded = state as HabitTrackerLoaded;
               final prayers = loaded.data.prayers.items;
               final habits = loaded.data.habits;
+              final todayHabits = habits
+                  .where((h) => !h.isUpcomingOn(_today))
+                  .toList();
               return RefreshIndicator(
                 onRefresh: () async => context.read<HabitTrackerBloc>().add(
                   const LoadHabitsEvent(),
@@ -96,9 +99,9 @@ class _HabitTrackerView extends StatelessWidget {
                   ),
                   children: [
                     // 1. Fokal point tunggal: Kartu gelap QfPlanSurface
-                    if (prayers.isNotEmpty || habits.isNotEmpty) ...[
+                    if (prayers.isNotEmpty || todayHabits.isNotEmpty) ...[
                       HabitProgressHeader(
-                        habits: [...prayers, ...habits],
+                        habits: [...prayers, ...todayHabits],
                         date: _today,
                       ),
                       const SizedBox(height: QurafySpacing.space6),
@@ -124,8 +127,10 @@ class _HabitTrackerView extends StatelessWidget {
                       HabitEmptyState(onAdd: () => _openCreate(context))
                     else ...[
                       _SectionHeader(
-                        done: habits.where((h) => h.isDoneOn(_today)).length,
-                        total: habits.length,
+                        done: todayHabits
+                            .where((h) => h.isDoneOn(_today))
+                            .length,
+                        total: todayHabits.length,
                       ),
                       const SizedBox(height: QurafySpacing.space2),
                       QfSurfaceCard(

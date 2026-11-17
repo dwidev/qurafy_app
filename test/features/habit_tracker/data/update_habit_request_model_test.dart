@@ -63,4 +63,18 @@ void main() {
     expect(json['reminderEnabled'], isFalse);
     expect(json['reminderTime'], '05:00');
   });
+
+  test('startDate ikut dikirim saat habit memilikinya', () {
+    const habit = Habit(
+      id: 'habit-4',
+      title: 'Lari pagi',
+      iconKey: 'activity',
+      startDate: '2026-11-20',
+    );
+
+    expect(
+      UpdateHabitRequestModel.fromDomain(habit).toJson()['startDate'],
+      '2026-11-20',
+    );
+  });
 }

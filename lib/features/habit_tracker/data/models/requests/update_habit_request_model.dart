@@ -12,6 +12,7 @@ class UpdateHabitRequestModel {
   final String? targetUnit;
   final bool? isPinned;
   final HabitStatus? status;
+  final String? startDate;
   final bool? reminderEnabled;
   final String? reminderTime;
 
@@ -23,6 +24,7 @@ class UpdateHabitRequestModel {
     this.targetUnit,
     this.isPinned,
     this.status,
+    this.startDate,
     this.reminderEnabled,
     this.reminderTime,
   });
@@ -39,6 +41,7 @@ class UpdateHabitRequestModel {
       target: isIncrement ? habit.target : null,
       targetUnit: isIncrement ? habit.targetUnit : null,
       isPinned: habit.isPinned,
+      startDate: habit.startDate,
       reminderEnabled: reminder?.enabled,
       reminderTime: reminder?.time.label,
     );
@@ -52,6 +55,7 @@ class UpdateHabitRequestModel {
     if (targetUnit != null) 'targetUnit': targetUnit,
     if (isPinned != null) 'isPinned': isPinned,
     if (status != null) 'status': status!.wireValue,
+    if (startDate != null) 'startDate': startDate,
     if (reminderEnabled != null) 'reminderEnabled': reminderEnabled,
     if (reminderTime != null) 'reminderTime': reminderTime,
   };

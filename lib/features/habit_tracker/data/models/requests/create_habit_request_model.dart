@@ -13,6 +13,7 @@ class CreateHabitRequestModel {
   final String targetUnit;
   final bool isPinned;
   final String source;
+  final String? startDate;
   final bool? reminderEnabled;
   final String? reminderTime;
 
@@ -27,6 +28,7 @@ class CreateHabitRequestModel {
     required this.targetUnit,
     required this.isPinned,
     required this.source,
+    this.startDate,
     this.reminderEnabled,
     this.reminderTime,
   });
@@ -45,6 +47,7 @@ class CreateHabitRequestModel {
       targetUnit: isIncrement ? habit.targetUnit : '',
       isPinned: habit.isPinned,
       source: 'manual',
+      startDate: habit.startDate,
       reminderEnabled: reminder?.enabled,
       reminderTime: reminder?.time.label,
     );
@@ -84,6 +87,7 @@ class CreateHabitRequestModel {
     'targetUnit': targetUnit,
     'isPinned': isPinned,
     'source': source,
+    if (startDate != null) 'startDate': startDate,
     if (reminderEnabled != null) 'reminderEnabled': reminderEnabled,
     if (reminderTime != null) 'reminderTime': reminderTime,
   };

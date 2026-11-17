@@ -151,6 +151,10 @@ class Habit extends Equatable {
   /// lokal, sehingga [isDoneOn] jatuh ke riwayat tanggal.
   final bool? doneToday;
 
+  /// Tanggal mulai (`yyyy-MM-dd`) kapan habit boleh dicentang. `null` berarti
+  /// server memakai hari ini saat dibuat.
+  final String? startDate;
+
   /// Waktu sholat hari ini (hanya untuk checklist sholat). `null` untuk habit
   /// biasa. Dipakai untuk menonaktifkan centang sebelum waktunya tiba.
   final DateTime? scheduledAt;
@@ -177,6 +181,7 @@ class Habit extends Equatable {
     this.status = HabitStatus.active,
     this.streak,
     this.doneToday,
+    this.startDate,
     this.scheduledAt,
     this.completedDates = const {},
     this.progressPerDay = const {},
@@ -194,6 +199,7 @@ class Habit extends Equatable {
     Map<String, int>? progressPerDay,
     int? streak,
     bool? doneToday,
+    String? startDate,
     DateTime? scheduledAt,
   }) => Habit(
     id: id,
@@ -211,6 +217,7 @@ class Habit extends Equatable {
     status: status,
     streak: streak ?? this.streak,
     doneToday: doneToday ?? this.doneToday,
+    startDate: startDate ?? this.startDate,
     scheduledAt: scheduledAt ?? this.scheduledAt,
     completedDates: completedDates ?? this.completedDates,
     progressPerDay: progressPerDay ?? this.progressPerDay,
@@ -233,6 +240,13 @@ class Habit extends Equatable {
     final p = progressOn(date);
     if (target != null) return p >= target!;
     return p > 0;
+  }
+
+  /// Apakah habit belum boleh dicentang pada [date] karena [startDate] masih di
+  /// depan (`upcoming` pada `docs/api-contract.md` §12.2).
+  bool isUpcomingOn(DateTime date) {
+    final start = startDate;
+    return start != null && start.compareTo(_key(date)) > 0;
   }
 
   /// Streak beruntun berakhir kemarin (bukan hari ini), sehingga "belum selesai
@@ -302,6 +316,7 @@ class Habit extends Equatable {
     status,
     streak,
     doneToday,
+    startDate,
     scheduledAt,
     completedDates,
     progressPerDay,

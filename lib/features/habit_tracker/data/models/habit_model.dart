@@ -21,6 +21,7 @@ class HabitModel extends Habit {
     super.status,
     super.streak,
     super.doneToday,
+    super.startDate,
     super.completedDates,
     super.progressPerDay,
   });
@@ -73,6 +74,7 @@ class HabitModel extends Habit {
       status: HabitStatus.fromWire(json['status'] as String?),
       streak: _toInt(json['streak']),
       doneToday: json['doneToday'] as bool?,
+      startDate: json['startDate'] as String?,
       completedDates: completedDates,
       progressPerDay: progressPerDay,
     );

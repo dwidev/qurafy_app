@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/utils/date_formatters.dart';
 import '../../../../core/widgets/inputs/qf_step_button.dart';
 import '../../domain/entities/habit.dart';
 import '../../../../core/widgets/qf_habit_check_dot.dart';
@@ -42,6 +43,7 @@ class HabitCheckTile extends StatelessWidget {
 
     final done = habit.isDoneOn(date);
     final isIncrement = habit.mode == HabitMode.increment;
+    final upcoming = habit.isUpcomingOn(date);
     // Streak server menang; data lokal (template/seed) menghitung sendiri.
     final streak = habit.streak ?? habit.streakAsOf(date);
     final weekDays = habit.last7Days(date);
@@ -81,7 +83,7 @@ class HabitCheckTile extends StatelessWidget {
                             fontSize: 14.5,
                             fontWeight: FontWeight.w500,
                             letterSpacing: -0.2,
-                            color: done ? colors.faint : colors.ink,
+                            color: done || upcoming ? colors.faint : colors.ink,
                             decoration: done
                                 ? TextDecoration.lineThrough
                                 : null,
@@ -148,7 +150,18 @@ class HabitCheckTile extends StatelessWidget {
 
           // Habit bertarget: stepper saat berjalan, centang hijau begitu tuntas
           // — supaya bahasa "selesai" sama dengan habit biasa.
-          if (isIncrement && !done)
+          if (upcoming)
+            Padding(
+              padding: const EdgeInsets.only(right: 4.0),
+              child: Text(
+                'Mendatang',
+                style: typo.caption.copyWith(
+                  fontSize: 11.5,
+                  color: colors.faint,
+                ),
+              ),
+            )
+          else if (isIncrement && !done)
             _Counter(
               value: habit.progressOn(date),
               target: habit.target,
@@ -186,7 +199,10 @@ class HabitCheckTile extends StatelessWidget {
       color: Colors.transparent,
       child: isIncrement && !done
           ? content
-          : InkWell(onTap: () => onToggle(habit), child: content),
+          : InkWell(
+              onTap: upcoming ? null : () => onToggle(habit),
+              child: content,
+            ),
     );
   }
 
@@ -196,6 +212,8 @@ class HabitCheckTile extends StatelessWidget {
       habit.category.label,
       if (habit.target != null) '${habit.target} ${habit.targetUnit}',
       if (habit.scheduleLabel.isNotEmpty) habit.scheduleLabel,
+      if (habit.isUpcomingOn(date))
+        'Mulai ${formatShortDate(DateTime.parse(habit.startDate!))}',
       if (streak > 0) '$streak hari beruntun',
     ];
     return parts.join(' · ');

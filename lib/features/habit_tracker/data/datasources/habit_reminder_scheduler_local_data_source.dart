@@ -44,7 +44,7 @@ class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
     final ids = _readIds();
     await _cancelMapped(plugin, ids.values);
 
-    final active = habits.where(_hasReminder).toList();
+    final active = habits.where((habit) => _hasReminder(habit, now)).toList();
     final used = <int>{};
     final nextIds = <String, int>{};
 
@@ -73,10 +73,11 @@ class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
     await _prefs.remove(StorageKeys.habitReminderIds);
   }
 
-  bool _hasReminder(Habit habit) =>
+  bool _hasReminder(Habit habit, DateTime now) =>
       !habit.isPrayer &&
       habit.status == HabitStatus.active &&
       habit.source == HabitSource.manual &&
+      !habit.isUpcomingOn(now) &&
       habit.reminder?.enabled == true;
 
   Future<void> _schedule(

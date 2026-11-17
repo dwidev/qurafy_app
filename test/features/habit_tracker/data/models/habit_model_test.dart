@@ -40,6 +40,7 @@ void main() {
             'status': 'active',
             'streak': 12,
             'doneToday': false,
+            'startDate': '2026-11-10',
             'reminderEnabled': true,
             'reminderTime': '05:00',
             'entries': [
@@ -80,6 +81,8 @@ void main() {
       expect(tilawah.category, HabitCategory.quran);
       expect(tilawah.streak, 12);
       expect(tilawah.doneToday, isFalse);
+      expect(tilawah.startDate, '2026-11-10');
+      expect(tilawah.isUpcomingOn(DateTime(2026, 11, 12)), isFalse);
       expect(tilawah.reminder?.enabled, isTrue);
       expect(tilawah.reminder?.time.label, '05:00');
       expect(tilawah.progressOn(DateTime(2026, 11, 5)), 3);

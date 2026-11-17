@@ -84,4 +84,24 @@ void main() {
     expect(json.containsKey('reminderEnabled'), isFalse);
     expect(json.containsKey('reminderTime'), isFalse);
   });
+
+  test('startDate hanya dikirim bila diisi', () {
+    const habit = Habit(
+      id: 'h-1',
+      title: 'Lari pagi',
+      iconKey: 'activity',
+      startDate: '2026-11-20',
+    );
+
+    expect(
+      CreateHabitRequestModel.fromDomain(habit).toJson()['startDate'],
+      '2026-11-20',
+    );
+    expect(
+      CreateHabitRequestModel.fromDomain(
+        const Habit(id: 'h-2', title: 'Dzikir', iconKey: 'heart'),
+      ).toJson().containsKey('startDate'),
+      isFalse,
+    );
+  });
 }
