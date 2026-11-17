@@ -14,6 +14,7 @@ import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.d
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_card_backdrop.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_share_card.dart';
+import 'package:qurafy_app/features/share_card/domain/constants/share_card_constants.dart';
 import 'package:qurafy_app/features/share_card/presentation/services/share_card_image_service.dart';
 
 /// Membuka satu trofi di atas latar gelap ber-blur dengan animasi mekar lencana
@@ -197,7 +198,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
     try {
       final bytes = await images.capture(_cardBoundaryKey);
       final shareText =
-          '${widget.trophy.title}\n${widget.caption}\n$_description\n\nQurafy · qurafy.app';
+          '${widget.trophy.title}\n${widget.caption}\n$_description\n\n$kShareCardFooter';
       await images.share(bytes, name: _fileName, text: shareText);
     } catch (_) {
       if (mounted) {
@@ -213,7 +214,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
   /// Menyalin judul, status capaian, dan deskripsi ke clipboard sistem.
   Future<void> _onCopyText() async {
     final shareText =
-        '${widget.trophy.title}\n${widget.caption}\n$_description\n\nQurafy · qurafy.app';
+        '${widget.trophy.title}\n${widget.caption}\n$_description\n\n$kShareCardFooter';
     await Clipboard.setData(ClipboardData(text: shareText));
     if (mounted) {
       QfMiniToast.show(
