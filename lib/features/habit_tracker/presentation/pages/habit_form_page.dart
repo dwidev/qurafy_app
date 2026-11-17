@@ -207,26 +207,26 @@ class _HabitFormPageState extends State<HabitFormPage> {
     );
   }
 
-  /// Pilih template = langsung jadi.
+  /// Isi form dari template, tanpa langsung menyimpan.
   ///
-  /// Template bukan sekadar "mengisi form": satu ketukan membuat habit dari
-  /// template itu dan halaman ditutup. Karena itu tidak ada penanda terpilih —
-  /// begitu diketuk, form ini memang sudah selesai.
+  /// Satu ketukan hanya memindahkan nilai template ke isian; pengguna tetap
+  /// bisa mengubah nama, target, atau jadwal sebelum menekan Simpan.
   void _applyTemplate(HabitTemplate t) {
-    Navigator.of(context).pop(
-      Habit(
-        id: 'template-${DateTime.now().millisecondsSinceEpoch}',
-        title: t.title,
-        iconKey: t.iconKey,
-        category: t.category,
-        isPrayer: t.category == HabitCategory.prayer,
-        mode: t.mode,
-        scheduleLabel: t.scheduleLabel,
-        target: t.mode == HabitMode.increment ? t.target : null,
-        targetUnit: t.mode == HabitMode.increment ? t.targetUnit : '',
-        isPinned: false,
-      ),
-    );
+    final isIncrement = t.mode == HabitMode.increment;
+    _nameController.text = t.title;
+    _targetController.text = isIncrement ? '${t.target ?? 1}' : '';
+    _unitController.text = isIncrement ? t.targetUnit : '';
+
+    setState(() {
+      _mode = t.mode;
+      _categoryOption = habitCategoryCatalog.firstWhere(
+        (option) => option.category == t.category,
+        orElse: () => habitCategoryCatalog.first,
+      );
+      _schedule = t.scheduleLabel;
+      // Galeri dilipat supaya isian yang baru terisi langsung terlihat.
+      _templatesOpen = false;
+    });
   }
 
   /// Ubah target dengan tombol `−` / `+`. Nilai selalu ≥ 1 agar tidak ada
@@ -771,15 +771,14 @@ class _TemplateToggle extends StatelessWidget {
   }
 }
 
-/// Galeri template: **satu kartu per template**, mengalir dalam dua kolom.
+/// Galeri template: **satu kartu per template**, mengalir dalam tiga kolom.
 ///
 /// Tetap opsional — user boleh langsung menulis nama sendiri. Mengetuk satu
-/// kartu **langsung membuat habit dari template itu** (lihat
-/// `_applyTemplate`), jadi tidak ada penanda "terpilih": kartunya selalu netral
-/// dan hanya bereaksi saat ditekan.
+/// kartu mengisi form dari template itu (lihat `_applyTemplate`), dan isian
+/// tetap bisa diubah sebelum disimpan.
 ///
 /// Bentuk kartunya mengikuti kartu sholat fardhu (radius 12, border tipis) dan
-/// **tanpa ikon**: yang dibaca cukup nama dan satu baris keterangan.
+/// **tanpa ikon besar**: yang dibaca cukup nama dan satu baris keterangan.
 class _TemplateGallery extends StatelessWidget {
   final bool isOpen;
   final void Function(HabitTemplate) onPick;
@@ -798,7 +797,9 @@ class _TemplateGallery extends StatelessWidget {
           ? LayoutBuilder(
               builder: (context, constraints) {
                 const gap = QurafySpacing.space2;
-                final itemWidth = (constraints.maxWidth - gap) / 2;
+                const columns = 3;
+                final itemWidth =
+                    (constraints.maxWidth - gap * (columns - 1)) / columns;
 
                 return Wrap(
                   spacing: gap,
@@ -824,7 +825,7 @@ class _TemplateGallery extends StatelessWidget {
 class _TemplateCard extends StatelessWidget {
   final HabitTemplate template;
 
-  /// Lebar dari induk (setengah baris) agar dua kolom selalu presisi.
+  /// Lebar dari induk (sepertiga baris) agar tiga kolom selalu presisi.
   final double width;
   final VoidCallback onTap;
 
@@ -864,7 +865,7 @@ class _TemplateCard extends StatelessWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(12.0),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(11.0, 10.0, 11.0, 10.0),
+              padding: const EdgeInsets.all(8.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -877,26 +878,30 @@ class _TemplateCard extends StatelessWidget {
                         color: colors.muted,
                       ),
                       SizedBox(width: QurafySpacing.space1),
-                      Text(
-                        template.title,
-                        style: typo.body.copyWith(
-                          fontSize: 12.5,
-                          height: 1.3,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: -0.1,
-                          color: colors.ink,
+                      // Tanpa `Expanded`, teks judul mengukur lebar alaminya di
+                      // dalam Row dan meluberi kolomnya.
+                      Expanded(
+                        child: Text(
+                          template.title,
+                          style: typo.body.copyWith(
+                            fontSize: 11.5,
+                            height: 1.3,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: -0.1,
+                            color: colors.ink,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
                   if (meta.isNotEmpty) ...[
-                    const SizedBox(height: 3.0),
+                    const SizedBox(height: 2.0),
                     Text(
                       meta,
                       style: typo.caption.copyWith(
-                        fontSize: 10.5,
+                        fontSize: 9.5,
                         height: 1.2,
                         color: colors.muted,
                       ),
