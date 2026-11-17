@@ -100,7 +100,9 @@ List<DashboardHabitItem> _habitPreview(
   if (habits.isEmpty) return const [];
 
   final prayers = habits.where((h) => h.isPrayer).toList();
-  final others = habits.where((h) => !h.isPrayer).toList();
+  final others = habits
+      .where((h) => !h.isPrayer && !h.isUpcomingOn(date))
+      .toList();
 
   if (others.isEmpty) return const [];
 
@@ -297,23 +299,26 @@ class _HomePageViewState extends State<_HomePageView>
                     ? prayerState.schedule
                     : null;
 
+                final now = DateTime.now();
+                final progressHabits = (loaded?.habits ?? const <Habit>[])
+                    .where((h) => h.isPrayer || !h.isUpcomingOn(now))
+                    .toList();
+
                 return HomeDashboardBody(
                   hasPlan: showsPlanSection,
                   hasGroup: showsGroupSection,
                   emptyState: emptyState,
                   shortcutSection: DashboardShortcutCards(
-                    date: DateTime.now(),
+                    date: now,
                     habits: _habitPreview(
                       loaded?.habits ?? const [],
-                      DateTime.now(),
+                      now,
                       prayerSchedule,
                     ),
-                    totalHabits: loaded?.habits.length ?? 0,
-                    doneHabits:
-                        loaded?.habits
-                            .where((h) => h.isDoneOn(DateTime.now()))
-                            .length ??
-                        0,
+                    totalHabits: progressHabits.length,
+                    doneHabits: progressHabits
+                        .where((h) => h.isDoneOn(now))
+                        .length,
                     onPrayerToggle: (item) => context.read<HomeBloc>().add(
                       ToggleHomePrayerEvent(
                         prayerKey: item.prayerKey!,

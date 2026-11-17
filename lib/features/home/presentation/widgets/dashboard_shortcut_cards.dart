@@ -2055,10 +2055,14 @@ class _HabitCardExpansionViewState extends State<_HabitCardExpansionView> {
     final topPadding = mediaQuery.padding.top;
     final bottomPadding = mediaQuery.padding.bottom;
 
-    final doneCount = _habits.where((h) => h.done).length;
-    final percent = _habits.isEmpty
-        ? 0
-        : ((doneCount / _habits.length) * 100).round();
+    final baseDone =
+        widget.doneCount ?? widget.initialHabits.where((h) => h.done).length;
+    final toggledDone =
+        _habits.where((h) => h.done).length -
+        widget.initialHabits.where((h) => h.done).length;
+    final total = widget.totalCount ?? _habits.length;
+    final doneCount = (baseDone + toggledDone).clamp(0, total);
+    final percent = total == 0 ? 0 : ((doneCount / total) * 100).round();
 
     final targetWidth = (screenSize.width - 32.0).clamp(280.0, 360.0);
     final estimatedHeight =
@@ -2151,8 +2155,8 @@ class _HabitCardExpansionViewState extends State<_HabitCardExpansionView> {
                             child: _HabitCardContent(
                               habits: _habits,
                               showsHabits: widget.showsHabits,
-                              totalCount: widget.totalCount,
-                              doneCount: widget.doneCount,
+                              totalCount: total,
+                              doneCount: doneCount,
                               onSeeAll: () {},
                             ),
                           ),
@@ -2170,12 +2174,18 @@ class _HabitCardExpansionViewState extends State<_HabitCardExpansionView> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                _buildHeader(colors, typo, doneCount, percent),
+                                _buildHeader(
+                                  colors,
+                                  typo,
+                                  total,
+                                  doneCount,
+                                  percent,
+                                ),
                                 const SizedBox(height: 12.0),
                                 _MiniProgress(
-                                  progress: _habits.isEmpty
+                                  progress: total == 0
                                       ? 0.0
-                                      : doneCount / _habits.length,
+                                      : doneCount / total,
                                 ),
                                 const SizedBox(height: 14.0),
                                 Expanded(
@@ -2247,6 +2257,7 @@ class _HabitCardExpansionViewState extends State<_HabitCardExpansionView> {
   Widget _buildHeader(
     QurafyColors colors,
     QurafyTypography typo,
+    int total,
     int doneCount,
     int percent,
   ) {
@@ -2278,7 +2289,7 @@ class _HabitCardExpansionViewState extends State<_HabitCardExpansionView> {
               ),
               const SizedBox(height: 1.0),
               Text(
-                '$doneCount dari ${_habits.length} selesai ($percent%)',
+                '$doneCount dari $total selesai ($percent%)',
                 style: typo.caption.copyWith(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w500,
