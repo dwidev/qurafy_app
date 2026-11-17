@@ -66,7 +66,10 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
     );
 
     for (final alarm in alarms) {
-      final payload = jsonEncode({prayerPayloadKey: alarm.prayer.name});
+      final payload = jsonEncode({
+        prayerPayloadKey: alarm.prayer.name,
+        'scheduledAt': alarm.time.millisecondsSinceEpoch,
+      });
       final title =
           '${PrayerSchedule.getPrayerName(alarm.prayer)} ${_clock(alarm.time)}';
       final body =

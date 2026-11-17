@@ -57,6 +57,16 @@ class PrayerAlarmPlanner {
     return alarms.length <= maxAlarms ? alarms : alarms.sublist(0, maxAlarms);
   }
 
+  /// Batas telat bunyi adzan. Notifikasi yang diketik setelah lewat batas ini
+  /// hanya membuka aplikasi; adzan tidak diputar karena waktunya sudah lewat.
+  static const Duration maxPlaybackDelay = Duration(minutes: 5);
+
+  /// Apakah adzan untuk [scheduledAt] masih layak diputar pada [now].
+  static bool isPlayable(DateTime? scheduledAt, DateTime now) {
+    if (scheduledAt == null) return false;
+    return now.difference(scheduledAt) <= maxPlaybackDelay;
+  }
+
   /// Posisi tetap tiap waktu di dalam satu hari, dipakai untuk menyusun id.
   static int offsetOf(PrayerType prayer) {
     switch (prayer) {

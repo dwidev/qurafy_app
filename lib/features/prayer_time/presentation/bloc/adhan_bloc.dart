@@ -86,8 +86,7 @@ class AdhanBloc extends Bloc<AdhanEvent, AdhanState> {
     await _armTimer();
 
     final launchPayload = await _scheduler.consumeLaunchPayload();
-    final prayer = _prayerFromPayload(launchPayload);
-    if (prayer != null) add(AdhanPlayRequested(prayer));
+    _requestPlayback(launchPayload);
   }
 
   Future<void> _onSettingsChanged(
@@ -215,8 +214,9 @@ class AdhanBloc extends Bloc<AdhanEvent, AdhanState> {
     if (delay.isNegative) return;
 
     _timer = Timer(delay, () {
-      final late = DateTime.now().difference(alarm.time);
-      if (late.inMinutes <= 3) add(AdhanPlayRequested(alarm.prayer));
+      if (PrayerAlarmPlanner.isPlayable(alarm.time, DateTime.now())) {
+        add(AdhanPlayRequested(alarm.prayer));
+      }
       _armTimer();
     });
   }
@@ -234,15 +234,25 @@ class AdhanBloc extends Bloc<AdhanEvent, AdhanState> {
         'Notifikasi tetap muncul tanpa suara.';
   }
 
-  PrayerType? _prayerFromPayload(String? payload) {
+  ({PrayerType prayer, DateTime? scheduledAt})? _alarmFromPayload(
+    String? payload,
+  ) {
     if (payload == null || payload.isEmpty) return null;
 
     try {
       final decoded = jsonDecode(payload);
       if (decoded is! Map<String, dynamic>) return null;
       final name = decoded['prayer'];
+      final scheduledAt = decoded['scheduledAt'];
       for (final prayer in AdhanSettings.fivePrayers) {
-        if (prayer.name == name) return prayer;
+        if (prayer.name == name) {
+          return (
+            prayer: prayer,
+            scheduledAt: scheduledAt is int
+                ? DateTime.fromMillisecondsSinceEpoch(scheduledAt)
+                : null,
+          );
+        }
       }
     } catch (error) {
       debugPrint('[Adhan] payload tidak dikenal: $error');
@@ -250,9 +260,21 @@ class AdhanBloc extends Bloc<AdhanEvent, AdhanState> {
     return null;
   }
 
+  /// Putar adzan dari notifikasi hanya bila masih dalam batas telat; selain itu
+  /// ketukan notifikasi cukup membuka aplikasi.
+  void _requestPlayback(String? payload) {
+    final alarm = _alarmFromPayload(payload);
+    if (alarm == null) return;
+
+    if (!PrayerAlarmPlanner.isPlayable(alarm.scheduledAt, DateTime.now())) {
+      return;
+    }
+
+    add(AdhanPlayRequested(alarm.prayer));
+  }
+
   void _onResponse(NotificationResponse response) {
-    final prayer = _prayerFromPayload(response.payload);
-    if (prayer != null) add(AdhanPlayRequested(prayer));
+    _requestPlayback(response.payload);
   }
 
   @override

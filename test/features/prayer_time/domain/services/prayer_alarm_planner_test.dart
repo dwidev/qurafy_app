@@ -167,4 +167,26 @@ void main() {
       expect(alarms, hasLength(10));
     });
   });
+
+  group('isPlayable', () {
+    final scheduledAt = DateTime(2026, 11, 17, 12, 0);
+
+    test('masih diputar sampai 5 menit setelah jadwal', () {
+      expect(
+        PrayerAlarmPlanner.isPlayable(
+          scheduledAt,
+          scheduledAt.add(const Duration(minutes: 5)),
+        ),
+        isTrue,
+      );
+      expect(
+        PrayerAlarmPlanner.isPlayable(
+          scheduledAt,
+          scheduledAt.add(const Duration(minutes: 6)),
+        ),
+        isFalse,
+      );
+      expect(PrayerAlarmPlanner.isPlayable(null, scheduledAt), isFalse);
+    });
+  });
 }
