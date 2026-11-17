@@ -278,245 +278,254 @@ class _TrophyRevealState extends State<_TrophyReveal>
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
-    return Material(
-      color: Colors.transparent,
-      child: Theme(
-        data: QurafyTheme.dark,
-        child: Builder(
-          builder: (context) {
-            return SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: QurafySpacing.space5,
-                    vertical: QurafySpacing.space4,
-                  ),
-                  child: AnimatedBuilder(
-                    animation: Listenable.merge([
-                      _controller,
-                      _ambientController,
-                      _shareCardController,
-                    ]),
-                    builder: (context, _) {
-                      final morph = Curves.easeInOutCubic.transform(
-                        _shareCardController.value,
-                      );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        if (_shareCardController.isDismissed) {
+          Navigator.of(context).maybePop();
+        }
+      },
+      child: Material(
+        color: Colors.transparent,
+        child: Theme(
+          data: QurafyTheme.dark,
+          child: Builder(
+            builder: (context) {
+              return SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: QurafySpacing.space5,
+                      vertical: QurafySpacing.space4,
+                    ),
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([
+                        _controller,
+                        _ambientController,
+                        _shareCardController,
+                      ]),
+                      builder: (context, _) {
+                        final morph = Curves.easeInOutCubic.transform(
+                          _shareCardController.value,
+                        );
 
-                      const cardWidth = 333.0;
-                      final cardHeight = lerpDouble(386.0, 592.0, morph)!;
-                      final ambientRotation = reduceMotion
-                          ? 0.0
-                          : (_shareCardController.isDismissed
-                                ? _ambientController.value
-                                : _frozenRotation);
-                      // Gradasi terang tetap memakai tinta gelap.
-                      final lightSurface =
-                          _backdropPicked && _backdrop.usesDarkInk;
-                      final cardPadding = lerpDouble(
-                        QurafySpacing.space3,
-                        QurafySpacing.space5,
-                        morph,
-                      )!;
+                        const cardWidth = 333.0;
+                        final cardHeight = lerpDouble(386.0, 592.0, morph)!;
+                        final ambientRotation = reduceMotion
+                            ? 0.0
+                            : (_shareCardController.isDismissed
+                                  ? _ambientController.value
+                                  : _frozenRotation);
+                        // Gradasi terang tetap memakai tinta gelap.
+                        final lightSurface =
+                            _backdropPicked && _backdrop.usesDarkInk;
+                        final cardPadding = lerpDouble(
+                          QurafySpacing.space3,
+                          QurafySpacing.space5,
+                          morph,
+                        )!;
 
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          TrophyShareCardTopBar(
-                            morph: morph,
-                            cardWidth: cardWidth,
-                            onBack: _onBackToReveal,
-                            onClose: () => Navigator.of(context).maybePop(),
-                          ),
-                          RepaintBoundary(
-                            key: _cardBoundaryKey,
-                            child: SizedBox(
-                              width: cardWidth,
-                              height: cardHeight,
-                              child: Container(
-                                clipBehavior: Clip.none,
-                                decoration: BoxDecoration(
-                                  color: _backdropPicked && !lightSurface
-                                      ? Colors.black
-                                      : Colors.white.withValues(alpha: morph),
-                                  borderRadius: BorderRadius.circular(22.0),
-                                  border: _backdropPicked
-                                      ? null
-                                      : Border.all(
-                                          color: const Color(0xFFE5E7EB)
-                                              .withValues(alpha: morph),
-                                          width: 1.0,
-                                        ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.28 * morph,
-                                      ),
-                                      blurRadius: 28.0,
-                                      offset: const Offset(0.0, 10.0),
-                                    ),
-                                  ],
-                                ),
-                                child: Stack(
-                                  fit: StackFit.expand,
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TrophyShareCardTopBar(
+                              morph: morph,
+                              cardWidth: cardWidth,
+                              onBack: _onBackToReveal,
+                              onClose: () => Navigator.of(context).maybePop(),
+                            ),
+                            RepaintBoundary(
+                              key: _cardBoundaryKey,
+                              child: SizedBox(
+                                width: cardWidth,
+                                height: cardHeight,
+                                child: Container(
                                   clipBehavior: Clip.none,
-                                  children: [
-                                    if (_backdropPicked)
-                                      Positioned.fill(
-                                        child: ClipRRect(
-                                          borderRadius: BorderRadius.circular(
-                                            22.0,
+                                  decoration: BoxDecoration(
+                                    color: _backdropPicked && !lightSurface
+                                        ? Colors.black
+                                        : Colors.white.withValues(alpha: morph),
+                                    borderRadius: BorderRadius.circular(22.0),
+                                    border: _backdropPicked
+                                        ? null
+                                        : Border.all(
+                                            color: const Color(0xFFE5E7EB)
+                                                .withValues(alpha: morph),
+                                            width: 1.0,
                                           ),
-                                          child: PageView.builder(
-                                            controller: _backdropController,
-                                            physics: _editing
-                                                ? const PageScrollPhysics()
-                                                : const NeverScrollableScrollPhysics(),
-                                            onPageChanged:
-                                                _onBackdropPageChanged,
-                                            itemCount:
-                                                trophyCardBackdrops.length,
-                                            itemBuilder: (context, index) {
-                                              final backdrop =
-                                                  trophyCardBackdrops[index];
-                                              return TrophyCardBackdropLayer(
-                                                backdrop: backdrop,
-                                                opacity: backdrop.isPhoto
-                                                    ? _photoOpacity
-                                                    : _gradientOpacity,
-                                              );
-                                            },
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.28 * morph,
+                                        ),
+                                        blurRadius: 28.0,
+                                        offset: const Offset(0.0, 10.0),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      if (_backdropPicked)
+                                        Positioned.fill(
+                                          child: ClipRRect(
+                                            borderRadius: BorderRadius.circular(
+                                              22.0,
+                                            ),
+                                            child: PageView.builder(
+                                              controller: _backdropController,
+                                              physics: _editing
+                                                  ? const PageScrollPhysics()
+                                                  : const NeverScrollableScrollPhysics(),
+                                              onPageChanged:
+                                                  _onBackdropPageChanged,
+                                              itemCount:
+                                                  trophyCardBackdrops.length,
+                                              itemBuilder: (context, index) {
+                                                final backdrop =
+                                                    trophyCardBackdrops[index];
+                                                return TrophyCardBackdropLayer(
+                                                  backdrop: backdrop,
+                                                  opacity: backdrop.isPhoto
+                                                      ? _photoOpacity
+                                                      : _gradientOpacity,
+                                                );
+                                              },
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: QurafySpacing.space4,
-                                        vertical: cardPadding,
-                                      ),
-                                      child: Column(
-                                        children: [
-                                          TrophyShareCardHeader(
-                                            morph: morph,
-                                            onBackground: _backdropPicked,
-                                            lightSurface: lightSurface,
-                                          ),
-                                          Expanded(
-                                            child: Center(
-                                              child: TrophyShareCardContent(
-                                                badge: _RevealBadge(
-                                                  trophy: widget.trophy,
-                                                  achieved: widget.achieved,
-                                                  progress: reduceMotion
-                                                      ? 1.0
-                                                      : _controller.value,
-                                                  ambientRotation:
-                                                      ambientRotation,
-                                                  radiantOpacity: 1.0,
+                                      Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: QurafySpacing.space4,
+                                          vertical: cardPadding,
+                                        ),
+                                        child: Column(
+                                          children: [
+                                            TrophyShareCardHeader(
+                                              morph: morph,
+                                              onBackground: _backdropPicked,
+                                              lightSurface: lightSurface,
+                                            ),
+                                            Expanded(
+                                              child: Center(
+                                                child: TrophyShareCardContent(
+                                                  badge: _RevealBadge(
+                                                    trophy: widget.trophy,
+                                                    achieved: widget.achieved,
+                                                    progress: reduceMotion
+                                                        ? 1.0
+                                                        : _controller.value,
+                                                    ambientRotation:
+                                                        ambientRotation,
+                                                    radiantOpacity: 1.0,
+                                                  ),
+                                                  title: widget.trophy.title,
+                                                  caption: widget.caption,
+                                                  description: _description,
+                                                  morph: morph,
+                                                  onBackground: _backdropPicked,
+                                                  lightSurface: lightSurface,
                                                 ),
-                                                title: widget.trophy.title,
-                                                caption: widget.caption,
-                                                description: _description,
-                                                morph: morph,
-                                                onBackground: _backdropPicked,
-                                                lightSurface: lightSurface,
                                               ),
                                             ),
-                                          ),
-                                          TrophyShareCardFooter(
-                                            morph: morph,
-                                            onBackground: _backdropPicked,
-                                            lightSurface: lightSurface,
-                                            initialActions: Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: [
-                                                _OverlayAction(
-                                                  label: 'Tutup',
-                                                  onTap: () =>
-                                                      Navigator.of(context)
-                                                          .maybePop(),
-                                                ),
-                                                if (widget.achieved) ...[
-                                                  Container(
-                                                    width: 1.0,
-                                                    height: 20.0,
-                                                    color: Colors.white
-                                                        .withValues(
-                                                          alpha: 0.16,
-                                                        ),
-                                                  ),
+                                            TrophyShareCardFooter(
+                                              morph: morph,
+                                              onBackground: _backdropPicked,
+                                              lightSurface: lightSurface,
+                                              initialActions: Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
                                                   _OverlayAction(
-                                                    label: 'Bagikan',
-                                                    icon: LucideIcons.share2,
-                                                    emphasized: true,
-                                                    onTap: () {
-                                                      _frozenRotation =
-                                                          _ambientController
-                                                              .value;
-                                                      _ambientController.stop();
-                                                      _shareCardController
-                                                          .forward();
-                                                    },
+                                                    label: 'Tutup',
+                                                    onTap: () =>
+                                                        Navigator.of(context)
+                                                            .maybePop(),
                                                   ),
+                                                  if (widget.achieved) ...[
+                                                    Container(
+                                                      width: 1.0,
+                                                      height: 20.0,
+                                                      color: Colors.white
+                                                          .withValues(
+                                                            alpha: 0.16,
+                                                          ),
+                                                    ),
+                                                    _OverlayAction(
+                                                      label: 'Bagikan',
+                                                      icon: LucideIcons.share2,
+                                                      emphasized: true,
+                                                      onTap: () {
+                                                        _frozenRotation =
+                                                            _ambientController
+                                                                .value;
+                                                        _ambientController
+                                                            .stop();
+                                                        _shareCardController
+                                                            .forward();
+                                                      },
+                                                    ),
+                                                  ],
                                                 ],
-                                              ],
+                                              ),
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    if (_editing && _backdropPicked)
-                                      Positioned(
-                                        left: 0.0,
-                                        right: 0.0,
-                                        top: (cardPadding / 2) + 1,
-                                        child: TrophyShareCardIndicator(
-                                          index: _backdropIndex,
-                                          count: trophyCardBackdrops.length,
-                                          lightSurface: lightSurface,
+                                          ],
                                         ),
                                       ),
-                                  ],
+                                      if (_editing && _backdropPicked)
+                                        Positioned(
+                                          left: 0.0,
+                                          right: 0.0,
+                                          top: (cardPadding / 2) + 1,
+                                          child: TrophyShareCardIndicator(
+                                            index: _backdropIndex,
+                                            count: trophyCardBackdrops.length,
+                                            lightSurface: lightSurface,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          SizedBox(height: QurafySpacing.space4),
-                          AnimatedSwitcher(
-                            duration: Duration(milliseconds: 500),
-                            child: _editing
-                                ? TrophyShareCardEditBar(
-                                    morph: morph,
-                                    cardWidth: cardWidth,
-                                    label: _backdrop.isPhoto
-                                        ? 'Opasitas foto · ${_backdrop.label}'
-                                        : 'Kekuatan gradasi · ${_backdrop.label}',
-                                    valueLabel:
-                                        '${(_backdropOpacity * 100).round()}%',
-                                    value: _backdropOpacity,
-                                    min: _minBackdropOpacity,
-                                    max: _maxBackdropOpacity,
-                                    onChanged: _onBackdropSlider,
-                                    onDone: () =>
-                                        setState(() => _editing = false),
-                                  )
-                                : TrophyShareCardBottomActions(
-                                    morph: morph,
-                                    cardWidth: cardWidth,
-                                    onEdit: _onEditCard,
-                                    onSave: _onSaveCard,
-                                    onShare: _onShareCard,
-                                    onCopyText: _onCopyText,
-                                  ),
-                          ),
-                        ],
-                      );
-                    },
+                            SizedBox(height: QurafySpacing.space4),
+                            AnimatedSwitcher(
+                              duration: Duration(milliseconds: 500),
+                              child: _editing
+                                  ? TrophyShareCardEditBar(
+                                      morph: morph,
+                                      cardWidth: cardWidth,
+                                      label: _backdrop.isPhoto
+                                          ? 'Opasitas foto · ${_backdrop.label}'
+                                          : 'Kekuatan gradasi · ${_backdrop.label}',
+                                      valueLabel:
+                                          '${(_backdropOpacity * 100).round()}%',
+                                      value: _backdropOpacity,
+                                      min: _minBackdropOpacity,
+                                      max: _maxBackdropOpacity,
+                                      onChanged: _onBackdropSlider,
+                                      onDone: () =>
+                                          setState(() => _editing = false),
+                                    )
+                                  : TrophyShareCardBottomActions(
+                                      morph: morph,
+                                      cardWidth: cardWidth,
+                                      onEdit: _onEditCard,
+                                      onSave: _onSaveCard,
+                                      onShare: _onShareCard,
+                                      onCopyText: _onCopyText,
+                                    ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

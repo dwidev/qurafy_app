@@ -12,7 +12,7 @@ const _trophy = MilestoneTrophy(
   title: '1 juz',
 );
 
-Future<void> _openCard(WidgetTester tester) async {
+Future<void> _openCard(WidgetTester tester, {bool share = true}) async {
   tester.view.physicalSize = const Size(800.0, 1200.0);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -40,6 +40,7 @@ Future<void> _openCard(WidgetTester tester) async {
 
   await tester.tap(find.text('buka'));
   await tester.pumpAndSettle();
+  if (!share) return;
   await tester.tap(find.widgetWithText(InkWell, 'Bagikan'));
   await tester.pumpAndSettle();
 }
@@ -84,5 +85,26 @@ void main() {
 
     expect(find.byType(PageView), findsNothing);
     expect(find.byType(Slider), findsNothing);
+  });
+
+  testWidgets('ketuk di luar kartu menutup overlay', (tester) async {
+    await _openCard(tester, share: false);
+    expect(find.text('1 juz'), findsOneWidget);
+
+    await tester.tapAt(const Offset(400.0, 40.0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 juz'), findsNothing);
+    expect(find.text('buka'), findsOneWidget);
+  });
+
+  testWidgets('mode bagikan tidak tertutup oleh ketukan', (tester) async {
+    await _openCard(tester);
+    expect(find.text('1 juz'), findsOneWidget);
+
+    await tester.tapAt(const Offset(400.0, 40.0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 juz'), findsOneWidget);
   });
 }
