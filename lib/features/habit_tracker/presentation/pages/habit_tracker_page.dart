@@ -1,11 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/habit.dart';
@@ -44,113 +46,124 @@ class _HabitTrackerView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: context.colors.paper,
-      appBar: _buildAppBar(context),
-      body: SafeArea(
-        child: BlocConsumer<HabitTrackerBloc, HabitTrackerState>(
-          listener: (context, state) {
-            if (state is HabitTrackerLoaded && state.errorMessage != null) {
-              QfSnackBar.error(context, state.errorMessage!);
-              context.read<HabitTrackerBloc>().add(
-                const ClearHabitErrorEvent(),
-              );
-            }
-          },
-          builder: (context, state) {
-            if (state is HabitTrackerLoading || state is HabitTrackerInitial) {
-              return const HabitTrackerSkeleton();
-            }
-            if (state is HabitTrackerFailure) {
-              return _FailureBody(
-                message: state.message,
-                onRetry: () => context.read<HabitTrackerBloc>().add(
+    return PopScope(
+      // Notifikasi pengingat habit membuka layar ini dengan `go`, sehingga tak
+      // ada tumpukan untuk di-pop. Tombol/system back jatuh ke dashboard.
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(AppRouter.dashboardPath);
+      },
+      child: Scaffold(
+        backgroundColor: context.colors.paper,
+        appBar: _buildAppBar(context),
+        body: SafeArea(
+          child: BlocConsumer<HabitTrackerBloc, HabitTrackerState>(
+            listener: (context, state) {
+              if (state is HabitTrackerLoaded && state.errorMessage != null) {
+                QfSnackBar.error(context, state.errorMessage!);
+                context.read<HabitTrackerBloc>().add(
+                  const ClearHabitErrorEvent(),
+                );
+              }
+            },
+            builder: (context, state) {
+              if (state is HabitTrackerLoading ||
+                  state is HabitTrackerInitial) {
+                return const HabitTrackerSkeleton();
+              }
+              if (state is HabitTrackerFailure) {
+                return _FailureBody(
+                  message: state.message,
+                  onRetry: () => context.read<HabitTrackerBloc>().add(
+                    const LoadHabitsEvent(),
+                  ),
+                );
+              }
+
+              final loaded = state as HabitTrackerLoaded;
+              final prayers = loaded.data.prayers.items;
+              final habits = loaded.data.habits;
+              return RefreshIndicator(
+                onRefresh: () async => context.read<HabitTrackerBloc>().add(
                   const LoadHabitsEvent(),
                 ),
-              );
-            }
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    QurafySpacing.space5,
+                    QurafySpacing.space2,
+                    QurafySpacing.space5,
+                    QurafySpacing.space8,
+                  ),
+                  children: [
+                    // 1. Fokal point tunggal: Kartu gelap QfPlanSurface
+                    if (prayers.isNotEmpty || habits.isNotEmpty) ...[
+                      HabitProgressHeader(
+                        habits: [...prayers, ...habits],
+                        date: _today,
+                      ),
+                      const SizedBox(height: QurafySpacing.space6),
+                    ],
 
-            final loaded = state as HabitTrackerLoaded;
-            final prayers = loaded.data.prayers.items;
-            final habits = loaded.data.habits;
-            return RefreshIndicator(
-              onRefresh: () async =>
-                  context.read<HabitTrackerBloc>().add(const LoadHabitsEvent()),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  QurafySpacing.space5,
-                  QurafySpacing.space2,
-                  QurafySpacing.space5,
-                  QurafySpacing.space8,
-                ),
-                children: [
-                  // 1. Fokal point tunggal: Kartu gelap QfPlanSurface
-                  if (prayers.isNotEmpty || habits.isNotEmpty) ...[
-                    HabitProgressHeader(
-                      habits: [...prayers, ...habits],
+                    // 2. Section Sholat Fardhu
+                    PrayerChecklist(
+                      prayers: prayers,
                       date: _today,
+                      onToggle: (prayer) =>
+                          context.read<HabitTrackerBloc>().add(
+                            TogglePrayerEvent(
+                              prayerKey: prayer.id,
+                              date: _today,
+                              done: !prayer.isDoneOn(_today),
+                            ),
+                          ),
                     ),
                     const SizedBox(height: QurafySpacing.space6),
-                  ],
 
-                  // 2. Section Sholat Fardhu
-                  PrayerChecklist(
-                    prayers: prayers,
-                    date: _today,
-                    onToggle: (prayer) => context.read<HabitTrackerBloc>().add(
-                      TogglePrayerEvent(
-                        prayerKey: prayer.id,
-                        date: _today,
-                        done: !prayer.isDoneOn(_today),
+                    // 3. Section Kebiasaan Harian
+                    if (habits.isEmpty)
+                      HabitEmptyState(onAdd: () => _openCreate(context))
+                    else ...[
+                      _SectionHeader(
+                        done: habits.where((h) => h.isDoneOn(_today)).length,
+                        total: habits.length,
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: QurafySpacing.space6),
-
-                  // 3. Section Kebiasaan Harian
-                  if (habits.isEmpty)
-                    HabitEmptyState(onAdd: () => _openCreate(context))
-                  else ...[
-                    _SectionHeader(
-                      done: habits.where((h) => h.isDoneOn(_today)).length,
-                      total: habits.length,
-                    ),
-                    const SizedBox(height: QurafySpacing.space2),
-                    QfSurfaceCard(
-                      radius: 18.0,
-                      padding: EdgeInsets.zero,
-                      child: AnimatedHabitList(
-                        habits: habits,
-                        date: _today,
-                        onToggle: (habit) => _setEntry(
-                          context,
-                          habit,
-                          habit.isDoneOn(_today) ? 0 : 1,
+                      const SizedBox(height: QurafySpacing.space2),
+                      QfSurfaceCard(
+                        radius: 18.0,
+                        padding: EdgeInsets.zero,
+                        child: AnimatedHabitList(
+                          habits: habits,
+                          date: _today,
+                          onToggle: (habit) => _setEntry(
+                            context,
+                            habit,
+                            habit.isDoneOn(_today) ? 0 : 1,
+                          ),
+                          onIncrement: (habit) => _setEntry(
+                            context,
+                            habit,
+                            habit.progressOn(_today) + 1,
+                          ),
+                          onDecrement: (habit) => _setEntry(
+                            context,
+                            habit,
+                            habit.progressOn(_today) > 0
+                                ? habit.progressOn(_today) - 1
+                                : 0,
+                          ),
+                          onPin: (habit) => _togglePin(context, habit),
+                          onDelete: (habit) => _confirmDelete(context, habit),
+                          onOpen: (habit) => _openEdit(context, habit),
                         ),
-                        onIncrement: (habit) => _setEntry(
-                          context,
-                          habit,
-                          habit.progressOn(_today) + 1,
-                        ),
-                        onDecrement: (habit) => _setEntry(
-                          context,
-                          habit,
-                          habit.progressOn(_today) > 0
-                              ? habit.progressOn(_today) - 1
-                              : 0,
-                        ),
-                        onPin: (habit) => _togglePin(context, habit),
-                        onDelete: (habit) => _confirmDelete(context, habit),
-                        onOpen: (habit) => _openEdit(context, habit),
                       ),
-                    ),
-                    const SizedBox(height: QurafySpacing.space3),
-                    _AddHabitButton(onTap: () => _openCreate(context)),
+                      const SizedBox(height: QurafySpacing.space3),
+                      _AddHabitButton(onTap: () => _openCreate(context)),
+                    ],
                   ],
-                ],
-              ),
-            );
-          },
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -185,7 +198,9 @@ class _HabitTrackerView extends StatelessWidget {
       ),
       leading: IconButton(
         icon: Icon(LucideIcons.arrowLeft, color: colors.ink, size: 20.0),
-        onPressed: () => Navigator.of(context).maybePop(),
+        onPressed: () => context.canPop()
+            ? context.pop()
+            : context.go(AppRouter.dashboardPath),
       ),
       actions: [
         IconButton(
