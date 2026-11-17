@@ -3,15 +3,17 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
 
-/// Baris habit yang bisa digeser ke kiri untuk menampilkan aksi **Pin** dan
-/// **Hapus**.
+/// Baris habit yang bisa digeser ke kiri untuk menampilkan aksi **Edit**,
+/// **Pin**, dan **Hapus**.
 ///
-/// Geseran dibatasi 144px (dua tombol). Lepas jari: menempel ke terbuka bila
+/// Geseran dibatasi 204px (tiga tombol). Lepas jari: menempel ke terbuka bila
 /// melewati 56px, selain itu menutup. Tidak ada aksi yang berjalan hanya karena
-/// digeser; pengguna harus menekan tombolnya.
+/// digeser; pengguna harus menekan tombolnya. Ketuk baris tetap berarti
+/// centang/lepas centang, bukan membuka form edit.
 class HabitSwipeRow extends StatefulWidget {
   final Widget child;
   final bool isPinned;
+  final VoidCallback onEdit;
   final VoidCallback onPin;
   final VoidCallback onDelete;
 
@@ -19,6 +21,7 @@ class HabitSwipeRow extends StatefulWidget {
     super.key,
     required this.child,
     required this.isPinned,
+    required this.onEdit,
     required this.onPin,
     required this.onDelete,
   });
@@ -29,7 +32,7 @@ class HabitSwipeRow extends StatefulWidget {
 
 class _HabitSwipeRowState extends State<HabitSwipeRow> {
   static const double _actionWidth = 68.0;
-  static const double _maxOffset = _actionWidth * 2;
+  static const double _maxOffset = _actionWidth * 3;
   static const double _openThreshold = 56.0;
 
   double _offset = 0.0;
@@ -74,6 +77,14 @@ class _HabitSwipeRowState extends State<HabitSwipeRow> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  _SwipeAction(
+                    icon: LucideIcons.pencil,
+                    label: 'Edit',
+                    onTap: () {
+                      _close();
+                      widget.onEdit();
+                    },
+                  ),
                   _SwipeAction(
                     icon: LucideIcons.pin,
                     label: widget.isPinned ? 'Lepas' : 'Pin',

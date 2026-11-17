@@ -19,7 +19,7 @@ class AnimatedHabitList extends StatefulWidget {
   final void Function(Habit) onDecrement;
   final void Function(Habit) onPin;
   final void Function(Habit) onDelete;
-  final void Function(Habit)? onOpen;
+  final void Function(Habit)? onEdit;
 
   const AnimatedHabitList({
     super.key,
@@ -30,7 +30,7 @@ class AnimatedHabitList extends StatefulWidget {
     required this.onDecrement,
     required this.onPin,
     required this.onDelete,
-    this.onOpen,
+    this.onEdit,
   });
 
   @override
@@ -250,6 +250,7 @@ class _AnimatedHabitListState extends State<AnimatedHabitList>
           // supaya baris yang baru dipindah tidak mewarisi gesture/offset lama.
           key: ValueKey('swipe-${habit.id}-$_generation'),
           isPinned: habit.isPinned,
+          onEdit: () => widget.onEdit?.call(habit),
           onPin: () => widget.onPin(habit),
           onDelete: () => widget.onDelete(habit),
           child: HabitCheckTile(
@@ -258,7 +259,6 @@ class _AnimatedHabitListState extends State<AnimatedHabitList>
             onToggle: widget.onToggle,
             onIncrement: widget.onIncrement,
             onDecrement: widget.onDecrement,
-            onOpen: widget.onOpen,
           ),
         ),
       ],

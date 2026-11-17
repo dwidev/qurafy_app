@@ -158,7 +158,7 @@ class _HabitTrackerView extends StatelessWidget {
                           ),
                           onPin: (habit) => _togglePin(context, habit),
                           onDelete: (habit) => _confirmDelete(context, habit),
-                          onOpen: (habit) => _openEdit(context, habit),
+                          onEdit: (habit) => _openEdit(context, habit),
                         ),
                       ),
                       const SizedBox(height: QurafySpacing.space3),

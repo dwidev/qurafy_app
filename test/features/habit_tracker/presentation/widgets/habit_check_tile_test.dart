@@ -5,10 +5,9 @@ import 'package:qurafy_app/features/habit_tracker/domain/entities/habit.dart';
 import 'package:qurafy_app/features/habit_tracker/presentation/widgets/habit_check_tile.dart';
 
 void main() {
-  testWidgets('ketuk isi baris membuka form, bukan menandai selesai', (
+  testWidgets('ketuk baris menandai selesai, bukan membuka form', (
     tester,
   ) async {
-    var opened = 0;
     var toggled = 0;
 
     await tester.pumpWidget(
@@ -25,7 +24,6 @@ void main() {
             onToggle: (_) => toggled++,
             onIncrement: (_) {},
             onDecrement: (_) {},
-            onOpen: (_) => opened++,
           ),
         ),
       ),
@@ -34,8 +32,7 @@ void main() {
     await tester.tap(find.text('Dzikir pagi'));
     await tester.pump();
 
-    expect(opened, 1);
-    expect(toggled, 0);
+    expect(toggled, 1);
   });
 
   testWidgets('habit mendatang ditandai dan tidak bisa dicentang', (
@@ -58,7 +55,6 @@ void main() {
             onToggle: (_) => toggled++,
             onIncrement: (_) {},
             onDecrement: (_) {},
-            onOpen: (_) {},
           ),
         ),
       ),
