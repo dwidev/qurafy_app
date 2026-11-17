@@ -103,14 +103,19 @@ class _ShareCardViewState extends State<_ShareCardView> {
   /// Gaya Pro boleh dilihat, tapi tidak boleh dibagikan oleh user Free.
   Future<void> _openActions() {
     final index = _settings.styleIndex;
-    if (index >= 0 &&
-        index < ShareCardProCatalog.orderedStyles.length &&
+    final isInRange =
+        index >= 0 && index < ShareCardProCatalog.orderedStyles.length;
+    final lockStyle =
+        isInRange &&
         ShareCardProCatalog.locksStyle(
           ShareCardProCatalog.orderedStyles[index],
           isPro: ShareCardProAccess.read(context),
-        )) {
+        );
+
+    if (lockStyle) {
       return QfPaywallBottomSheet.show(context: context);
     }
+
     return ShareCardActionsSheet.show(
       context,
       data: _data,
