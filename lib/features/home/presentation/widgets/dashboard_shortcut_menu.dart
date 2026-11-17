@@ -9,16 +9,19 @@ import '../../../../core/widgets/cards/qf_surface_card.dart';
 /// Satu tujuan di menu pintasan atas dashboard.
 ///
 /// [route] null berarti tujuannya belum ada: kartu tetap tampil sebagai
-/// penanda, tapi tidak bisa ditekan.
+/// penanda, tapi tidak bisa ditekan. [showsReciterFacepile] menukar ikon kecil
+/// dengan tumpukan avatar qari populer — dipakai pintasan murottal.
 class DashboardShortcutItem {
   final String label;
   final IconData icon;
   final String? route;
+  final bool showsReciterFacepile;
 
   const DashboardShortcutItem({
     required this.label,
     required this.icon,
     this.route,
+    this.showsReciterFacepile = false,
   });
 }
 
@@ -38,6 +41,7 @@ class DashboardShortcutMenu extends StatelessWidget {
       label: 'Murottal',
       icon: LucideIcons.headphones,
       route: AppRouter.mediaPlayerPath,
+      showsReciterFacepile: true,
     ),
     DashboardShortcutItem(
       label: 'Tersimpan',
@@ -81,42 +85,111 @@ class _ShortcutCard extends StatelessWidget {
     final colors = context.colors;
     final typo = context.typography;
     final route = item.route;
+    final enabled = route != null;
 
+    // Siluet ikon besar abu lembut di sudut kanan bawah jadi penanda kartu;
+    // ikon kecil berwarna aksen di kiri atas menjaga makna tujuannya.
     return QfSurfaceCard(
       radius: 16.0,
-      onTap: route == null ? null : () => onTap(route),
-      padding: const EdgeInsets.symmetric(
-        horizontal: QurafySpacing.space1,
-        vertical: QurafySpacing.space3,
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      shadow: const [],
+      onTap: enabled ? () => onTap(route) : null,
+      padding: EdgeInsets.zero,
+      child: Stack(
         children: [
-          Container(
-            width: 36.0,
-            height: 36.0,
-            decoration: BoxDecoration(
-              color: colors.edgeSoft,
-              borderRadius: BorderRadius.circular(10.0),
-            ),
+          Positioned(
+            right: -8.0,
+            bottom: -10.0,
             child: Icon(
               item.icon,
-              size: 18.0,
-              color: route == null ? colors.faint : colors.ink,
+              size: 56.0,
+              color: colors.edge.withAlpha(100),
             ),
           ),
-          const SizedBox(height: QurafySpacing.space2),
-          Text(
-            item.label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: typo.caption.copyWith(
-              fontSize: 11.0,
-              fontWeight: FontWeight.w500,
-              color: route == null ? colors.faint : colors.muted,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (item.showsReciterFacepile)
+                    const _ReciterFacepile()
+                  else
+                    Icon(
+                      item.icon,
+                      size: 15.0,
+                      color: enabled ? colors.accent : colors.faint,
+                    ),
+                  SizedBox(height: QurafySpacing.space1),
+                  Text(
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: typo.caption.copyWith(
+                      fontSize: 11.0,
+                      fontWeight: FontWeight.w600,
+                      color: enabled ? colors.ink : colors.faint,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tumpukan avatar qari populer: Maher al-Muaiqly, Sa'd al-Ghamidi, dan
+/// Yasser ad-Dussary — id sesuai `assets/images/reciters/{id}.jpg`.
+///
+/// Ketiganya dipilih karena paling dikenal pengguna aplikasi Quran, bukan
+/// qari yang sedang aktif. Bingkai `surface` memisahkan tiap lingkaran.
+class _ReciterFacepile extends StatelessWidget {
+  static const List<int> _reciterIds = [159, 13, 97];
+  static const double _diameter = 18.0;
+  static const double _overlap = 6.0;
+
+  const _ReciterFacepile();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final step = _diameter - _overlap;
+
+    return SizedBox(
+      width: _diameter + step * (_reciterIds.length - 1),
+      height: _diameter,
+      child: Stack(
+        children: [
+          for (var i = 0; i < _reciterIds.length; i++)
+            Positioned(
+              left: i * step,
+              child: Container(
+                width: _diameter,
+                height: _diameter,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colors.surface, width: 1.5),
+                ),
+                child: ClipOval(
+                  child: Image.asset(
+                    'assets/images/reciters/${_reciterIds[i]}.jpg',
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      color: colors.edgeSoft,
+                      alignment: Alignment.center,
+                      child: Icon(
+                        LucideIcons.mic,
+                        size: _diameter * 0.5,
+                        color: colors.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
