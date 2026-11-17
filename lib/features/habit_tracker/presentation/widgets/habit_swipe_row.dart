@@ -6,10 +6,10 @@ import '../../../../core/extensions/context_extension.dart';
 /// Baris habit yang bisa digeser ke kiri untuk menampilkan aksi **Edit**,
 /// **Pin**, dan **Hapus**.
 ///
-/// Geseran dibatasi 204px (tiga tombol). Lepas jari: menempel ke terbuka bila
-/// melewati 56px, selain itu menutup. Tidak ada aksi yang berjalan hanya karena
-/// digeser; pengguna harus menekan tombolnya. Ketuk baris tetap berarti
-/// centang/lepas centang, bukan membuka form edit.
+/// Geseran dibatasi 144px (tiga tombol kompak). Lepas jari: menempel ke
+/// terbuka bila melewati 56px, selain itu menutup. Tidak ada aksi yang berjalan
+/// hanya karena digeser; pengguna harus menekan tombolnya. Ketuk baris tetap
+/// berarti centang/lepas centang, bukan membuka form edit.
 class HabitSwipeRow extends StatefulWidget {
   final Widget child;
   final bool isPinned;
@@ -31,7 +31,7 @@ class HabitSwipeRow extends StatefulWidget {
 }
 
 class _HabitSwipeRowState extends State<HabitSwipeRow> {
-  static const double _actionWidth = 68.0;
+  static const double _actionWidth = 48.0;
   static const double _maxOffset = _actionWidth * 3;
   static const double _openThreshold = 56.0;
 
@@ -151,12 +151,12 @@ class _SwipeAction extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 17.0, color: colors.ink),
-              const SizedBox(height: 3.0),
+              Icon(icon, size: 16.0, color: colors.ink),
+              const SizedBox(height: 2.0),
               Text(
                 label,
                 style: typo.caption.copyWith(
-                  fontSize: 10.5,
+                  fontSize: 10.0,
                   fontWeight: FontWeight.w500,
                   color: colors.body,
                 ),
