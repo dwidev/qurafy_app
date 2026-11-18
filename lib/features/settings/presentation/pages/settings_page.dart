@@ -318,17 +318,10 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       // 3. Aktivitas & Pengingat
                       // Label seksi memakai `QfSectionLabel` — satu bentuk untuk
                       // seluruh app (sentence case, `muted`, w500, 13px).
-                      const QfSectionLabel('Aktivitas & Simpanan'),
+                      const QfSectionLabel('Aktivitas'),
                       const SizedBox(height: QurafySpacing.space1),
                       SettingsGroup(
                         children: [
-                          SettingsItem(
-                            icon: LucideIcons.bookmark,
-                            title: 'Tersimpan & Favorit',
-                            onTap: () {
-                              context.push(AppRouter.bookmarksPath);
-                            },
-                          ),
                           SettingsItem(
                             icon: LucideIcons.barChart2,
                             title: 'Statistik & Analisis',
