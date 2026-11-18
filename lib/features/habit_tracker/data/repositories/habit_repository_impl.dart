@@ -17,6 +17,7 @@ class HabitRepositoryImpl implements HabitRepository {
   final _updatedController = StreamController<Habit>.broadcast();
   final _deletedController = StreamController<String>.broadcast();
   final _entryController = StreamController<HabitEntryResult>.broadcast();
+  final _prayerController = StreamController<PrayerEntryResult>.broadcast();
 
   HabitRepositoryImpl(this._remoteDataSource);
 
@@ -33,6 +34,9 @@ class HabitRepositoryImpl implements HabitRepository {
   Stream<HabitEntryResult> get onHabitEntryChanged => _entryController.stream;
 
   @override
+  Stream<PrayerEntryResult> get onPrayerDoneChanged => _prayerController.stream;
+
+  @override
   Future<HabitDay> getHabits({
     HabitStatus status = HabitStatus.active,
     DateTime? from,
@@ -46,12 +50,14 @@ class HabitRepositoryImpl implements HabitRepository {
     required String prayerKey,
     required DateTime date,
     required bool done,
-  }) {
-    return _remoteDataSource.setPrayerDone(
+  }) async {
+    final entry = await _remoteDataSource.setPrayerDone(
       prayerKey: prayerKey,
       date: date,
       done: done,
     );
+    _prayerController.add(entry);
+    return entry;
   }
 
   @override

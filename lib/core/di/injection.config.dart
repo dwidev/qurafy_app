@@ -102,6 +102,8 @@ import '../../features/habit_tracker/domain/usecases/watch_habit_entry_changed_u
     as _i856;
 import '../../features/habit_tracker/domain/usecases/watch_habit_updated_use_case.dart'
     as _i969;
+import '../../features/habit_tracker/domain/usecases/watch_prayer_done_changed_use_case.dart'
+    as _i481;
 import '../../features/habit_tracker/presentation/bloc/habit_tracker_bloc.dart'
     as _i122;
 import '../../features/home/presentation/bloc/home_bloc.dart' as _i202;
@@ -1317,6 +1319,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i969.WatchHabitUpdatedUseCase>(
       () => _i969.WatchHabitUpdatedUseCase(gh<_i579.HabitRepository>()),
     );
+    gh.factory<_i481.WatchPrayerDoneChangedUseCase>(
+      () => _i481.WatchPrayerDoneChangedUseCase(gh<_i579.HabitRepository>()),
+    );
     gh.factory<_i122.HabitTrackerBloc>(
       () => _i122.HabitTrackerBloc(
         gh<_i215.GetHabitsUseCase>(),
@@ -1520,6 +1525,29 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i965.LeaveGroupUseCase>(),
       ),
     );
+    gh.factory<_i202.HomeBloc>(
+      () => _i202.HomeBloc(
+        gh<_i142.GetActiveKhatamPlanUseCase>(),
+        gh<_i969.WatchScheduleCompletedUseCase>(),
+        gh<_i329.WatchPlanCancelledUseCase>(),
+        gh<_i644.WatchPlanUpdatedUseCase>(),
+        gh<_i550.WatchSessionCreatedUseCase>(),
+        gh<_i315.GetMyGroupUseCase>(),
+        gh<_i1003.WatchGroupChangedUseCase>(),
+        gh<_i215.GetHabitsUseCase>(),
+        gh<_i703.SetPrayerDoneUseCase>(),
+        gh<_i513.SetHabitEntryUseCase>(),
+        gh<_i112.WatchHabitCreatedUseCase>(),
+        gh<_i856.WatchHabitEntryChangedUseCase>(),
+        gh<_i481.WatchPrayerDoneChangedUseCase>(),
+        gh<_i969.WatchHabitUpdatedUseCase>(),
+        gh<_i121.WatchHabitDeletedUseCase>(),
+        gh<_i363.SyncHabitRemindersUseCase>(),
+        gh<_i74.GetCalendarMonthUseCase>(),
+        gh<_i74.GetCalendarDayUseCase>(),
+        gh<_i623.SyncDailyVerseWidgetUseCase>(),
+      ),
+    );
     gh.factory<_i639.WeeklyRecapCubit>(
       () => _i639.WeeklyRecapCubit(
         gh<_i397.GetWeeklyRecapUseCase>(),
@@ -1710,28 +1738,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i930.SurahListBloc(
         gh<_i658.GetChaptersUseCase>(),
         gh<_i708.GetJuzListUseCase>(),
-      ),
-    );
-    gh.factory<_i202.HomeBloc>(
-      () => _i202.HomeBloc(
-        gh<_i142.GetActiveKhatamPlanUseCase>(),
-        gh<_i969.WatchScheduleCompletedUseCase>(),
-        gh<_i329.WatchPlanCancelledUseCase>(),
-        gh<_i644.WatchPlanUpdatedUseCase>(),
-        gh<_i550.WatchSessionCreatedUseCase>(),
-        gh<_i315.GetMyGroupUseCase>(),
-        gh<_i1003.WatchGroupChangedUseCase>(),
-        gh<_i215.GetHabitsUseCase>(),
-        gh<_i703.SetPrayerDoneUseCase>(),
-        gh<_i513.SetHabitEntryUseCase>(),
-        gh<_i112.WatchHabitCreatedUseCase>(),
-        gh<_i856.WatchHabitEntryChangedUseCase>(),
-        gh<_i969.WatchHabitUpdatedUseCase>(),
-        gh<_i121.WatchHabitDeletedUseCase>(),
-        gh<_i363.SyncHabitRemindersUseCase>(),
-        gh<_i74.GetCalendarMonthUseCase>(),
-        gh<_i74.GetCalendarDayUseCase>(),
-        gh<_i623.SyncDailyVerseWidgetUseCase>(),
       ),
     );
     gh.factory<_i672.RecitersCubit>(

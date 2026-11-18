@@ -29,6 +29,7 @@ import '../../../habit_tracker/domain/usecases/watch_habit_created_use_case.dart
 import '../../../habit_tracker/domain/usecases/watch_habit_deleted_use_case.dart';
 import '../../../habit_tracker/domain/usecases/watch_habit_entry_changed_use_case.dart';
 import '../../../habit_tracker/domain/usecases/watch_habit_updated_use_case.dart';
+import '../../../habit_tracker/domain/usecases/watch_prayer_done_changed_use_case.dart';
 import '../../../quran/domain/usecases/sync_daily_verse_widget_use_case.dart';
 import 'home_event.dart';
 import 'home_state.dart';
@@ -48,6 +49,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final SetHabitEntryUseCase _setHabitEntry;
   final WatchHabitCreatedUseCase _watchHabitCreated;
   final WatchHabitEntryChangedUseCase _watchHabitEntryChanged;
+  final WatchPrayerDoneChangedUseCase _watchPrayerDoneChanged;
   final WatchHabitUpdatedUseCase _watchHabitUpdated;
   final WatchHabitDeletedUseCase _watchHabitDeleted;
   final SyncHabitRemindersUseCase _syncHabitReminders;
@@ -63,6 +65,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   StreamSubscription? _groupChangedSubscription;
   StreamSubscription? _habitCreatedSubscription;
   StreamSubscription? _habitEntrySubscription;
+  StreamSubscription? _prayerDoneSubscription;
   StreamSubscription? _habitUpdatedSubscription;
   StreamSubscription? _habitDeletedSubscription;
 
@@ -79,6 +82,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     this._setHabitEntry,
     this._watchHabitCreated,
     this._watchHabitEntryChanged,
+    this._watchPrayerDoneChanged,
     this._watchHabitUpdated,
     this._watchHabitDeleted,
     this._syncHabitReminders,
@@ -94,6 +98,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<ToggleHomePrayerEvent>(_onTogglePrayer);
     on<HabitCreatedHomeEvent>(_onHabitCreated);
     on<HabitEntryChangedHomeEvent>(_onHabitEntryChanged);
+    on<PrayerDoneChangedHomeEvent>(_onPrayerDoneChanged);
     on<SetHomeHabitEntryEvent>(_onSetHabitEntry);
     on<HabitUpdatedHomeEvent>(_onHabitUpdated);
     on<HabitDeletedHomeEvent>(_onHabitDeleted);
@@ -128,6 +133,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       add(HabitEntryChangedHomeEvent(entry));
     });
 
+    _prayerDoneSubscription = _watchPrayerDoneChanged().listen((entry) {
+      add(PrayerDoneChangedHomeEvent(entry));
+    });
+
     _habitUpdatedSubscription = _watchHabitUpdated().listen((habit) {
       add(HabitUpdatedHomeEvent(habit));
     });
@@ -146,6 +155,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     _groupChangedSubscription?.cancel();
     _habitCreatedSubscription?.cancel();
     _habitEntrySubscription?.cancel();
+    _prayerDoneSubscription?.cancel();
     _habitUpdatedSubscription?.cancel();
     _habitDeletedSubscription?.cancel();
     return super.close();
@@ -443,6 +453,30 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           for (final habit in latest.habits)
             if (habit.id == event.entry.id)
               _applyEntryChange(habit, event.entry)
+            else
+              habit,
+        ],
+      ),
+    );
+  }
+
+  void _onPrayerDoneChanged(
+    PrayerDoneChangedHomeEvent event,
+    Emitter<HomeState> emit,
+  ) {
+    if (state is! HomeLoaded) return;
+    final latest = state as HomeLoaded;
+    final entry = event.entry;
+    if (!latest.habits.any((h) => h.isPrayer && h.id == entry.prayerKey)) {
+      return;
+    }
+
+    emit(
+      latest.copyWith(
+        habits: [
+          for (final habit in latest.habits)
+            if (habit.isPrayer && habit.id == entry.prayerKey)
+              _applyPrayerDone(habit, entry.done, entry.date)
             else
               habit,
         ],

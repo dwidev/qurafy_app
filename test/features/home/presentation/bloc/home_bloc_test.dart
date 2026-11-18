@@ -24,7 +24,9 @@ import 'package:qurafy_app/features/khatam_group/domain/entities/group_changed_e
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/get_my_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_changed_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/entities/habit.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/entities/habit_day.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/entities/prayer_entry_result.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/get_habits_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_prayer_done_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/sync_habit_reminders_use_case.dart';
@@ -32,6 +34,7 @@ import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_habit_entr
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_created_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_entry_changed_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_updated_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_prayer_done_changed_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_deleted_use_case.dart';
 import 'package:qurafy_app/features/journey/domain/entities/calendar_month.dart';
 import 'package:qurafy_app/features/journey/domain/usecases/get_calendar_use_cases.dart';
@@ -72,6 +75,9 @@ class MockWatchHabitCreatedUseCase extends Mock
 class MockWatchHabitEntryChangedUseCase extends Mock
     implements WatchHabitEntryChangedUseCase {}
 
+class MockWatchPrayerDoneChangedUseCase extends Mock
+    implements WatchPrayerDoneChangedUseCase {}
+
 class MockWatchHabitUpdatedUseCase extends Mock
     implements WatchHabitUpdatedUseCase {}
 
@@ -109,6 +115,7 @@ void main() {
   late MockSetHabitEntryUseCase mockSetHabitEntry;
   late MockWatchHabitCreatedUseCase mockWatchHabitCreated;
   late MockWatchHabitEntryChangedUseCase mockWatchHabitEntryChanged;
+  late MockWatchPrayerDoneChangedUseCase mockWatchPrayerDoneChanged;
   late MockWatchHabitUpdatedUseCase mockWatchHabitUpdated;
   late MockWatchHabitDeletedUseCase mockWatchHabitDeleted;
   late MockSyncHabitRemindersUseCase mockSyncHabitReminders;
@@ -138,6 +145,7 @@ void main() {
     mockSetHabitEntry = MockSetHabitEntryUseCase();
     mockWatchHabitCreated = MockWatchHabitCreatedUseCase();
     mockWatchHabitEntryChanged = MockWatchHabitEntryChangedUseCase();
+    mockWatchPrayerDoneChanged = MockWatchPrayerDoneChangedUseCase();
     mockWatchHabitUpdated = MockWatchHabitUpdatedUseCase();
     mockWatchHabitDeleted = MockWatchHabitDeletedUseCase();
     mockSyncHabitReminders = MockSyncHabitRemindersUseCase();
@@ -168,6 +176,8 @@ void main() {
         .thenAnswer((_) => groupChangedStreamController.stream);
     when(() => mockWatchHabitCreated()).thenAnswer((_) => const Stream.empty());
     when(() => mockWatchHabitEntryChanged())
+        .thenAnswer((_) => const Stream.empty());
+    when(() => mockWatchPrayerDoneChanged())
         .thenAnswer((_) => const Stream.empty());
     when(() => mockWatchHabitUpdated()).thenAnswer((_) => const Stream.empty());
     when(() => mockWatchHabitDeleted()).thenAnswer((_) => const Stream.empty());
@@ -222,6 +232,7 @@ void main() {
       mockSetHabitEntry,
       mockWatchHabitCreated,
       mockWatchHabitEntryChanged,
+      mockWatchPrayerDoneChanged,
       mockWatchHabitUpdated,
       mockWatchHabitDeleted,
       mockSyncHabitReminders,
@@ -721,6 +732,48 @@ void main() {
         // Gabung sudah membawa grup lengkap dari server — tak boleh fetch ulang.
         verifyNever(() => mockGetMyGroup(any()));
       },
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'checklist sholat dari layar Habit langsung memperbarui kartu Home',
+      seed: () => HomeLoaded(
+        habits: const [
+          Habit(
+            id: 'subuh',
+            title: 'Subuh',
+            iconKey: 'sunrise',
+            category: HabitCategory.prayer,
+            isPrayer: true,
+          ),
+        ],
+      ),
+      build: () => homeBloc,
+      act: (bloc) => bloc.add(
+        const PrayerDoneChangedHomeEvent(
+          PrayerEntryResult(
+            date: '2026-11-18',
+            prayerKey: 'subuh',
+            done: true,
+            doneCount: 1,
+            total: 5,
+          ),
+        ),
+      ),
+      expect: () => [
+        const HomeLoaded(
+          habits: [
+            Habit(
+              id: 'subuh',
+              title: 'Subuh',
+              iconKey: 'sunrise',
+              category: HabitCategory.prayer,
+              isPrayer: true,
+              doneToday: true,
+              completedDates: {'2026-11-18'},
+            ),
+          ],
+        ),
+      ],
     );
   });
 }

@@ -38,6 +38,10 @@ abstract class HabitRepository {
   /// setiap tulis. Dipakai Home agar kartunya ikut berubah.
   Stream<HabitEntryResult> get onHabitEntryChanged;
 
+  /// Perubahan checklist sholat yang sudah dikonfirmasi server, dipancarkan
+  /// setelah setiap tulis. Dipakai Home agar kartunya ikut berubah.
+  Stream<PrayerEntryResult> get onPrayerDoneChanged;
+
   /// Habit yang baru dibuat, dipancarkan setelah server mengonfirmasi. Dipakai
   /// Home agar kartunya ikut berubah tanpa memuat ulang seluruh halaman.
   Stream<Habit> get onHabitCreated;

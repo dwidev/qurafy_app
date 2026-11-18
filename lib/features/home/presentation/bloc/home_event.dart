@@ -4,6 +4,7 @@ import '../../../khatam/domain/entities/reading_session.dart';
 import '../../../khatam_group/domain/entities/group_changed_event.dart';
 import '../../../habit_tracker/domain/entities/habit.dart';
 import '../../../habit_tracker/domain/entities/habit_entry_result.dart';
+import '../../../habit_tracker/domain/entities/prayer_entry_result.dart';
 
 abstract class HomeEvent extends Equatable {
   const HomeEvent();
@@ -93,6 +94,16 @@ class HabitEntryChangedHomeEvent extends HomeEvent {
   final HabitEntryResult entry;
 
   const HabitEntryChangedHomeEvent(this.entry);
+
+  @override
+  List<Object?> get props => [entry];
+}
+
+/// Checklist sholat berubah di layar lain; kartu Home ikut diperbarui.
+class PrayerDoneChangedHomeEvent extends HomeEvent {
+  final PrayerEntryResult entry;
+
+  const PrayerDoneChangedHomeEvent(this.entry);
 
   @override
   List<Object?> get props => [entry];
