@@ -63,6 +63,43 @@ enum HabitCategory {
     HabitCategory.cooking => 'Memasak',
     HabitCategory.language => 'Bahasa',
   };
+
+  /// Isi notifikasi pengingat habit, satu nada per kategori.
+  ///
+  /// Judul notifikasi sudah memakai nama habit, jadi teks ini menambah satu hal
+  /// saja dan dijaga pendek agar tidak terpotong saat notifikasi diciutkan.
+  String get reminderBody => switch (this) {
+    HabitCategory.prayer => 'Waktunya sholat. Sebentar aja, dunia bisa nunggu.',
+    HabitCategory.worship =>
+      'Yuk tunaikan ibadahnya. Sebentar aja, ringan kok.',
+    HabitCategory.quran => 'Satu halaman dulu, yuk. Nikmatin pelan-pelan.',
+    HabitCategory.selfCare => 'Kamu juga perlu dirawat. Sebentar aja.',
+    HabitCategory.learning => 'Coba satu bagian. Kamu bisa kok.',
+    HabitCategory.other => 'Satu langkah kecil udah bagus. Mulai, yuk.',
+    HabitCategory.exercise => 'Gerak sebentar, yuk. Abis itu badan lebih enak.',
+    HabitCategory.health => 'Jangan ditunda terus. Pelan-pelan juga jalan.',
+    HabitCategory.sleep => 'Udah malam. Tidur yuk, besok lebih ringan.',
+    HabitCategory.family => 'Sapa yang di rumah, yuk. Sebentar aja.',
+    HabitCategory.work => 'Satu tugas ini dulu. Kamu bisa, tenang.',
+    HabitCategory.social =>
+      'Kabarin satu kawan, yuk. Obrolan kecil juga hangat.',
+    HabitCategory.morning =>
+      'Pagi masih panjang. Mulai aja, nggak usah buru-buru.',
+    HabitCategory.night => 'Hari ini udah cukup. Tutup dengan tenang, ya.',
+    HabitCategory.food => 'Makan dengan tenang, yuk. Tubuh kamu butuh.',
+    HabitCategory.finance => 'Catat satu pengeluaran. Rapikan dikit-dikit.',
+    HabitCategory.hobby =>
+      'Ambil waktu buat yang kamu suka. Kamu udah kerja keras.',
+    HabitCategory.household => 'Beresin satu sudut dulu. Nggak harus semua.',
+    HabitCategory.creativity => 'Nggak usah bagus. Bikin sesuatu, apa aja.',
+    HabitCategory.writing => 'Tulis satu paragraf. Jelek juga nggak apa-apa.',
+    HabitCategory.hygiene =>
+      'Bersihin diri, yuk. Biar segar, hati ikut ringan.',
+    HabitCategory.reflection => 'Rehat sebentar. Hari ini kamu gimana?',
+    HabitCategory.productivity => 'Selesaikan yang ini. Habis itu kamu bebas.',
+    HabitCategory.cooking => 'Masak yang simpel aja. Nggak usah ribet.',
+    HabitCategory.language => 'Hafal satu kata, yuk. Sedikit juga nambah.',
+  };
 }
 
 /// Cara habit ditandai selesai dalam sehari.

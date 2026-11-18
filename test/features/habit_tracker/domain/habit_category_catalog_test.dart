@@ -25,4 +25,18 @@ void main() {
       }
     },
   );
+
+  test('setiap kategori punya teks pengingat sendiri yang cukup pendek', () {
+    final bodies = <String>{};
+    for (final category in HabitCategory.values) {
+      final body = category.reminderBody;
+      expect(body, isNotEmpty, reason: '${category.name} kosong');
+      expect(
+        body.length,
+        lessThanOrEqualTo(60),
+        reason: '${category.name}: $body',
+      );
+      expect(bodies.add(body), isTrue, reason: 'teks duplikat: $body');
+    }
+  });
 }
