@@ -1,3 +1,4 @@
+import '../../../../khatam/domain/entities/reading_source.dart';
 import '../../../../quran/domain/entities/position.dart';
 import '../../../domain/repositories/khatam_group_repository.dart';
 import '../verse_position_model.dart';
@@ -11,6 +12,7 @@ class CreateGroupReadingSessionRequestModel {
   final DateTime endedAt;
   final int durationSeconds;
   final String? requestId;
+  final ReadingSource readingSource;
 
   const CreateGroupReadingSessionRequestModel({
     required this.slotId,
@@ -20,6 +22,7 @@ class CreateGroupReadingSessionRequestModel {
     required this.endedAt,
     required this.durationSeconds,
     this.requestId,
+    required this.readingSource,
   });
 
   factory CreateGroupReadingSessionRequestModel.fromDomain(
@@ -33,6 +36,7 @@ class CreateGroupReadingSessionRequestModel {
       endedAt: params.endedAt,
       durationSeconds: params.durationSeconds,
       requestId: params.requestId,
+      readingSource: params.readingSource,
     );
   }
 
@@ -72,6 +76,7 @@ class CreateGroupReadingSessionRequestModel {
       'startedAt': startedAt.toUtc().toIso8601String(),
       'endedAt': endedAt.toUtc().toIso8601String(),
       'durationSeconds': durationSeconds,
+      'readingSource': readingSource.wireValue,
       if (requestId != null) 'requestId': requestId,
     };
   }

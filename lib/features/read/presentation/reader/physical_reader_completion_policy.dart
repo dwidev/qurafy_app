@@ -6,6 +6,7 @@ import '../../../../core/reader/save_context.dart';
 import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/params/physical_route_params.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
+import '../../../khatam/domain/entities/reading_source.dart';
 import '../../../khatam/domain/entities/complete_schedule_result.dart';
 import '../../../quran/domain/entities/position.dart';
 import '../../../khatam/domain/usecases/complete_schedule_use_case.dart';
@@ -92,6 +93,7 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
               feelingEmoji: result.feeling.emoji,
               feelingLabel: result.feeling.label,
               plainReflectionText: result.reflectionText,
+              readingSource: ReadingSource.physical,
             ),
           ),
         );

@@ -6,6 +6,7 @@ import '../../../../core/usecase/usecase.dart';
 import '../../../auth/domain/usecases/get_current_user_use_case.dart';
 import '../entities/complete_schedule_result.dart';
 import '../../../quran/domain/entities/position.dart';
+import '../entities/reading_source.dart';
 import '../entities/schedule_reflection.dart';
 import '../repositories/khatam_repository.dart';
 
@@ -19,6 +20,9 @@ class CompleteScheduleWithReflectionParams {
   final String? plainReflectionText;
   final String? userId;
 
+  /// `app` atau `physical` (`docs/api-contract.md` §3.12).
+  final ReadingSource readingSource;
+
   const CompleteScheduleWithReflectionParams({
     required this.scheduleId,
     required this.endPosition,
@@ -28,6 +32,7 @@ class CompleteScheduleWithReflectionParams {
     this.feelingLabel,
     this.plainReflectionText,
     this.userId,
+    this.readingSource = ReadingSource.app,
   });
 }
 
@@ -101,6 +106,7 @@ class CompleteScheduleUseCase
       durationSeconds: params.durationSeconds,
       requestId: params.requestId,
       reflection: reflection,
+      readingSource: params.readingSource,
     );
 
     return _repository.completeSchedule(repoParams);

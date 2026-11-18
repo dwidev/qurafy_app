@@ -7,6 +7,7 @@ import '../../../../core/widgets/physical/physical_timer_shell.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
+import '../../../khatam/domain/entities/reading_source.dart';
 import '../bloc/group_reading_session/group_reading_session_bloc.dart';
 import '../bloc/group_reading_session/group_reading_session_state.dart';
 import '../reader/group_physical_completion_policy.dart';
@@ -54,7 +55,12 @@ class _GroupPhysicalTimerPageState extends State<GroupPhysicalTimerPage> {
     _focusLockBloc = context.read<FocusLockBloc>();
     _bloc = getIt<GroupReadingSessionBloc>();
     _completionPolicy = GroupPhysicalCompletionPolicy(
-      GroupReaderSavePolicy(_bloc, widget.groupId, widget.slotId),
+      GroupReaderSavePolicy(
+        _bloc,
+        widget.groupId,
+        widget.slotId,
+        readingSource: ReadingSource.physical,
+      ),
     );
   }
 

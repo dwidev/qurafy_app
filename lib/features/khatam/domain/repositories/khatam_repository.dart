@@ -14,6 +14,7 @@ import '../entities/pause_result.dart';
 import '../entities/plan_created_notification.dart';
 import '../../../quran/domain/entities/position.dart';
 import '../entities/reading_session.dart';
+import '../entities/reading_source.dart';
 import '../entities/resume_result.dart';
 import '../entities/schedule_reflection.dart';
 
@@ -41,6 +42,10 @@ class CompleteScheduleParams {
   final String? requestId;
   final ScheduleReflection? reflection;
 
+  /// `app` bila bacaan tercatat dari aplikasi, `physical` bila dari mushaf
+  /// fisik dan aplikasi hanya mencatat timer (`docs/api-contract.md` §3.12).
+  final ReadingSource readingSource;
+
   const CompleteScheduleParams({
     required this.scheduleId,
     required this.endPosition,
@@ -48,6 +53,7 @@ class CompleteScheduleParams {
     required this.durationSeconds,
     this.requestId,
     this.reflection,
+    this.readingSource = ReadingSource.app,
   });
 }
 
@@ -60,6 +66,9 @@ class CreateReadingSessionParams {
   final int durationSeconds;
   final String? requestId;
 
+  /// `app` atau `physical` (`docs/api-contract.md` §3.10).
+  final ReadingSource readingSource;
+
   const CreateReadingSessionParams({
     required this.scheduleId,
     required this.startPosition,
@@ -68,6 +77,7 @@ class CreateReadingSessionParams {
     required this.endedAt,
     required this.durationSeconds,
     this.requestId,
+    this.readingSource = ReadingSource.app,
   });
 }
 

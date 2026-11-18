@@ -8,6 +8,7 @@ import '../entities/khatam_group_analytics.dart';
 import '../entities/khatam_group_archive_summary.dart';
 import '../entities/khatam_group_member.dart';
 import '../entities/khatam_relay_slot.dart';
+import '../../../khatam/domain/entities/reading_source.dart';
 import '../../../quran/domain/entities/position.dart';
 import '../../../khatam/domain/entities/reading_session.dart';
 import '../../../khatam/domain/entities/khatam_schedule_share_summary.dart';
@@ -52,6 +53,9 @@ class CreateGroupReadingSessionParams {
   final int durationSeconds;
   final String? requestId;
 
+  /// `app` atau `physical` (`docs/api-contract.md` §3.20.20).
+  final ReadingSource readingSource;
+
   const CreateGroupReadingSessionParams({
     required this.groupId,
     required this.slotId,
@@ -61,6 +65,7 @@ class CreateGroupReadingSessionParams {
     required this.endedAt,
     required this.durationSeconds,
     this.requestId,
+    this.readingSource = ReadingSource.app,
   });
 }
 

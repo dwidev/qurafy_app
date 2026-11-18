@@ -1,3 +1,4 @@
+import '../../../domain/entities/reading_source.dart';
 import '../../../domain/repositories/khatam_repository.dart';
 import '../reading_position_model.dart';
 import 'reflection_request_model.dart';
@@ -8,6 +9,7 @@ class CompleteScheduleRequestModel {
   final int durationSeconds;
   final String? requestId;
   final ReflectionRequestModel? reflection;
+  final ReadingSource readingSource;
 
   const CompleteScheduleRequestModel({
     required this.endPosition,
@@ -15,6 +17,7 @@ class CompleteScheduleRequestModel {
     required this.durationSeconds,
     this.requestId,
     this.reflection,
+    required this.readingSource,
   });
 
   factory CompleteScheduleRequestModel.fromDomain(
@@ -35,6 +38,7 @@ class CompleteScheduleRequestModel {
       reflection: params.reflection != null
           ? ReflectionRequestModel.fromDomain(params.reflection!)
           : null,
+      readingSource: params.readingSource,
     );
   }
 
@@ -59,6 +63,7 @@ class CompleteScheduleRequestModel {
       'endPosition': endJson,
       'endedAt': endedAt,
       'durationSeconds': durationSeconds,
+      'readingSource': readingSource.wireValue,
       if (requestId != null) 'requestId': requestId,
       if (reflection != null) 'reflection': reflection!.toJson(),
     };

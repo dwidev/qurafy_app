@@ -1,3 +1,4 @@
+import '../../../domain/entities/reading_source.dart';
 import '../../../domain/repositories/khatam_repository.dart';
 import '../reading_position_model.dart';
 
@@ -8,6 +9,7 @@ class CreateReadingSessionRequestModel {
   final DateTime endedAt;
   final int durationSeconds;
   final String? requestId;
+  final ReadingSource readingSource;
 
   const CreateReadingSessionRequestModel({
     required this.startPosition,
@@ -16,6 +18,7 @@ class CreateReadingSessionRequestModel {
     required this.endedAt,
     required this.durationSeconds,
     this.requestId,
+    required this.readingSource,
   });
 
   factory CreateReadingSessionRequestModel.fromDomain(
@@ -42,6 +45,7 @@ class CreateReadingSessionRequestModel {
       endedAt: params.endedAt,
       durationSeconds: params.durationSeconds,
       requestId: params.requestId,
+      readingSource: params.readingSource,
     );
   }
 
@@ -52,6 +56,7 @@ class CreateReadingSessionRequestModel {
       'startedAt': startedAt.toUtc().toIso8601String(),
       'endedAt': endedAt.toUtc().toIso8601String(),
       'durationSeconds': durationSeconds,
+      'readingSource': readingSource.wireValue,
       if (requestId != null) 'requestId': requestId,
     };
   }
