@@ -32,7 +32,6 @@ const habitCategoryCatalog = <HabitCategoryOption>[
   HabitCategoryOption(iconKey: 'house', category: HabitCategory.household),
   HabitCategoryOption(iconKey: 'brush', category: HabitCategory.creativity),
   HabitCategoryOption(iconKey: 'penLine', category: HabitCategory.writing),
-  HabitCategoryOption(iconKey: 'music', category: HabitCategory.music),
   HabitCategoryOption(iconKey: 'showerHead', category: HabitCategory.hygiene),
   HabitCategoryOption(iconKey: 'sparkles', category: HabitCategory.reflection),
   HabitCategoryOption(iconKey: 'target', category: HabitCategory.productivity),
