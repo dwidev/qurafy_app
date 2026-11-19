@@ -9,6 +9,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/network/timezone_interceptor.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_form_card.dart';
+import '../../../../core/widgets/chips/qf_coming_soon_badge.dart';
 import '../../../../core/widgets/inputs/qf_field_surface.dart';
 import '../../../../core/widgets/inputs/qf_stepper_row.dart';
 import '../../../../core/widgets/inputs/qf_surah_inline_picker.dart';
@@ -923,7 +924,7 @@ class _ModeOption extends StatelessWidget {
                         ),
                         if (showComingSoonBadge) ...[
                           const SizedBox(width: 8.0),
-                          Flexible(child: _ComingSoonBadge()),
+                          Flexible(child: QfComingSoonBadge()),
                         ],
                       ],
                     ),
@@ -965,41 +966,6 @@ class _ModeOption extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Lencana kecil "Segera hadir" di samping judul opsi yang belum dirilis.
-class _ComingSoonBadge extends StatelessWidget {
-  const _ComingSoonBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 1.5),
-      decoration: BoxDecoration(
-        // Hijau pucat + teks hijau pekat: lencana ini menandai sesuatu yang
-        // akan datang, bukan peringatan — jadi warnanya tidak boleh senada
-        // dengan state "redup/tidak tersedia" seperti teks di sekitarnya.
-        // `accentFaint` (bukan `accentSoft`) supaya tetap terbaca sebagai
-        // label kecil, bukan blok warna.
-        color: colors.accentFaint,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-      ),
-      child: Text(
-        'Segera hadir',
-        maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.ellipsis,
-        style: typography.caption.copyWith(
-          color: colors.accentDeep,
-          fontSize: 10.0,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );
