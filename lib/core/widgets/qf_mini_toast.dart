@@ -21,6 +21,7 @@ class QfMiniToast {
     String message, {
     required IconData icon,
     bool accent = false,
+    Color? iconColor,
   }) {
     // Satu toast pada satu waktu: toast sebelumnya dibuang supaya tidak
     // bertumpuk saat pause/play terjadi berdekatan.
@@ -35,6 +36,7 @@ class QfMiniToast {
         message: message,
         icon: icon,
         accent: accent,
+        iconColor: iconColor,
         onDismissed: () {
           if (entry.mounted) entry.remove();
           if (identical(_current, entry)) _current = null;
@@ -50,6 +52,7 @@ class _MiniToastOverlay extends StatefulWidget {
   final String message;
   final IconData icon;
   final bool accent;
+  final Color? iconColor;
   final VoidCallback onDismissed;
 
   const _MiniToastOverlay({
@@ -57,6 +60,7 @@ class _MiniToastOverlay extends StatefulWidget {
     required this.icon,
     required this.accent,
     required this.onDismissed,
+    this.iconColor,
   });
 
   @override
@@ -131,9 +135,11 @@ class _MiniToastOverlayState extends State<_MiniToastOverlay> {
                         Icon(
                           widget.icon,
                           size: 14.0,
-                          color: widget.accent
-                              ? colors.accent
-                              : Colors.white.withValues(alpha: 0.55),
+                          color:
+                              widget.iconColor ??
+                              (widget.accent
+                                  ? colors.accent
+                                  : Colors.white.withValues(alpha: 0.55)),
                         ),
                         const SizedBox(width: 8.0),
                         Flexible(
