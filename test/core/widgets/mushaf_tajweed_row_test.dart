@@ -23,13 +23,17 @@ const _line = MushafLine(
   ],
 );
 
-Widget _wrap({required bool showTajweed}) {
+Widget _wrap({required bool showTajweed, bool hideText = false}) {
   return MaterialApp(
     theme: QurafyTheme.light,
     home: Scaffold(
       body: SizedBox(
         width: 600,
-        child: MushafJustifiedLineRow(line: _line, showTajweed: showTajweed),
+        child: MushafJustifiedLineRow(
+          line: _line,
+          showTajweed: showTajweed,
+          hideText: hideText,
+        ),
       ),
     ),
   );
@@ -57,5 +61,11 @@ void main() {
     await tester.pumpWidget(_wrap(showTajweed: false));
 
     expect(find.text('إِنَّ'), findsOneWidget);
+  });
+
+  testWidgets('hideText mengganti kata dengan titik', (tester) async {
+    await tester.pumpWidget(_wrap(showTajweed: false, hideText: true));
+
+    expect(find.text('إِنَّ'), findsNothing);
   });
 }
