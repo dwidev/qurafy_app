@@ -12,6 +12,7 @@ import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository
 import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/complete_schedule_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/create_khatam_plan_use_case.dart';
+import 'package:qurafy_app/features/khatam/domain/usecases/create_reading_session_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_active_khatam_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/regenerate_plan_use_case.dart';
 
@@ -62,6 +63,30 @@ void main() {
         endedAt: '2026-09-06T12:00:00Z',
         durationSeconds: 900,
         requestId: 'req-1',
+      ),
+    );
+    registerFallbackValue(
+      CreateReadingSessionParams(
+        scheduleId: 's1',
+        startPosition: const Position(
+          page: 20,
+          surah: 2,
+          verse: 141,
+          juz: 1,
+          surahNameId: 'Al-Baqarah',
+          surahNameArabic: 'البقرة',
+        ),
+        endPosition: const Position(
+          page: 20,
+          surah: 2,
+          verse: 141,
+          juz: 1,
+          surahNameId: 'Al-Baqarah',
+          surahNameArabic: 'البقرة',
+        ),
+        startedAt: DateTime.utc(2026, 9, 6, 10),
+        endedAt: DateTime.utc(2026, 9, 6, 10, 15),
+        durationSeconds: 900,
       ),
     );
   });
@@ -282,5 +307,64 @@ void main() {
       expect(result.isRight(), isTrue);
       verify(() => mockRepository.cancelPlan('plan-1')).called(1);
     });
+  });
+
+  group('Ambang durasi sesi baca 1 menit', () {
+    const position = Position(
+      page: 20,
+      surah: 2,
+      verse: 141,
+      juz: 1,
+      surahNameId: 'Al-Baqarah',
+      surahNameArabic: 'البقرة',
+    );
+    final startedAt = DateTime.utc(2026, 9, 6, 10);
+
+    CreateReadingSessionParams sessionParams(int durationSeconds) =>
+        CreateReadingSessionParams(
+          scheduleId: 's1',
+          startPosition: position,
+          endPosition: position,
+          startedAt: startedAt,
+          endedAt: startedAt.add(Duration(seconds: durationSeconds)),
+          durationSeconds: durationSeconds,
+        );
+
+    test('sesi 59 detik ditolak tanpa memanggil server', () async {
+      final useCase = CreateReadingSessionUseCase(mockRepository);
+
+      final result = await useCase(sessionParams(59));
+
+      final failure = result.fold((failure) => failure, (_) => fail('lolos'));
+      expect(failure.message, contains('minimal 1 menit'));
+      verifyNever(() => mockRepository.createReadingSession(any()));
+    });
+
+    test('sesi tepat 60 detik diteruskan ke repository', () async {
+      final useCase = CreateReadingSessionUseCase(mockRepository);
+      when(() => mockRepository.createReadingSession(any()))
+          .thenThrow(const ServerException(message: 'stub'));
+
+      await useCase(sessionParams(60));
+
+      verify(() => mockRepository.createReadingSession(any())).called(1);
+    });
+
+    test(
+      'selesai jadwal di bawah 60 detik ditolak tanpa memanggil server',
+      () async {
+        final result = await completeScheduleUseCase(
+          const CompleteScheduleWithReflectionParams(
+            scheduleId: 's1',
+            endPosition: position,
+            durationSeconds: 59,
+          ),
+        );
+
+        final failure = result.fold((failure) => failure, (_) => fail('lolos'));
+        expect(failure.message, contains('minimal 1 menit'));
+        verifyNever(() => mockRepository.completeSchedule(any()));
+      },
+    );
   });
 }

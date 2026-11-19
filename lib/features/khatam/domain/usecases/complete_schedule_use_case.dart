@@ -1,6 +1,7 @@
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/network/error/exceptions.dart';
+import '../../../../core/reader/reading_session_limits.dart';
 import '../../../../core/security/reflection_cipher_service.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../auth/domain/usecases/get_current_user_use_case.dart';
@@ -59,6 +60,10 @@ class CompleteScheduleUseCase
       throw const ServerException(
         message: 'Halaman batas akhir tidak valid (1-604).',
       );
+    }
+
+    if (params.durationSeconds < minReadingSessionSeconds) {
+      throw const ServerException(message: minReadingSessionMessage);
     }
 
     ScheduleReflection? reflection;

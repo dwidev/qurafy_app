@@ -1,5 +1,7 @@
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/network/error/exceptions.dart';
+import '../../../../core/reader/reading_session_limits.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../entities/reading_session.dart';
 import '../repositories/khatam_repository.dart';
@@ -13,6 +15,10 @@ class CreateReadingSessionUseCase
 
   @override
   Future<ReadingSession> processCall(CreateReadingSessionParams params) {
+    if (params.durationSeconds < minReadingSessionSeconds) {
+      throw const ServerException(message: minReadingSessionMessage);
+    }
+
     return _repository.createReadingSession(params);
   }
 }
