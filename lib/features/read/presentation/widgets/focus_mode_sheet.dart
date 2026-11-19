@@ -12,6 +12,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
+import '../../../../core/widgets/chips/qf_coming_soon_badge.dart';
 import '../../../../core/widgets/inputs/qf_segmented_tabs.dart';
 import '../../../../core/widgets/qf_info_dialog.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
@@ -194,17 +195,15 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                   ),
                 ),
 
-                // Blok Focus Mode hanya dirender saat fitur kunci
-                // aplikasi menyala (D-AD-3).
-                if (FeatureFlags.focusLockEnabled) ...[
-                  const SizedBox(height: QurafySpacing.space4),
-                  _FocusModeCard(
-                    isFocusMode: _isFocusMode,
-                    isPhysical: _isPhysical,
-                    onToggle: (val) => setState(() => _isFocusMode = val),
-                    buildFocusLockRow: _buildFocusLockRow,
-                  ),
-                ],
+                const SizedBox(height: QurafySpacing.space4),
+                _FocusModeCard(
+                  isFocusMode: _effectiveFocusMode,
+                  isPhysical: _isPhysical,
+                  onToggle: FeatureFlags.focusLockEnabled
+                      ? (val) => setState(() => _isFocusMode = val)
+                      : null,
+                  buildFocusLockRow: _buildFocusLockRow,
+                ),
 
                 const SizedBox(height: QurafySpacing.space4),
                 AnimatedSwitcher(
@@ -674,10 +673,14 @@ class _TargetCard extends StatelessWidget {
 
 /// Kartu Focus Mode + kunci aplikasi dalam satu blok. Kedua baris saling
 /// bergantung, jadi disatukan supaya terbaca sebagai satu keputusan.
+///
+/// Selama [FeatureFlags.focusLockEnabled] masih `false`, kartu tetap tampil
+/// sebagai penanda "Segera hadir": saklar mati dan baris izin/kunci aplikasi
+/// tidak dirender sama sekali.
 class _FocusModeCard extends StatelessWidget {
   final bool isFocusMode;
   final bool isPhysical;
-  final ValueChanged<bool> onToggle;
+  final ValueChanged<bool>? onToggle;
   final Widget Function() buildFocusLockRow;
 
   const _FocusModeCard({
@@ -691,6 +694,7 @@ class _FocusModeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final enabled = FeatureFlags.focusLockEnabled;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -711,13 +715,21 @@ class _FocusModeCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Focus Mode',
-                          style: typography.body.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: colors.ink,
-                            fontSize: 14.0,
-                          ),
+                        Row(
+                          children: [
+                            Text(
+                              'Focus Mode',
+                              style: typography.body.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: colors.ink,
+                                fontSize: 14.0,
+                              ),
+                            ),
+                            if (!enabled) ...[
+                              const SizedBox(width: 8.0),
+                              const Flexible(child: QfComingSoonBadge()),
+                            ],
+                          ],
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -738,7 +750,7 @@ class _FocusModeCard extends StatelessWidget {
                   ),
                 ],
               ),
-              if (isFocusMode) ...[
+              if (enabled && isFocusMode) ...[
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     vertical: QurafySpacing.space3,
@@ -756,7 +768,7 @@ class _FocusModeCard extends StatelessWidget {
         ),
         AnimatedSize(
           duration: QurafyTheme.motionFast,
-          child: isFocusMode
+          child: enabled && isFocusMode
               ? Padding(
                   padding: const EdgeInsets.only(
                     top: QurafySpacing.space3,

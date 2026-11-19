@@ -42,19 +42,10 @@ void main() {
       );
     });
 
-    test('clearShield menolak dengan UNSUPPORTED_OS', () async {
+    test('clearShield aman saat fitur dimatikan saklar rilis', () async {
       final service = FocusLockService();
 
-      await expectLater(
-        service.clearShield(),
-        throwsA(
-          isA<PlatformException>().having(
-            (error) => error.code,
-            'code',
-            'UNSUPPORTED_OS',
-          ),
-        ),
-      );
+      expect(await service.clearShield(), isFalse);
     });
   });
 

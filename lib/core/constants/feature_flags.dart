@@ -11,11 +11,10 @@ class FeatureFlags {
   /// Dimatikan selama team ini belum memegang entitlement Family Controls dari
   /// Apple. Tanpa entitlement, `AuthorizationCenter` tidak bisa memberi izin,
   /// jadi picker tidak akan pernah terbuka dan shield tidak pernah terpasang.
-  /// Menampilkan tile-nya hanya menjanjikan hal yang belum bisa dipenuhi.
   ///
   /// Efek saat `false`:
-  /// - blok Focus Mode di sheet fokus tidak dirender sama sekali — saklar fokus
-  ///   dan tile "Kunci Aplikasi Lain" ikut hilang,
+  /// - kartu Focus Mode tetap tampil di sheet fokus, tapi berlabel "Segera
+  ///   hadir", saklarnya mati, dan baris "Kunci Aplikasi" tidak dirender,
   /// - sesi membaca berjalan sebagai sesi biasa, tanpa mode imersif dan tanpa
   ///   penahan tombol keluar,
   /// - `FocusLockService` tidak menyentuh MethodChannel sama sekali.
@@ -23,5 +22,5 @@ class FeatureFlags {
   /// Nyalakan kembali (`true`) setelah entitlement terpasang di App ID dan uji
   /// manual di device lulus. Langkahnya ada di
   /// `docs/focus-mode-phase3-ios-native-guide.md`.
-  static const bool focusLockEnabled = true;
+  static const bool focusLockEnabled = false;
 }
