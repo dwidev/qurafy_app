@@ -26,7 +26,8 @@ android {
     }
 
     defaultConfig {
-        minSdk = flutter.minSdkVersion
+        // record (mikrofon mode hafalan) menuntut minSdk 24.
+        minSdk = maxOf(24, flutter.minSdkVersion)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

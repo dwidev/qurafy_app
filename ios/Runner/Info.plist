@@ -49,6 +49,8 @@
 	<string>Qurafy memerlukan lokasi Anda untuk menghitung waktu sholat yang akurat.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Qurafy memerlukan kamera untuk memindai QR undangan grup Khatam agar Anda bisa langsung bergabung.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Qurafy memerlukan mikrofon untuk merekam lafalan Anda di mode hafalan dan memeriksa hasilnya.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Qurafy menyimpan kartu ayat dan capaian tilawah ke Galeri foto Anda.</string>
 	<key>FlutterDeepLinkingEnabled</key>

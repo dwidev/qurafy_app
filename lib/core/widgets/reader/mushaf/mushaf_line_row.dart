@@ -93,6 +93,22 @@ class MushafJustifiedLineRow extends StatefulWidget {
   /// teks Uthmani itu menggantikan `text` (Imlaei) sepenuhnya.
   final bool showTajweed;
 
+  /// Mode hafalan: sembunyikan teks kata dan ganti dengan titik-titik, tetapi
+  /// badge nomor ayat tetap tampil. Tata letak baris tidak berubah karena lebar
+  /// tiap kata tetap dihitung dari teks aslinya.
+  final bool hideText;
+
+  /// Reveal progresif saat merekam (di atas mode [hideText]): kata dengan
+  /// indeks global < [revealWordCount] tampil, kata pada indeks itu tersapu
+  /// sesuai [revealFraction], sisanya titik. `null` = semua titik.
+  final int? revealWordCount;
+
+  /// Progres sapuan kata aktif (0..1), digerakkan oleh suara — bukan waktu.
+  final double revealFraction;
+
+  /// Indeks global kata pertama pada baris ini untuk reveal progresif.
+  final int revealStartIndex;
+
   const MushafJustifiedLineRow({
     super.key,
     required this.line,
@@ -113,6 +129,10 @@ class MushafJustifiedLineRow extends StatefulWidget {
     this.bookmarkedAyahsBySurah = const {},
     this.scale = 1.0,
     this.showTajweed = false,
+    this.hideText = false,
+    this.revealWordCount,
+    this.revealFraction = 0.0,
+    this.revealStartIndex = 0,
   });
 
   @override
@@ -197,7 +217,7 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
     double totalWidth = 0.0;
     for (final word in widget.line.words) {
       if (word.isAyahEnd) {
-        specs.add(_MushafWordSpec(word, '', true));
+        specs.add(_MushafWordSpec(word, '', true, 29.0 * widget.scale));
         totalWidth += 29.0 * widget.scale;
         continue;
       }
@@ -211,7 +231,7 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
           ),
           textDirection: TextDirection.rtl,
         )..layout();
-        specs.add(_MushafWordSpec(word, cleanText, false, tokens));
+        specs.add(_MushafWordSpec(word, cleanText, false, tp.width, tokens));
         totalWidth += tp.width;
         continue;
       }
@@ -223,7 +243,7 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
         text: TextSpan(text: cleanText, style: style),
         textDirection: TextDirection.rtl,
       )..layout();
-      specs.add(_MushafWordSpec(word, cleanText, false));
+      specs.add(_MushafWordSpec(word, cleanText, false, tp.width));
       totalWidth += tp.width;
     }
 
@@ -327,6 +347,7 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
     final activeKey = widget.activeVerseKey;
     final activePos = widget.activeWordPosition;
     final wordWidgets = <Widget>[];
+    var textIndex = 0;
     for (final spec in _specs) {
       final word = spec.word;
       final isAfterTarget = isWordAfterTarget(word, widget.targetEndPosition);
@@ -359,48 +380,69 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
               : () => widget.onAyahFavoriteToggle!(word.surahId, ayahNumber),
         );
       } else {
-        final isActiveVerse = activeKey != null && activeKey == word.verseKey;
-        final wordPos = word.positionInVerse ?? 0;
-        final isCurrent =
-            isActiveVerse && activePos != null && wordPos == activePos;
-        final isPast =
-            isActiveVerse && activePos != null && wordPos < activePos;
+        final globalIndex = widget.revealStartIndex + textIndex;
+        textIndex++;
 
-        if (spec.tokens != null) {
-          wordWidget = QfFlowingWord(
-            text: spec.cleanText,
-            spans: _tajweedSpans(spec.tokens!, style, colors),
-            isCurrent: isCurrent,
-            isPast: isPast,
-            duration: widget.activeWordDuration,
-            startProgress: widget.activeWordStartProgress,
-            maskBleed: (style.fontSize ?? 21.0) * 0.85,
-            baseStyle: style,
-            colors: colors,
-            trailingSpace: false,
-          );
-        } else if (isCurrent) {
-          // Sapuan disetel ke durasi audio kata aktif supaya isi warnanya
-          // selesai tepat saat kata berganti (tidak berhenti di tengah).
-          wordWidget = QfFlowingWord(
-            text: spec.cleanText,
-            isCurrent: true,
-            isPast: false,
-            duration: widget.activeWordDuration,
-            startProgress: widget.activeWordStartProgress,
-            maskBleed: (style.fontSize ?? 21.0) * 0.85,
-            baseStyle: style,
-            colors: colors,
-            trailingSpace: false,
-          );
+        if (widget.revealWordCount != null) {
+          if (globalIndex < widget.revealWordCount!) {
+            wordWidget = Text(
+              spec.cleanText,
+              textDirection: TextDirection.rtl,
+              style: style.copyWith(color: colors.accent),
+              maxLines: 1,
+              softWrap: false,
+            );
+          } else if (globalIndex == widget.revealWordCount) {
+            wordWidget = _runningRevealWord(spec, style, colors);
+          } else {
+            wordWidget = _dottedWord(spec, style, colors);
+          }
+        } else if (widget.hideText) {
+          wordWidget = _dottedWord(spec, style, colors);
         } else {
-          wordWidget = Text(
-            spec.cleanText,
-            textDirection: TextDirection.rtl,
-            style: isPast ? style.copyWith(color: colors.accent) : style,
-            maxLines: 1,
-            softWrap: false,
-          );
+          final isActiveVerse = activeKey != null && activeKey == word.verseKey;
+          final wordPos = word.positionInVerse ?? 0;
+          final isCurrent =
+              isActiveVerse && activePos != null && wordPos == activePos;
+          final isPast =
+              isActiveVerse && activePos != null && wordPos < activePos;
+
+          if (spec.tokens != null) {
+            wordWidget = QfFlowingWord(
+              text: spec.cleanText,
+              spans: _tajweedSpans(spec.tokens!, style, colors),
+              isCurrent: isCurrent,
+              isPast: isPast,
+              duration: widget.activeWordDuration,
+              startProgress: widget.activeWordStartProgress,
+              maskBleed: (style.fontSize ?? 21.0) * 0.85,
+              baseStyle: style,
+              colors: colors,
+              trailingSpace: false,
+            );
+          } else if (isCurrent) {
+            // Sapuan disetel ke durasi audio kata aktif supaya isi warnanya
+            // selesai tepat saat kata berganti (tidak berhenti di tengah).
+            wordWidget = QfFlowingWord(
+              text: spec.cleanText,
+              isCurrent: true,
+              isPast: false,
+              duration: widget.activeWordDuration,
+              startProgress: widget.activeWordStartProgress,
+              maskBleed: (style.fontSize ?? 21.0) * 0.85,
+              baseStyle: style,
+              colors: colors,
+              trailingSpace: false,
+            );
+          } else {
+            wordWidget = Text(
+              spec.cleanText,
+              textDirection: TextDirection.rtl,
+              style: isPast ? style.copyWith(color: colors.accent) : style,
+              maxLines: 1,
+              softWrap: false,
+            );
+          }
         }
       }
 
@@ -464,7 +506,9 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
               child: tappedWord,
             );
           }
-        } else if (widget.onAyahTap != null && !isBeforeStart) {
+        } else if (widget.onAyahTap != null &&
+            !isBeforeStart &&
+            !widget.hideText) {
           final tappedWord = wordWidget;
           wordWidget = Builder(
             builder: (wordContext) => QfBouncyWordTap(
@@ -479,6 +523,46 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
     }
 
     return wordWidgets;
+  }
+
+  Widget _dottedWord(
+    _MushafWordSpec spec,
+    TextStyle style,
+    QurafyColors colors,
+  ) {
+    return SizedBox(
+      width: spec.width,
+      height: (style.fontSize ?? 21.0) * 1.05,
+      child: CustomPaint(painter: _DottedWordPainter(color: colors.edge)),
+    );
+  }
+
+  /// Kata yang sedang diucapkan: sapuan kanan→kiri mengikuti
+  /// [MushafJustifiedLineRow.revealFraction] — digerakkan suara, bukan waktu.
+  Widget _runningRevealWord(
+    _MushafWordSpec spec,
+    TextStyle style,
+    QurafyColors colors,
+  ) {
+    final p = widget.revealFraction.clamp(0.0, 1.0);
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (bounds) {
+        return LinearGradient(
+          begin: Alignment.centerRight,
+          end: Alignment.centerLeft,
+          colors: [colors.accent, colors.accent, colors.ink, colors.ink],
+          stops: [0.0, p, p, 1.0],
+        ).createShader(bounds);
+      },
+      child: Text(
+        spec.cleanText,
+        textDirection: TextDirection.rtl,
+        style: style,
+        maxLines: 1,
+        softWrap: false,
+      ),
+    );
   }
 
   @override
@@ -550,14 +634,42 @@ class _MushafWordSpec {
   final MushafWord word;
   final String cleanText;
   final bool isAyahEnd;
+
+  /// Lebar teks kata (dipakai juga oleh placeholder titik di mode hafalan agar
+  /// tata letak baris tetap sama persis).
+  final double width;
+
   final List<TajweedToken>? tokens;
 
   const _MushafWordSpec(
     this.word,
     this.cleanText,
-    this.isAyahEnd, [
+    this.isAyahEnd,
+    this.width, [
     this.tokens,
   ]);
+}
+
+/// Menggambar deretan titik sepanjang lebar satu kata — pengganti teks Arab
+/// saat [MushafJustifiedLineRow.hideText] aktif (mode hafalan).
+class _DottedWordPainter extends CustomPainter {
+  final Color color;
+
+  const _DottedWordPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final y = size.height / 2;
+    const spacing = 5.0;
+    for (double x = spacing / 2; x < size.width; x += spacing) {
+      canvas.drawCircle(Offset(x, y), 1.4, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DottedWordPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 /// Lencana penanda akhir ayat bergaya medali geometris Islam modern (Rub el Hizb 8 sudut).

@@ -84,6 +84,17 @@ class MushafMadinahPage extends StatelessWidget {
   /// Warnai teks mushaf dengan aturan tajwid (`textUthmaniTajweed`).
   final bool showTajweed;
 
+  /// Mode hafalan: sembunyikan teks Arab dan tampilkan titik-titik, tetapi
+  /// nomor ayat tetap tampil.
+  final bool hideText;
+
+  /// Reveal progresif saat merekam: jumlah kata (global, urut baca) yang sudah
+  /// tampil. `null` = semua titik (mode [hideText] biasa).
+  final int? revealWordCount;
+
+  /// Progres sapuan kata aktif (0..1), digerakkan suara.
+  final double revealFraction;
+
   const MushafMadinahPage({
     super.key,
     required this.pageData,
@@ -104,6 +115,9 @@ class MushafMadinahPage extends StatelessWidget {
     this.highlightStartVerse = false,
     this.sessionStartPosition,
     this.showTajweed = false,
+    this.hideText = false,
+    this.revealWordCount,
+    this.revealFraction = 0.0,
   });
 
   bool get _hasBlurredContent {
@@ -129,6 +143,7 @@ class MushafMadinahPage extends StatelessWidget {
     MushafPageSlot slot,
     Position? targetEnd, {
     required double fontScale,
+    required Map<int, int> lineStart,
   }) {
     final isSlotAfterTarget =
         targetEnd != null &&
@@ -155,6 +170,12 @@ class MushafMadinahPage extends StatelessWidget {
         highlightStartVerse: highlightStartVerse,
         sessionStartPosition: sessionStartPosition,
         showTajweed: showTajweed,
+        hideText: hideText,
+        revealWordCount: revealWordCount,
+        revealFraction: revealFraction,
+        revealStartIndex: slot.line == null
+            ? 0
+            : (lineStart[slot.line!.lineNumber] ?? 0),
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(
         surahId: slot.surahId ?? 1,
@@ -198,12 +219,23 @@ class MushafMadinahPage extends StatelessWidget {
         highlightStartVerse: highlightStartVerse,
         sessionStartPosition: sessionStartPosition,
         showTajweed: showTajweed,
+        hideText: hideText,
       );
     }
 
     final colors = context.colors;
     final slots = pageData.resolve15Slots();
     final hasBlur = _hasBlurredContent;
+
+    // Indeks kata global per baris (urut baca) untuk reveal progresif.
+    final lineStart = <int, int>{};
+    var runningWords = 0;
+    final orderedLines = [...pageData.lines]
+      ..sort((a, b) => a.lineNumber.compareTo(b.lineNumber));
+    for (final line in orderedLines) {
+      lineStart[line.lineNumber] = runningWords;
+      runningWords += line.words.where((word) => !word.isAyahEnd).length;
+    }
 
     return Stack(
       children: [
@@ -258,6 +290,7 @@ class MushafMadinahPage extends StatelessWidget {
                                       slots[i],
                                       targetEndPosition,
                                       fontScale: fontScale,
+                                      lineStart: lineStart,
                                     ),
                                   ),
                                 ),
@@ -349,6 +382,10 @@ class MushafOpeningSpreadPage extends StatelessWidget {
   /// Warnai teks mushaf dengan aturan tajwid (`textUthmaniTajweed`).
   final bool showTajweed;
 
+  /// Mode hafalan: sembunyikan teks Arab dan tampilkan titik-titik, tetapi
+  /// nomor ayat tetap tampil.
+  final bool hideText;
+
   const MushafOpeningSpreadPage({
     super.key,
     required this.pageData,
@@ -369,6 +406,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
     this.highlightStartVerse = false,
     this.sessionStartPosition,
     this.showTajweed = false,
+    this.hideText = false,
   });
 
   bool get _hasBlurredContent {
@@ -428,6 +466,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
           highlightStartVerse: highlightStartVerse,
           sessionStartPosition: sessionStartPosition,
           showTajweed: showTajweed,
+          hideText: hideText,
         ),
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(

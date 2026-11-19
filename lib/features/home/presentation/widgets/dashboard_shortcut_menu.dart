@@ -53,7 +53,11 @@ class DashboardShortcutMenu extends StatelessWidget {
       icon: LucideIcons.circleDot,
       route: AppRouter.zikirCounterPath,
     ),
-    DashboardShortcutItem(label: 'Doa', icon: LucideIcons.handHeart),
+    DashboardShortcutItem(
+      label: 'Hafalan',
+      icon: LucideIcons.bookOpen,
+      route: AppRouter.hifzPath,
+    ),
   ];
 
   @override

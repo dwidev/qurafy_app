@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
 import 'colors.dart';
+import 'recitation_feedback_colors.dart';
 import 'tajweed_colors.dart';
 import 'typography.dart';
 
@@ -33,7 +34,12 @@ class QurafyTheme {
           statusBarBrightness: Brightness.light,
         ),
       ),
-      extensions: [colors, typography, TajweedColors.light],
+      extensions: [
+        colors,
+        typography,
+        TajweedColors.light,
+        RecitationFeedbackColors.light,
+      ],
       cardTheme: CardThemeData(
         color: colors.surface,
         elevation: 0,
@@ -89,7 +95,12 @@ class QurafyTheme {
           statusBarBrightness: Brightness.dark,
         ),
       ),
-      extensions: [colors, typography, TajweedColors.dark],
+      extensions: [
+        colors,
+        typography,
+        TajweedColors.dark,
+        RecitationFeedbackColors.dark,
+      ],
       cardTheme: CardThemeData(
         color: colors.surface,
         elevation: 0,

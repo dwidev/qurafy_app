@@ -344,6 +344,13 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                             },
                           ),
                           SettingsItem(
+                            icon: LucideIcons.bookOpen,
+                            title: 'Mode Hafalan',
+                            onTap: () {
+                              context.push(AppRouter.hifzPath);
+                            },
+                          ),
+                          SettingsItem(
                             icon: LucideIcons.bell,
                             title: 'Pemberitahuan & Pengingat',
                             onTap: () {

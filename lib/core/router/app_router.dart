@@ -60,6 +60,12 @@ import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/subscription/presentation/pages/subscription_plans_page.dart';
 import '../../features/habit_tracker/presentation/pages/habit_tracker_page.dart';
 import '../../features/surah/presentation/pages/surah_page.dart';
+import '../../features/hifz/presentation/pages/hifz_empty_page.dart';
+import '../../features/hifz/presentation/pages/hifz_home_page.dart';
+import '../../features/hifz/presentation/pages/hifz_goal_page.dart';
+import '../../features/hifz/presentation/pages/hifz_session_page.dart';
+import '../../features/hifz/presentation/pages/hifz_session_debug_page.dart';
+import '../../features/hifz/presentation/pages/hifz_recite_page.dart';
 import '../monitoring/alice_service.dart';
 import 'params/physical_route_params.dart';
 import 'params/tafsir_route_params.dart';
@@ -144,6 +150,25 @@ class AppRouter {
   static const String zikirCounterPath = '/settings/zikir';
   static const String subscriptionPlansPath = '/subscription/plans';
   static const String habitTrackerPath = '/habits';
+
+  /// Mode hafalan (Hifz) — prototype UI, data dummy tanpa API.
+  ///
+  /// Saat pertama dibuka, layar rencana menampilkan overlay pengantar
+  /// (animasi dengar → uji) di atasnya, lalu overlay menutup sendiri.
+  static const String hifzPath = '/hifz';
+  static const String hifzGoalPath = '/hifz/goal';
+  static const String hifzPlanPath = '/hifz/plan';
+  static const String hifzSessionPathRoot = '/hifz/session';
+  static const String hifzRecitePathRoot = '/hifz/recite';
+
+  /// Galeri debug sesi hafalan — hanya dibuka di mode debug.
+  static const String hifzSessionDebugPath = '/hifz/session/debug';
+
+  static String hifzSessionPath(String title) =>
+      '$hifzSessionPathRoot?title=${Uri.encodeComponent(title)}';
+
+  static String hifzRecitePath(String title, {int ayah = 1}) =>
+      '$hifzRecitePathRoot?title=${Uri.encodeComponent(title)}&ayah=$ayah';
 
   static final GoRouter router = GoRouter(
     navigatorKey: navigatorKey,
@@ -620,6 +645,35 @@ class AppRouter {
       GoRoute(
         path: habitTrackerPath,
         builder: (context, state) => const HabitTrackerPage(),
+      ),
+      GoRoute(
+        path: hifzPath,
+        builder: (context, state) => const HifzEmptyPage(),
+      ),
+      GoRoute(
+        path: hifzGoalPath,
+        builder: (context, state) => const HifzGoalPage(),
+      ),
+      GoRoute(
+        path: hifzPlanPath,
+        builder: (context, state) => const HifzHomePage(),
+      ),
+      GoRoute(
+        path: hifzSessionDebugPath,
+        builder: (context, state) => const HifzSessionDebugPage(),
+      ),
+      GoRoute(
+        path: hifzSessionPathRoot,
+        builder: (context, state) => HifzSessionPage(
+          title: state.uri.queryParameters['title'] ?? 'Al-Mulk',
+        ),
+      ),
+      GoRoute(
+        path: hifzRecitePathRoot,
+        builder: (context, state) => HifzRecitePage(
+          title: state.uri.queryParameters['title'] ?? 'Al-Mulk',
+          ayah: int.tryParse(state.uri.queryParameters['ayah'] ?? '') ?? 1,
+        ),
       ),
       GoRoute(
         path: physicalTimerPath,
