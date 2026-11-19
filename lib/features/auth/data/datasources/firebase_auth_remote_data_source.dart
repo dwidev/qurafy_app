@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:injectable/injectable.dart';
 
@@ -47,6 +48,8 @@ class FirebaseAuthRemoteDataSourceImpl implements FirebaseAuthRemoteDataSource {
       }
 
       return idToken;
+    } on PlatformException catch (e) {
+      throw ServerException(message: _googleSignInMessage(e), code: e.code);
     } on FirebaseAuthException catch (e) {
       throw ServerException(
         message: e.message ?? 'Autentikasi Firebase gagal.',
@@ -54,7 +57,28 @@ class FirebaseAuthRemoteDataSourceImpl implements FirebaseAuthRemoteDataSource {
       );
     } catch (e) {
       if (e is UnauthorizedException || e is ServerException) rethrow;
-      throw ServerException(message: 'Gagal melakukan otentikasi Google: $e');
+      throw const ServerException(
+        message: 'Gagal masuk dengan Google. Coba lagi.',
+      );
+    }
+  }
+
+  /// Menerjemahkan kegagalan plugin Google Sign-In menjadi kalimat yang bisa
+  /// dibaca pengguna, alih-alih dump platform mentah.
+  static String _googleSignInMessage(PlatformException e) {
+    final reason = '${e.message ?? ''} ${e.details ?? ''}'.toLowerCase();
+    if (reason.contains('access_denied')) {
+      return 'Google menolak permintaan masuk. Coba lagi atau pilih akun lain.';
+    }
+    switch (e.code) {
+      case 'sign_in_canceled':
+        return 'Masuk dengan Google dibatalkan.';
+      case 'network_error':
+        return 'Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.';
+      case 'sign_in_required':
+        return 'Sesi Google berakhir. Masuk lagi untuk melanjutkan.';
+      default:
+        return 'Gagal masuk dengan Google. Coba lagi.';
     }
   }
 
