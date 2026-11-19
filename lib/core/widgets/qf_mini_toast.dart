@@ -114,32 +114,39 @@ class _MiniToastOverlayState extends State<_MiniToastOverlay> {
               // memakai gaya error (garis bawah kuning) di dalam overlay.
               child: Material(
                 type: MaterialType.transparency,
-                child: QfPlanSurface(
-                  radius: QurafySpacing.radiusPill,
-                  expandWidth: false,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: QurafySpacing.space3,
-                    vertical: 8.0,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width - 48.0,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        widget.icon,
-                        size: 14.0,
-                        color: widget.accent
-                            ? colors.accent
-                            : Colors.white.withValues(alpha: 0.55),
-                      ),
-                      const SizedBox(width: 8.0),
-                      Text(
-                        widget.message,
-                        style: typography.caption.copyWith(
-                          fontSize: 12.0,
-                          color: Colors.white,
+                  child: QfPlanSurface(
+                    radius: QurafySpacing.radiusPill,
+                    expandWidth: false,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: QurafySpacing.space3,
+                      vertical: 8.0,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          widget.icon,
+                          size: 14.0,
+                          color: widget.accent
+                              ? colors.accent
+                              : Colors.white.withValues(alpha: 0.55),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8.0),
+                        Flexible(
+                          child: Text(
+                            widget.message,
+                            style: typography.caption.copyWith(
+                              fontSize: 12.0,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
