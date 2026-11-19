@@ -15,6 +15,9 @@ import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
+import '../../../milestone/domain/entities/milestone_trophy.dart';
+import '../../../milestone/presentation/milestone_unlock_presenter.dart';
+import '../../../milestone/presentation/widgets/trophy_reveal_dialog.dart';
 import '../../../share_card/domain/entities/share_card_session_reference.dart';
 import '../../domain/entities/schedule_filter.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
@@ -82,6 +85,11 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   /// ditutup — akan membuka ulang sheetnya.
   bool _hasShownSmartRecovery = false;
 
+  /// Lencana yang baru terbuka pada penyelesaian hari ini. Ditampilkan sebagai
+  /// banner di atas kartu target, bukan overlay otomatis, supaya pengguna bisa
+  /// membukanya lagi kapan pun untuk membagikan kartu pencapaian.
+  List<MilestoneTrophy> _unlockedTrophies = const [];
+
   @override
   void initState() {
     super.initState();
@@ -127,29 +135,46 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     KhatamScheduleCompletion completion,
   ) async {
     if (!mounted) return;
+
     final reference = completion.reference;
-    if (reference is! ShareCardScheduleReference ||
-        reference.scheduleId.isEmpty) {
-      return;
+    final state = context.read<KhatamPlanBloc>().state;
+    final overview = state is KhatamPlanLoaded ? state.overview : null;
+
+    var shouldShare = false;
+    if (reference is ShareCardScheduleReference &&
+        reference.scheduleId.isNotEmpty &&
+        state is KhatamPlanLoaded &&
+        overview != null) {
+      final completedSchedule = _scheduleById(overview, reference.scheduleId);
+
+      shouldShare = await KhatamDayCompletedShareOverlay.show(
+        context,
+        planTitle: state.plan.title,
+        dayNumber: completedSchedule?.dayNumber ?? overview.currentDay,
+        totalDays: overview.totalDays,
+        percentCompleted: overview.progressPercentage.round(),
+        streakDays: overview.streakDays,
+        emoji: completion.emoji ?? '',
+      );
+      if (!mounted) return;
     }
 
-    final state = context.read<KhatamPlanBloc>().state;
-    if (state is! KhatamPlanLoaded) return;
-    final overview = state.overview;
-    if (overview == null) return;
+    final milestone = completion.milestone;
+    final unlocked =
+        milestone?.newlyUnlocked
+            .map(milestoneTrophyByCode)
+            .whereType<MilestoneTrophy>()
+            .sortedByTier() ??
+        const <MilestoneTrophy>[];
+    setState(() => _unlockedTrophies = unlocked);
 
-    final completedSchedule = _scheduleById(overview, reference.scheduleId);
-
-    final shouldShare = await KhatamDayCompletedShareOverlay.show(
-      context,
-      planTitle: state.plan.title,
-      dayNumber: completedSchedule?.dayNumber ?? overview.currentDay,
-      totalDays: overview.totalDays,
-      percentCompleted: overview.progressPercentage.round(),
-      streakDays: overview.streakDays,
-      emoji: completion.emoji ?? '',
-    );
-    if (!mounted || !shouldShare) return;
+    // Setelah overlay "Alhamdulillah" ditutup, lencana baru dirayakan sekali.
+    // Baris kaca di atas status target tetap disimpan supaya kartu pencapaian
+    // bisa dibuka dan dibagikan lagi kapan pun.
+    await MilestoneUnlockPresenter.present(context, milestone);
+    if (!mounted || !shouldShare || reference is! ShareCardScheduleReference) {
+      return;
+    }
 
     AppNavigator.openShareCardSession(context, reference);
   }
@@ -757,6 +782,13 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                       daysDone: daysDone,
                                       scheduleStatus: scheduleStatus,
                                       isLocked: isLocked,
+                                      unlockedTrophies: _unlockedTrophies,
+                                      onMilestonesTap: () => showTrophyCarousel(
+                                        context,
+                                        trophies: _unlockedTrophies,
+                                        achieved: true,
+                                        caption: 'Tercapai',
+                                      ),
                                       onOpenSchedule: _openFocusModeForSchedule,
                                       // Saat countdown plan `upcoming` habis,
                                       // muat ulang overview supaya kartu beralih

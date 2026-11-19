@@ -112,24 +112,30 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
   ///
   /// Called by the host's BlocListener — kept here so the navigation logic
   /// stays co-located with the rest of the completion flow.
+  ///
+  /// Lencana baru ikut dipulangkan lewat [KhatamScheduleCompletion.milestone]
+  /// supaya trophy muncul setelah overlay "Alhamdulillah" di halaman plan
+  /// ditutup. Saat plan tuntas penuh, halaman plan dilewati, jadi lencana
+  /// ditampilkan lebih dulu sebelum pindah ke layar khatam tuntas.
   Future<void> finishSession(
     BuildContext context,
     CompleteScheduleResult result, {
     String? selectedFeelingEmoji,
     required String planTitle,
   }) async {
-    await MilestoneUnlockPresenter.present(context, result.milestone);
-    if (!context.mounted) return;
-
     if (!result.isPlanCompleted) {
       context.pop(
         KhatamScheduleCompletion(
           emoji: selectedFeelingEmoji,
           reference: ShareCardScheduleReference(params.scheduleId),
+          milestone: result.milestone,
         ),
       );
       return;
     }
+
+    await MilestoneUnlockPresenter.present(context, result.milestone);
+    if (!context.mounted) return;
 
     AppNavigator.openKhatamCompletion(
       context: context,

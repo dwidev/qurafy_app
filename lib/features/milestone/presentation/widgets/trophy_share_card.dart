@@ -238,17 +238,21 @@ class TrophyShareCardContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: QurafySpacing.space2),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space2),
-          child: Text(
-            description,
-            textAlign: TextAlign.center,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: typography.body.copyWith(
-              fontSize: 12.5 - (0.5 * morph),
-              height: 1.45,
-              color: bodyColor,
+        Flexible(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: QurafySpacing.space2,
+            ),
+            child: Text(
+              description,
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: typography.body.copyWith(
+                fontSize: 12.5 - (0.5 * morph),
+                height: 1.45,
+                color: bodyColor,
+              ),
             ),
           ),
         ),

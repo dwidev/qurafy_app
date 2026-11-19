@@ -113,4 +113,20 @@ void main() {
     expect(ramadan.label, '1448 H');
     expect(ramadan.description, isNotEmpty);
   });
+
+  test('sortedByTier menaruh lencana tertinggi lebih dulu', () {
+    final sorted = [
+      milestoneTrophyByCode('streak_10')!,
+      milestoneTrophyByCode('juz_30')!,
+      milestoneTrophyByCode('juz_5')!,
+      milestoneTrophyByCode('juz_20')!,
+    ].sortedByTier();
+
+    expect(sorted.map((t) => t.code), [
+      'juz_30',
+      'juz_20',
+      'streak_10',
+      'juz_5',
+    ]);
+  });
 }

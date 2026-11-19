@@ -26,6 +26,29 @@ Future<void> showTrophyReveal(
   required String caption,
   String? description,
 }) {
+  return showTrophyCarousel(
+    context,
+    trophies: [trophy],
+    achieved: achieved,
+    caption: caption,
+    description: description,
+  );
+}
+
+/// Membuka beberapa trofi sekaligus dalam **satu** overlay.
+///
+/// Lencana tampil sebagai deret yang bisa digeser (PageView); lencana aktif
+/// membesar, yang lain mengecil. Swipe atau ketuk untuk berpindah — kartu,
+/// judul, deskripsi, dan teks bagikan mengikuti lencana aktif.
+Future<void> showTrophyCarousel(
+  BuildContext context, {
+  required List<MilestoneTrophy> trophies,
+  required bool achieved,
+  required String caption,
+  String? description,
+}) {
+  if (trophies.isEmpty) return Future<void>.value();
+
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -33,7 +56,7 @@ Future<void> showTrophyReveal(
     barrierColor: Colors.black.withValues(alpha: 0.78),
     transitionDuration: const Duration(milliseconds: 320),
     pageBuilder: (_, _, _) => _TrophyReveal(
-      trophy: trophy,
+      trophies: trophies,
       achieved: achieved,
       caption: caption,
       description: description,
@@ -62,13 +85,13 @@ Future<void> showTrophyReveal(
 }
 
 class _TrophyReveal extends StatefulWidget {
-  final MilestoneTrophy trophy;
+  final List<MilestoneTrophy> trophies;
   final bool achieved;
   final String caption;
   final String? description;
 
   const _TrophyReveal({
-    required this.trophy,
+    required this.trophies,
     required this.achieved,
     required this.caption,
     this.description,
@@ -103,6 +126,11 @@ class _TrophyRevealState extends State<_TrophyReveal>
   double _photoOpacity = 0.7;
   double _gradientOpacity = 0.7;
   final PageController _backdropController = PageController();
+
+  /// Indeks lencana yang sedang aktif di carousel lencana dalam kartu.
+  int _index = 0;
+
+  MilestoneTrophy get _trophy => widget.trophies[_index];
 
   TrophyCardBackdrop get _backdrop => trophyCardBackdrops[_backdropIndex];
 
@@ -144,6 +172,122 @@ class _TrophyRevealState extends State<_TrophyReveal>
     });
   }
 
+  /// Berpindah lencana: kartu, deskripsi, dan teks bagikan mengikuti yang aktif,
+  /// dan animasi mekar diulang supaya tiap lencana tetap terasa "dibuka".
+  void _onTrophyChanged(int index) {
+    if (index == _index) return;
+
+    setState(() {
+      _index = index;
+      _editing = false;
+      _backdropPicked = false;
+      _backdropIndex = 0;
+    });
+    _frozenRotation = 0.0;
+    _shareCardController.value = 0.0;
+    _controller.forward(from: 0.0);
+    if (_hasRadiance) {
+      _ambientController
+        ..value = 0.0
+        ..repeat();
+    }
+  }
+
+  /// Lencana besar di dalam kartu. Bila ada beberapa lencana, semuanya tampil
+  /// bersebelahan: yang aktif penuh (168), sisanya lebih kecil dan meredup.
+  /// Mengetuk lencana lain memindahkan sorotan ke lencana itu.
+  Widget _buildBadgeCarousel({
+    required bool reduceMotion,
+    required double ambientRotation,
+    required double morph,
+  }) {
+    if (widget.trophies.length == 1) {
+      return _RevealBadge(
+        trophy: _trophy,
+        achieved: widget.achieved,
+        progress: reduceMotion ? 1.0 : _controller.value,
+        ambientRotation: ambientRotation,
+      );
+    }
+
+    const activeSize = 168.0;
+    const inactiveSize = 96.0;
+    const step = 136.0;
+
+    return SizedBox(
+      height: activeSize,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final centerX = constraints.maxWidth / 2;
+
+          return GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragEnd: (details) {
+              final velocity = details.primaryVelocity ?? 0.0;
+              if (velocity.abs() < 80.0) return;
+              final next = velocity < 0 ? _index + 1 : _index - 1;
+              if (next >= 0 && next < widget.trophies.length) {
+                _onTrophyChanged(next);
+              }
+            },
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                for (var i = 0; i < widget.trophies.length; i++)
+                  AnimatedPositioned(
+                    key: ValueKey(
+                      'milestone-badge-'
+                      '${widget.trophies[i].code ?? widget.trophies[i].title}',
+                    ),
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutCubic,
+                    left:
+                        centerX +
+                        (i - _index) * step -
+                        (i == _index ? activeSize : inactiveSize) / 2,
+                    top:
+                        (activeSize -
+                            (i == _index ? activeSize : inactiveSize)) /
+                        2,
+                    width: i == _index ? activeSize : inactiveSize,
+                    height: i == _index ? activeSize : inactiveSize,
+                    child: IgnorePointer(
+                      ignoring: morph > 0.01 && i != _index,
+                      child: Semantics(
+                        label: widget.trophies[i].title,
+                        button: true,
+                        selected: i == _index,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _onTrophyChanged(i),
+                          child: AnimatedOpacity(
+                            opacity: i == _index
+                                ? 1.0
+                                : (morph > 0.01 ? 0.0 : 0.6),
+                            duration: const Duration(milliseconds: 200),
+                            child: _RevealBadge(
+                              trophy: widget.trophies[i],
+                              achieved: widget.achieved,
+                              progress: i == _index || reduceMotion
+                                  ? (reduceMotion ? 1.0 : _controller.value)
+                                  : 1.0,
+                              ambientRotation: ambientRotation,
+                              radiantOpacity: i == _index ? 1.0 : 0.0,
+                              size: i == _index ? activeSize : inactiveSize,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   /// Kembali ke tampilan lencana awal: latar yang dipilih ikut dilepas.
   void _onBackToReveal() {
     setState(() {
@@ -155,12 +299,12 @@ class _TrophyRevealState extends State<_TrophyReveal>
   }
 
   String get _description => MilestoneTrophyNarrative.resolve(
-    widget.trophy,
+    _trophy,
     overrideDescription: widget.description,
   );
 
   String get _fileName {
-    final slug = widget.trophy.title
+    final slug = _trophy.title
         .toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
         .replaceAll(RegExp(r'^-+|-+$'), '');
@@ -198,7 +342,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
     try {
       final bytes = await images.capture(_cardBoundaryKey);
       final shareText =
-          '${widget.trophy.title}\n${widget.caption}\n$_description\n\n$kShareCardFooter';
+          '${_trophy.title}\n${widget.caption}\n$_description\n\n$kShareCardFooter';
       await images.share(bytes, name: _fileName, text: shareText);
     } catch (_) {
       if (mounted) {
@@ -214,7 +358,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
   /// Menyalin judul, status capaian, dan deskripsi ke clipboard sistem.
   Future<void> _onCopyText() async {
     final shareText =
-        '${widget.trophy.title}\n${widget.caption}\n$_description\n\n$kShareCardFooter';
+        '${_trophy.title}\n${widget.caption}\n$_description\n\n$kShareCardFooter';
     await Clipboard.setData(ClipboardData(text: shareText));
     if (mounted) {
       QfMiniToast.show(
@@ -227,21 +371,21 @@ class _TrophyRevealState extends State<_TrophyReveal>
   }
 
   bool get _isLegendary =>
-      widget.trophy.tier == TrophyTier.legendary ||
-      widget.trophy.shape == TrophyShape.crown ||
-      widget.trophy.shape == TrophyShape.tripleCrown ||
-      widget.trophy.shape == TrophyShape.crescent ||
-      widget.trophy.shape == TrophyShape.dome ||
-      widget.trophy.shape == TrophyShape.mihrab ||
-      widget.trophy.shape == TrophyShape.lantern ||
-      widget.trophy.shape == TrophyShape.shamsa ||
-      widget.trophy.shape == TrophyShape.gate ||
-      widget.trophy.shape == TrophyShape.gem ||
-      widget.trophy.shape == TrophyShape.celestial;
+      _trophy.tier == TrophyTier.legendary ||
+      _trophy.shape == TrophyShape.crown ||
+      _trophy.shape == TrophyShape.tripleCrown ||
+      _trophy.shape == TrophyShape.crescent ||
+      _trophy.shape == TrophyShape.dome ||
+      _trophy.shape == TrophyShape.mihrab ||
+      _trophy.shape == TrophyShape.lantern ||
+      _trophy.shape == TrophyShape.shamsa ||
+      _trophy.shape == TrophyShape.gate ||
+      _trophy.shape == TrophyShape.gem ||
+      _trophy.shape == TrophyShape.celestial;
 
   bool get _isStar =>
-      widget.trophy.shape == TrophyShape.star ||
-      (widget.trophy.shape == null && widget.trophy.tier == TrophyTier.mythic);
+      _trophy.shape == TrophyShape.star ||
+      (_trophy.shape == null && _trophy.tier == TrophyTier.mythic);
 
   bool get _hasRadiance => _isLegendary || _isStar;
 
@@ -410,17 +554,13 @@ class _TrophyRevealState extends State<_TrophyReveal>
                                             Expanded(
                                               child: Center(
                                                 child: TrophyShareCardContent(
-                                                  badge: _RevealBadge(
-                                                    trophy: widget.trophy,
-                                                    achieved: widget.achieved,
-                                                    progress: reduceMotion
-                                                        ? 1.0
-                                                        : _controller.value,
+                                                  badge: _buildBadgeCarousel(
+                                                    reduceMotion: reduceMotion,
                                                     ambientRotation:
                                                         ambientRotation,
-                                                    radiantOpacity: 1.0,
+                                                    morph: morph,
                                                   ),
-                                                  title: widget.trophy.title,
+                                                  title: _trophy.title,
                                                   caption: widget.caption,
                                                   description: _description,
                                                   morph: morph,
@@ -539,6 +679,7 @@ class _RevealBadge extends StatelessWidget {
   final double progress;
   final double ambientRotation;
   final double radiantOpacity;
+  final double size;
 
   const _RevealBadge({
     required this.trophy,
@@ -546,6 +687,7 @@ class _RevealBadge extends StatelessWidget {
     required this.progress,
     required this.ambientRotation,
     this.radiantOpacity = 1.0,
+    this.size = 168.0,
   });
 
   @override
@@ -562,7 +704,7 @@ class _RevealBadge extends StatelessWidget {
       target: trophy.target,
       tier: trophy.tier,
       achieved: achieved,
-      size: 168.0,
+      size: size,
       shape: trophy.shape,
       icon: trophy.icon,
       customLabel: trophy.customLabel,
@@ -605,16 +747,16 @@ class _RevealBadge extends StatelessWidget {
     final hasRadiance = isLegendary || isStar;
 
     return SizedBox(
-      width: 168.0,
-      height: 168.0,
+      width: size,
+      height: size,
       child: Stack(
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
           if (achieved && hasRadiance && radiantOpacity > 0.01)
             Positioned(
-              width: 340.0,
-              height: 340.0,
+              width: size * 2.02,
+              height: size * 2.02,
               child: Opacity(
                 opacity: radiantOpacity.clamp(0.0, 1.0),
                 child: _RadiantBackdrop(

@@ -10,6 +10,8 @@ import '../../../../core/widgets/sheets/reading_session_formatter.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
+import '../../../milestone/domain/entities/milestone_trophy.dart';
+import '../../../milestone/presentation/widgets/trophy_badge.dart';
 import 'reading_session_history_sheet.dart';
 import 'recovery_plan_sheet.dart';
 
@@ -21,6 +23,11 @@ class TodayScheduleHeroCard extends StatelessWidget {
   final String scheduleStatus;
   final bool isLocked;
   final void Function(KhatamSchedule schedule)? onOpenSchedule;
+
+  /// Lencana yang baru terbuka hari ini. Ditampilkan sebagai satu baris kaca
+  /// di dalam kartu target, tepat di atas status "Target hari ini selesai".
+  final List<MilestoneTrophy> unlockedTrophies;
+  final VoidCallback? onMilestonesTap;
 
   /// Dipanggil sekali ketika hitung mundur plan `upcoming` selesai (mencapai
   /// nol), supaya halaman bisa memuat ulang overview dan kartu berubah dari
@@ -35,6 +42,8 @@ class TodayScheduleHeroCard extends StatelessWidget {
     required this.daysDone,
     required this.scheduleStatus,
     required this.isLocked,
+    this.unlockedTrophies = const [],
+    this.onMilestonesTap,
     this.onOpenSchedule,
     this.onCountdownComplete,
   });
@@ -286,6 +295,13 @@ class TodayScheduleHeroCard extends StatelessWidget {
               onTap: () => _openSessionHistory(context, schedule!),
             ),
           ],
+          if (unlockedTrophies.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _UnlockedMilestoneCard(
+              trophies: unlockedTrophies,
+              onTap: onMilestonesTap,
+            ),
+          ],
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
@@ -376,6 +392,96 @@ class TodayScheduleHeroCard extends StatelessWidget {
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Satu baris kaca lencana baru di dalam kartu target.
+///
+/// Kalau ada beberapa lencana, ikonnya ditumpuk seperti avatar melingkar dan
+/// judulnya menjadi "Ada N pencapaian baru". Ketuk untuk membuka overlay
+/// carousel yang memuat semuanya.
+class _UnlockedMilestoneCard extends StatelessWidget {
+  final List<MilestoneTrophy> trophies;
+  final VoidCallback? onTap;
+
+  const _UnlockedMilestoneCard({required this.trophies, this.onTap});
+
+  static const int _maxBadges = 3;
+  static const double _overlap = 18.0;
+  static const double _badgeSize = 26.0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (trophies.isEmpty) return const SizedBox.shrink();
+
+    final shown = trophies.take(_maxBadges).toList(growable: false);
+    final title = trophies.length == 1
+        ? trophies.first.title
+        : 'Ada ${trophies.length} pencapaian baru';
+
+    return Semantics(
+      button: onTap != null,
+      label: '$title, buka pencapaian',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 7.0),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(12.0),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: _badgeSize + (shown.length - 1) * _overlap,
+                // TrophyBadge berasio 48:56; beri tinggi penuh supaya ujung
+                // bawah shield tidak terpotong.
+                height: _badgeSize * 56.0 / 48.0,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    for (var i = 0; i < shown.length; i++)
+                      Positioned(
+                        left: i * _overlap,
+                        child: TrophyBadge(
+                          target: shown[i].target,
+                          tier: shown[i].tier,
+                          achieved: true,
+                          size: _badgeSize,
+                          shape: shown[i].shape,
+                          icon: shown[i].icon,
+                          customLabel: shown[i].customLabel,
+                          imageAsset: shown[i].imageAsset,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10.0),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              Icon(
+                LucideIcons.chevronRight,
+                size: 14.0,
+                color: Colors.white.withValues(alpha: 0.5),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

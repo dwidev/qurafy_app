@@ -10,11 +10,11 @@ import '../../domain/entities/complete_schedule_result.dart';
 import '../../domain/repositories/khatam_repository.dart';
 import '../../domain/usecases/complete_schedule_use_case.dart';
 import '../../../share_card/domain/entities/share_card_session_reference.dart';
-import '../../../milestone/presentation/milestone_unlock_presenter.dart';
 import '../bloc/today_schedule/today_schedule_bloc.dart';
 import '../bloc/today_schedule/today_schedule_event.dart';
 import '../bloc/today_schedule/today_schedule_state.dart';
 import '../widgets/feel_after_read_overlay.dart';
+import '../../../milestone/presentation/milestone_unlock_presenter.dart';
 import 'khatam_schedule_completion.dart';
 
 /// Persists an individual (non-group) khatam reading session by dispatching
@@ -144,25 +144,29 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
   /// Called by the host's BlocListener — kept here so the navigation logic
   /// stays co-located with the rest of the completion flow.
   ///
-  /// Lencana yang baru terbuka ditampilkan lebih dulu, sebelum halaman ditutup
-  /// atau berpindah ke layar khatam tuntas — momennya hanya sekali.
+  /// Lencana baru tidak ditampilkan di sini: ia ikut dipulangkan lewat
+  /// [KhatamScheduleCompletion.milestone] supaya trophy muncul **setelah**
+  /// overlay "Alhamdulillah" di halaman plan ditutup. Pengecualian hanya saat
+  /// plan tuntas penuh — halaman plan dilewati, jadi lencana ditampilkan dulu
+  /// sebelum pindah ke layar khatam tuntas.
   Future<void> finishSession(
     BuildContext context,
     CompleteScheduleResult result, {
     String? selectedFeelingEmoji,
   }) async {
-    await MilestoneUnlockPresenter.present(context, result.milestone);
-    if (!context.mounted) return;
-
     if (!result.isPlanCompleted) {
       context.pop(
         KhatamScheduleCompletion(
           emoji: selectedFeelingEmoji,
           reference: ShareCardScheduleReference(_scheduleId),
+          milestone: result.milestone,
         ),
       );
       return;
     }
+
+    await MilestoneUnlockPresenter.present(context, result.milestone);
+    if (!context.mounted) return;
 
     AppNavigator.openKhatamCompletion(
       context: context,

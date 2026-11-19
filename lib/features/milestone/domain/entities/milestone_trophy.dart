@@ -522,3 +522,17 @@ final Map<String, MilestoneTrophy> _trophiesByCode = {
 /// klien mengabaikannya supaya lencana baru dari server tidak membuat crash
 /// sebelum katalog aplikasi ikut diperbarui.
 MilestoneTrophy? milestoneTrophyByCode(String code) => _trophiesByCode[code];
+
+extension MilestoneTrophySorting on Iterable<MilestoneTrophy> {
+  /// Urut dari lencana paling bergengsi (legendary → mythic → epic → rare →
+  /// common), supaya carousel dan tumpukan ikon dimulai dari yang tertinggi.
+  /// Lencana dengan tier sama mempertahankan urutan asal dari server.
+  List<MilestoneTrophy> sortedByTier() {
+    final indexed = toList().asMap().entries.toList();
+    indexed.sort((a, b) {
+      final byTier = b.value.tier.index.compareTo(a.value.tier.index);
+      return byTier != 0 ? byTier : a.key.compareTo(b.key);
+    });
+    return [for (final entry in indexed) entry.value];
+  }
+}
