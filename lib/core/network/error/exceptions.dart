@@ -35,7 +35,10 @@ class UnauthorizedException implements Exception {
 class NetworkException implements Exception {
   final String message;
 
-  const NetworkException({this.message = 'No internet connection'});
+  const NetworkException({
+    this.message =
+        'Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.',
+  });
 
   @override
   String toString() => 'NetworkException(message: $message)';

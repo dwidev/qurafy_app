@@ -12,7 +12,7 @@ extension DioExceptionX on DioException {
 
     return ServerException(
       statusCode: response?.statusCode,
-      message: message ?? 'Unexpected network error',
+      message: 'Terjadi kesalahan. Coba lagi.',
     );
   }
 }

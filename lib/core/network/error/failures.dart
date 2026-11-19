@@ -30,21 +30,22 @@ class ServerFailure extends Failure {
 
 class UnauthorizedFailure extends Failure {
   const UnauthorizedFailure({
-    super.message = 'Session expired, please sign in again.',
+    super.message = 'Sesi kamu sudah berakhir. Masuk lagi untuk melanjutkan.',
     super.code = 'UNAUTHORIZED',
   });
 }
 
 class NetworkFailure extends Failure {
   const NetworkFailure({
-    super.message = 'Network unavailable. Please check your connection.',
+    super.message =
+        'Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.',
     super.code = 'NETWORK_ERROR',
   });
 }
 
 class CacheFailure extends Failure {
   const CacheFailure({
-    super.message = 'Failed to read/write local storage.',
+    super.message = 'Gagal membaca data dari penyimpanan lokal.',
     super.code = 'CACHE_ERROR',
   });
 }

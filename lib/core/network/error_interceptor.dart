@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'api_error_messages.dart';
 import 'error/exceptions.dart';
 
 class ErrorInterceptor extends Interceptor {
@@ -16,13 +17,13 @@ class ErrorInterceptor extends Interceptor {
       final statusCode = err.response?.statusCode;
       final responseData = err.response?.data;
 
-      String message = 'An unexpected server error occurred.';
       String? code;
 
       if (responseData is Map<String, dynamic>) {
-        message = responseData['message'] as String? ?? message;
-        code = responseData['code'] as String?;
+        code = responseData['code']?.toString();
       }
+
+      final message = apiErrorMessage(code: code, statusCode: statusCode);
 
       final data = responseData is Map<String, dynamic>
           ? responseData['data']

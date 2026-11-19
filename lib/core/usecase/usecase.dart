@@ -48,7 +48,12 @@ abstract class UseCase<T, Params> {
     } catch (e, stack) {
       _logErrorToAlice(e, stack, '$context: $e');
       _recordNonFatalError(e, stack);
-      return Left(ServerFailure(message: 'Unexpected error: $e'));
+      return Left(
+        ServerFailure(
+          message: 'Terjadi kesalahan pada server. Coba lagi nanti.',
+          code: 'UNEXPECTED_ERROR',
+        ),
+      );
     }
   }
 
