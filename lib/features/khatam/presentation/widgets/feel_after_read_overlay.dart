@@ -13,14 +13,11 @@ import '../../../../core/widgets/buttons/qf_button.dart';
 ///
 /// Alasannya struktural, bukan selera: overlay ini duduk di atas barrier
 /// `Colors.black` 75% + blur, jadi latarnya gelap permanen. Kalau warnanya ikut
-/// tema, di mode terang `colors.accent` berisi `#16A34A` — hijau tua yang di
-/// atas latar gelap justru kehilangan kontras, bukan menonjol. Karena itu
-/// sumbernya `QurafyColors.dark` (satu sumber kebenaran), bukan hex yang
-/// disalin ulang: kalau suatu saat hijau gelap digeser, overlay ikut bergeser.
+/// tema, panel akan berubah terang di mode terang dan kontras teksnya pecah.
 ///
-/// Sengaja tidak ada token baru di `QurafyColors` untuk ini — "hijau untuk
-/// permukaan yang selalu gelap" bukan peran semantik baru, hanya varian gelap
-/// dari aksen yang sudah ada.
+/// Nada visualnya sengaja netral: satu panel permukaan gelap, teks putih
+/// bertingkat opasitas, tanpa aksen hijau. Hijau di permukaan gelap membuat
+/// layar terasa seperti status/CTA, padahal momennya reflektif.
 QurafyColors get _overlay => QurafyColors.dark;
 
 class FeelingItem {
@@ -98,13 +95,13 @@ class FeelAfterReadOverlay extends StatefulWidget {
         );
         return BackdropFilter(
           filter: ImageFilter.blur(
-            sigmaX: 8.0 * curve.value,
-            sigmaY: 8.0 * curve.value,
+            sigmaX: 10.0 * curve.value,
+            sigmaY: 10.0 * curve.value,
           ),
           child: FadeTransition(
             opacity: curve,
             child: ScaleTransition(
-              scale: Tween<double>(begin: 0.94, end: 1.0).animate(curve),
+              scale: Tween<double>(begin: 0.96, end: 1.0).animate(curve),
               child: child,
             ),
           ),
@@ -146,19 +143,23 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
     });
   }
 
-  void _submit({bool includeReflection = true}) {
-    if (_selectedFeeling == null || _isSubmitted) return;
+  void _close() {
+    if (!_isSubmitted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _submit() {
+    final trimmed = _reflectionController.text.trim();
+    if (_selectedFeeling == null || _isSubmitted || trimmed.isEmpty) return;
 
     setState(() {
       _isSubmitted = true;
     });
 
-    final trimmed = _reflectionController.text.trim();
     final result = FeelAfterReadResult(
       feeling: _selectedFeeling!,
-      reflectionText: (includeReflection && trimmed.isNotEmpty)
-          ? trimmed
-          : null,
+      reflectionText: trimmed,
     );
 
     Navigator.of(context).pop();
@@ -168,31 +169,21 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    // Palet overlay diambil sekali di sini lalu diturunkan ke kedua langkah,
-    // bukan di-resolve ulang per widget di dalam grid.
     final overlay = _overlay;
 
     return Material(
       color: Colors.transparent,
-      // Overlay ini berdasar gelap — paksa tema gelap supaya `QfButton`
-      // (dan token warna lain) konsisten dengan latar gelapnya.
       child: Theme(
         data: QurafyTheme.dark,
         child: Stack(
           children: [
-            // Dismiss tap detector
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  if (!_isSubmitted) {
-                    Navigator.of(context).pop();
-                  }
-                },
+                onTap: _close,
               ),
             ),
 
-            // Main Floating Responsive Card anchored to center-top
             SafeArea(
               child: Align(
                 alignment: const Alignment(0.0, -0.15),
@@ -209,134 +200,118 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 380),
                     child: AnimatedSize(
-                      duration: const Duration(milliseconds: 300),
+                      duration: const Duration(milliseconds: 280),
                       curve: Curves.easeOutCubic,
                       alignment: Alignment.topCenter,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Top Navigation Bar (Fixed height, absolute zero layout jump)
-                          SizedBox(
-                            height: 36.0,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                // Smooth Fade & Scale Back Button
-                                AnimatedOpacity(
-                                  opacity: _currentPage == 1 ? 1.0 : 0.0,
-                                  duration: const Duration(milliseconds: 220),
-                                  curve: Curves.easeOutCubic,
-                                  child: AnimatedScale(
-                                    scale: _currentPage == 1 ? 1.0 : 0.85,
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(
+                          QurafySpacing.space5,
+                          QurafySpacing.space3,
+                          QurafySpacing.space5,
+                          QurafySpacing.space5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: overlay.surface,
+                          borderRadius: BorderRadius.circular(
+                            QurafySpacing.space6,
+                          ),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.40),
+                              blurRadius: 40.0,
+                              offset: const Offset(0.0, 16.0),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              height: 34.0,
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  AnimatedOpacity(
+                                    opacity: _currentPage == 1 ? 1.0 : 0.0,
                                     duration: const Duration(milliseconds: 220),
                                     curve: Curves.easeOutCubic,
-                                    child: IgnorePointer(
-                                      ignoring: _currentPage != 1,
-                                      child: GestureDetector(
-                                        onTap: _goToPreviousPage,
-                                        child: Container(
-                                          width: 34.0,
-                                          height: 34.0,
-                                          decoration: BoxDecoration(
-                                            color: Colors.white.withValues(
-                                              alpha: 0.12,
-                                            ),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: const Center(
-                                            child: Icon(
-                                              LucideIcons.arrowLeft,
-                                              size: 18.0,
-                                              color: Colors.white70,
-                                            ),
-                                          ),
+                                    child: AnimatedScale(
+                                      scale: _currentPage == 1 ? 1.0 : 0.88,
+                                      duration: const Duration(
+                                        milliseconds: 220,
+                                      ),
+                                      curve: Curves.easeOutCubic,
+                                      child: IgnorePointer(
+                                        ignoring: _currentPage != 1,
+                                        child: _CircleIconButton(
+                                          icon: LucideIcons.arrowLeft,
+                                          onTap: _goToPreviousPage,
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-
-                                // Stationary Close Button
-                                GestureDetector(
-                                  onTap: () {
-                                    if (!_isSubmitted) {
-                                      Navigator.of(context).pop();
-                                    }
-                                  },
-                                  child: Container(
-                                    width: 34.0,
-                                    height: 34.0,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.12,
-                                      ),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Center(
-                                      child: Icon(
-                                        LucideIcons.x,
-                                        size: 18.0,
-                                        color: Colors.white70,
-                                      ),
-                                    ),
+                                  _CircleIconButton(
+                                    icon: LucideIcons.x,
+                                    onTap: _close,
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 8.0),
+                            const SizedBox(height: QurafySpacing.space3),
 
-                          // Smooth Animated Switcher with TopCenter Alignment
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 300),
-                            switchInCurve: Curves.easeOutCubic,
-                            switchOutCurve: Curves.easeInCubic,
-                            layoutBuilder:
-                                (
-                                  Widget? currentChild,
-                                  List<Widget> previousChildren,
-                                ) {
-                                  return Stack(
-                                    alignment: Alignment.topCenter,
-                                    children: <Widget>[
-                                      ...previousChildren,
-                                      ?currentChild,
-                                    ],
-                                  );
-                                },
-                            transitionBuilder:
-                                (Widget child, Animation<double> animation) {
-                                  final isStepTwo =
-                                      child.key == const ValueKey('step_two');
-                                  final offset = Tween<Offset>(
-                                    begin: isStepTwo
-                                        ? const Offset(0.12, 0.0)
-                                        : const Offset(-0.12, 0.0),
-                                    end: Offset.zero,
-                                  ).animate(animation);
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              switchInCurve: Curves.easeOutCubic,
+                              switchOutCurve: Curves.easeInCubic,
+                              layoutBuilder:
+                                  (
+                                    Widget? currentChild,
+                                    List<Widget> previousChildren,
+                                  ) {
+                                    return Stack(
+                                      alignment: Alignment.topCenter,
+                                      children: <Widget>[
+                                        ...previousChildren,
+                                        ?currentChild,
+                                      ],
+                                    );
+                                  },
+                              transitionBuilder:
+                                  (Widget child, Animation<double> animation) {
+                                    final isStepTwo =
+                                        child.key == const ValueKey('step_two');
+                                    final offset = Tween<Offset>(
+                                      begin: isStepTwo
+                                          ? const Offset(0.10, 0.0)
+                                          : const Offset(-0.10, 0.0),
+                                      end: Offset.zero,
+                                    ).animate(animation);
 
-                                  return FadeTransition(
-                                    opacity: animation,
-                                    child: SlideTransition(
-                                      position: offset,
-                                      child: child,
+                                    return FadeTransition(
+                                      opacity: animation,
+                                      child: SlideTransition(
+                                        position: offset,
+                                        child: child,
+                                      ),
+                                    );
+                                  },
+                              child: _currentPage == 0
+                                  ? _buildStepOneFeelings(
+                                      context,
+                                      key: const ValueKey('step_one'),
+                                    )
+                                  : _buildStepTwoReflection(
+                                      context,
+                                      key: const ValueKey('step_two'),
                                     ),
-                                  );
-                                },
-                            child: _currentPage == 0
-                                ? _buildStepOneFeelings(
-                                    context,
-                                    overlay: overlay,
-                                    key: const ValueKey('step_one'),
-                                  )
-                                : _buildStepTwoReflection(
-                                    context,
-                                    overlay: overlay,
-                                    key: const ValueKey('step_two'),
-                                  ),
-                          ),
-                        ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -349,139 +324,84 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
     );
   }
 
-  Widget _buildStepOneFeelings(
-    BuildContext context, {
-    required QurafyColors overlay,
-    required Key key,
-  }) {
+  Widget _buildStepOneFeelings(BuildContext context, {required Key key}) {
     return Column(
       key: key,
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Header: Lora voice wordmark / Alhamdulillah
+        const Text(
+          'Tilawah selesai',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w500,
+            color: Color(0x99FFFFFF),
+          ),
+        ),
+        const SizedBox(height: QurafySpacing.space1),
         const Text(
           'Alhamdulillah',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontFamily: 'Lora',
-            fontSize: 28.0,
+            fontSize: 26.0,
             fontWeight: FontWeight.w600,
             color: Colors.white,
-            letterSpacing: -0.5,
+            letterSpacing: -0.6,
+            height: 1.2,
           ),
         ),
-        const SizedBox(height: 4.0),
-        Text(
-          'Target tilawah hari ini selesai dibaca',
+        const SizedBox(height: QurafySpacing.space2),
+        const Text(
+          'Target hari ini sudah kamu tuntaskan.',
           textAlign: TextAlign.center,
           style: TextStyle(
+            fontSize: 12.5,
+            color: Color(0x99FFFFFF),
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: QurafySpacing.space5),
+
+        Text(
+          widget.surahRangeText,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
             fontSize: 13.0,
-            color: Colors.white.withValues(alpha: 0.75),
-            height: 1.3,
+            fontWeight: FontWeight.w600,
+            color: Color(0xE6FFFFFF),
           ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: 14.0),
-
-        // Reading Detail Minimal Pill
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(16.0),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.15),
-              width: 1.0,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.surahRangeText,
-                      style: const TextStyle(
-                        fontSize: 13.0,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2.0),
-                    Text(
-                      widget.targetText,
-                      style: TextStyle(
-                        fontSize: 11.0,
-                        color: Colors.white.withValues(alpha: 0.65),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                height: 24.0,
-                width: 1.0,
-                color: Colors.white.withValues(alpha: 0.20),
-                margin: const EdgeInsets.symmetric(horizontal: 14.0),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    widget.durationText,
-                    style: TextStyle(
-                      fontSize: 13.0,
-                      fontWeight: FontWeight.bold,
-                      // Hijau aksen tema gelap — angka durasi tetap terbaca
-                      // sebagai penekanan di atas latar gelap overlay.
-                      color: overlay.accent,
-                    ),
-                  ),
-                  const SizedBox(height: 2.0),
-                  Text(
-                    'Durasi',
-                    style: TextStyle(
-                      fontSize: 11.0,
-                      color: Colors.white.withValues(alpha: 0.65),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+        const SizedBox(height: QurafySpacing.space1),
+        Text(
+          '${widget.targetText} · ${widget.durationText}',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 11.5, color: Color(0x8CFFFFFF)),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
 
-        const SizedBox(height: 18.0),
-
-        // Question prompt
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            'Bagaimana perasaan hatimu?',
-            style: TextStyle(
-              fontSize: 12.0,
-              fontWeight: FontWeight.w600,
-              color: Colors.white.withValues(alpha: 0.70),
-              letterSpacing: 0.3,
-            ),
+        const SizedBox(height: QurafySpacing.space6),
+        const Text(
+          'Bagaimana perasaanmu?',
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+            color: Color(0xB3FFFFFF),
           ),
         ),
-        const SizedBox(height: 10.0),
+        const SizedBox(height: QurafySpacing.space2),
 
-        // 3x3 Feelings Grid
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 3,
-            mainAxisSpacing: 8.0,
-            crossAxisSpacing: 8.0,
-            childAspectRatio: 1.25,
+            mainAxisSpacing: 6.0,
+            crossAxisSpacing: 6.0,
+            childAspectRatio: 1.3,
           ),
           itemCount: kFeelings.length,
           itemBuilder: (context, index) {
@@ -489,38 +409,36 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
             final isSelected = _selectedFeeling?.id == feeling.id;
 
             return GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () => _onFeelingTapped(feeling),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 decoration: BoxDecoration(
-                  // Latar pilihan: aksen tema gelap 35% — hijau tipis yang tetap
-                  // terbaca sebagai "terpilih" tanpa menenggelamkan emoji.
-                  color: isSelected
-                      ? overlay.accent.withValues(alpha: 0.35)
-                      : Colors.white.withValues(alpha: 0.08),
+                  color: Colors.white.withValues(
+                    alpha: isSelected ? 0.12 : 0.04,
+                  ),
                   borderRadius: BorderRadius.circular(14.0),
                   border: Border.all(
-                    color: isSelected
-                        ? overlay.accent
-                        : Colors.white.withValues(alpha: 0.16),
-                    width: isSelected ? 1.5 : 1.0,
+                    color: Colors.white.withValues(
+                      alpha: isSelected ? 0.28 : 0.08,
+                    ),
                   ),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(feeling.emoji, style: const TextStyle(fontSize: 22.0)),
-                    const SizedBox(height: 3.0),
+                    Text(feeling.emoji, style: const TextStyle(fontSize: 21.0)),
+                    const SizedBox(height: 4.0),
                     Text(
                       feeling.label,
                       style: TextStyle(
                         fontSize: 11.0,
                         fontWeight: isSelected
-                            ? FontWeight.bold
-                            : FontWeight.w500,
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                         color: isSelected
-                            ? overlay.accent
-                            : Colors.white.withValues(alpha: 0.88),
+                            ? Colors.white
+                            : Colors.white.withValues(alpha: 0.72),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -535,169 +453,175 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
     );
   }
 
-  Widget _buildStepTwoReflection(
-    BuildContext context, {
-    required QurafyColors overlay,
-    required Key key,
-  }) {
+  Widget _buildStepTwoReflection(BuildContext context, {required Key key}) {
     return Column(
       key: key,
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Selected Feeling Header Pill
         if (_selectedFeeling != null)
           Center(
             child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: _goToPreviousPage,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14.0,
-                  vertical: 6.0,
-                ),
-                decoration: BoxDecoration(
-                  // Alpha dipertahankan apa adanya dari versi hex sebelumnya:
-                  // nilainya sudah disetel untuk latar gelap overlay.
-                  color: overlay.accent.withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(100.0),
-                  border: Border.all(
-                    color: overlay.accent.withValues(alpha: 0.50),
-                    width: 1.0,
-                  ),
-                ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4.0),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       _selectedFeeling!.emoji,
-                      style: const TextStyle(fontSize: 16.0),
+                      style: const TextStyle(fontSize: 15.0),
                     ),
                     const SizedBox(width: 6.0),
                     Text(
                       'Hati terasa ${_selectedFeeling!.label.toLowerCase()}',
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 12.0,
-                        fontWeight: FontWeight.bold,
-                        color: overlay.accent,
+                        color: Color(0xB3FFFFFF),
                       ),
                     ),
-                    const SizedBox(width: 4.0),
-                    Icon(
-                      LucideIcons.chevronRight,
-                      size: 13.0,
-                      color: overlay.accent,
+                    const SizedBox(width: 6.0),
+                    const Text(
+                      'Ubah',
+                      style: TextStyle(
+                        fontSize: 12.0,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
           ),
-        const SizedBox(height: 12.0),
+        const SizedBox(height: QurafySpacing.space4),
 
-        // Section Title
         const Text(
-          'Catatan Refleksi (Curhat)',
+          'Catatan refleksi',
           style: TextStyle(
-            fontFamily: 'Lora',
-            fontSize: 20.0,
+            fontSize: 21.0,
             fontWeight: FontWeight.w600,
             color: Colors.white,
+            letterSpacing: -0.4,
+            height: 1.25,
           ),
         ),
-        const SizedBox(height: 4.0),
-        Text(
-          'Ada yang ingin kamu curahkan atau hikmah dari tilawah hari ini?',
+        const SizedBox(height: QurafySpacing.space1 + 2.0),
+        const Text(
+          'Ada yang ingin kamu curahkan, atau hikmah dari tilawah hari ini?',
           style: TextStyle(
-            fontSize: 12.0,
-            color: Colors.white.withValues(alpha: 0.70),
-            height: 1.35,
+            fontSize: 12.5,
+            color: Color(0x99FFFFFF),
+            height: 1.45,
           ),
         ),
-        const SizedBox(height: 12.0),
+        const SizedBox(height: QurafySpacing.space4),
 
-        // Text input card
         TextField(
           controller: _reflectionController,
-          maxLines: 3,
+          maxLines: 4,
+          minLines: 4,
           maxLength: 500,
+          textCapitalization: TextCapitalization.sentences,
           style: const TextStyle(
-            fontSize: 12.5,
+            fontSize: 13.0,
             color: Colors.white,
-            height: 1.4,
+            height: 1.5,
           ),
-          cursorColor: overlay.accent,
+          cursorColor: Colors.white,
           decoration: InputDecoration(
             isDense: true,
-            hintText: 'Tulis refleksi hatimu di sini...',
-            hintStyle: TextStyle(
-              fontSize: 12.0,
-              color: Colors.white.withValues(alpha: 0.35),
-              height: 1.4,
+            hintText: 'Tulis di sini...',
+            hintStyle: const TextStyle(
+              fontSize: 13.0,
+              color: Color(0x59FFFFFF),
+              height: 1.5,
             ),
-            counterStyle: TextStyle(
-              fontSize: 10.0,
-              color: Colors.white.withValues(alpha: 0.45),
-            ),
-            contentPadding: const EdgeInsets.all(12.0),
+            counterText: '',
+            contentPadding: const EdgeInsets.all(14.0),
             filled: true,
-            fillColor: Colors.white.withValues(alpha: 0.08),
+            fillColor: Colors.white.withValues(alpha: 0.04),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12.0),
+              borderRadius: BorderRadius.circular(14.0),
               borderSide: BorderSide(
-                color: Colors.white.withValues(alpha: 0.16),
+                color: Colors.white.withValues(alpha: 0.10),
               ),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12.0),
+              borderRadius: BorderRadius.circular(14.0),
               borderSide: BorderSide(
-                color: Colors.white.withValues(alpha: 0.16),
+                color: Colors.white.withValues(alpha: 0.10),
               ),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12.0),
-              borderSide: BorderSide(color: overlay.accent, width: 1.2),
+              borderRadius: BorderRadius.circular(14.0),
+              borderSide: BorderSide(
+                color: Colors.white.withValues(alpha: 0.32),
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 2.0),
+        const SizedBox(height: QurafySpacing.space2),
 
-        // E2E lock notice
-        Row(
+        const Row(
           children: [
-            Icon(LucideIcons.lock, size: 11.0, color: overlay.accent),
-            const SizedBox(width: 5.0),
+            Icon(LucideIcons.lock, size: 11.0, color: Color(0x73FFFFFF)),
+            SizedBox(width: 5.0),
             Expanded(
               child: Text(
                 'Dienkripsi E2E — hanya tersimpan aman di perangkatmu',
-                style: TextStyle(
-                  fontSize: 10.5,
-                  color: Colors.white.withValues(alpha: 0.60),
-                ),
+                style: TextStyle(fontSize: 10.5, color: Color(0x73FFFFFF)),
               ),
             ),
           ],
         ),
 
-        const SizedBox(height: 16.0),
+        const SizedBox(height: QurafySpacing.space5),
 
-        // Actions: Simpan & Selesai OR Lewati
-        QfButton(
-          onPressed: () => _submit(includeReflection: true),
-          variant: QfButtonVariant.primary,
-          size: QfButtonSize.lg,
-          expand: true,
-          label: 'Simpan & Selesai',
-        ),
-        const SizedBox(height: 6.0),
-        Center(
-          child: QfButton(
-            onPressed: () => _submit(includeReflection: false),
-            variant: QfButtonVariant.ghost,
-            size: QfButtonSize.md,
-            label: 'Lewati Catatan',
-          ),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _reflectionController,
+          builder: (context, value, child) {
+            return QfButton(
+              onPressed: value.text.trim().isEmpty ? null : _submit,
+              variant: QfButtonVariant.light,
+              size: QfButtonSize.lg,
+              expand: true,
+              label: 'Simpan & Selesai',
+            );
+          },
         ),
       ],
+    );
+  }
+}
+
+class _CircleIconButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _CircleIconButton({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        width: 32.0,
+        height: 32.0,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.06),
+          shape: BoxShape.circle,
+        ),
+        child: Center(
+          child: Icon(
+            icon,
+            size: 17.0,
+            color: Colors.white.withValues(alpha: 0.70),
+          ),
+        ),
+      ),
     );
   }
 }
