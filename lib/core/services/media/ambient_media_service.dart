@@ -7,9 +7,9 @@ import 'ambient_video_player_service.dart';
 
 /// Satu pintu untuk suara latar: audio dan video dimuat bersamaan.
 ///
-/// Video tetap tersedia untuk dirender begitu `initialize()` selesai — UI tidak
-/// menunggu flag kesiapan audio. Loading baru selesai setelah keduanya
-/// benar-benar siap dijalankan.
+/// Suara latar dianggap siap begitu audionya berbunyi; video menyusul sebagai
+/// hiasan dan tidak menahan pemutaran. Tanpa ini, pengguna menunggu unduhan MP4
+/// penuh sebelum mendengar apa pun.
 @lazySingleton
 class AmbientMediaService extends ChangeNotifier {
   final AmbientAudioService _audio;
@@ -67,52 +67,31 @@ class AmbientMediaService extends ChangeNotifier {
       return;
     }
 
-    var audioPrepared = false;
-    var videoPrepared = false;
-    await Future.wait([
-      _audio.prepare(url: audioUrl, volume: volume).then((ok) {
-        audioPrepared = ok;
-      }),
-      _video.prepare(videoUrl).then((ok) {
-        videoPrepared = ok;
-      }),
-    ]);
-    if (!_active(generation)) return;
-
-    if (!audioPrepared || !videoPrepared) {
-      _setLoading(false);
-      await _stopPlayback();
-      return;
-    }
-
-    // Umbar controller sebelum audio start. Widget langsung merender video
-    // (bukan menunggu audio), sama seperti pemutar video biasa.
-    _exposeController = true;
-    notifyListeners();
-    await WidgetsBinding.instance.endOfFrame.timeout(
-      const Duration(milliseconds: 300),
-      onTimeout: () {},
-    );
-    if (!_active(generation)) return;
-
-    final videoStarted = await _video.play();
-    if (!_active(generation)) {
-      await _stopPlayback();
-      return;
-    }
-
-    final audioStarted = await _audio.start();
-    if (!_active(generation)) {
-      await _stopPlayback();
-      return;
-    }
-
-    if (videoStarted && audioStarted) {
+    final audioTask = _audio.prepare(url: audioUrl, volume: volume).then((
+      prepared,
+    ) async {
+      if (!_active(generation)) return;
+      if (!prepared) {
+        await stop();
+        return;
+      }
+      final started = await _audio.start();
+      if (!_active(generation)) return;
+      if (!started) {
+        await stop();
+        return;
+      }
       _setReadyAndStopLoading();
-      return;
-    }
-    _setLoading(false);
-    await _stopPlayback();
+    });
+
+    final videoTask = _video.prepare(videoUrl).then((prepared) async {
+      if (!prepared || !_active(generation)) return;
+      _exposeController = true;
+      notifyListeners();
+      await _video.play();
+    });
+
+    await Future.wait([audioTask, videoTask]);
   }
 
   bool _active(int generation) {
