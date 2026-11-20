@@ -13,6 +13,7 @@ import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../../core/widgets/quran_marquee.dart';
 import '../../../onboarding/presentation/cubit/onboarding_gate_cubit.dart';
 import '../../../onboarding/presentation/cubit/onboarding_gate_state.dart';
+import '../../../legal/presentation/pages/legal_page.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
@@ -33,11 +34,11 @@ class _LoginPageState extends State<LoginPage> {
     super.initState();
     _tosRecognizer = TapGestureRecognizer()
       ..onTap = () {
-        QfSnackBar.show(context, 'Membuka Ketentuan Layanan...');
+        context.push(LegalPage.termsPath);
       };
     _privacyRecognizer = TapGestureRecognizer()
       ..onTap = () {
-        QfSnackBar.show(context, 'Membuka Kebijakan Privasi...');
+        context.push(LegalPage.privacyPath);
       };
   }
 

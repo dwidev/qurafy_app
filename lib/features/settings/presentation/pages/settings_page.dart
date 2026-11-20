@@ -10,10 +10,10 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
-import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../legal/presentation/pages/legal_page.dart';
 import '../../../milestone/presentation/widgets/milestone_preview_host.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../subscription/presentation/cubit/entitlement_state.dart';
@@ -339,7 +339,7 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                           SettingsItem(
                             icon: LucideIcons.bell,
                             title: 'Pemberitahuan & Pengingat',
-                            onTap:() {
+                            onTap: () {
                               context.push(AppRouter.notificationSettingsPath);
                             },
                           ),
@@ -419,10 +419,14 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                             icon: LucideIcons.shieldAlert,
                             title: 'Kebijakan Privasi',
                             onTap: () {
-                              QfSnackBar.show(
-                                context,
-                                'Halaman Kebijakan Privasi akan terbuka di browser.',
-                              );
+                              context.push(LegalPage.privacyPath);
+                            },
+                          ),
+                          SettingsItem(
+                            icon: LucideIcons.fileText,
+                            title: 'Syarat & Ketentuan',
+                            onTap: () {
+                              context.push(LegalPage.termsPath);
                             },
                           ),
                           SettingsItem(

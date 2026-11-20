@@ -26,6 +26,7 @@ import '../../features/khatam_group/presentation/pages/group_physical_timer_page
 import '../../features/khatam_group/presentation/pages/group_reader_page.dart';
 import '../../features/khatam_group/presentation/pages/detail/khatam_group_detail_page.dart';
 import '../../features/khatam_group/presentation/pages/khatam_group_home_page.dart';
+import '../../features/legal/presentation/pages/legal_page.dart';
 import '../../features/khatam_group/presentation/pages/detail/khatam_group_manage_invite_page.dart';
 import '../../features/khatam_group/presentation/pages/detail/khatam_group_privacy_page.dart';
 import '../../features/khatam_group/presentation/pages/detail/khatam_group_rotation_board_page.dart';
@@ -196,6 +197,16 @@ class AppRouter {
       GoRoute(
         path: notificationSettingsPath,
         builder: (context, state) => const NotificationSettingsPage(),
+      ),
+      GoRoute(
+        path: LegalPage.privacyPath,
+        builder: (context, state) =>
+            LegalPage(title: 'Kebijakan Privasi', url: LegalPage.privacyUrl),
+      ),
+      GoRoute(
+        path: LegalPage.termsPath,
+        builder: (context, state) =>
+            LegalPage(title: 'Syarat & Ketentuan', url: LegalPage.termsUrl),
       ),
       GoRoute(
         path: adhanSettingsPath,

@@ -13,6 +13,10 @@ class AppEnv {
     'BASE_URL',
     defaultValue: '',
   );
+  static const String _customWebBaseUrl = String.fromEnvironment(
+    'WEB_BASE_URL',
+    defaultValue: '',
+  );
   static const String appKey = String.fromEnvironment(
     'APP_KEY',
     defaultValue: 'qurafy_client_dev',
@@ -56,4 +60,12 @@ class AppEnv {
         return 'http://localhost:8080';
     }
   }
+
+  /// Basis URL website Qurafy — dipakai halaman legal (privasi & ketentuan).
+  ///
+  /// Bisa dipaksa lewat `--dart-define=WEB_BASE_URL=...` tanpa mengubah
+  /// `BASE_URL` API. UAT & prod untuk sementara memakai domain yang sama.
+  static String get webBaseUrl => _customWebBaseUrl.isNotEmpty
+      ? _customWebBaseUrl
+      : 'https://www.qurafy.my.id';
 }
