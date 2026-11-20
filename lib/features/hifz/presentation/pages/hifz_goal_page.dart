@@ -15,10 +15,11 @@ import '../hifz_demo_data.dart';
 
 /// Layar buat rencana hafalan.
 ///
-/// Form sengaja hanya punya dua isian — surah dan tempo. Sisanya dihitung dan
-/// ditampilkan sebagai ringkasan supaya pengguna tahu hasilnya sebelum menekan
-/// tombol mulai. Tata visual flat & netral, memakai [QfFormCard] dan pemilih
-/// surah inline yang sama dengan form lain.
+/// Form sengaja hanya punya dua isian: surah dan tempo. Sisanya dihitung dan
+/// ditampilkan sebagai ringkasan supaya pengguna tahu porsi harian serta alur
+/// beberapa hari pertamanya sebelum menekan tombol mulai. Tata visual flat &
+/// netral, memakai [QfFormCard] dan pemilih surah inline yang sama dengan form
+/// lain.
 ///
 /// shortcut: rencana yang dibuat belum disimpan; tombol mulai langsung membuka
 /// dashboard dengan data dummy.
@@ -33,6 +34,10 @@ class _HifzGoalPageState extends State<HifzGoalPage> {
   int _selectedSurah = hifzDemoSurahNumber;
   int _targetDays = hifzDemoTargetDays;
 
+  /// Muraja'ah sebelum ayat baru. Menyala secara bawaan karena pengulangan
+  /// adalah inti metode hafalan; mematikannya mempersingkat tiap sesi.
+  bool _murajaah = true;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -43,7 +48,6 @@ class _HifzGoalPageState extends State<HifzGoalPage> {
       totalVerses: surah.totalVerses,
       targetDays: _targetDays,
     );
-    final previewDays = schedule.days.take(3).toList(growable: false);
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -74,7 +78,6 @@ class _HifzGoalPageState extends State<HifzGoalPage> {
           QurafySpacing.space8,
         ),
         children: [
-          // Judul + satu kalimat pengantar. Tanpa blok hero: form yang tenang.
           Text(
             'Hafal dengan ritme sendiri',
             style: typo.heading.copyWith(
@@ -97,7 +100,6 @@ class _HifzGoalPageState extends State<HifzGoalPage> {
           ),
           const SizedBox(height: QurafySpacing.space5),
 
-          // ── Kartu 1: Target hafalan ──────────────────────────────────
           QfFormCard(
             title: 'Target hafalan',
             children: [
@@ -149,55 +151,12 @@ class _HifzGoalPageState extends State<HifzGoalPage> {
 
           const SizedBox(height: QurafySpacing.space4),
 
-          // ── Kartu 2: Rencana otomatis ────────────────────────────────
-          QfFormCard(
-            title: 'Rencana otomatis',
-            children: [
-              Text(
-                '${schedule.ayatPerDay} ayat per hari',
-                style: typo.heading.copyWith(
-                  color: colors.ink,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 20.0,
-                  letterSpacing: -0.2,
-                ),
-              ),
-              const SizedBox(height: 4.0),
-              Text(
-                'Selesai dalam ${schedule.totalDays} hari. '
-                'Muraja\'ah ayat sebelumnya di awal tiap sesi.',
-                style: typo.body.copyWith(
-                  color: colors.muted,
-                  fontSize: 13.0,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space3),
-              for (final day in previewDays) _DayPreviewRow(day: day),
-              if (schedule.totalDays > previewDays.length) ...[
-                const SizedBox(height: QurafySpacing.space2),
-                Text(
-                  'Sampai ayat ${surah.totalVerses} pada hari '
-                  '${schedule.totalDays}.',
-                  style: typo.caption.copyWith(
-                    color: colors.faint,
-                    fontSize: 12.0,
-                  ),
-                ),
-              ],
-              if (schedule.totalDays < _targetDays) ...[
-                const SizedBox(height: QurafySpacing.space4),
-                Text(
-                  'Surah ini lebih pendek dari tempo yang dipilih, jadi '
-                  'rencana selesai lebih awal tanpa hari kosong.',
-                  style: typo.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 12.0,
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ],
+          _PlanSummaryCard(
+            surah: surah,
+            schedule: schedule,
+            requestedDays: _targetDays,
+            murajaah: _murajaah,
+            onMurajaahChanged: (value) => setState(() => _murajaah = value),
           ),
 
           const SizedBox(height: QurafySpacing.space6),
@@ -236,30 +195,380 @@ class _FieldLabel extends StatelessWidget {
   }
 }
 
-class _DayPreviewRow extends StatelessWidget {
-  final HifzScheduleDay day;
+/// Kartu ringkasan hasil pembagian jadwal: identitas surah, baris porsi &
+/// durasi, serta alur beberapa hari pertama dalam bentuk mini-timeline.
+class _PlanSummaryCard extends StatelessWidget {
+  final SurahModel surah;
+  final HifzSchedule schedule;
+  final int requestedDays;
+  final bool murajaah;
+  final ValueChanged<bool> onMurajaahChanged;
 
-  const _DayPreviewRow({required this.day});
+  const _PlanSummaryCard({
+    required this.surah,
+    required this.schedule,
+    required this.requestedDays,
+    required this.murajaah,
+    required this.onMurajaahChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+    final startPage = getSurahStartPage(surah.number);
+
+    final days = schedule.days;
+    final headDays = days.take(3).toList(growable: false);
+    final hasGap = days.length > 4;
+    final tailDay = days.length > 3 ? days.last : null;
+
+    return QfFormCard(
+      title: 'Ringkasan rencana',
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    surah.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: typo.heading.copyWith(
+                      color: colors.ink,
+                      fontSize: 17.0,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 2.0),
+                  Text(
+                    '${surah.totalVerses} ayat · Hal. $startPage',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: typo.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 12.0,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: QurafySpacing.space3),
+            Text(
+              surah.arabicName,
+              textDirection: TextDirection.rtl,
+              style: typo.arabic.copyWith(
+                color: colors.ink,
+                fontSize: 22.0,
+                height: 1.15,
+              ),
+            ),
+          ],
+        ),
+
+        const QfCardDivider(),
+
+        Row(
+          children: [
+            Expanded(
+              child: _Metric(
+                label: 'Porsi harian',
+                value: '${schedule.ayatPerDay} ayat',
+              ),
+            ),
+            const SizedBox(width: QurafySpacing.space4),
+            Expanded(
+              child: _Metric(
+                label: 'Selesai',
+                value: '${schedule.totalDays} hari',
+              ),
+            ),
+          ],
+        ),
+
+        const QfCardDivider(),
+
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Muraja\'ah di awal sesi',
+                style: typo.body.copyWith(
+                  color: colors.ink,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            const SizedBox(width: QurafySpacing.space3),
+            SizedBox(
+              height: 32.0,
+              child: Transform.scale(
+                scale: 0.85,
+                child: Switch.adaptive(
+                  value: murajaah,
+                  activeTrackColor: colors.accent,
+                  onChanged: onMurajaahChanged,
+                ),
+              ),
+            ),
+          ],
+        ),
+
+        if (schedule.totalDays < requestedDays) ...[
+          const SizedBox(height: QurafySpacing.space3),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 12.0,
+              vertical: 10.0,
+            ),
+            decoration: BoxDecoration(
+              color: colors.edgeSoft,
+              borderRadius: BorderRadius.circular(10.0),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1.5),
+                  child: Icon(
+                    LucideIcons.calendarCheck,
+                    size: 14.0,
+                    color: colors.muted,
+                  ),
+                ),
+                const SizedBox(width: 8.0),
+                Expanded(
+                  child: Text(
+                    'Surah ini ${surah.totalVerses} ayat, lebih pendek dari tempo '
+                    '$requestedDays hari. Jadwal dipadatkan ke '
+                    '${schedule.totalDays} hari tanpa hari kosong.',
+                    style: typo.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 12.0,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        const QfCardDivider(),
+
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const _FieldLabel('Jadwal'),
+            Text(
+              'Ayat 1–${surah.totalVerses}',
+              style: typo.caption.copyWith(color: colors.faint, fontSize: 11.5),
+            ),
+          ],
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+
+        for (var i = 0; i < headDays.length; i++)
+          _ScheduleStepRow(
+            day: headDays[i],
+            isFirst: i == 0,
+            isLast: tailDay == null && i == headDays.length - 1,
+            showMurajaah: murajaah,
+          ),
+        if (hasGap)
+          _ScheduleGapRow(hiddenDays: days.length - headDays.length - 1),
+        if (tailDay != null)
+          _ScheduleStepRow(
+            day: tailDay,
+            isFirst: false,
+            isLast: true,
+            showMurajaah: murajaah,
+          ),
+      ],
+    );
+  }
+}
+
+/// Satu metrik di dalam kartu ringkasan: label kecil di atas, nilai tegas di
+/// bawah. Tanpa kotak sendiri, seperti stat tile design system.
+class _Metric extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _Metric({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space2),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: typo.caption.copyWith(color: colors.muted, fontSize: 12.0),
+        ),
+        const SizedBox(height: 3.0),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: typo.body.copyWith(
+            color: colors.ink,
+            fontSize: 16.0,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.2,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Satu baris pada mini-timeline alur jadwal: titik + garis vertikal di kiri,
+/// lalu hari, rentang ayat baru, dan — bila muraja'ah aktif — rentang ayat
+/// yang diulang di awal sesi itu.
+class _ScheduleStepRow extends StatelessWidget {
+  final HifzScheduleDay day;
+  final bool isFirst;
+  final bool isLast;
+  final bool showMurajaah;
+
+  const _ScheduleStepRow({
+    required this.day,
+    required this.isFirst,
+    required this.isLast,
+    required this.showMurajaah,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+
+    final ayahLabel = day.startAyah == day.endAyah
+        ? 'Ayat ${day.startAyah}'
+        : 'Ayat ${day.startAyah}–${day.endAyah}';
+    final murajaahLabel = 'Muraja\'ah 1–${day.startAyah - 1}';
+
+    return IntrinsicHeight(
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 48.0,
-            child: Text(
-              'Hari ${day.day}',
-              style: typo.caption.copyWith(color: colors.muted, fontSize: 12.0),
+            width: 16.0,
+            child: Column(
+              children: [
+                Container(
+                  width: 7.0,
+                  height: 7.0,
+                  margin: const EdgeInsets.only(top: 5.0),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isFirst ? colors.accent : colors.edge,
+                  ),
+                ),
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 1.5,
+                      margin: const EdgeInsets.symmetric(vertical: 3.0),
+                      color: colors.edgeSoft,
+                    ),
+                  ),
+              ],
             ),
           ),
-          Text(
-            'Ayat ${day.startAyah}–${day.endAyah}',
-            style: typo.body.copyWith(color: colors.ink, fontSize: 13.0),
+          const SizedBox(width: 10.0),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 0.0 : 12.0),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 56.0,
+                    child: Text(
+                      'Hari ${day.day}',
+                      style: typo.caption.copyWith(
+                        color: isFirst ? colors.ink : colors.muted,
+                        fontWeight: isFirst ? FontWeight.w600 : FontWeight.w500,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      ayahLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typo.body.copyWith(
+                        color: colors.ink,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 13.0,
+                      ),
+                    ),
+                  ),
+                  if (showMurajaah && day.startAyah > 1) ...[
+                    const SizedBox(width: QurafySpacing.space2),
+                    Text(
+                      murajaahLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typo.caption.copyWith(
+                        color: colors.faint,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Baris jeda di antara hari ke-3 dan hari terakhir saat total jadwal > 4 hari.
+class _ScheduleGapRow extends StatelessWidget {
+  final int hiddenDays;
+
+  const _ScheduleGapRow({required this.hiddenDays});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 16.0,
+            child: Center(child: Container(width: 1.5, color: colors.edgeSoft)),
+          ),
+          const SizedBox(width: 10.0),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12.0),
+              child: Text(
+                '··· $hiddenDays hari ···',
+                style: typo.caption.copyWith(
+                  color: colors.faint,
+                  fontSize: 11.5,
+                ),
+              ),
+            ),
           ),
         ],
       ),
