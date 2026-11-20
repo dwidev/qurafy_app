@@ -42,6 +42,10 @@ import '../widgets/qari_picker_sheet.dart';
 import '../widgets/surah_picker_sheet.dart';
 
 /// Layar pemutar murottal per surah: satu track = satu surah penuh.
+///
+/// Saat pertama dibuka, qari yang dimuat adalah qari terakhir yang benar-benar
+/// didengar menurut riwayat putar. Preferensi qari pembaca Quran hanya dipakai
+/// sebagai cadangan ketika riwayat masih kosong.
 class MediaPlayerPage extends StatelessWidget {
   const MediaPlayerPage({super.key});
 
@@ -54,23 +58,29 @@ class MediaPlayerPage extends StatelessWidget {
       data: QurafyTheme.dark,
       child: MultiBlocProvider(
         providers: [
+          BlocProvider(create: (_) => getIt<PlaybackHistoryCubit>()),
           BlocProvider(
             create: (context) {
-              final settings = context.read<SettingsBloc>().state;
-              final recitationId = settings is SettingsLoaded
-                  ? settings.settings.recitationId
-                  : 7;
               return getIt<MediaCatalogCubit>()
-                ..load(recitationId: recitationId);
+                ..load(recitationId: _initialRecitationId(context));
             },
           ),
           BlocProvider(create: (_) => getIt<MediaPlaybackCubit>()),
           BlocProvider(create: (_) => getIt<MediaSettingsCubit>()),
-          BlocProvider(create: (_) => getIt<PlaybackHistoryCubit>()),
         ],
         child: const _MediaPlayerView(),
       ),
     );
+  }
+
+  /// Qari terakhir yang didengar (entri terbaru riwayat), atau preferensi qari
+  /// pembaca Quran bila riwayat masih kosong.
+  int _initialRecitationId(BuildContext context) {
+    final history = context.read<PlaybackHistoryCubit>().state.entries;
+    if (history.isNotEmpty) return history.first.reciterId;
+
+    final settings = context.read<SettingsBloc>().state;
+    return settings is SettingsLoaded ? settings.settings.recitationId : 7;
   }
 }
 
