@@ -12,6 +12,7 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
+import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/features/quran/domain/entities/reciter.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_state.dart';
@@ -277,7 +278,7 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
         playback.status == MediaPlaybackStatus.loading ||
         playback.status == MediaPlaybackStatus.idle ||
         currentTrack == null) {
-      return const _PlayerLoading();
+      return _PlayerSkeleton(onClose: () => context.pop());
     }
 
     final player = context.read<MediaPlaybackCubit>();
@@ -486,35 +487,97 @@ class _PlayerHero extends StatelessWidget {
   }
 }
 
-class _PlayerLoading extends StatelessWidget {
-  const _PlayerLoading();
+/// Kerangka layar pemutar saat katalog/audio masih dimuat.
+///
+/// Bentuknya mengikuti tata letak akhir (cakram, identitas surah, progres,
+/// kontrol) supaya layar tidak berkedip dari spinner penuh ke konten. Tombol
+/// tutup tetap aktif agar pengguna tidak terjebak di layar tunggu.
+class _PlayerSkeleton extends StatelessWidget {
+  final VoidCallback onClose;
+
+  const _PlayerSkeleton({required this.onClose});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    return SafeArea(
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: 22.0,
-              height: 22.0,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.0,
-                color: colors.accent,
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            12.0,
+            MediaQuery.paddingOf(context).top + 6.0,
+            12.0,
+            0.0,
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: 'Tutup pemutar',
+                onPressed: onClose,
+                icon: Icon(
+                  LucideIcons.chevronDown,
+                  size: 22.0,
+                  color: colors.ink,
+                ),
               ),
-            ),
-            const SizedBox(height: 16.0),
-            Text(
-              'Menyiapkan murottal...',
-              style: typography.body.copyWith(color: colors.muted),
-            ),
-          ],
+              Expanded(
+                child: Center(
+                  child: Text(
+                    'Menyiapkan murottal...',
+                    style: typography.caption.copyWith(color: colors.muted),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 48.0),
+            ],
+          ),
         ),
-      ),
+        const SizedBox(height: 18.0),
+        QfShimmer(
+          child: Column(
+            children: [
+              const QfSkeleton.circle(size: 208.0),
+              const SizedBox(height: 20.0),
+              const QfSkeleton(width: 150.0, height: 26.0, borderRadius: 8.0),
+              const SizedBox(height: 10.0),
+              const QfSkeleton(width: 210.0, height: 13.0),
+              const SizedBox(height: 36.0),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20.0),
+                child: QfSkeleton(
+                  width: double.infinity,
+                  height: 4.0,
+                  borderRadius: 999.0,
+                ),
+              ),
+              const SizedBox(height: 22.0),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const QfSkeleton.circle(size: 40.0),
+                  const SizedBox(width: 20.0),
+                  const QfSkeleton.circle(size: 64.0),
+                  const SizedBox(width: 20.0),
+                  const QfSkeleton.circle(size: 40.0),
+                ],
+              ),
+              const SizedBox(height: 32.0),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20.0),
+                child: QfSkeleton(
+                  width: double.infinity,
+                  height: 156.0,
+                  borderRadius: 16.0,
+                ),
+              ),
+              const SizedBox(height: 32.0),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
