@@ -262,10 +262,16 @@ import '../../features/khatam_group/presentation/bloc/user_search/user_search_bl
     as _i120;
 import '../../features/media_player/data/repositories/media_settings_repository_impl.dart'
     as _i48;
+import '../../features/media_player/data/repositories/playback_history_repository_impl.dart'
+    as _i86;
 import '../../features/media_player/domain/repositories/media_settings_repository.dart'
     as _i910;
+import '../../features/media_player/domain/repositories/playback_history_repository.dart'
+    as _i902;
 import '../../features/media_player/presentation/bloc/catalog/media_catalog_cubit.dart'
     as _i406;
+import '../../features/media_player/presentation/bloc/history/playback_history_cubit.dart'
+    as _i972;
 import '../../features/media_player/presentation/bloc/playback/media_playback_cubit.dart'
     as _i268;
 import '../../features/media_player/presentation/bloc/settings/media_settings_cubit.dart'
@@ -750,6 +756,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i666.SecureStorageService>(
       () => _i666.SecureStorageService(gh<_i558.FlutterSecureStorage>()),
     );
+    gh.lazySingleton<_i902.PlaybackHistoryRepository>(
+      () => _i86.PlaybackHistoryRepositoryImpl(gh<_i60.QurafyCacheManager>()),
+    );
     gh.factory<_i623.SyncDailyVerseWidgetUseCase>(
       () => _i623.SyncDailyVerseWidgetUseCase(
         gh<_i246.DailyVerseWidgetDataService>(),
@@ -1065,6 +1074,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i774.ReminderPushNotificationService>(),
         gh<_i829.ReminderNotificationPresenter>(),
       ),
+    );
+    gh.factory<_i972.PlaybackHistoryCubit>(
+      () => _i972.PlaybackHistoryCubit(gh<_i902.PlaybackHistoryRepository>()),
     );
     gh.factory<_i1050.NotificationPreferencesBloc>(
       () => _i1050.NotificationPreferencesBloc(

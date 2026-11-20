@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,6 +12,7 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
+import 'package:qurafy_app/features/quran/domain/entities/reciter.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_state.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
@@ -17,14 +20,18 @@ import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.da
 
 import '../bloc/catalog/media_catalog_cubit.dart';
 import '../bloc/catalog/media_catalog_state.dart';
+import '../bloc/history/playback_history_cubit.dart';
+import '../bloc/history/playback_history_state.dart';
 import '../bloc/playback/media_playback_cubit.dart';
 import '../bloc/playback/media_playback_state.dart';
 import '../bloc/settings/media_settings_cubit.dart';
 import '../bloc/settings/media_settings_state.dart';
+import '../../domain/entities/playback_history_entry.dart';
 import '../../domain/entities/player_repeat_mode.dart';
 import '../../domain/entities/player_track.dart';
 import '../widgets/ambient_video_backdrop.dart';
 import '../widgets/player_artwork.dart';
+import '../widgets/player_history_list.dart';
 import '../widgets/player_progress_bar.dart';
 import '../widgets/player_queue_list.dart';
 import '../widgets/player_settings_sheet.dart';
@@ -58,6 +65,7 @@ class MediaPlayerPage extends StatelessWidget {
           ),
           BlocProvider(create: (_) => getIt<MediaPlaybackCubit>()),
           BlocProvider(create: (_) => getIt<MediaSettingsCubit>()),
+          BlocProvider(create: (_) => getIt<PlaybackHistoryCubit>()),
         ],
         child: const _MediaPlayerView(),
       ),
@@ -109,6 +117,38 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
     );
   }
 
+  /// Memutar ulang entri riwayat: qari yang sama dipakai bila masih tersedia,
+  /// lalu suara latar yang tercatat dinyalakan lagi.
+  void _playFromHistory(PlaybackHistoryEntry entry) {
+    final catalog = context.read<MediaCatalogCubit>();
+    Reciter? reciter;
+    for (final candidate in catalog.state.reciters) {
+      if (candidate.id == entry.reciterId) {
+        reciter = candidate;
+        break;
+      }
+    }
+    if (reciter == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Qari ini tidak tersedia lagi.')),
+      );
+      return;
+    }
+
+    final playback = context.read<MediaPlaybackCubit>();
+    if (playback.state.status == MediaPlaybackStatus.loading) return;
+
+    if (!playback.state.isPlaying) playback.setAmbient(entry.ambient);
+
+    unawaited(
+      catalog.playHistoryEntry(
+        reciter: reciter,
+        surahNumber: entry.surahNumber,
+        ambient: entry.ambient,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -116,10 +156,44 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
     return MultiBlocListener(
       listeners: [
         BlocListener<MediaCatalogCubit, MediaCatalogState>(
-          listenWhen: (previous, current) =>
-              current.queue != previous.queue && current.queue.isNotEmpty,
+          listenWhen: (previous, current) {
+            if (current.status != MediaCatalogStatus.ready ||
+                current.queue.isEmpty) {
+              return false;
+            }
+            if (current.queue != previous.queue) return true;
+            return current.pendingPlayChapter != null &&
+                current.pendingPlayChapter != previous.pendingPlayChapter;
+          },
           listener: (context, state) {
-            context.read<MediaPlaybackCubit>().setQueue(state.queue);
+            final target = state.pendingPlayChapter;
+            final ambient = state.pendingPlayAmbient;
+            final playback = context.read<MediaPlaybackCubit>();
+            if (target != null || ambient != null) {
+              context.read<MediaCatalogCubit>().clearPendingPlayback();
+            }
+            unawaited(() async {
+              await playback.setQueue(state.queue, playChapterNumber: target);
+              if (ambient != null) playback.setAmbient(ambient);
+            }());
+          },
+        ),
+        BlocListener<MediaPlaybackCubit, MediaPlaybackState>(
+          listenWhen: (previous, current) =>
+              current.isPlaying &&
+              current.currentTrack != null &&
+              (!previous.isPlaying ||
+                  previous.currentTrack != current.currentTrack ||
+                  previous.ambient != current.ambient),
+          listener: (context, state) {
+            final track = state.currentTrack;
+            if (track == null) return;
+            unawaited(
+              context.read<PlaybackHistoryCubit>().record(
+                track,
+                ambient: state.ambient,
+              ),
+            );
           },
         ),
         BlocListener<MediaSettingsCubit, MediaSettingsState>(
@@ -223,7 +297,7 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
           onSettings: () => PlayerSettingsSheet.show(context),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 32.0),
+          padding: const EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 0.0),
           child: Column(
             children: [
               PlayerProgressBar(
@@ -248,7 +322,33 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
                 ),
                 onSpeedTap: () => PlayerSettingsSheet.show(context),
               ),
-              const SizedBox(height: 24.0),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24.0),
+        BlocBuilder<PlaybackHistoryCubit, PlaybackHistoryState>(
+          builder: (context, history) {
+            if (history.entries.isEmpty) return const SizedBox.shrink();
+            return Column(
+              crossAxisAlignment: .start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20.0),
+                  child: QfSectionLabel('Baru diputar'),
+                ),
+                const SizedBox(height: 8.0),
+                PlayerHistoryList(
+                  entries: history.entries,
+                  onEntryTap: _playFromHistory,
+                ),
+              ],
+            );
+          },
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20.0, 24.0, 20.0, 32.0),
+          child: Column(
+            children: [
               if (catalog.isTracksStale) ...[
                 Text(
                   'Daftar track dimuat dari simpanan offline.',

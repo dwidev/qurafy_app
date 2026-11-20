@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../domain/entities/ambient_sound.dart';
 import '../../../domain/entities/player_track.dart';
 import '../../../../quran/domain/entities/reciter.dart';
 
@@ -19,6 +20,14 @@ class MediaCatalogState extends Equatable {
   /// `true` bila antrean berasal dari cache yang sudah lewat 3 jam.
   final bool isTracksStale;
 
+  /// Surah yang harus langsung diputar setelah antrean siap, dipakai saat
+  /// riwayat diketuk. `null` berarti pemutaran mengikuti perilaku biasa.
+  final int? pendingPlayChapter;
+
+  /// Suara latar yang dipulihkan bersama [pendingPlayChapter]. Diterapkan
+  /// setelah track baru berbunyi supaya suara latar entri lama tidak tertimpa.
+  final AmbientSound? pendingPlayAmbient;
+
   const MediaCatalogState({
     this.status = MediaCatalogStatus.initial,
     this.errorMessage,
@@ -26,6 +35,8 @@ class MediaCatalogState extends Equatable {
     this.queue = const [],
     this.selectedReciter,
     this.isTracksStale = false,
+    this.pendingPlayChapter,
+    this.pendingPlayAmbient,
   });
 
   MediaCatalogState copyWith({
@@ -35,6 +46,8 @@ class MediaCatalogState extends Equatable {
     List<PlayerTrack>? queue,
     Reciter? selectedReciter,
     bool? isTracksStale,
+    int? Function()? pendingPlayChapter,
+    AmbientSound? Function()? pendingPlayAmbient,
   }) {
     return MediaCatalogState(
       status: status ?? this.status,
@@ -43,6 +56,12 @@ class MediaCatalogState extends Equatable {
       queue: queue ?? this.queue,
       selectedReciter: selectedReciter ?? this.selectedReciter,
       isTracksStale: isTracksStale ?? this.isTracksStale,
+      pendingPlayChapter: pendingPlayChapter != null
+          ? pendingPlayChapter()
+          : this.pendingPlayChapter,
+      pendingPlayAmbient: pendingPlayAmbient != null
+          ? pendingPlayAmbient()
+          : this.pendingPlayAmbient,
     );
   }
 
@@ -54,5 +73,7 @@ class MediaCatalogState extends Equatable {
     queue,
     selectedReciter,
     isTracksStale,
+    pendingPlayChapter,
+    pendingPlayAmbient,
   ];
 }

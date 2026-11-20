@@ -107,7 +107,13 @@ class MediaPlaybackCubit extends Cubit<MediaPlaybackState> {
 
   /// Memasang antrean dari katalog. Track yang sedang diputar dipertahankan
   /// bila surah yang sama ada di qari baru.
-  Future<void> setQueue(List<PlayerTrack> tracks) async {
+  ///
+  /// [playChapterNumber] dipakai saat membuka surah dari riwayat: antrean
+  /// dimulai pada surah itu dan langsung berbunyi setelah audio siap.
+  Future<void> setQueue(
+    List<PlayerTrack> tracks, {
+    int? playChapterNumber,
+  }) async {
     if (isClosed || tracks.isEmpty) return;
 
     final previousChapter = state.currentTrack?.surah.number;
@@ -116,7 +122,12 @@ class MediaPlaybackCubit extends Cubit<MediaPlaybackState> {
     emit(state.copyWith(status: MediaPlaybackStatus.loading));
 
     var startIndex = 0;
-    if (previousChapter != null) {
+    if (playChapterNumber != null) {
+      final found = tracks.indexWhere(
+        (track) => track.surah.number == playChapterNumber,
+      );
+      if (found != -1) startIndex = found;
+    } else if (previousChapter != null) {
       final found = tracks.indexWhere(
         (track) => track.surah.number == previousChapter,
       );
@@ -166,6 +177,8 @@ class MediaPlaybackCubit extends Cubit<MediaPlaybackState> {
         isPlaying: false,
       ),
     );
+
+    if (playChapterNumber != null) playTrackAt(startIndex);
   }
 
   void setAutoNext(bool enabled) {
