@@ -64,6 +64,7 @@ import '../../features/surah/presentation/pages/surah_page.dart';
 import '../../features/hifz/presentation/pages/hifz_empty_page.dart';
 import '../../features/hifz/presentation/pages/hifz_home_page.dart';
 import '../../features/hifz/presentation/pages/hifz_goal_page.dart';
+import '../../features/hifz/presentation/pages/hifz_murajaah_page.dart';
 import '../../features/hifz/presentation/pages/hifz_session_page.dart';
 import '../../features/hifz/presentation/pages/hifz_session_debug_page.dart';
 import '../../features/hifz/presentation/pages/hifz_recite_page.dart';
@@ -159,14 +160,19 @@ class AppRouter {
   static const String hifzPath = '/hifz';
   static const String hifzGoalPath = '/hifz/goal';
   static const String hifzPlanPath = '/hifz/plan';
+  static const String hifzMurajaahPath = '/hifz/murajaah';
   static const String hifzSessionPathRoot = '/hifz/session';
   static const String hifzRecitePathRoot = '/hifz/recite';
+
+  /// Muraja'ah bebas pada halaman awal satu surah.
+  static String hifzMurajaahRoute(int page) => '$hifzMurajaahPath?page=$page';
 
   /// Galeri debug sesi hafalan — hanya dibuka di mode debug.
   static const String hifzSessionDebugPath = '/hifz/session/debug';
 
-  static String hifzSessionPath(String title) =>
-      '$hifzSessionPathRoot?title=${Uri.encodeComponent(title)}';
+  static String hifzSessionPath(String title, {int? page}) => page == null
+      ? '$hifzSessionPathRoot?title=${Uri.encodeComponent(title)}'
+      : '$hifzSessionPathRoot?title=${Uri.encodeComponent(title)}&page=$page';
 
   static String hifzRecitePath(String title, {int ayah = 1}) =>
       '$hifzRecitePathRoot?title=${Uri.encodeComponent(title)}&ayah=$ayah';
@@ -677,6 +683,13 @@ class AppRouter {
         path: hifzSessionPathRoot,
         builder: (context, state) => HifzSessionPage(
           title: state.uri.queryParameters['title'] ?? 'Al-Mulk',
+          page: int.tryParse(state.uri.queryParameters['page'] ?? ''),
+        ),
+      ),
+      GoRoute(
+        path: hifzMurajaahPath,
+        builder: (context, state) => HifzMurajaahPage(
+          page: int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 1,
         ),
       ),
       GoRoute(

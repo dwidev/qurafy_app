@@ -6,21 +6,24 @@ import '../../../../core/data/quran_data.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/utils/search_text.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/chips/qf_chip.dart';
 import '../../../../core/widgets/inputs/qf_number_badge.dart';
+import '../../../../core/widgets/inputs/qf_text_field.dart';
 import '../hifz_demo_data.dart';
 import '../widgets/hifz_intro_overlay.dart';
 
 /// Layar rencana hafalan saat belum ada rencana aktif.
 ///
 /// Punya dua keadaan:
-/// 1. **Benar-benar kosong** — hero pembuka + penjelasan cara kerja.
+/// 1. **Benar-benar kosong** — hero pembuka + muraja'ah bebas (grid surah) +
+///    penjelasan cara kerja.
 /// 2. **Ada riwayat** — ringkasan hafalan, daftar surah yang sudah dihafal,
-///    dan riwayat rencana yang sudah selesai.
+///    muraja'ah bebas, dan riwayat rencana yang sudah selesai.
 ///
 /// Saat pertama dibuka, [HifzIntroOverlay] tampil sekali di atas layar ini.
 ///
@@ -97,7 +100,7 @@ class _HifzEmptyPageState extends State<HifzEmptyPage> {
   }
 }
 
-/// Keadaan benar-benar kosong: hero pembuka + cara kerja.
+/// Keadaan benar-benar kosong: hero pembuka + muraja'ah bebas + cara kerja.
 class _EmptyView extends StatelessWidget {
   const _EmptyView();
 
@@ -108,13 +111,15 @@ class _EmptyView extends StatelessWidget {
       children: [
         _EmptyHero(onCreate: () => context.push(AppRouter.hifzGoalPath)),
         const SizedBox(height: QurafySpacing.space8),
+        const _FreeMurajaahSection(),
+        const SizedBox(height: QurafySpacing.space8),
         const _HowItWorks(),
       ],
     );
   }
 }
 
-/// Keadaan ada riwayat: ringkasan + surah dihafal + riwayat rencana.
+/// Keadaan ada riwayat: ringkasan + surah dihafal + muraja'ah bebas + riwayat.
 class _HistoryView extends StatelessWidget {
   const _HistoryView();
 
@@ -144,6 +149,10 @@ class _HistoryView extends StatelessWidget {
         ),
         const SizedBox(height: QurafySpacing.space2),
         _MemorizedSurahList(surahs: memorized),
+
+        const SizedBox(height: QurafySpacing.space8),
+
+        const _FreeMurajaahSection(),
 
         const SizedBox(height: QurafySpacing.space8),
 
@@ -433,6 +442,469 @@ class _PlanPreviewCard extends StatelessWidget {
   }
 }
 
+/// Bagian Muraja'ah bebas: grid 2 kolom untuk 8 surah pilihan + tombol sheet
+/// pencarian seluruh 114 surah.
+///
+/// Mengetuk surah membuka [HifzMurajaahPage] — mushaf mode hafalan dengan teks
+/// tersembunyi + mikrofon — langsung di halaman awal surah tersebut.
+class _FreeMurajaahSection extends StatelessWidget {
+  const _FreeMurajaahSection();
+
+  void _openSurah(BuildContext context, SurahModel surah) {
+    context.push(AppRouter.hifzMurajaahRoute(getSurahStartPage(surah.number)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final popular = [for (final num in hifzPopularSurahs) quranSurahs[num - 1]];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        QfSectionLabel(
+          'Muraja\'ah bebas',
+          trailing: _AllSurahTrigger(
+            onTap: () => _MurajaahSurahPickerSheet.show(
+              context,
+              onSelected: (surah) => _openSurah(context, surah),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4.0),
+        Text(
+          'Uji hafalan surah pilihan langsung di mushaf tanpa membuat rencana.',
+          style: typography.caption.copyWith(
+            color: colors.muted,
+            fontSize: 12.5,
+            height: 1.45,
+          ),
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        for (var i = 0; i < popular.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 10.0),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _MurajaahSurahGridCard(
+                    surah: popular[i],
+                    onTap: () => _openSurah(context, popular[i]),
+                  ),
+                ),
+                const SizedBox(width: 10.0),
+                Expanded(
+                  child: i + 1 < popular.length
+                      ? _MurajaahSurahGridCard(
+                          surah: popular[i + 1],
+                          onTap: () => _openSurah(context, popular[i + 1]),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Tombol teks kecil di kanan [QfSectionLabel] untuk membuka seluruh 114 surah.
+class _AllSurahTrigger extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _AllSurahTrigger({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Semantics(
+      button: true,
+      label: 'Cari dari semua 114 surah',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 2.0),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(LucideIcons.search, size: 12.5, color: colors.ink),
+              const SizedBox(width: 4.0),
+              Text(
+                'Semua surah',
+                style: typography.caption.copyWith(
+                  color: colors.ink,
+                  fontSize: 12.0,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 2.0),
+              Icon(LucideIcons.chevronRight, size: 13.5, color: colors.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Kartu satu surah di grid 2 kolom Muraja'ah bebas.
+///
+/// Menampilkan nomor surah, kaligrafi nama Arab, nama Latin, dan jumlah ayat
+/// serta halaman awal mushaf.
+class _MurajaahSurahGridCard extends StatelessWidget {
+  final SurahModel surah;
+  final VoidCallback onTap;
+
+  const _MurajaahSurahGridCard({required this.surah, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final startPage = getSurahStartPage(surah.number);
+
+    return QfSurfaceCard(
+      radius: 16.0,
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(14.0, 12.0, 14.0, 12.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              QfNumberBadge(
+                label: '${surah.number}',
+                size: 26.0,
+                radius: 8.0,
+                fontSize: 11.0,
+              ),
+              const SizedBox(width: QurafySpacing.space2),
+              Flexible(
+                child: Text(
+                  surah.arabicName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textDirection: TextDirection.rtl,
+                  style: typography.arabic.copyWith(
+                    color: colors.ink,
+                    fontSize: 18.0,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12.0),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                surah.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: typography.body.copyWith(
+                  color: colors.ink,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14.0,
+                  letterSpacing: -0.1,
+                ),
+              ),
+              const SizedBox(height: 2.0),
+              Text(
+                '${surah.totalVerses} ayat · Hal. $startPage',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  fontSize: 11.5,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bottom sheet pemilih seluruh 114 surah untuk Muraja'ah bebas.
+class _MurajaahSurahPickerSheet extends StatefulWidget {
+  final ValueChanged<SurahModel> onSelected;
+
+  const _MurajaahSurahPickerSheet({required this.onSelected});
+
+  static Future<void> show(
+    BuildContext context, {
+    required ValueChanged<SurahModel> onSelected,
+  }) {
+    final colors = context.colors;
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: colors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.0)),
+      ),
+      builder: (_) => _MurajaahSurahPickerSheet(onSelected: onSelected),
+    );
+  }
+
+  @override
+  State<_MurajaahSurahPickerSheet> createState() =>
+      _MurajaahSurahPickerSheetState();
+}
+
+class _MurajaahSurahPickerSheetState extends State<_MurajaahSurahPickerSheet> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final q = normalizeForSearch(_query);
+
+    final filtered = quranSurahs
+        .where((surah) {
+          if (q.isEmpty) return true;
+          return surah.number.toString() == _query.trim() ||
+              matchesQuery(surah.name, _query) ||
+              matchesQuery(surah.translation, _query);
+        })
+        .toList(growable: false);
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.78,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 12.0),
+              Center(
+                child: Container(
+                  width: 36.0,
+                  height: 4.0,
+                  decoration: BoxDecoration(
+                    color: colors.edge,
+                    borderRadius: BorderRadius.circular(
+                      QurafySpacing.radiusPill,
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 12.0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Pilih surah muraja\'ah',
+                            style: typography.heading.copyWith(
+                              color: colors.ink,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 18.0,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                          const SizedBox(height: 2.0),
+                          Text(
+                            'Buka mushaf dengan teks tersembunyi untuk uji hafalan.',
+                            style: typography.caption.copyWith(
+                              color: colors.muted,
+                              fontSize: 12.0,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12.0),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: Icon(
+                        LucideIcons.x,
+                        size: 18.0,
+                        color: colors.muted,
+                      ),
+                      tooltip: 'Tutup',
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                child: QfTextField(
+                  controller: _searchController,
+                  onChanged: (v) => setState(() => _query = v),
+                  textInputAction: TextInputAction.search,
+                  hint: 'Cari nama atau nomor surah…',
+                  style: typography.body.copyWith(
+                    color: colors.ink,
+                    fontSize: 14.5,
+                  ),
+                  prefixIcon: Icon(
+                    LucideIcons.search,
+                    size: 18.0,
+                    color: colors.muted,
+                  ),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: Icon(
+                            LucideIcons.x,
+                            size: 16.0,
+                            color: colors.muted,
+                          ),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _query = '');
+                          },
+                        ),
+                ),
+              ),
+              const SizedBox(height: 12.0),
+              Container(height: 1.0, color: colors.edgeSoft),
+              Flexible(
+                child: filtered.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20.0,
+                          vertical: 36.0,
+                        ),
+                        child: Center(
+                          child: Text(
+                            'Surah "$_query" tidak ditemukan. Coba ketik nama atau nomor surah (1–114).',
+                            textAlign: TextAlign.center,
+                            style: typography.body.copyWith(
+                              color: colors.muted,
+                              fontSize: 13.0,
+                            ),
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.symmetric(vertical: 4.0),
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, _) => Container(
+                          height: 1.0,
+                          margin: const EdgeInsets.only(left: 66.0),
+                          color: colors.edgeSoft,
+                        ),
+                        itemBuilder: (context, index) {
+                          final surah = filtered[index];
+                          return _PickerSurahRow(
+                            surah: surah,
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              widget.onSelected(surah);
+                            },
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Satu baris surah di dalam sheet pencarian Muraja'ah bebas.
+class _PickerSurahRow extends StatelessWidget {
+  final SurahModel surah;
+  final VoidCallback onTap;
+
+  const _PickerSurahRow({required this.surah, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final startPage = getSurahStartPage(surah.number);
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
+        child: Row(
+          children: [
+            QfNumberBadge(
+              label: '${surah.number}',
+              size: 34.0,
+              radius: 10.0,
+              fontSize: 12.0,
+            ),
+            const SizedBox(width: 12.0),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    surah.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: typography.body.copyWith(
+                      color: colors.ink,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14.0,
+                    ),
+                  ),
+                  const SizedBox(height: 2.0),
+                  Text(
+                    '${surah.translation} · ${surah.totalVerses} ayat · Hal. $startPage',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: typography.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 12.0,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12.0),
+            Text(
+              surah.arabicName,
+              textDirection: TextDirection.rtl,
+              style: typography.arabic.copyWith(
+                color: colors.ink,
+                fontSize: 18.0,
+                height: 1.2,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Cara kerja sebagai daftar langkah di dalam satu kartu.
 class _HowItWorks extends StatelessWidget {
   const _HowItWorks();
@@ -592,53 +1064,60 @@ class _MemorizedSurahRow extends StatelessWidget {
     final surah = quranSurahs[item.surahNumber - 1];
     final isHafal = item.mastery == HifzMastery.hafal;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: QurafySpacing.space4,
-        vertical: 12.0,
+    return InkWell(
+      onTap: () => context.push(
+        AppRouter.hifzMurajaahRoute(getSurahStartPage(surah.number)),
       ),
-      child: Row(
-        children: [
-          QfNumberBadge(
-            label: '${surah.number}',
-            size: 34.0,
-            radius: 10.0,
-            fontSize: 12.5,
-          ),
-          const SizedBox(width: QurafySpacing.space3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  surah.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: typography.body.copyWith(
-                    color: colors.ink,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14.0,
-                  ),
-                ),
-                const SizedBox(height: 2.0),
-                Text(
-                  '${item.memorizedVerses} dari ${surah.totalVerses} ayat',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 12.0,
-                  ),
-                ),
-              ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: QurafySpacing.space4,
+          vertical: 12.0,
+        ),
+        child: Row(
+          children: [
+            QfNumberBadge(
+              label: '${surah.number}',
+              size: 34.0,
+              radius: 10.0,
+              fontSize: 12.5,
             ),
-          ),
-          const SizedBox(width: QurafySpacing.space2),
-          QfChip(
-            label: isHafal ? 'Hafal' : 'Muraja\'ah',
-            variant: isHafal ? QfChipVariant.completed : QfChipVariant.neutral,
-          ),
-        ],
+            const SizedBox(width: QurafySpacing.space3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    surah.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: typography.body.copyWith(
+                      color: colors.ink,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14.0,
+                    ),
+                  ),
+                  const SizedBox(height: 2.0),
+                  Text(
+                    '${item.memorizedVerses} dari ${surah.totalVerses} ayat',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: typography.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 12.0,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: QurafySpacing.space2),
+            QfChip(
+              label: isHafal ? 'Hafal' : 'Muraja\'ah',
+              variant: isHafal
+                  ? QfChipVariant.completed
+                  : QfChipVariant.neutral,
+            ),
+          ],
+        ),
       ),
     );
   }
