@@ -1189,12 +1189,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i689.UserTimezoneRemoteDataSource>(),
       ),
     );
-    gh.lazySingleton<_i740.CalendarRepository>(
-      () => _i965.CalendarRepositoryImpl(
-        gh<_i259.CalendarRemoteDataSource>(),
-        gh<_i579.HabitRepository>(),
-      ),
-    );
     gh.factory<_i754.GetMilestonesUseCase>(
       () => _i754.GetMilestonesUseCase(gh<_i504.MilestoneRepository>()),
     );
@@ -1511,15 +1505,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i77.MilestoneCubit>(
       () => _i77.MilestoneCubit(gh<_i754.GetMilestonesUseCase>()),
     );
-    gh.factory<_i74.GetCalendarMonthUseCase>(
-      () => _i74.GetCalendarMonthUseCase(gh<_i740.CalendarRepository>()),
-    );
-    gh.factory<_i74.GetCalendarWeekUseCase>(
-      () => _i74.GetCalendarWeekUseCase(gh<_i740.CalendarRepository>()),
-    );
-    gh.factory<_i74.GetCalendarDayUseCase>(
-      () => _i74.GetCalendarDayUseCase(gh<_i740.CalendarRepository>()),
-    );
     gh.factory<_i136.ReaderBloc>(
       () => _i136.ReaderBloc(
         gh<_i387.GetChapterVersesUseCase>(),
@@ -1534,29 +1519,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i292.CreateGroupUseCase>(),
         gh<_i1040.JoinGroupUseCase>(),
         gh<_i965.LeaveGroupUseCase>(),
-      ),
-    );
-    gh.factory<_i202.HomeBloc>(
-      () => _i202.HomeBloc(
-        gh<_i142.GetActiveKhatamPlanUseCase>(),
-        gh<_i969.WatchScheduleCompletedUseCase>(),
-        gh<_i329.WatchPlanCancelledUseCase>(),
-        gh<_i644.WatchPlanUpdatedUseCase>(),
-        gh<_i550.WatchSessionCreatedUseCase>(),
-        gh<_i315.GetMyGroupUseCase>(),
-        gh<_i1003.WatchGroupChangedUseCase>(),
-        gh<_i215.GetHabitsUseCase>(),
-        gh<_i703.SetPrayerDoneUseCase>(),
-        gh<_i513.SetHabitEntryUseCase>(),
-        gh<_i112.WatchHabitCreatedUseCase>(),
-        gh<_i856.WatchHabitEntryChangedUseCase>(),
-        gh<_i481.WatchPrayerDoneChangedUseCase>(),
-        gh<_i969.WatchHabitUpdatedUseCase>(),
-        gh<_i121.WatchHabitDeletedUseCase>(),
-        gh<_i363.SyncHabitRemindersUseCase>(),
-        gh<_i74.GetCalendarMonthUseCase>(),
-        gh<_i74.GetCalendarDayUseCase>(),
-        gh<_i623.SyncDailyVerseWidgetUseCase>(),
       ),
     );
     gh.factory<_i639.WeeklyRecapCubit>(
@@ -1575,6 +1537,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i357.TafsirBloc>(
       () => _i357.TafsirBloc(gh<_i29.GetTafsirUseCase>()),
+    );
+    gh.lazySingleton<_i740.CalendarRepository>(
+      () => _i965.CalendarRepositoryImpl(
+        gh<_i259.CalendarRemoteDataSource>(),
+        gh<_i427.QurafyInMemoryCacheManager>(),
+        gh<_i579.HabitRepository>(),
+      ),
     );
     gh.factory<_i556.UpdateUserTimezoneUseCase>(
       () => _i556.UpdateUserTimezoneUseCase(gh<_i377.UserTimezoneRepository>()),
@@ -1597,14 +1566,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i185.SubscriptionRepository>(),
         gh<_i787.KhatamWidgetDataService>(),
         gh<_i189.KhatamGroupWidgetDataService>(),
-      ),
-    );
-    gh.factory<_i11.CalendarBloc>(
-      () => _i11.CalendarBloc(
-        gh<_i74.GetCalendarMonthUseCase>(),
-        gh<_i74.GetCalendarWeekUseCase>(),
-        gh<_i74.GetCalendarDayUseCase>(),
-        gh<_i513.SetHabitEntryUseCase>(),
       ),
     );
     gh.factory<_i828.KhatamPlanBloc>(
@@ -1788,6 +1749,46 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i936.TakeRelaySlotUseCase>(),
         gh<_i840.RegenerateGroupRelaySlotsUseCase>(),
         gh<_i273.RelaySlotTakeNotifier>(),
+      ),
+    );
+    gh.factory<_i74.GetCalendarMonthUseCase>(
+      () => _i74.GetCalendarMonthUseCase(gh<_i740.CalendarRepository>()),
+    );
+    gh.factory<_i74.GetCalendarWeekUseCase>(
+      () => _i74.GetCalendarWeekUseCase(gh<_i740.CalendarRepository>()),
+    );
+    gh.factory<_i74.GetCalendarDayUseCase>(
+      () => _i74.GetCalendarDayUseCase(gh<_i740.CalendarRepository>()),
+    );
+    gh.factory<_i202.HomeBloc>(
+      () => _i202.HomeBloc(
+        gh<_i142.GetActiveKhatamPlanUseCase>(),
+        gh<_i969.WatchScheduleCompletedUseCase>(),
+        gh<_i329.WatchPlanCancelledUseCase>(),
+        gh<_i644.WatchPlanUpdatedUseCase>(),
+        gh<_i550.WatchSessionCreatedUseCase>(),
+        gh<_i315.GetMyGroupUseCase>(),
+        gh<_i1003.WatchGroupChangedUseCase>(),
+        gh<_i215.GetHabitsUseCase>(),
+        gh<_i703.SetPrayerDoneUseCase>(),
+        gh<_i513.SetHabitEntryUseCase>(),
+        gh<_i112.WatchHabitCreatedUseCase>(),
+        gh<_i856.WatchHabitEntryChangedUseCase>(),
+        gh<_i481.WatchPrayerDoneChangedUseCase>(),
+        gh<_i969.WatchHabitUpdatedUseCase>(),
+        gh<_i121.WatchHabitDeletedUseCase>(),
+        gh<_i363.SyncHabitRemindersUseCase>(),
+        gh<_i74.GetCalendarMonthUseCase>(),
+        gh<_i74.GetCalendarDayUseCase>(),
+        gh<_i623.SyncDailyVerseWidgetUseCase>(),
+      ),
+    );
+    gh.factory<_i11.CalendarBloc>(
+      () => _i11.CalendarBloc(
+        gh<_i74.GetCalendarMonthUseCase>(),
+        gh<_i74.GetCalendarWeekUseCase>(),
+        gh<_i74.GetCalendarDayUseCase>(),
+        gh<_i513.SetHabitEntryUseCase>(),
       ),
     );
     return this;

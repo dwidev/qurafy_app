@@ -199,8 +199,8 @@ builder" — sama seperti konvensi `docs/quran-cache-manager.md` §3.
 
 ## 8. Roadmap migrasi
 
-Status per saat dokumen ini ditulis: **Fase 1 dan Fase 2 sudah
-diimplementasikan**, Fase 3–6 belum.
+Status per saat dokumen ini ditulis: **Fase 1–3 sudah diimplementasikan**, Fase 4–6
+belum.
 
 Aturan umum tiap fase:
 
