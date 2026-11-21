@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/storage/qurafy_in_memory_cache_manager.dart';
 import 'package:qurafy_app/features/prayer_time/data/datasources/prayer_time_local_data_source.dart';
 import 'package:qurafy_app/features/prayer_time/data/models/prayer_schedule_model.dart';
 import 'package:qurafy_app/features/prayer_time/data/repositories/prayer_time_repository_impl.dart';
@@ -15,6 +16,7 @@ class MockPrayerWidgetDataService extends Mock
 void main() {
   late MockPrayerTimeLocalDataSource localDataSource;
   late MockPrayerWidgetDataService widgetData;
+  late QurafyInMemoryCacheManager cache;
   late PrayerTimeRepositoryImpl repository;
 
   PrayerScheduleModel scheduleFor(DateTime day) {
@@ -40,7 +42,8 @@ void main() {
   setUp(() {
     localDataSource = MockPrayerTimeLocalDataSource();
     widgetData = MockPrayerWidgetDataService();
-    repository = PrayerTimeRepositoryImpl(localDataSource, widgetData);
+    cache = QurafyInMemoryCacheManager();
+    repository = PrayerTimeRepositoryImpl(localDataSource, widgetData, cache);
     when(() => widgetData.updateWeek(any())).thenAnswer((_) async {});
   });
 
@@ -58,12 +61,12 @@ void main() {
     expect(repository.cachedSchedule, schedule);
   });
 
-  test('jadwal dari hari lain tidak dipakai sebagai cache', () async {
-    final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    when(() => localDataSource.calculateWeekSchedule(days: 7))
-        .thenAnswer((_) async => [scheduleFor(yesterday)]);
-
-    await repository.getPrayerSchedule();
+  test('jadwal dari hari lain tidak dipakai sebagai cache', () {
+    cache.put(
+      'prayer:schedule:2020-01-01',
+      scheduleFor(DateTime(2020, 1, 1)),
+      ttl: const Duration(hours: 24),
+    );
 
     expect(repository.cachedSchedule, isNull);
   });
@@ -80,4 +83,18 @@ void main() {
 
     verify(() => localDataSource.calculateWeekSchedule(days: 7)).called(1);
   });
+
+  test(
+    'panggilan berikutnya tetap menghitung ulang untuk posisi baru',
+    () async {
+      final schedule = scheduleFor(DateTime.now());
+      when(() => localDataSource.calculateWeekSchedule(days: 7))
+          .thenAnswer((_) async => [schedule]);
+
+      await repository.getPrayerSchedule();
+      await repository.getPrayerSchedule();
+
+      verify(() => localDataSource.calculateWeekSchedule(days: 7)).called(2);
+    },
+  );
 }

@@ -575,6 +575,7 @@ import '../services/reminder_push_notification_service.dart' as _i774;
 import '../services/system_notification_presenter.dart' as _i569;
 import '../services/system_push_notification_service.dart' as _i491;
 import '../storage/qurafy_cache_manager.dart' as _i60;
+import '../storage/qurafy_in_memory_cache_manager.dart' as _i427;
 import '../storage/secure_storage_service.dart' as _i666;
 import 'register_module.dart' as _i291;
 
@@ -649,6 +650,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i491.SystemPushNotificationService>(
       () => _i491.SystemPushNotificationService(),
+    );
+    gh.lazySingleton<_i427.QurafyInMemoryCacheManager>(
+      () => _i427.QurafyInMemoryCacheManager(),
     );
     gh.lazySingleton<_i787.KhatamWidgetDataService>(
       () => _i787.KhatamWidgetDataService(),
@@ -823,6 +827,7 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i414.PrayerTimeRepositoryImpl(
         gh<_i912.PrayerTimeLocalDataSource>(),
         gh<_i234.PrayerWidgetDataService>(),
+        gh<_i427.QurafyInMemoryCacheManager>(),
       ),
     );
     gh.lazySingleton<_i139.AdhanSettingsRepository>(
