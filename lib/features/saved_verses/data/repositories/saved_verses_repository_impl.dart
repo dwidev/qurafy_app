@@ -1,5 +1,7 @@
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/storage/qurafy_in_memory_cache_manager.dart';
+
 import '../../domain/entities/saved_verse.dart';
 import '../../domain/entities/saved_verses_pagination.dart';
 import '../../domain/repositories/saved_verses_repository.dart';
@@ -10,7 +12,10 @@ import '../models/requests/update_bookmark_note_request_model.dart';
 
 @LazySingleton(as: SavedVersesRepository)
 class SavedVersesRepositoryImpl implements SavedVersesRepository {
+  static const String _statusPrefix = 'saved:status:';
+
   final SavedVersesRemoteDataSource _remoteDataSource;
+  final QurafyInMemoryCacheManager _cache;
 
   /// Cache status simpan per surah selama sesi app. Diperbarui setiap toggle,
   /// jadi membuka ulang reader menampilkan penanda favorit/bookmark tanpa
@@ -18,9 +23,9 @@ class SavedVersesRepositoryImpl implements SavedVersesRepository {
   ///
   /// shortcut: cache tidak di-refresh dari server selama sesi; perubahan dari
   /// perangkat lain baru terlihat setelah app dibuka ulang.
-  final Map<int, SurahSavedStatus> _statusCache = {};
+  SavedVersesRepositoryImpl(this._remoteDataSource, this._cache);
 
-  SavedVersesRepositoryImpl(this._remoteDataSource);
+  String _statusKey(int surahNumber) => '$_statusPrefix$surahNumber';
 
   void _updateStatusCache(
     int surahNumber, {
@@ -29,7 +34,7 @@ class SavedVersesRepositoryImpl implements SavedVersesRepository {
     int? bookmarkAdd,
     int? bookmarkRemove,
   }) {
-    final current = _statusCache[surahNumber];
+    final current = _cache.get<SurahSavedStatus>(_statusKey(surahNumber));
     // Belum ada cache untuk surah ini: biarkan fetch berikutnya yang mengisi,
     // supaya cache tidak dibuat parsial (favorit lain bisa hilang).
     if (current == null) return;
@@ -41,10 +46,13 @@ class SavedVersesRepositoryImpl implements SavedVersesRepository {
     if (bookmarkAdd != null) bookmarked.add(bookmarkAdd);
     if (bookmarkRemove != null) bookmarked.remove(bookmarkRemove);
 
-    _statusCache[surahNumber] = SurahSavedStatus(
-      surahNumber: surahNumber,
-      favorites: favorites.toList()..sort(),
-      bookmarked: bookmarked.toList()..sort(),
+    _cache.put(
+      _statusKey(surahNumber),
+      SurahSavedStatus(
+        surahNumber: surahNumber,
+        favorites: favorites.toList()..sort(),
+        bookmarked: bookmarked.toList()..sort(),
+      ),
     );
   }
 
@@ -114,7 +122,7 @@ class SavedVersesRepositoryImpl implements SavedVersesRepository {
   Future<void> deleteSavedVerse(String id) async {
     await _remoteDataSource.deleteSavedVerse(id);
     // Hapus lewat id tidak membawa surah/ayat, jadi invalidasi seluruh cache.
-    _statusCache.clear();
+    _cache.clearPrefix(_statusPrefix);
   }
 
   @override
@@ -148,11 +156,11 @@ class SavedVersesRepositoryImpl implements SavedVersesRepository {
 
   @override
   Future<SurahSavedStatus> getSurahSavedStatus(int surahNumber) async {
-    final cached = _statusCache[surahNumber];
+    final cached = _cache.get<SurahSavedStatus>(_statusKey(surahNumber));
     if (cached != null) return cached;
 
     final status = await _remoteDataSource.getSurahSavedStatus(surahNumber);
-    _statusCache[surahNumber] = status;
+    _cache.put(_statusKey(surahNumber), status);
     return status;
   }
 }

@@ -199,7 +199,7 @@ builder" — sama seperti konvensi `docs/quran-cache-manager.md` §3.
 
 ## 8. Roadmap migrasi
 
-Status per saat dokumen ini ditulis: **Fase 1–4 sudah diimplementasikan**, Fase 5–6
+Status per saat dokumen ini ditulis: **Fase 1–5 sudah diimplementasikan**, Fase 6
 belum.
 
 Aturan umum tiap fase:
@@ -303,13 +303,13 @@ Kriteria selesai: cache analytics hidup di data layer dan lewat class utama.
 Kerjakan hanya kalau file terkait sedang diubah untuk alasan lain; jangan
 membuat PR khusus.
 
-- [ ] `ReminderRepositoryImpl.cachedReminders` → `put`/`get` key
+- [x] `ReminderRepositoryImpl.cachedReminders` → `put`/`get` key
       `reminders:settings`, invalidasi saat write.
-- [ ] `NotificationRepositoryImpl.cachedUnreadCount` → `put`/`get` key
+- [x] `NotificationRepositoryImpl.cachedUnreadCount` → `put`/`get` key
       `notification:unread`.
-- [ ] `KhatamRepositoryImpl._cachedActivePlanId` → key `khatam:active-plan`.
-- [ ] `SavedVersesRepositoryImpl._statusCache` → key `saved:status:<surah>`,
-      jaga aturan "jangan buat entry parsial".
+- [x] `KhatamRepositoryImpl._cachedActivePlanId` → key `khatam:active-plan`.
+- [x] `SavedVersesRepositoryImpl._statusCache` → key `saved:status:<surah>`,
+      aturan "jangan buat entry parsial" dipertahankan.
 
 Kriteria selesai: tidak ada regresi fitur terkait, field cache lokal hilang.
 

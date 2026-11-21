@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/storage/qurafy_in_memory_cache_manager.dart';
+
 import '../../domain/entities/reminder_kind.dart';
 import '../../domain/entities/reminder_settings.dart';
 import '../../domain/entities/reminder_update.dart';
@@ -12,24 +14,26 @@ import '../datasources/reminder_remote_data_source.dart';
 class ReminderRepositoryImpl implements ReminderRepository {
   final ReminderRemoteDataSource _remoteDataSource;
 
-  final _updatedController = StreamController<ReminderSettings>.broadcast();
-
   /// Salinan terakhir read model dari server. Dipakai agar layar yang dibuka
   /// ulang bisa tampil segera, dan dibuang saat pengguna keluar dari akun.
-  ReminderSettings? _cached;
+  static const String _cacheKey = 'reminders:settings';
 
-  ReminderRepositoryImpl(this._remoteDataSource);
+  final _updatedController = StreamController<ReminderSettings>.broadcast();
+  final QurafyInMemoryCacheManager _cache;
+
+  ReminderRepositoryImpl(this._remoteDataSource, this._cache);
 
   @override
   Stream<ReminderSettings> get onRemindersUpdated => _updatedController.stream;
 
   @override
-  ReminderSettings? get cachedReminders => _cached;
+  ReminderSettings? get cachedReminders =>
+      _cache.get<ReminderSettings>(_cacheKey);
 
   @override
   Future<ReminderSettings> getReminders() async {
     final settings = await _remoteDataSource.getReminders();
-    _cached = settings;
+    _cache.put(_cacheKey, settings);
     return settings;
   }
 
@@ -40,7 +44,7 @@ class ReminderRepositoryImpl implements ReminderRepository {
     // Response `PATCH` sudah memuat read model penuh, jadi salinan di memori
     // disegarkan di sini: `effectiveSendTime` hasil pergeseran jam tenang
     // langsung terlihat tanpa permintaan ulang.
-    _cached = settings;
+    _cache.put(_cacheKey, settings);
     _updatedController.add(settings);
     return settings;
   }
@@ -74,7 +78,5 @@ class ReminderRepositoryImpl implements ReminderRepository {
   }
 
   @override
-  void clearCache() {
-    _cached = null;
-  }
+  void clearCache() => _cache.remove(_cacheKey);
 }

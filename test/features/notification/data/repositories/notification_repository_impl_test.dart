@@ -3,6 +3,7 @@ import 'package:qurafy_app/features/notification/data/datasources/notification_r
 import 'package:qurafy_app/features/notification/data/models/notification_page_result_model.dart';
 import 'package:qurafy_app/features/notification/data/models/notification_preferences_model.dart';
 import 'package:qurafy_app/features/notification/data/models/notification_unread_count_model.dart';
+import 'package:qurafy_app/core/storage/qurafy_in_memory_cache_manager.dart';
 import 'package:qurafy_app/features/notification/data/repositories/notification_repository_impl.dart';
 import 'package:qurafy_app/features/notification/domain/entities/notification_category.dart';
 import 'package:qurafy_app/features/notification/domain/entities/notification_update.dart';
@@ -66,7 +67,10 @@ void main() {
           byCategory: {NotificationCategory.pencapaian: 4},
         ),
       );
-      final repository = NotificationRepositoryImpl(source);
+      final repository = NotificationRepositoryImpl(
+        source,
+        QurafyInMemoryCacheManager(),
+      );
 
       await repository.getUnreadCount(); // cache terisi: total 4
       await repository.markRead(
@@ -94,7 +98,10 @@ void main() {
             byCategory: {NotificationCategory.pencapaian: 3},
           ),
         );
-        final repository = NotificationRepositoryImpl(source);
+        final repository = NotificationRepositoryImpl(
+          source,
+          QurafyInMemoryCacheManager(),
+        );
 
         expect(repository.cachedUnreadCount, isNull);
 
@@ -113,7 +120,10 @@ void main() {
       final source = FakeNotificationRemoteDataSource(
         serverUnread: const NotificationUnreadCountModel(total: 1),
       );
-      final repository = NotificationRepositoryImpl(source);
+      final repository = NotificationRepositoryImpl(
+        source,
+        QurafyInMemoryCacheManager(),
+      );
 
       await repository.markRead('n-1'); // kategori tidak diketahui
 
@@ -136,7 +146,10 @@ void main() {
             },
           ),
         );
-        final repository = NotificationRepositoryImpl(source);
+        final repository = NotificationRepositoryImpl(
+          source,
+          QurafyInMemoryCacheManager(),
+        );
         await repository.getUnreadCount();
 
         await repository.markRead('n-1'); // kategori tidak diketahui
@@ -157,7 +170,10 @@ void main() {
         final source = FakeNotificationRemoteDataSource(
           serverUnread: const NotificationUnreadCountModel(total: 0),
         );
-        final repository = NotificationRepositoryImpl(source);
+        final repository = NotificationRepositoryImpl(
+          source,
+          QurafyInMemoryCacheManager(),
+        );
 
         final result = await repository.markAllRead();
 
@@ -171,7 +187,10 @@ void main() {
         // Server bilang sisa 5 (di kategori lain), tanpa rincian.
         serverUnread: const NotificationUnreadCountModel(total: 5),
       );
-      final repository = NotificationRepositoryImpl(source);
+      final repository = NotificationRepositoryImpl(
+        source,
+        QurafyInMemoryCacheManager(),
+      );
 
       // Isi dulu rincian per kategori.
       await repository.getUnreadCount();
@@ -194,7 +213,10 @@ void main() {
           byCategory: {NotificationCategory.hikmah: 2},
         ),
       );
-      final repository = NotificationRepositoryImpl(source);
+      final repository = NotificationRepositoryImpl(
+        source,
+        QurafyInMemoryCacheManager(),
+      );
 
       final seen = <int>[];
       final subscription = repository.onUnreadCountChanged.listen(

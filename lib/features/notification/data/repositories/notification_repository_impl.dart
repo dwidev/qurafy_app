@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/storage/qurafy_in_memory_cache_manager.dart';
+
 import '../../domain/entities/notification_category.dart';
 import '../../domain/entities/notification_page_result.dart';
 import '../../domain/entities/notification_preferences.dart';
@@ -14,22 +16,24 @@ import '../datasources/notification_remote_data_source.dart';
 class NotificationRepositoryImpl implements NotificationRepository {
   final NotificationRemoteDataSource _remoteDataSource;
 
-  final _unreadController =
-      StreamController<NotificationUnreadCount>.broadcast();
-
   /// Salinan terakhir jumlah belum dibaca. Dipakai lencana supaya angka
   /// terakhir tetap tampil sementara penyegaran berjalan, dan dibuang saat
   /// pengguna keluar dari akun.
-  NotificationUnreadCount? _cachedUnreadCount;
+  static const String _unreadKey = 'notification:unread';
 
-  NotificationRepositoryImpl(this._remoteDataSource);
+  final _unreadController =
+      StreamController<NotificationUnreadCount>.broadcast();
+  final QurafyInMemoryCacheManager _cache;
+
+  NotificationRepositoryImpl(this._remoteDataSource, this._cache);
 
   @override
   Stream<NotificationUnreadCount> get onUnreadCountChanged =>
       _unreadController.stream;
 
   @override
-  NotificationUnreadCount? get cachedUnreadCount => _cachedUnreadCount;
+  NotificationUnreadCount? get cachedUnreadCount =>
+      _cache.get<NotificationUnreadCount>(_unreadKey);
 
   @override
   Future<NotificationPageResult> getNotifications({
@@ -73,13 +77,13 @@ class NotificationRepositoryImpl implements NotificationRepository {
         ? count.copyWith(byCategory: const {})
         : count.copyWith(
             byCategory: {
-              ...(_cachedUnreadCount?.byCategory ??
+              ...(cachedUnreadCount?.byCategory ??
                   const <NotificationCategory, int>{}),
               category: 0,
             },
           );
 
-    _cachedUnreadCount = resolved;
+    _cache.put(_unreadKey, resolved);
     _unreadController.add(resolved);
     return resolved;
   }
@@ -87,7 +91,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
   @override
   Future<NotificationUnreadCount> getUnreadCount() async {
     final count = await _remoteDataSource.getUnreadCount();
-    _cachedUnreadCount = count;
+    _cache.put(_unreadKey, count);
     _unreadController.add(count);
     return count;
   }
@@ -103,9 +107,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
   }
 
   @override
-  void clearCache() {
-    _cachedUnreadCount = null;
-  }
+  void clearCache() => _cache.remove(_unreadKey);
 
   /// Menyesuaikan jumlah belum dibaca, lalu memancarkannya ke lencana.
   ///
@@ -126,7 +128,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
     NotificationCategory? category, {
     required bool isRead,
   }) async {
-    final current = _cachedUnreadCount;
+    final current = cachedUnreadCount;
     if (current == null) {
       if (category == null) return;
       await getUnreadCount();
@@ -149,7 +151,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
       byCategory: byCategory,
     );
 
-    _cachedUnreadCount = updated;
+    _cache.put(_unreadKey, updated);
     _unreadController.add(updated);
   }
 }

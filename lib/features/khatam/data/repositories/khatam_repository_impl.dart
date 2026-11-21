@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:injectable/injectable.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';
 
+import '../../../../core/storage/qurafy_in_memory_cache_manager.dart';
+
 import '../../domain/entities/complete_schedule_result.dart';
 import '../../domain/entities/khatam_archive_detail.dart';
 import '../../domain/entities/khatam_archive_pagination.dart';
@@ -22,8 +24,13 @@ import '../datasources/khatam_remote_data_source.dart';
 
 @LazySingleton(as: KhatamRepository)
 class KhatamRepositoryImpl implements KhatamRepository {
+  /// ID rencana aktif terakhir, dipakai agar aksi berikutnya tidak perlu
+  /// mencari rencana aktif lagi.
+  static const String _activePlanIdKey = 'khatam:active-plan';
+
   final KhatamRemoteDataSource _remoteDataSource;
   final KhatamWidgetDataService _widgetData;
+  final QurafyInMemoryCacheManager _cache;
 
   final _scheduleCompletedController =
       StreamController<CompleteScheduleResult>.broadcast();
@@ -32,9 +39,17 @@ class KhatamRepositoryImpl implements KhatamRepository {
   final _sessionCreatedController =
       StreamController<ReadingSession>.broadcast();
 
-  String? _cachedActivePlanId;
+  KhatamRepositoryImpl(this._remoteDataSource, this._widgetData, this._cache);
 
-  KhatamRepositoryImpl(this._remoteDataSource, this._widgetData);
+  String? get _cachedActivePlanId => _cache.get<String>(_activePlanIdKey);
+
+  void _cacheActivePlanId(String? planId) {
+    if (planId == null || planId.isEmpty) {
+      _cache.remove(_activePlanIdKey);
+    } else {
+      _cache.put(_activePlanIdKey, planId);
+    }
+  }
 
   @override
   Stream<CompleteScheduleResult> get onScheduleCompleted =>
@@ -61,11 +76,11 @@ class KhatamRepositoryImpl implements KhatamRepository {
   getActivePlan({bool forceRefresh = false}) async {
     final result = await _remoteDataSource.getActivePlan();
     if (result == null) {
-      _cachedActivePlanId = null;
+      _cacheActivePlanId(null);
       return null;
     }
 
-    _cachedActivePlanId = result.plan.id;
+    _cacheActivePlanId(result.plan.id);
 
     return (
       plan: result.plan,
@@ -89,7 +104,7 @@ class KhatamRepositoryImpl implements KhatamRepository {
   >
   createPlan(CreatePlanParams params) async {
     final result = await _remoteDataSource.createPlan(params);
-    _cachedActivePlanId = result.plan.id;
+    _cacheActivePlanId(result.plan.id);
     _planUpdatedController.add(result.plan);
     return (
       plan: result.plan,
@@ -111,7 +126,7 @@ class KhatamRepositoryImpl implements KhatamRepository {
       throw Exception('Tidak ada target khatam aktif yang ditemukan.');
     }
 
-    _cachedActivePlanId = targetId;
+    _cacheActivePlanId(targetId);
     final overview = await _remoteDataSource.getPlanOverview(targetId);
     await _widgetData.sync(overview);
     return overview;
@@ -175,7 +190,7 @@ class KhatamRepositoryImpl implements KhatamRepository {
   @override
   Future<PauseResult> pausePlan(PausePlanParams params) async {
     final result = await _remoteDataSource.pausePlan(params);
-    _cachedActivePlanId = result.plan.id;
+    _cacheActivePlanId(result.plan.id);
 
     // Rencana tetap `active` selama dijeda, jadi stream ini satu-satunya cara
     // layar lain (Home) tahu keadaannya berubah. Tanpa ini, kartu bacaan di
@@ -187,7 +202,7 @@ class KhatamRepositoryImpl implements KhatamRepository {
   @override
   Future<ResumeResult> resumePlan(ResumePlanParams params) async {
     final result = await _remoteDataSource.resumePlan(params);
-    _cachedActivePlanId = result.plan.id;
+    _cacheActivePlanId(result.plan.id);
     _planUpdatedController.add(result.plan);
     return result;
   }
@@ -195,7 +210,7 @@ class KhatamRepositoryImpl implements KhatamRepository {
   @override
   Future<void> cancelPlan(String planId) async {
     await _remoteDataSource.cancelPlan(planId);
-    _cachedActivePlanId = null;
+    _cacheActivePlanId(null);
     await _widgetData.clear();
     _planCancelledController.add(planId);
   }
@@ -233,7 +248,5 @@ class KhatamRepositoryImpl implements KhatamRepository {
   }
 
   @override
-  void clearCache() {
-    _cachedActivePlanId = null;
-  }
+  void clearCache() => _cacheActivePlanId(null);
 }

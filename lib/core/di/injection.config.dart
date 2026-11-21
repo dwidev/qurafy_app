@@ -901,36 +901,15 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i315.SaveAdhanSettingsUseCase>(
       () => _i315.SaveAdhanSettingsUseCase(gh<_i139.AdhanSettingsRepository>()),
     );
-    gh.lazySingleton<_i630.NotificationRepository>(
-      () => _i407.NotificationRepositoryImpl(
-        gh<_i906.NotificationRemoteDataSource>(),
-      ),
-    );
-    gh.factory<_i913.GetNotificationPreferencesUseCase>(
-      () => _i913.GetNotificationPreferencesUseCase(
-        gh<_i630.NotificationRepository>(),
-      ),
-    );
-    gh.factory<_i483.GetNotificationsUseCase>(
-      () => _i483.GetNotificationsUseCase(gh<_i630.NotificationRepository>()),
-    );
-    gh.factory<_i646.GetUnreadCountUseCase>(
-      () => _i646.GetUnreadCountUseCase(gh<_i630.NotificationRepository>()),
-    );
-    gh.factory<_i973.MarkAllReadUseCase>(
-      () => _i973.MarkAllReadUseCase(gh<_i630.NotificationRepository>()),
-    );
-    gh.factory<_i739.MarkNotificationReadUseCase>(
-      () =>
-          _i739.MarkNotificationReadUseCase(gh<_i630.NotificationRepository>()),
-    );
-    gh.factory<_i187.UpdateNotificationPreferencesUseCase>(
-      () => _i187.UpdateNotificationPreferencesUseCase(
-        gh<_i630.NotificationRepository>(),
-      ),
-    );
     gh.lazySingleton<_i393.TafsirRemoteDataSource>(
       () => _i393.TafsirRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.lazySingleton<_i652.KhatamRepository>(
+      () => _i361.KhatamRepositoryImpl(
+        gh<_i208.KhatamRemoteDataSource>(),
+        gh<_i787.KhatamWidgetDataService>(),
+        gh<_i427.QurafyInMemoryCacheManager>(),
+      ),
     );
     gh.lazySingleton<_i194.ReminderRemoteDataSource>(
       () => _i194.ReminderRemoteDataSourceImpl(gh<_i667.DioClient>()),
@@ -942,16 +921,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i812.ClearReadingSessionDraftUseCase>(),
       ),
     );
-    gh.factory<_i414.NotificationPushBloc>(
-      () => _i414.NotificationPushBloc(
-        gh<_i491.SystemPushNotificationService>(),
-        gh<_i569.SystemNotificationPresenter>(),
-        gh<_i739.MarkNotificationReadUseCase>(),
-        gh<_i187.UpdateNotificationPreferencesUseCase>(),
+    gh.lazySingleton<_i542.SavedVersesRepository>(
+      () => _i311.SavedVersesRepositoryImpl(
+        gh<_i567.SavedVersesRemoteDataSource>(),
+        gh<_i427.QurafyInMemoryCacheManager>(),
       ),
-    );
-    gh.lazySingleton<_i488.ReminderRepository>(
-      () => _i946.ReminderRepositoryImpl(gh<_i194.ReminderRemoteDataSource>()),
     );
     gh.lazySingleton<_i689.UserTimezoneRemoteDataSource>(
       () => _i689.UserTimezoneRemoteDataSourceImpl(gh<_i667.DioClient>()),
@@ -975,11 +949,61 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i896.WeeklyRecapRemoteDataSource>(
       () => _i896.WeeklyRecapRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
-    gh.lazySingleton<_i652.KhatamRepository>(
-      () => _i361.KhatamRepositoryImpl(
-        gh<_i208.KhatamRemoteDataSource>(),
-        gh<_i787.KhatamWidgetDataService>(),
+    gh.factory<_i89.CancelPlanUseCase>(
+      () => _i89.CancelPlanUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i396.CreateKhatamPlanUseCase>(
+      () => _i396.CreateKhatamPlanUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i448.CreateReadingSessionUseCase>(
+      () => _i448.CreateReadingSessionUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i523.ExportKhatamArchivesUseCase>(
+      () => _i523.ExportKhatamArchivesUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i142.GetActiveKhatamPlanUseCase>(
+      () => _i142.GetActiveKhatamPlanUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i795.GetKhatamArchiveShareSummaryUseCase>(
+      () => _i795.GetKhatamArchiveShareSummaryUseCase(
+        gh<_i652.KhatamRepository>(),
       ),
+    );
+    gh.factory<_i1032.GetKhatamArchiveUseCase>(
+      () => _i1032.GetKhatamArchiveUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i95.GetKhatamArchivesUseCase>(
+      () => _i95.GetKhatamArchivesUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i519.GetPlanOverviewUseCase>(
+      () => _i519.GetPlanOverviewUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i162.GetPlanSchedulesUseCase>(
+      () => _i162.GetPlanSchedulesUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i927.GetTodayScheduleUseCase>(
+      () => _i927.GetTodayScheduleUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i850.PausePlanUseCase>(
+      () => _i850.PausePlanUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i214.RegeneratePlanUseCase>(
+      () => _i214.RegeneratePlanUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i373.ResumePlanUseCase>(
+      () => _i373.ResumePlanUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i329.WatchPlanCancelledUseCase>(
+      () => _i329.WatchPlanCancelledUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i644.WatchPlanUpdatedUseCase>(
+      () => _i644.WatchPlanUpdatedUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i969.WatchScheduleCompletedUseCase>(
+      () => _i969.WatchScheduleCompletedUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i550.WatchSessionCreatedUseCase>(
+      () => _i550.WatchSessionCreatedUseCase(gh<_i652.KhatamRepository>()),
     );
     gh.lazySingleton<_i663.SubscriptionRemoteDataSource>(
       () => _i663.SubscriptionRemoteDataSourceImpl(gh<_i667.DioClient>()),
@@ -998,42 +1022,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i167.ZakatBloc(
         gh<_i319.CalculateZakatUseCase>(),
         gh<_i874.GetGoldPricePerGramUseCase>(),
-      ),
-    );
-    gh.lazySingleton<_i542.SavedVersesRepository>(
-      () => _i311.SavedVersesRepositoryImpl(
-        gh<_i567.SavedVersesRemoteDataSource>(),
-      ),
-    );
-    gh.factory<_i329.DisableRemindersUseCase>(
-      () => _i329.DisableRemindersUseCase(gh<_i488.ReminderRepository>()),
-    );
-    gh.factory<_i19.GetRemindersUseCase>(
-      () => _i19.GetRemindersUseCase(gh<_i488.ReminderRepository>()),
-    );
-    gh.factory<_i403.ReadCachedRemindersUseCase>(
-      () => _i403.ReadCachedRemindersUseCase(gh<_i488.ReminderRepository>()),
-    );
-    gh.factory<_i684.RecordReminderOpenedUseCase>(
-      () => _i684.RecordReminderOpenedUseCase(gh<_i488.ReminderRepository>()),
-    );
-    gh.factory<_i471.RegisterDeviceUseCase>(
-      () => _i471.RegisterDeviceUseCase(gh<_i488.ReminderRepository>()),
-    );
-    gh.factory<_i234.UnregisterDeviceUseCase>(
-      () => _i234.UnregisterDeviceUseCase(gh<_i488.ReminderRepository>()),
-    );
-    gh.factory<_i688.UpdateRemindersUseCase>(
-      () => _i688.UpdateRemindersUseCase(gh<_i488.ReminderRepository>()),
-    );
-    gh.factory<_i728.WatchRemindersUseCase>(
-      () => _i728.WatchRemindersUseCase(gh<_i488.ReminderRepository>()),
-    );
-    gh.factory<_i856.NotificationListBloc>(
-      () => _i856.NotificationListBloc(
-        gh<_i483.GetNotificationsUseCase>(),
-        gh<_i739.MarkNotificationReadUseCase>(),
-        gh<_i973.MarkAllReadUseCase>(),
       ),
     );
     gh.factory<_i303.ApplyFocusLockUseCase>(
@@ -1092,23 +1080,8 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i674.SettingsRepository>(
       () => _i955.SettingsRepositoryImpl(gh<_i188.SettingsRemoteDataSource>()),
     );
-    gh.factory<_i140.ReminderPushBloc>(
-      () => _i140.ReminderPushBloc(
-        gh<_i471.RegisterDeviceUseCase>(),
-        gh<_i684.RecordReminderOpenedUseCase>(),
-        gh<_i329.DisableRemindersUseCase>(),
-        gh<_i774.ReminderPushNotificationService>(),
-        gh<_i829.ReminderNotificationPresenter>(),
-      ),
-    );
     gh.factory<_i972.PlaybackHistoryCubit>(
       () => _i972.PlaybackHistoryCubit(gh<_i902.PlaybackHistoryRepository>()),
-    );
-    gh.factory<_i1050.NotificationPreferencesBloc>(
-      () => _i1050.NotificationPreferencesBloc(
-        gh<_i913.GetNotificationPreferencesUseCase>(),
-        gh<_i187.UpdateNotificationPreferencesUseCase>(),
-      ),
     );
     gh.factory<_i106.QiblaBloc>(
       () => _i106.QiblaBloc(
@@ -1133,14 +1106,22 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i365.LocationOnboardingLocalDataSource>(),
       ),
     );
-    gh.factory<_i82.NotificationBadgeBloc>(
-      () => _i82.NotificationBadgeBloc(
-        gh<_i646.GetUnreadCountUseCase>(),
-        gh<_i630.NotificationRepository>(),
-      ),
-    );
     gh.factory<_i998.DecryptReflectionUseCase>(
       () => _i998.DecryptReflectionUseCase(gh<_i590.ReflectionCipherService>()),
+    );
+    gh.lazySingleton<_i488.ReminderRepository>(
+      () => _i946.ReminderRepositoryImpl(
+        gh<_i194.ReminderRemoteDataSource>(),
+        gh<_i427.QurafyInMemoryCacheManager>(),
+      ),
+    );
+    gh.factory<_i850.KhatamArchiveBloc>(
+      () => _i850.KhatamArchiveBloc(
+        gh<_i95.GetKhatamArchivesUseCase>(),
+        gh<_i1032.GetKhatamArchiveUseCase>(),
+        gh<_i523.ExportKhatamArchivesUseCase>(),
+        gh<_i795.GetKhatamArchiveShareSummaryUseCase>(),
+      ),
     );
     gh.lazySingleton<_i579.HabitRepository>(
       () => _i951.HabitRepositoryImpl(gh<_i115.HabitRemoteDataSource>()),
@@ -1184,19 +1165,32 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i167.ReciterChapterTracksLocalDataSource>(),
       ),
     );
-    gh.lazySingleton<_i787.AuthRepository>(
-      () => _i153.AuthRepositoryImpl(
-        gh<_i692.FirebaseAuthRemoteDataSource>(),
-        gh<_i107.AuthRemoteDataSource>(),
-        gh<_i852.AuthLocalDataSource>(),
-        gh<_i488.ReminderRepository>(),
-        gh<_i630.NotificationRepository>(),
-        gh<_i845.BasePushNotificationService>(),
+    gh.factory<_i828.KhatamPlanBloc>(
+      () => _i828.KhatamPlanBloc(
+        gh<_i519.GetPlanOverviewUseCase>(),
+        gh<_i162.GetPlanSchedulesUseCase>(),
+        gh<_i396.CreateKhatamPlanUseCase>(),
+        gh<_i214.RegeneratePlanUseCase>(),
+        gh<_i850.PausePlanUseCase>(),
+        gh<_i373.ResumePlanUseCase>(),
+        gh<_i89.CancelPlanUseCase>(),
+        gh<_i969.WatchScheduleCompletedUseCase>(),
+        gh<_i329.WatchPlanCancelledUseCase>(),
+        gh<_i644.WatchPlanUpdatedUseCase>(),
+        gh<_i550.WatchSessionCreatedUseCase>(),
+        gh<_i569.SystemNotificationPresenter>(),
+        gh<_i637.KhatamNotificationCenter>(),
       ),
     );
     gh.lazySingleton<_i377.UserTimezoneRepository>(
       () => _i1046.UserTimezoneRepositoryImpl(
         gh<_i689.UserTimezoneRemoteDataSource>(),
+      ),
+    );
+    gh.lazySingleton<_i630.NotificationRepository>(
+      () => _i407.NotificationRepositoryImpl(
+        gh<_i906.NotificationRemoteDataSource>(),
+        gh<_i427.QurafyInMemoryCacheManager>(),
       ),
     );
     gh.factory<_i754.GetMilestonesUseCase>(
@@ -1207,15 +1201,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i932.UpdateSettingsUseCase>(
       () => _i932.UpdateSettingsUseCase(gh<_i674.SettingsRepository>()),
-    );
-    gh.factory<_i489.CheckAuthStatusUseCase>(
-      () => _i489.CheckAuthStatusUseCase(gh<_i787.AuthRepository>()),
-    );
-    gh.factory<_i75.GetCurrentUserUseCase>(
-      () => _i75.GetCurrentUserUseCase(gh<_i787.AuthRepository>()),
-    );
-    gh.factory<_i1014.SignInWithGoogleUseCase>(
-      () => _i1014.SignInWithGoogleUseCase(gh<_i787.AuthRepository>()),
     );
     gh.factory<_i585.SettingsBloc>(
       () => _i585.SettingsBloc(
@@ -1235,6 +1220,29 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i379.RefreshAnalyticsUseCase>(),
       ),
     );
+    gh.factory<_i913.GetNotificationPreferencesUseCase>(
+      () => _i913.GetNotificationPreferencesUseCase(
+        gh<_i630.NotificationRepository>(),
+      ),
+    );
+    gh.factory<_i483.GetNotificationsUseCase>(
+      () => _i483.GetNotificationsUseCase(gh<_i630.NotificationRepository>()),
+    );
+    gh.factory<_i646.GetUnreadCountUseCase>(
+      () => _i646.GetUnreadCountUseCase(gh<_i630.NotificationRepository>()),
+    );
+    gh.factory<_i973.MarkAllReadUseCase>(
+      () => _i973.MarkAllReadUseCase(gh<_i630.NotificationRepository>()),
+    );
+    gh.factory<_i739.MarkNotificationReadUseCase>(
+      () =>
+          _i739.MarkNotificationReadUseCase(gh<_i630.NotificationRepository>()),
+    );
+    gh.factory<_i187.UpdateNotificationPreferencesUseCase>(
+      () => _i187.UpdateNotificationPreferencesUseCase(
+        gh<_i630.NotificationRepository>(),
+      ),
+    );
     gh.factory<_i260.AdhanBloc>(
       () => _i260.AdhanBloc(
         gh<_i272.GetAdhanSettingsUseCase>(),
@@ -1246,76 +1254,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i290.ChapterAudioHandler>(),
       ),
     );
-    gh.factory<_i201.ReminderSettingsBloc>(
-      () => _i201.ReminderSettingsBloc(
-        gh<_i19.GetRemindersUseCase>(),
-        gh<_i688.UpdateRemindersUseCase>(),
-        gh<_i403.ReadCachedRemindersUseCase>(),
-        gh<_i728.WatchRemindersUseCase>(),
+    gh.factory<_i414.NotificationPushBloc>(
+      () => _i414.NotificationPushBloc(
+        gh<_i491.SystemPushNotificationService>(),
+        gh<_i569.SystemNotificationPresenter>(),
+        gh<_i739.MarkNotificationReadUseCase>(),
+        gh<_i187.UpdateNotificationPreferencesUseCase>(),
       ),
-    );
-    gh.factory<_i397.GetWeeklyRecapUseCase>(
-      () => _i397.GetWeeklyRecapUseCase(
-        gh<_i96.WeeklyRecapRepository>(),
-        gh<_i590.ReflectionCipherService>(),
-        gh<_i75.GetCurrentUserUseCase>(),
-      ),
-    );
-    gh.factory<_i89.CancelPlanUseCase>(
-      () => _i89.CancelPlanUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i396.CreateKhatamPlanUseCase>(
-      () => _i396.CreateKhatamPlanUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i448.CreateReadingSessionUseCase>(
-      () => _i448.CreateReadingSessionUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i523.ExportKhatamArchivesUseCase>(
-      () => _i523.ExportKhatamArchivesUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i142.GetActiveKhatamPlanUseCase>(
-      () => _i142.GetActiveKhatamPlanUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i795.GetKhatamArchiveShareSummaryUseCase>(
-      () => _i795.GetKhatamArchiveShareSummaryUseCase(
-        gh<_i652.KhatamRepository>(),
-      ),
-    );
-    gh.factory<_i1032.GetKhatamArchiveUseCase>(
-      () => _i1032.GetKhatamArchiveUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i95.GetKhatamArchivesUseCase>(
-      () => _i95.GetKhatamArchivesUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i519.GetPlanOverviewUseCase>(
-      () => _i519.GetPlanOverviewUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i162.GetPlanSchedulesUseCase>(
-      () => _i162.GetPlanSchedulesUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i927.GetTodayScheduleUseCase>(
-      () => _i927.GetTodayScheduleUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i850.PausePlanUseCase>(
-      () => _i850.PausePlanUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i214.RegeneratePlanUseCase>(
-      () => _i214.RegeneratePlanUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i373.ResumePlanUseCase>(
-      () => _i373.ResumePlanUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i329.WatchPlanCancelledUseCase>(
-      () => _i329.WatchPlanCancelledUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i644.WatchPlanUpdatedUseCase>(
-      () => _i644.WatchPlanUpdatedUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i969.WatchScheduleCompletedUseCase>(
-      () => _i969.WatchScheduleCompletedUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i550.WatchSessionCreatedUseCase>(
-      () => _i550.WatchSessionCreatedUseCase(gh<_i652.KhatamRepository>()),
     );
     gh.factory<_i782.GetGroupRelaySlotVersesUseCase>(
       () => _i782.GetGroupRelaySlotVersesUseCase(gh<_i498.QuranRepository>()),
@@ -1363,6 +1308,30 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i251.ResolveEntitlementUseCase>(
       () => _i251.ResolveEntitlementUseCase(gh<_i185.SubscriptionRepository>()),
     );
+    gh.factory<_i329.DisableRemindersUseCase>(
+      () => _i329.DisableRemindersUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i19.GetRemindersUseCase>(
+      () => _i19.GetRemindersUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i403.ReadCachedRemindersUseCase>(
+      () => _i403.ReadCachedRemindersUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i684.RecordReminderOpenedUseCase>(
+      () => _i684.RecordReminderOpenedUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i471.RegisterDeviceUseCase>(
+      () => _i471.RegisterDeviceUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i234.UnregisterDeviceUseCase>(
+      () => _i234.UnregisterDeviceUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i688.UpdateRemindersUseCase>(
+      () => _i688.UpdateRemindersUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i728.WatchRemindersUseCase>(
+      () => _i728.WatchRemindersUseCase(gh<_i488.ReminderRepository>()),
+    );
     gh.factory<_i885.SavedVersesBloc>(
       () => _i885.SavedVersesBloc(
         gh<_i918.GetSavedVersesUseCase>(),
@@ -1372,6 +1341,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i559.DeleteSavedVerseByVerseUseCase>(),
         gh<_i903.UpdateBookmarkNoteUseCase>(),
         gh<_i975.DeleteSavedVerseUseCase>(),
+      ),
+    );
+    gh.factory<_i856.NotificationListBloc>(
+      () => _i856.NotificationListBloc(
+        gh<_i483.GetNotificationsUseCase>(),
+        gh<_i739.MarkNotificationReadUseCase>(),
+        gh<_i973.MarkAllReadUseCase>(),
       ),
     );
     gh.factory<_i1004.GetReadingSessionsUseCase>(
@@ -1384,6 +1360,21 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i206.GetScheduleShareSummaryUseCase(
         gh<_i652.KhatamRepository>(),
         gh<_i989.KhatamGroupRepository>(),
+      ),
+    );
+    gh.factory<_i140.ReminderPushBloc>(
+      () => _i140.ReminderPushBloc(
+        gh<_i471.RegisterDeviceUseCase>(),
+        gh<_i684.RecordReminderOpenedUseCase>(),
+        gh<_i329.DisableRemindersUseCase>(),
+        gh<_i774.ReminderPushNotificationService>(),
+        gh<_i829.ReminderNotificationPresenter>(),
+      ),
+    );
+    gh.factory<_i1050.NotificationPreferencesBloc>(
+      () => _i1050.NotificationPreferencesBloc(
+        gh<_i913.GetNotificationPreferencesUseCase>(),
+        gh<_i187.UpdateNotificationPreferencesUseCase>(),
       ),
     );
     gh.factory<_i809.SubscriptionPlansCubit>(
@@ -1526,26 +1517,18 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i782.GetGroupRelaySlotVersesUseCase>(),
       ),
     );
+    gh.factory<_i82.NotificationBadgeBloc>(
+      () => _i82.NotificationBadgeBloc(
+        gh<_i646.GetUnreadCountUseCase>(),
+        gh<_i630.NotificationRepository>(),
+      ),
+    );
     gh.factory<_i588.MyGroupBloc>(
       () => _i588.MyGroupBloc(
         gh<_i315.GetMyGroupUseCase>(),
         gh<_i292.CreateGroupUseCase>(),
         gh<_i1040.JoinGroupUseCase>(),
         gh<_i965.LeaveGroupUseCase>(),
-      ),
-    );
-    gh.factory<_i639.WeeklyRecapCubit>(
-      () => _i639.WeeklyRecapCubit(
-        gh<_i397.GetWeeklyRecapUseCase>(),
-        gh<_i96.WeeklyRecapRepository>(),
-      ),
-    );
-    gh.factory<_i850.KhatamArchiveBloc>(
-      () => _i850.KhatamArchiveBloc(
-        gh<_i95.GetKhatamArchivesUseCase>(),
-        gh<_i1032.GetKhatamArchiveUseCase>(),
-        gh<_i523.ExportKhatamArchivesUseCase>(),
-        gh<_i795.GetKhatamArchiveShareSummaryUseCase>(),
       ),
     );
     gh.factory<_i357.TafsirBloc>(
@@ -1566,47 +1549,18 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i300.CreateGroupReadingSessionUseCase>(),
       ),
     );
-    gh.factory<_i157.EntitlementCubit>(
-      () => _i157.EntitlementCubit(
-        gh<_i251.ResolveEntitlementUseCase>(),
-        gh<_i75.GetCurrentUserUseCase>(),
-      ),
-    );
-    gh.factory<_i711.LogoutUseCase>(
-      () => _i711.LogoutUseCase(
-        gh<_i787.AuthRepository>(),
-        gh<_i652.KhatamRepository>(),
-        gh<_i185.SubscriptionRepository>(),
-        gh<_i787.KhatamWidgetDataService>(),
-        gh<_i189.KhatamGroupWidgetDataService>(),
-      ),
-    );
-    gh.factory<_i828.KhatamPlanBloc>(
-      () => _i828.KhatamPlanBloc(
-        gh<_i519.GetPlanOverviewUseCase>(),
-        gh<_i162.GetPlanSchedulesUseCase>(),
-        gh<_i396.CreateKhatamPlanUseCase>(),
-        gh<_i214.RegeneratePlanUseCase>(),
-        gh<_i850.PausePlanUseCase>(),
-        gh<_i373.ResumePlanUseCase>(),
-        gh<_i89.CancelPlanUseCase>(),
-        gh<_i969.WatchScheduleCompletedUseCase>(),
-        gh<_i329.WatchPlanCancelledUseCase>(),
-        gh<_i644.WatchPlanUpdatedUseCase>(),
-        gh<_i550.WatchSessionCreatedUseCase>(),
-        gh<_i569.SystemNotificationPresenter>(),
-        gh<_i637.KhatamNotificationCenter>(),
+    gh.lazySingleton<_i787.AuthRepository>(
+      () => _i153.AuthRepositoryImpl(
+        gh<_i692.FirebaseAuthRemoteDataSource>(),
+        gh<_i107.AuthRemoteDataSource>(),
+        gh<_i852.AuthLocalDataSource>(),
+        gh<_i488.ReminderRepository>(),
+        gh<_i630.NotificationRepository>(),
+        gh<_i845.BasePushNotificationService>(),
       ),
     );
     gh.factory<_i708.GroupHistoryBloc>(
       () => _i708.GroupHistoryBloc(gh<_i637.GetGroupHistoryUseCase>()),
-    );
-    gh.factory<_i476.CompleteScheduleUseCase>(
-      () => _i476.CompleteScheduleUseCase(
-        gh<_i652.KhatamRepository>(),
-        gh<_i590.ReflectionCipherService>(),
-        gh<_i75.GetCurrentUserUseCase>(),
-      ),
     );
     gh.factoryParam<_i221.GroupDetailBloc, String, dynamic>(
       (param1, _) => _i221.GroupDetailBloc(
@@ -1655,12 +1609,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i33.WatchGroupSessionCreatedUseCase>(),
       ),
     );
-    gh.factory<_i78.TodayScheduleBloc>(
-      () => _i78.TodayScheduleBloc(
-        gh<_i927.GetTodayScheduleUseCase>(),
-        gh<_i476.CompleteScheduleUseCase>(),
-        gh<_i448.CreateReadingSessionUseCase>(),
-      ),
+    gh.factory<_i489.CheckAuthStatusUseCase>(
+      () => _i489.CheckAuthStatusUseCase(gh<_i787.AuthRepository>()),
+    );
+    gh.factory<_i75.GetCurrentUserUseCase>(
+      () => _i75.GetCurrentUserUseCase(gh<_i787.AuthRepository>()),
+    );
+    gh.factory<_i1014.SignInWithGoogleUseCase>(
+      () => _i1014.SignInWithGoogleUseCase(gh<_i787.AuthRepository>()),
     );
     gh.factory<_i122.HabitTrackerBloc>(
       () => _i122.HabitTrackerBloc(
@@ -1684,19 +1640,26 @@ extension GetItInjectableX on _i174.GetIt {
       (param1, _) =>
           _i415.GroupSettingsBloc(param1, gh<_i860.UpdateGroupUseCase>()),
     );
+    gh.factory<_i201.ReminderSettingsBloc>(
+      () => _i201.ReminderSettingsBloc(
+        gh<_i19.GetRemindersUseCase>(),
+        gh<_i688.UpdateRemindersUseCase>(),
+        gh<_i403.ReadCachedRemindersUseCase>(),
+        gh<_i728.WatchRemindersUseCase>(),
+      ),
+    );
+    gh.factory<_i397.GetWeeklyRecapUseCase>(
+      () => _i397.GetWeeklyRecapUseCase(
+        gh<_i96.WeeklyRecapRepository>(),
+        gh<_i590.ReflectionCipherService>(),
+        gh<_i75.GetCurrentUserUseCase>(),
+      ),
+    );
     gh.factory<_i419.GroupInvitationsBloc>(
       () => _i419.GroupInvitationsBloc(
         gh<_i796.GetMyInvitationsUseCase>(),
         gh<_i796.AcceptGroupInvitationUseCase>(),
         gh<_i796.RejectGroupInvitationUseCase>(),
-      ),
-    );
-    gh.singleton<_i797.AuthBloc>(
-      () => _i797.AuthBloc(
-        gh<_i489.CheckAuthStatusUseCase>(),
-        gh<_i75.GetCurrentUserUseCase>(),
-        gh<_i1014.SignInWithGoogleUseCase>(),
-        gh<_i711.LogoutUseCase>(),
       ),
     );
     gh.factory<_i17.MushafPageCubit>(
@@ -1793,12 +1756,55 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i623.SyncDailyVerseWidgetUseCase>(),
       ),
     );
+    gh.factory<_i639.WeeklyRecapCubit>(
+      () => _i639.WeeklyRecapCubit(
+        gh<_i397.GetWeeklyRecapUseCase>(),
+        gh<_i96.WeeklyRecapRepository>(),
+      ),
+    );
+    gh.factory<_i157.EntitlementCubit>(
+      () => _i157.EntitlementCubit(
+        gh<_i251.ResolveEntitlementUseCase>(),
+        gh<_i75.GetCurrentUserUseCase>(),
+      ),
+    );
+    gh.factory<_i711.LogoutUseCase>(
+      () => _i711.LogoutUseCase(
+        gh<_i787.AuthRepository>(),
+        gh<_i652.KhatamRepository>(),
+        gh<_i185.SubscriptionRepository>(),
+        gh<_i787.KhatamWidgetDataService>(),
+        gh<_i189.KhatamGroupWidgetDataService>(),
+      ),
+    );
     gh.factory<_i11.CalendarBloc>(
       () => _i11.CalendarBloc(
         gh<_i74.GetCalendarMonthUseCase>(),
         gh<_i74.GetCalendarWeekUseCase>(),
         gh<_i74.GetCalendarDayUseCase>(),
         gh<_i513.SetHabitEntryUseCase>(),
+      ),
+    );
+    gh.factory<_i476.CompleteScheduleUseCase>(
+      () => _i476.CompleteScheduleUseCase(
+        gh<_i652.KhatamRepository>(),
+        gh<_i590.ReflectionCipherService>(),
+        gh<_i75.GetCurrentUserUseCase>(),
+      ),
+    );
+    gh.factory<_i78.TodayScheduleBloc>(
+      () => _i78.TodayScheduleBloc(
+        gh<_i927.GetTodayScheduleUseCase>(),
+        gh<_i476.CompleteScheduleUseCase>(),
+        gh<_i448.CreateReadingSessionUseCase>(),
+      ),
+    );
+    gh.singleton<_i797.AuthBloc>(
+      () => _i797.AuthBloc(
+        gh<_i489.CheckAuthStatusUseCase>(),
+        gh<_i75.GetCurrentUserUseCase>(),
+        gh<_i1014.SignInWithGoogleUseCase>(),
+        gh<_i711.LogoutUseCase>(),
       ),
     );
     return this;

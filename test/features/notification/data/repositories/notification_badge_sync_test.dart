@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/notification/data/models/notification_unread_count_model.dart';
+import 'package:qurafy_app/core/storage/qurafy_in_memory_cache_manager.dart';
 import 'package:qurafy_app/features/notification/data/repositories/notification_repository_impl.dart';
 import 'package:qurafy_app/features/notification/domain/entities/notification_category.dart';
 import 'package:qurafy_app/features/notification/domain/entities/notification_unread_count.dart';
@@ -23,7 +24,10 @@ void main() {
             byCategory: {NotificationCategory.pencapaian: 3},
           ),
         );
-        final repository = NotificationRepositoryImpl(source);
+        final repository = NotificationRepositoryImpl(
+          source,
+          QurafyInMemoryCacheManager(),
+        );
 
         final received = <NotificationUnreadCount>[];
         final subscription = repository.onUnreadCountChanged.listen(
@@ -54,7 +58,10 @@ void main() {
             byCategory: {NotificationCategory.pencapaian: 3},
           ),
         );
-        final repository = NotificationRepositoryImpl(source);
+        final repository = NotificationRepositoryImpl(
+          source,
+          QurafyInMemoryCacheManager(),
+        );
         await repository.getUnreadCount();
 
         final received = <int>[];
@@ -89,7 +96,10 @@ void main() {
           byCategory: {NotificationCategory.pencapaian: 0},
         ),
       );
-      final repository = NotificationRepositoryImpl(source);
+      final repository = NotificationRepositoryImpl(
+        source,
+        QurafyInMemoryCacheManager(),
+      );
       await repository.getUnreadCount();
 
       await repository.markRead('a', category: NotificationCategory.pencapaian);
