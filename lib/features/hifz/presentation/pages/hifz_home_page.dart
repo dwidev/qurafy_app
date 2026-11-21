@@ -129,7 +129,9 @@ class HifzHomePage extends StatelessWidget {
                     title: 'Muraja\'ah',
                     subtitle: 'Ayat 1–$memorized',
                     onTap: () => context.push(
-                      AppRouter.hifzRecitePath(hifzDemoSurahName, ayah: 1),
+                      AppRouter.hifzMurajaahRoute(
+                        getSurahStartPage(hifzDemoSurahNumber),
+                      ),
                     ),
                   ),
                 ],
