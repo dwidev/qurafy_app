@@ -352,6 +352,8 @@ import '../../features/prayer_time/domain/services/prayer_widget_data_service.da
     as _i234;
 import '../../features/prayer_time/domain/usecases/get_adhan_settings_use_case.dart'
     as _i272;
+import '../../features/prayer_time/domain/usecases/get_cached_prayer_schedule_use_case.dart'
+    as _i981;
 import '../../features/prayer_time/domain/usecases/get_prayer_schedule_use_case.dart'
     as _i175;
 import '../../features/prayer_time/domain/usecases/get_prayer_week_schedule_use_case.dart'
@@ -839,6 +841,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i906.NotificationRemoteDataSource>(
       () => _i906.NotificationRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.factory<_i981.GetCachedPrayerScheduleUseCase>(
+      () => _i981.GetCachedPrayerScheduleUseCase(
+        gh<_i568.PrayerTimeRepository>(),
+      ),
     );
     gh.factory<_i175.GetPrayerScheduleUseCase>(
       () => _i175.GetPrayerScheduleUseCase(gh<_i568.PrayerTimeRepository>()),
@@ -1334,19 +1341,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i481.WatchPrayerDoneChangedUseCase>(
       () => _i481.WatchPrayerDoneChangedUseCase(gh<_i579.HabitRepository>()),
     );
-    gh.factory<_i122.HabitTrackerBloc>(
-      () => _i122.HabitTrackerBloc(
-        gh<_i215.GetHabitsUseCase>(),
-        gh<_i703.SetPrayerDoneUseCase>(),
-        gh<_i34.CreateHabitUseCase>(),
-        gh<_i937.UpdateHabitUseCase>(),
-        gh<_i513.SetHabitEntryUseCase>(),
-        gh<_i226.SetHabitPinnedUseCase>(),
-        gh<_i363.SyncHabitRemindersUseCase>(),
-        gh<_i123.DeleteHabitUseCase>(),
-        gh<_i175.GetPrayerScheduleUseCase>(),
-      ),
-    );
     gh.factory<_i623.GetSubscriptionPlansUseCase>(
       () =>
           _i623.GetSubscriptionPlansUseCase(gh<_i185.SubscriptionRepository>()),
@@ -1691,6 +1685,20 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i70.AnalyticsBloc>(
       () => _i70.AnalyticsBloc(gh<_i237.GetAnalyticsUseCase>()),
+    );
+    gh.factory<_i122.HabitTrackerBloc>(
+      () => _i122.HabitTrackerBloc(
+        gh<_i215.GetHabitsUseCase>(),
+        gh<_i703.SetPrayerDoneUseCase>(),
+        gh<_i34.CreateHabitUseCase>(),
+        gh<_i937.UpdateHabitUseCase>(),
+        gh<_i513.SetHabitEntryUseCase>(),
+        gh<_i226.SetHabitPinnedUseCase>(),
+        gh<_i363.SyncHabitRemindersUseCase>(),
+        gh<_i123.DeleteHabitUseCase>(),
+        gh<_i175.GetPrayerScheduleUseCase>(),
+        gh<_i981.GetCachedPrayerScheduleUseCase>(),
+      ),
     );
     gh.factoryParam<_i632.GroupPrivacyBloc, String, dynamic>(
       (param1, _) =>

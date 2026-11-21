@@ -5,6 +5,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../domain/entities/habit.dart';
 import '../../../../core/widgets/qf_habit_check_dot.dart';
+import '../../../../core/widgets/qf_skeleton.dart';
 import '../../../../core/design_system/habit_icon.dart';
 
 /// Sholat fardhu dalam satu baris horizontal.
@@ -34,6 +35,9 @@ class PrayerChecklist extends StatelessWidget {
 
     final completedCount = prayers.where((p) => p.isDoneOn(date)).length;
     final allDone = prayers.isNotEmpty && completedCount == prayers.length;
+
+    // Jam sholat baru diisi bloc setelah jadwal tersedia. Tile tanpa jam
+    // berarti jadwal belum diketahui: jam jadi kerangka dan centang dikunci.
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,12 +109,12 @@ class _PrayerTile extends StatelessWidget {
     final colors = context.colors;
     final typo = context.typography;
     final done = prayer.isDoneOn(date);
+    final timeLoading = prayer.scheduledAt == null;
 
     // Sholat yang waktunya belum masuk tidak boleh dicentang. Setelah lewat,
-    // tetap boleh — termasuk menjelang tengah malam.
-    final locked =
-        prayer.scheduledAt != null &&
-        DateTime.now().isBefore(prayer.scheduledAt!);
+    // tetap boleh — termasuk menjelang tengah malam. Selama jadwal belum
+    // diketahui, semua centang ditahan.
+    final locked = timeLoading || DateTime.now().isBefore(prayer.scheduledAt!);
 
     return Material(
       color: Colors.transparent,
@@ -177,7 +181,11 @@ class _PrayerTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 1.0),
-              if (prayer.scheduleLabel.isNotEmpty)
+              if (timeLoading)
+                const QfShimmer(
+                  child: QfSkeleton(width: 26, height: 8, borderRadius: 3),
+                )
+              else if (prayer.scheduleLabel.isNotEmpty)
                 Text(
                   prayer.scheduleLabel,
                   style: typo.caption.copyWith(

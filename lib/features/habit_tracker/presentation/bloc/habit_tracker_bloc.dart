@@ -5,6 +5,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/usecase/usecase.dart';
 import '../../../prayer_time/domain/entities/prayer_schedule.dart';
+import '../../../prayer_time/domain/usecases/get_cached_prayer_schedule_use_case.dart';
 import '../../../prayer_time/domain/usecases/get_prayer_schedule_use_case.dart';
 import '../../domain/entities/habit.dart';
 import '../../domain/entities/habit_day.dart';
@@ -31,6 +32,7 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
   final SyncHabitRemindersUseCase _syncHabitReminders;
   final DeleteHabitUseCase _deleteHabit;
   final GetPrayerScheduleUseCase _getPrayerSchedule;
+  final GetCachedPrayerScheduleUseCase _getCachedPrayerSchedule;
 
   HabitTrackerBloc(
     this._getHabits,
@@ -42,6 +44,7 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
     this._syncHabitReminders,
     this._deleteHabit,
     this._getPrayerSchedule,
+    this._getCachedPrayerSchedule,
   ) : super(const HabitTrackerInitial()) {
     on<LoadHabitsEvent>(_onLoad);
     on<TogglePrayerEvent>(_onTogglePrayer);
@@ -61,22 +64,34 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
       emit(const HabitTrackerLoading());
     }
 
-    final habitsFuture = _getHabits(const GetHabitsParams());
-    final scheduleFuture = _getPrayerSchedule(const NoParams());
+    final cached = _getCachedPrayerSchedule();
+    final scheduleFuture = cached == null
+        ? _getPrayerSchedule(const NoParams())
+        : null;
 
-    final result = await habitsFuture;
-    final scheduleResult = await scheduleFuture;
+    final result = await _getHabits(const GetHabitsParams());
     if (isClosed) return;
 
-    final PrayerSchedule? schedule = scheduleResult.fold((_) => null, (s) => s);
     final day = result.fold<HabitDay?>((failure) {
       emit(HabitTrackerFailure(failure.message));
       return null;
-    }, (data) => _withPrayerTimes(data, schedule));
-    if (day == null || isClosed) return;
+    }, (data) => cached == null ? data : _withPrayerTimes(data, cached));
+    if (day == null) return;
 
     emit(HabitTrackerLoaded(day));
     unawaited(_syncReminders(day.habits));
+    if (scheduleFuture == null) return;
+
+    final PrayerSchedule? schedule = (await scheduleFuture).fold(
+      (_) => null,
+      (s) => s,
+    );
+    if (isClosed || schedule == null) return;
+
+    final current = state;
+    if (current is HabitTrackerLoaded) {
+      emit(HabitTrackerLoaded(_withPrayerTimes(current.data, schedule)));
+    }
   }
 
   Future<void> _syncReminders(List<Habit> habits) {

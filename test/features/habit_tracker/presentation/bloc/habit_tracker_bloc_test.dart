@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -16,6 +18,8 @@ import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_habit_pinn
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/sync_habit_reminders_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/update_habit_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/delete_habit_use_case.dart';
+import 'package:qurafy_app/features/prayer_time/domain/entities/prayer_schedule.dart';
+import 'package:qurafy_app/features/prayer_time/domain/usecases/get_cached_prayer_schedule_use_case.dart';
 import 'package:qurafy_app/features/prayer_time/domain/usecases/get_prayer_schedule_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/presentation/bloc/habit_tracker_bloc.dart';
 import 'package:qurafy_app/features/habit_tracker/presentation/bloc/habit_tracker_event.dart';
@@ -40,6 +44,9 @@ class MockDeleteHabitUseCase extends Mock implements DeleteHabitUseCase {}
 
 class MockGetPrayerScheduleUseCase extends Mock
     implements GetPrayerScheduleUseCase {}
+
+class MockGetCachedPrayerScheduleUseCase extends Mock
+    implements GetCachedPrayerScheduleUseCase {}
 
 void main() {
   setUpAll(() {
@@ -73,9 +80,11 @@ void main() {
   late MockUpdateHabitUseCase mockUpdateHabit;
   late MockSetHabitEntryUseCase mockSetHabitEntry;
   late MockGetPrayerScheduleUseCase mockGetPrayerSchedule;
+  late MockGetCachedPrayerScheduleUseCase mockGetCachedPrayerSchedule;
   late MockSetHabitPinnedUseCase mockSetHabitPinned;
   late MockSyncHabitRemindersUseCase mockSyncHabitReminders;
   late MockDeleteHabitUseCase mockDeleteHabit;
+  late Completer<Either<Failure, PrayerSchedule>> scheduleCompleter;
 
   final subuh = Habit(
     id: 'subuh',
@@ -103,6 +112,8 @@ void main() {
     mockUpdateHabit = MockUpdateHabitUseCase();
     mockSetHabitEntry = MockSetHabitEntryUseCase();
     mockGetPrayerSchedule = MockGetPrayerScheduleUseCase();
+    mockGetCachedPrayerSchedule = MockGetCachedPrayerScheduleUseCase();
+    when(() => mockGetCachedPrayerSchedule()).thenReturn(null);
     mockSetHabitPinned = MockSetHabitPinnedUseCase();
     mockSyncHabitReminders = MockSyncHabitRemindersUseCase();
     mockDeleteHabit = MockDeleteHabitUseCase();
@@ -131,6 +142,7 @@ void main() {
         mockSyncHabitReminders,
         mockDeleteHabit,
         mockGetPrayerSchedule,
+        mockGetCachedPrayerSchedule,
       );
     },
     act: (bloc) async {
@@ -168,6 +180,7 @@ void main() {
         mockSyncHabitReminders,
         mockDeleteHabit,
         mockGetPrayerSchedule,
+        mockGetCachedPrayerSchedule,
       );
     },
     act: (bloc) async {
@@ -211,6 +224,7 @@ void main() {
         mockSyncHabitReminders,
         mockDeleteHabit,
         mockGetPrayerSchedule,
+        mockGetCachedPrayerSchedule,
       );
     },
     act: (bloc) async {
@@ -270,6 +284,7 @@ void main() {
         mockSyncHabitReminders,
         mockDeleteHabit,
         mockGetPrayerSchedule,
+        mockGetCachedPrayerSchedule,
       );
     },
     act: (bloc) async {
@@ -303,6 +318,105 @@ void main() {
             'reminder time',
             '06:30',
           ),
+    ],
+  );
+
+  blocTest<HabitTrackerBloc, HabitTrackerState>(
+    'jadwal dari cache langsung dipakai tanpa menghitung ulang',
+    build: () {
+      when(() => mockGetCachedPrayerSchedule()).thenReturn(
+        PrayerSchedule(
+          locationName: 'Bandung, ID',
+          subuh: DateTime(2026, 11, 6, 4, 30),
+          terbit: DateTime(2026, 11, 6, 5, 45),
+          dzuhur: DateTime(2026, 11, 6, 11, 50),
+          ashar: DateTime(2026, 11, 6, 15, 10),
+          maghrib: DateTime(2026, 11, 6, 17, 55),
+          isya: DateTime(2026, 11, 6, 19, 5),
+          nextPrayer: PrayerType.subuh,
+          nextPrayerName: 'Subuh',
+          nextPrayerTime: DateTime(2026, 11, 6, 4, 30),
+          timeRemainingToNext: Duration.zero,
+        ),
+      );
+      return HabitTrackerBloc(
+        mockGetHabits,
+        mockSetPrayerDone,
+        mockCreateHabit,
+        mockUpdateHabit,
+        mockSetHabitEntry,
+        mockSetHabitPinned,
+        mockSyncHabitReminders,
+        mockDeleteHabit,
+        mockGetPrayerSchedule,
+        mockGetCachedPrayerSchedule,
+      );
+    },
+    act: (bloc) => bloc.add(const LoadHabitsEvent()),
+    expect: () => [
+      const HabitTrackerLoading(),
+      isA<HabitTrackerLoaded>().having(
+        (s) => s.data.prayers.items.single.scheduledAt,
+        'jam subuh dari cache',
+        DateTime(2026, 11, 6, 4, 30),
+      ),
+    ],
+    verify: (_) => verifyNever(() => mockGetPrayerSchedule(any())),
+  );
+
+  blocTest<HabitTrackerBloc, HabitTrackerState>(
+    'jam sholat menyusul tanpa menahan tampilnya habit',
+    build: () {
+      scheduleCompleter = Completer<Either<Failure, PrayerSchedule>>();
+      when(() => mockGetPrayerSchedule(any()))
+          .thenAnswer((_) => scheduleCompleter.future);
+      return HabitTrackerBloc(
+        mockGetHabits,
+        mockSetPrayerDone,
+        mockCreateHabit,
+        mockUpdateHabit,
+        mockSetHabitEntry,
+        mockSetHabitPinned,
+        mockSyncHabitReminders,
+        mockDeleteHabit,
+        mockGetPrayerSchedule,
+        mockGetCachedPrayerSchedule,
+      );
+    },
+    act: (bloc) async {
+      bloc.add(const LoadHabitsEvent());
+      await Future<void>.delayed(Duration.zero);
+      scheduleCompleter.complete(
+        Right(
+          PrayerSchedule(
+            locationName: 'Bandung, ID',
+            subuh: DateTime(2026, 11, 6, 4, 30),
+            terbit: DateTime(2026, 11, 6, 5, 45),
+            dzuhur: DateTime(2026, 11, 6, 11, 50),
+            ashar: DateTime(2026, 11, 6, 15, 10),
+            maghrib: DateTime(2026, 11, 6, 17, 55),
+            isya: DateTime(2026, 11, 6, 19, 5),
+            nextPrayer: PrayerType.subuh,
+            nextPrayerName: 'Subuh',
+            nextPrayerTime: DateTime(2026, 11, 6, 4, 30),
+            timeRemainingToNext: Duration.zero,
+          ),
+        ),
+      );
+    },
+    wait: const Duration(milliseconds: 20),
+    expect: () => [
+      const HabitTrackerLoading(),
+      isA<HabitTrackerLoaded>().having(
+        (s) => s.data.prayers.items.single.scheduledAt,
+        'jam belum ada saat jadwal masih dihitung',
+        isNull,
+      ),
+      isA<HabitTrackerLoaded>().having(
+        (s) => s.data.prayers.items.single.scheduledAt,
+        'jam subuh terisi dari jadwal',
+        DateTime(2026, 11, 6, 4, 30),
+      ),
     ],
   );
 }
