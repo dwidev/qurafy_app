@@ -97,7 +97,13 @@ class _HifzMurajaahViewState extends State<HifzMurajaahView> {
 
   void _toast(String message, {required IconData icon, bool accent = false}) {
     if (!mounted) return;
-    QfMiniToast.show(context, message, icon: icon, accent: accent);
+    QfMiniToast.show(
+      context,
+      message,
+      icon: icon,
+      accent: accent,
+      bottomOffset: 112.0,
+    );
   }
 
   Future<void> _onMicPressed() async {

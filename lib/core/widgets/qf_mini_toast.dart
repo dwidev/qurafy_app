@@ -22,6 +22,7 @@ class QfMiniToast {
     required IconData icon,
     bool accent = false,
     Color? iconColor,
+    double bottomOffset = 28.0,
   }) {
     // Satu toast pada satu waktu: toast sebelumnya dibuang supaya tidak
     // bertumpuk saat pause/play terjadi berdekatan.
@@ -37,6 +38,7 @@ class QfMiniToast {
         icon: icon,
         accent: accent,
         iconColor: iconColor,
+        bottomOffset: bottomOffset,
         onDismissed: () {
           if (entry.mounted) entry.remove();
           if (identical(_current, entry)) _current = null;
@@ -53,6 +55,11 @@ class _MiniToastOverlay extends StatefulWidget {
   final IconData icon;
   final bool accent;
   final Color? iconColor;
+
+  /// Jarak dari tepi bawah area aman. Layar dengan kontrol mengambang di bawah
+  /// (mis. bar muraja'ah) mengisinya agar toast tidak tertutup elemen gelap itu.
+  final double bottomOffset;
+
   final VoidCallback onDismissed;
 
   const _MiniToastOverlay({
@@ -60,6 +67,7 @@ class _MiniToastOverlay extends StatefulWidget {
     required this.icon,
     required this.accent,
     required this.onDismissed,
+    required this.bottomOffset,
     this.iconColor,
   });
 
@@ -104,7 +112,7 @@ class _MiniToastOverlayState extends State<_MiniToastOverlay> {
     return Positioned(
       left: 0,
       right: 0,
-      bottom: MediaQuery.paddingOf(context).bottom + 28.0,
+      bottom: MediaQuery.paddingOf(context).bottom + widget.bottomOffset,
       child: IgnorePointer(
         child: Center(
           child: AnimatedSlide(
