@@ -17,6 +17,7 @@ import 'package:qurafy_app/features/analytics/domain/entities/analytics_summary.
 import 'package:qurafy_app/features/analytics/domain/entities/monthly_overview.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/weekly_overview.dart';
 import 'package:qurafy_app/features/analytics/domain/usecases/get_analytics_use_case.dart';
+import 'package:qurafy_app/features/analytics/domain/usecases/refresh_analytics_use_case.dart';
 import 'package:qurafy_app/features/analytics/presentation/bloc/analytics_bloc.dart';
 import 'package:qurafy_app/features/analytics/presentation/pages/analytics_page.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
@@ -27,8 +28,12 @@ import '../../../subscription/helpers/entitlement_test_helpers.dart';
 
 class MockGetAnalyticsUseCase extends Mock implements GetAnalyticsUseCase {}
 
+class MockRefreshAnalyticsUseCase extends Mock
+    implements RefreshAnalyticsUseCase {}
+
 void main() {
   late MockGetAnalyticsUseCase getAnalytics;
+  late MockRefreshAnalyticsUseCase refreshAnalytics;
 
   setUpAll(() {
     registerFallbackValue(const GetAnalyticsParams());
@@ -37,12 +42,15 @@ void main() {
 
   setUp(() {
     getAnalytics = MockGetAnalyticsUseCase();
+    refreshAnalytics = MockRefreshAnalyticsUseCase();
     when(() => getAnalytics(any()))
+        .thenAnswer((_) async => Right<Failure, AnalyticsData>(_analyticsData));
+    when(() => refreshAnalytics(any()))
         .thenAnswer((_) async => Right<Failure, AnalyticsData>(_analyticsData));
 
     // Status Pro disetel di repository: `EntitlementCubit` kini membaca lewat
     // `ResolveEntitlementUseCase`, bukan use case lama.
-    getIt.registerFactory(() => AnalyticsBloc(getAnalytics));
+    getIt.registerFactory(() => AnalyticsBloc(getAnalytics, refreshAnalytics));
     getIt.registerFactory<EntitlementCubit>(
       () => buildEntitlementCubit(
         FakeSubscriptionRepository(

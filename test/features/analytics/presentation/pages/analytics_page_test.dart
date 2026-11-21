@@ -22,6 +22,7 @@ import 'package:qurafy_app/features/analytics/domain/entities/monthly_overview.d
 import 'package:qurafy_app/features/analytics/domain/entities/recent_session_item.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/weekly_overview.dart';
 import 'package:qurafy_app/features/analytics/domain/usecases/get_analytics_use_case.dart';
+import 'package:qurafy_app/features/analytics/domain/usecases/refresh_analytics_use_case.dart';
 import 'package:qurafy_app/features/analytics/presentation/bloc/analytics_bloc.dart';
 import 'package:qurafy_app/features/analytics/presentation/pages/analytics_page.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/all_time_khatam_journey_card.dart';
@@ -42,8 +43,12 @@ import '../../../subscription/helpers/entitlement_test_helpers.dart';
 
 class MockGetAnalyticsUseCase extends Mock implements GetAnalyticsUseCase {}
 
+class MockRefreshAnalyticsUseCase extends Mock
+    implements RefreshAnalyticsUseCase {}
+
 void main() {
   late MockGetAnalyticsUseCase getAnalytics;
+  late MockRefreshAnalyticsUseCase refreshAnalytics;
   late FakeSubscriptionRepository fakeSubscriptionRepository;
 
   setUpAll(() async {
@@ -55,6 +60,7 @@ void main() {
 
   setUp(() {
     getAnalytics = MockGetAnalyticsUseCase();
+    refreshAnalytics = MockRefreshAnalyticsUseCase();
     // Sejak kontrak baru, satu endpoint melayani semua tab dan server memilih
     // cabang `overview` sesuai `period`. Mock meniru perilaku itu supaya tab
     // yang diminta benar-benar menerima cabangnya.
@@ -77,7 +83,18 @@ void main() {
       ),
     );
 
-    getIt.registerFactory<AnalyticsBloc>(() => AnalyticsBloc(getAnalytics));
+    when(() => refreshAnalytics(any())).thenAnswer((inv) async {
+      final params = inv.positionalArguments.first as GetAnalyticsParams;
+      return Right<Failure, AnalyticsData>(switch (params.period) {
+        AnalyticsPeriod.year => _yearlyAnalyticsData,
+        AnalyticsPeriod.all => _allTimeAnalyticsData,
+        _ => _analyticsData,
+      });
+    });
+
+    getIt.registerFactory<AnalyticsBloc>(
+      () => AnalyticsBloc(getAnalytics, refreshAnalytics),
+    );
     getIt.registerFactory<EntitlementCubit>(
       () => buildEntitlementCubit(fakeSubscriptionRepository),
     );

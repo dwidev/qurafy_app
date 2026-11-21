@@ -172,7 +172,7 @@ builder" — sama seperti konvensi `docs/quran-cache-manager.md` §3.
 | 1 | `QuranCacheManager` | `Map` + `_CacheEntry(cachedAt)` + TTL 1 jam | jadi subclass; `get/put/clear` diwarisi |
 | 2 | `CalendarRepositoryImpl` | `Map` + `_CacheEntry(expiresAt)`, TTL 1 menit, `clear()` saat habit entry berubah | inject class utama, `getOrLoad` + prefix `calendar:`; invalidasi pakai `clearPrefix('calendar:')` |
 | 3 | `PrayerTimeRepositoryImpl` | `_todaySchedule` + `_inFlight` | inject class utama, `getOrLoad('prayer:schedule:<tanggal>')`; getter sinkron `cachedSchedule` = `get('prayer:schedule:<hari ini>')` |
-| 4 | `AnalyticsBloc._cache` | `Map<Params, Data>` tanpa TTL, `clear()` saat refresh | **pindah layer dulu** ke repository/usecase, baru pakai class utama |
+| 4 | `AnalyticsBloc._cache` | `Map<Params, Data>` tanpa TTL, `clear()` saat refresh | sudah pindah: cache di `AnalyticsRepositoryImpl`, refresh lewat `forceRefresh` |
 
 ### B. Kandidat ringan (single-value, tanpa TTL)
 
@@ -199,7 +199,7 @@ builder" — sama seperti konvensi `docs/quran-cache-manager.md` §3.
 
 ## 8. Roadmap migrasi
 
-Status per saat dokumen ini ditulis: **Fase 1–3 sudah diimplementasikan**, Fase 4–6
+Status per saat dokumen ini ditulis: **Fase 1–4 sudah diimplementasikan**, Fase 5–6
 belum.
 
 Aturan umum tiap fase:
@@ -286,11 +286,12 @@ lokal hilang.
 
 ### Fase 4 — Analytics (refactor layer dulu)
 
-- [ ] Pindahkan cache `Map<GetAnalyticsParams, AnalyticsData>` dari
+- [x] Pindahkan cache `Map<GetAnalyticsParams, AnalyticsData>` dari
       `AnalyticsBloc` ke `AnalyticsRepositoryImpl` (inject class utama, key
-      `analytics:<periode>:<dari>:<sampai>`).
-- [ ] `RefreshAnalyticsEvent` memanggil `remove`/`clearPrefix('analytics:')`
-      lewat method repository, bukan membersihkan Map di bloc.
+      `analytics:<period>:<month>:<year>:<weekOffset>:<days>:<recentLimit>`,
+      TTL 5 menit).
+- [x] Pull-to-refresh memakai `RefreshAnalyticsUseCase` → `forceRefresh: true`
+      (single entry), bukan menghapus seluruh Map di bloc.
 - [ ] Perbarui `test/features/analytics/presentation/bloc/analytics_bloc_test.dart`
       dan tambah test repository untuk hit/miss/invalidasi.
 - [ ] Pastikan bloc tidak lagi menyimpan state cache sendiri.

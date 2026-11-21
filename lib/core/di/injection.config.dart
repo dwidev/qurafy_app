@@ -26,6 +26,8 @@ import '../../features/analytics/domain/repositories/analytics_repository.dart'
     as _i1044;
 import '../../features/analytics/domain/usecases/get_analytics_use_case.dart'
     as _i237;
+import '../../features/analytics/domain/usecases/refresh_analytics_use_case.dart'
+    as _i379;
 import '../../features/analytics/presentation/bloc/analytics_bloc.dart' as _i70;
 import '../../features/auth/data/datasources/auth_local_data_source.dart'
     as _i852;
@@ -841,6 +843,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i860.QuranAudioCubit>(
       () => _i860.QuranAudioCubit(gh<_i715.QuranAudioPlayerService>()),
     );
+    gh.lazySingleton<_i1044.AnalyticsRepository>(
+      () => _i425.AnalyticsRepositoryImpl(
+        gh<_i965.AnalyticsRemoteDataSource>(),
+        gh<_i427.QurafyInMemoryCacheManager>(),
+      ),
+    );
     gh.lazySingleton<_i107.AuthRemoteDataSource>(
       () => _i107.AuthRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -1069,6 +1077,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i402.KhatamGroupRemoteDataSource>(
       () => _i402.KhatamGroupRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
+    gh.factory<_i237.GetAnalyticsUseCase>(
+      () => _i237.GetAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
+    );
+    gh.factory<_i379.RefreshAnalyticsUseCase>(
+      () => _i379.RefreshAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
+    );
     gh.lazySingleton<_i115.HabitRemoteDataSource>(
       () => _i115.HabitRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -1130,10 +1144,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i579.HabitRepository>(
       () => _i951.HabitRepositoryImpl(gh<_i115.HabitRemoteDataSource>()),
-    );
-    gh.lazySingleton<_i1044.AnalyticsRepository>(
-      () =>
-          _i425.AnalyticsRepositoryImpl(gh<_i965.AnalyticsRemoteDataSource>()),
     );
     gh.factory<_i29.GetTafsirUseCase>(
       () => _i29.GetTafsirUseCase(gh<_i403.TafsirRepository>()),
@@ -1217,6 +1227,12 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i331.SubscriptionRepositoryImpl(
         gh<_i663.SubscriptionRemoteDataSource>(),
         gh<_i289.EntitlementLocalDataSource>(),
+      ),
+    );
+    gh.factory<_i70.AnalyticsBloc>(
+      () => _i70.AnalyticsBloc(
+        gh<_i237.GetAnalyticsUseCase>(),
+        gh<_i379.RefreshAnalyticsUseCase>(),
       ),
     );
     gh.factory<_i260.AdhanBloc>(
@@ -1369,9 +1385,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i652.KhatamRepository>(),
         gh<_i989.KhatamGroupRepository>(),
       ),
-    );
-    gh.factory<_i237.GetAnalyticsUseCase>(
-      () => _i237.GetAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
     );
     gh.factory<_i809.SubscriptionPlansCubit>(
       () =>
@@ -1648,9 +1661,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i476.CompleteScheduleUseCase>(),
         gh<_i448.CreateReadingSessionUseCase>(),
       ),
-    );
-    gh.factory<_i70.AnalyticsBloc>(
-      () => _i70.AnalyticsBloc(gh<_i237.GetAnalyticsUseCase>()),
     );
     gh.factory<_i122.HabitTrackerBloc>(
       () => _i122.HabitTrackerBloc(

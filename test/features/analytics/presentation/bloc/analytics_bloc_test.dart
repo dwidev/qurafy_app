@@ -10,11 +10,15 @@ import 'package:qurafy_app/features/analytics/domain/entities/analytics_period.d
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_speed_insight.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_summary.dart';
 import 'package:qurafy_app/features/analytics/domain/usecases/get_analytics_use_case.dart';
+import 'package:qurafy_app/features/analytics/domain/usecases/refresh_analytics_use_case.dart';
 import 'package:qurafy_app/features/analytics/presentation/bloc/analytics_bloc.dart';
 import 'package:qurafy_app/features/analytics/presentation/bloc/analytics_event.dart';
 import 'package:qurafy_app/features/analytics/presentation/bloc/analytics_state.dart';
 
 class MockGetAnalyticsUseCase extends Mock implements GetAnalyticsUseCase {}
+
+class MockRefreshAnalyticsUseCase extends Mock
+    implements RefreshAnalyticsUseCase {}
 
 AnalyticsData _makeData({int pages = 5, String type = 'weekly'}) =>
     AnalyticsData(
@@ -50,193 +54,99 @@ AnalyticsData _makeData({int pages = 5, String type = 'weekly'}) =>
 
 void main() {
   late MockGetAnalyticsUseCase mockUseCase;
+  late MockRefreshAnalyticsUseCase mockRefreshUseCase;
 
   setUp(() {
     mockUseCase = MockGetAnalyticsUseCase();
+    mockRefreshUseCase = MockRefreshAnalyticsUseCase();
     registerFallbackValue(const GetAnalyticsParams());
   });
 
-  group('AnalyticsBloc cache', () {
+  AnalyticsBloc buildBloc() => AnalyticsBloc(mockUseCase, mockRefreshUseCase);
+
+  group('AnalyticsBloc', () {
     blocTest<AnalyticsBloc, AnalyticsState>(
-      'params sama dipanggil dua kali → usecase hanya dipanggil satu kali',
+      'memuat data lewat usecase biasa',
       build: () {
         when(() => mockUseCase(any()))
             .thenAnswer((_) async => Right(_makeData()));
-        return AnalyticsBloc(mockUseCase);
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const LoadAnalyticsEvent(weekOffset: 0)),
+      expect: () => [
+        const AnalyticsLoading(),
+        isA<AnalyticsLoaded>().having(
+          (s) => s.data.summary.totalPagesRead,
+          'totalPagesRead',
+          5,
+        ),
+      ],
+      verify: (_) => verify(() => mockUseCase(any())).called(1),
+    );
+
+    blocTest<AnalyticsBloc, AnalyticsState>(
+      'refresh memakai usecase yang melewati cache',
+      build: () {
+        when(() => mockUseCase(any()))
+            .thenAnswer((_) async => Right(_makeData()));
+        when(() => mockRefreshUseCase(any()))
+            .thenAnswer((_) async => Right(_makeData(pages: 9)));
+        return buildBloc();
       },
       act: (bloc) async {
-        bloc.add(
-          const LoadAnalyticsEvent(weekOffset: 0, period: AnalyticsPeriod.week),
-        );
+        bloc.add(const LoadAnalyticsEvent(weekOffset: 0));
         await Future<void>.delayed(Duration.zero);
-        bloc.add(
-          const LoadAnalyticsEvent(weekOffset: 0, period: AnalyticsPeriod.week),
-        );
+        bloc.add(const RefreshAnalyticsEvent(weekOffset: 0));
       },
       wait: const Duration(milliseconds: 50),
+      expect: () => [
+        const AnalyticsLoading(),
+        isA<AnalyticsLoaded>(),
+        isA<AnalyticsLoaded>()
+            .having((s) => s.isRefreshing, 'isRefreshing', true)
+            .having((s) => s.data.summary.totalPagesRead, 'halaman', 5),
+        isA<AnalyticsLoaded>()
+            .having((s) => s.isRefreshing, 'isRefreshing', false)
+            .having((s) => s.data.summary.totalPagesRead, 'halaman', 9),
+      ],
       verify: (_) {
         verify(() => mockUseCase(any())).called(1);
+        verify(() => mockRefreshUseCase(any())).called(1);
       },
     );
 
     blocTest<AnalyticsBloc, AnalyticsState>(
-      'params berbeda → usecase dipanggil masing-masing',
+      'gagal memuat saat belum ada data → state failure',
       build: () {
-        var callCount = 0;
+        when(
+          () => mockUseCase(any()),
+        ).thenAnswer((_) async => const Left(ServerFailure(message: 'oops')));
+        return buildBloc();
+      },
+      act: (bloc) => bloc.add(const LoadAnalyticsEvent(weekOffset: 0)),
+      expect: () => [const AnalyticsLoading(), const AnalyticsFailure('oops')],
+    );
+
+    blocTest<AnalyticsBloc, AnalyticsState>(
+      'gagal memuat saat data sudah tampil → data lama dipertahankan',
+      build: () {
+        var calls = 0;
         when(() => mockUseCase(any())).thenAnswer((_) async {
-          callCount++;
-          return Right(_makeData(pages: callCount * 10));
+          calls++;
+          if (calls == 1) return Right(_makeData());
+          return const Left(ServerFailure(message: 'oops'));
         });
-        return AnalyticsBloc(mockUseCase);
+        return buildBloc();
       },
       act: (bloc) async {
-        bloc.add(
-          const LoadAnalyticsEvent(weekOffset: 0, period: AnalyticsPeriod.week),
-        );
+        bloc.add(const LoadAnalyticsEvent(weekOffset: 0));
         await Future<void>.delayed(Duration.zero);
         bloc.add(
           const LoadAnalyticsEvent(weekOffset: 1, period: AnalyticsPeriod.week),
         );
       },
       wait: const Duration(milliseconds: 50),
-      expect: () => [
-        isA<AnalyticsLoading>(),
-        isA<AnalyticsLoaded>(),
-        isA<AnalyticsLoaded>(),
-      ],
-      verify: (_) {
-        verify(() => mockUseCase(any())).called(2);
-      },
-    );
-
-    blocTest<AnalyticsBloc, AnalyticsState>(
-      'kembali ke params pertama setelah berpindah → dari cache',
-      build: () {
-        var callCount = 0;
-        when(() => mockUseCase(any())).thenAnswer((_) async {
-          callCount++;
-          return Right(_makeData(pages: callCount * 10));
-        });
-        return AnalyticsBloc(mockUseCase);
-      },
-      act: (bloc) async {
-        bloc.add(
-          const LoadAnalyticsEvent(weekOffset: 0, period: AnalyticsPeriod.week),
-        );
-        await Future<void>.delayed(Duration.zero);
-        bloc.add(
-          const LoadAnalyticsEvent(weekOffset: 1, period: AnalyticsPeriod.week),
-        );
-        await Future<void>.delayed(Duration.zero);
-        bloc.add(
-          const LoadAnalyticsEvent(weekOffset: 0, period: AnalyticsPeriod.week),
-        );
-      },
-      wait: const Duration(milliseconds: 50),
-      verify: (_) {
-        verify(() => mockUseCase(any())).called(2);
-      },
-    );
-
-    blocTest<AnalyticsBloc, AnalyticsState>(
-      'RefreshAnalyticsEvent menghapus cache dan memanggil ulang API',
-      build: () {
-        when(() => mockUseCase(any()))
-            .thenAnswer((_) async => Right(_makeData()));
-        return AnalyticsBloc(mockUseCase);
-      },
-      act: (bloc) async {
-        bloc.add(
-          const LoadAnalyticsEvent(weekOffset: 0, period: AnalyticsPeriod.week),
-        );
-        await Future<void>.delayed(Duration.zero);
-        bloc.add(
-          const RefreshAnalyticsEvent(
-            weekOffset: 0,
-            period: AnalyticsPeriod.week,
-          ),
-        );
-      },
-      wait: const Duration(milliseconds: 50),
-      verify: (_) {
-        verify(() => mockUseCase(any())).called(2);
-      },
-    );
-
-    blocTest<AnalyticsBloc, AnalyticsState>(
-      'setelah refresh, Load dengan params berbeda juga memanggil API '
-      '(cache sudah dihapus semua)',
-      build: () {
-        when(() => mockUseCase(any()))
-            .thenAnswer((_) async => Right(_makeData()));
-        return AnalyticsBloc(mockUseCase);
-      },
-      act: (bloc) async {
-        bloc.add(
-          const LoadAnalyticsEvent(weekOffset: 0, period: AnalyticsPeriod.week),
-        );
-        await Future<void>.delayed(Duration.zero);
-        bloc.add(
-          const LoadAnalyticsEvent(
-            month: 11,
-            year: 2026,
-            period: AnalyticsPeriod.month,
-          ),
-        );
-        await Future<void>.delayed(Duration.zero);
-        bloc.add(
-          const RefreshAnalyticsEvent(
-            weekOffset: 0,
-            period: AnalyticsPeriod.week,
-          ),
-        );
-        await Future<void>.delayed(Duration.zero);
-        bloc.add(
-          const LoadAnalyticsEvent(
-            month: 11,
-            year: 2026,
-            period: AnalyticsPeriod.month,
-          ),
-        );
-      },
-      wait: const Duration(milliseconds: 50),
-      verify: (_) {
-        verify(() => mockUseCase(any())).called(4);
-      },
-    );
-
-    blocTest<AnalyticsBloc, AnalyticsState>(
-      'API gagal → tidak masuk cache, coba lagi tetap hit API',
-      build: () {
-        var callCount = 0;
-        when(() => mockUseCase(any())).thenAnswer((_) async {
-          callCount++;
-          if (callCount == 1) {
-            return const Left(ServerFailure(message: 'oops'));
-          }
-          return Right(_makeData());
-        });
-        return AnalyticsBloc(mockUseCase);
-      },
-      act: (bloc) async {
-        bloc.add(
-          const LoadAnalyticsEvent(weekOffset: 0, period: AnalyticsPeriod.week),
-        );
-        await Future<void>.delayed(Duration.zero);
-        bloc.add(
-          const LoadAnalyticsEvent(weekOffset: 0, period: AnalyticsPeriod.week),
-        );
-      },
-      wait: const Duration(milliseconds: 50),
-      expect: () => [
-        isA<AnalyticsLoading>(),
-        isA<AnalyticsFailure>(),
-        isA<AnalyticsLoading>(),
-        isA<AnalyticsLoaded>(),
-      ],
-      verify: (_) {
-        verify(() => mockUseCase(any())).called(2);
-      },
+      expect: () => [const AnalyticsLoading(), isA<AnalyticsLoaded>()],
     );
   });
 }

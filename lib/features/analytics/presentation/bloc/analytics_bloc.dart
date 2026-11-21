@@ -1,27 +1,24 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
-import '../../domain/entities/analytics_data.dart';
 import '../../domain/usecases/get_analytics_use_case.dart';
+import '../../domain/usecases/refresh_analytics_use_case.dart';
 import 'analytics_event.dart';
 import 'analytics_state.dart';
 
-/// BLoC statistik personal dengan **in-memory cache per parameter**.
+/// BLoC statistik personal.
 ///
-/// Pindah tab atau geser pekan/bulan/tahun menghasilkan [GetAnalyticsParams]
-/// berbeda. Bila params itu sudah pernah dimuat, data langsung di-emit dari
-/// cache tanpa hit API — persis seperti calendar bloc.
-///
-/// Pull-to-refresh ([RefreshAnalyticsEvent]) menghapus **seluruh** cache lalu
-/// memuat ulang params yang sedang tampil, sehingga pengguna selalu mendapat
-/// data segar saat menarik ke bawah.
+/// Cache per parameter hidup di `AnalyticsRepositoryImpl` (in-memory, TTL 5
+/// menit), jadi pindah tab atau geser pekan/bulan/tahun yang pernah dimuat
+/// tidak hit API lagi. Pull-to-refresh ([RefreshAnalyticsEvent]) memakai
+/// usecase yang melewati cache untuk parameter yang sedang tampil.
 @injectable
 class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
   final GetAnalyticsUseCase _getAnalytics;
+  final RefreshAnalyticsUseCase _refreshAnalytics;
 
-  final Map<GetAnalyticsParams, AnalyticsData> _cache = {};
-
-  AnalyticsBloc(this._getAnalytics) : super(const AnalyticsInitial()) {
+  AnalyticsBloc(this._getAnalytics, this._refreshAnalytics)
+    : super(const AnalyticsInitial()) {
     on<LoadAnalyticsEvent>(_onLoadAnalytics);
     on<RefreshAnalyticsEvent>(_onRefreshAnalytics);
   }
@@ -30,59 +27,38 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     LoadAnalyticsEvent event,
     Emitter<AnalyticsState> emit,
   ) async {
-    final params = _paramsFrom(event);
-
-    final cached = _cache[params];
-    if (cached != null) {
-      emit(AnalyticsLoaded(data: cached));
-      return;
-    }
-
     final hasData = state is AnalyticsLoaded;
     if (!hasData) {
       emit(const AnalyticsLoading());
     }
 
-    final result = await _getAnalytics(params);
+    final result = await _getAnalytics(_paramsFrom(event));
+    if (isClosed) return;
 
-    result.fold(
-      (failure) {
-        if (!hasData) emit(AnalyticsFailure(failure.message));
-      },
-      (data) {
-        _cache[params] = data;
-        emit(AnalyticsLoaded(data: data));
-      },
-    );
+    result.fold((failure) {
+      if (!hasData) emit(AnalyticsFailure(failure.message));
+    }, (data) => emit(AnalyticsLoaded(data: data)));
   }
 
   Future<void> _onRefreshAnalytics(
     RefreshAnalyticsEvent event,
     Emitter<AnalyticsState> emit,
   ) async {
-    _cache.clear();
-
     final current = state;
     if (current is AnalyticsLoaded) {
       emit(current.copyWith(isRefreshing: true));
     }
 
-    final params = _paramsFrom(event);
-    final result = await _getAnalytics(params);
+    final result = await _refreshAnalytics(_paramsFrom(event));
+    if (isClosed) return;
 
-    result.fold(
-      (failure) {
-        if (current is! AnalyticsLoaded) {
-          emit(AnalyticsFailure(failure.message));
-        } else {
-          emit(current.copyWith(isRefreshing: false));
-        }
-      },
-      (data) {
-        _cache[params] = data;
-        emit(AnalyticsLoaded(data: data, isRefreshing: false));
-      },
-    );
+    result.fold((failure) {
+      if (current is! AnalyticsLoaded) {
+        emit(AnalyticsFailure(failure.message));
+      } else {
+        emit(current.copyWith(isRefreshing: false));
+      }
+    }, (data) => emit(AnalyticsLoaded(data: data, isRefreshing: false)));
   }
 
   static GetAnalyticsParams _paramsFrom(AnalyticsEvent event) {
