@@ -100,12 +100,14 @@ class QurafyInMemoryCacheManager {
   void put<T>(String key, T value, {Duration? ttl, DateTime? now});
 
   /// Kembalikan nilai cache, atau jalankan [load] sekali lalu simpan.
-  /// Pemanggil bersamaan menunggu future yang sama.
+  /// Pemanggil bersamaan menunggu future yang sama. [ignoreCache] melewati
+  /// pengecekan cache tapi tetap ikut single-flight.
   Future<T> getOrLoad<T>(
     String key,
     Future<T> Function() load, {
     Duration? ttl,
     DateTime? now,
+    bool ignoreCache = false,
   });
 
   void remove(String key);
@@ -116,8 +118,9 @@ class QurafyInMemoryCacheManager {
   /// Buang seluruh entry milik instance ini.
   void clear();
 
+  /// `null` berarti entry tanpa TTL tidak pernah basi selama app berjalan.
   @protected
-  Duration get defaultTtl;
+  Duration? get defaultTtl;
 }
 ```
 
@@ -139,6 +142,8 @@ Catatan implementasi:
 - `getOrLoad` menyimpan future in-flight di peta terpisah supaya kegagalan
   `load` tidak menyisakan cache kosong atau future mati.
 - `now` hanya untuk test, tidak dipakai produksi.
+- `defaultTtl` di class utama `null` (tanpa kedaluwarsa); hanya subclass yang
+  mengisinya (Quran: 1 jam).
 
 ---
 
@@ -193,6 +198,9 @@ builder" — sama seperti konvensi `docs/quran-cache-manager.md` §3.
 ---
 
 ## 8. Roadmap migrasi
+
+Status per saat dokumen ini ditulis: **Fase 1 dan Fase 2 sudah
+diimplementasikan**, Fase 3–6 belum.
 
 Aturan umum tiap fase:
 
