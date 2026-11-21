@@ -4,24 +4,24 @@ import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/constants/storage_keys.dart';
-import '../../../../core/storage/qurafy_cache_manager.dart';
+import '../../../../core/storage/qurafy_preference_store.dart';
 import '../../domain/entities/media_settings.dart';
 import '../../domain/repositories/media_settings_repository.dart';
 import '../models/media_settings_model.dart';
 
-/// Menyimpan preferensi pemutar sebagai satu JSON lewat [QurafyCacheManager].
+/// Menyimpan preferensi pemutar sebagai satu JSON lewat [QurafyPreferenceStore].
 ///
 /// Penulisan parsial membaca nilai tersimpan lebih dulu lalu menggabungkannya,
 /// jadi perubahan kecepatan tidak menimpa volume yang baru diubah.
 @LazySingleton(as: MediaSettingsRepository)
 class MediaSettingsRepositoryImpl implements MediaSettingsRepository {
-  final QurafyCacheManager _cache;
+  final QurafyPreferenceStore _store;
 
-  const MediaSettingsRepositoryImpl(this._cache);
+  const MediaSettingsRepositoryImpl(this._store);
 
   @override
   MediaSettings readSettings() {
-    final raw = _cache.read<String>(StorageKeys.mediaSettings);
+    final raw = _store.read<String>(StorageKeys.mediaSettings);
     if (raw == null || raw.isEmpty) return const MediaSettings();
 
     try {
@@ -60,7 +60,7 @@ class MediaSettingsRepositoryImpl implements MediaSettingsRepository {
   }
 
   Future<void> _write(MediaSettings settings) {
-    return _cache.write(
+    return _store.write(
       StorageKeys.mediaSettings,
       jsonEncode(MediaSettingsModel.toJson(settings)),
     );

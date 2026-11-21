@@ -81,10 +81,10 @@ meng-inject class utama dan memakai TTL per-entry lewat `put`/`getOrLoad`.
 |---|---|---|---|
 | `QurafyInMemoryCacheManager` (baru) | `lib/core/storage/` | cache response/nilai API selama sesi | tidak |
 | `QuranCacheManager` (subclass) | `lib/core/services/` | cache API Quran, TTL default 1 jam | tidak |
-| `QurafyCacheManager` (sudah ada) | `lib/core/storage/` | `SharedPreferences`: preferensi UI, media settings, playback history | ya (disk) |
+| `QurafyPreferenceStore` (rename dari `QurafyCacheManager`) | `lib/core/storage/` | `SharedPreferences`: preferensi UI, media settings, playback history | ya (disk) |
 
-`QurafyCacheManager` tidak berubah; kalau nanti membingungkan, rename terpisah
-ke `QurafyPreferenceStore` (butuh persetujuan karena menyentuh banyak pemanggil).
+Kelas penyimpanan preferensi sudah di-rename menjadi `QurafyPreferenceStore`
+(Fase 6) supaya tidak tertukar dengan cache in-memory.
 
 ---
 
@@ -190,7 +190,7 @@ builder" — sama seperti konvensi `docs/quran-cache-manager.md` §3.
 | `ReciterChapterTracksLocalDataSource` (TTL 3 jam) | persisten ke file, harus bertahan setelah app di-kill |
 | `GoldPriceRepositoryImpl` (TTL 6 jam) | cache disk + fallback saat offline |
 | `ResolveEntitlementUseCase` / `CachedEntitlements` | persisten per `userId` |
-| `MediaSettings`, `PlaybackHistory` | sudah memakai `QurafyCacheManager` (prefs), persistensi disengaja |
+| `MediaSettings`, `PlaybackHistory` | sudah memakai `QurafyPreferenceStore` (prefs), persistensi disengaja |
 | `LocationService._inFlight` | dedupe GPS, bukan cache. Tidak menyimpan hasil supaya pindah kota langsung terdeteksi |
 | `QfConsistencyHeatmap` memo, `TimezoneInterceptor._cachedTimezone` | memo build/platform, bukan data API |
 | `WidgetDataService` snapshot | data native widget via App Group |
@@ -199,8 +199,7 @@ builder" — sama seperti konvensi `docs/quran-cache-manager.md` §3.
 
 ## 8. Roadmap migrasi
 
-Status per saat dokumen ini ditulis: **Fase 1–5 sudah diimplementasikan**, Fase 6
-belum.
+Status per saat dokumen ini ditulis: **Fase 1–6 sudah diimplementasikan**.
 
 Aturan umum tiap fase:
 
@@ -315,11 +314,11 @@ Kriteria selesai: tidak ada regresi fitur terkait, field cache lokal hilang.
 
 ### Fase 6 — Rename `QurafyCacheManager` (terpisah, butuh persetujuan)
 
-- [ ] Rename `lib/core/storage/qurafy_cache_manager.dart` →
+- [x] Rename `lib/core/storage/qurafy_cache_manager.dart` →
       `qurafy_preference_store.dart` (`QurafyPreferenceStore`), perbarui
       pemakai `media_settings_repository_impl.dart`,
-      `playback_history_repository_impl.dart`, dan lainnya.
-- [ ] Tidak ada perubahan perilaku; murni penamaan supaya tidak tertukar dengan
+      `playback_history_repository_impl.dart`, dan test-nya.
+- [x] Tidak ada perubahan perilaku; murni penamaan supaya tidak tertukar dengan
       manager in-memory.
 
 Jangan digabung dengan fase lain.

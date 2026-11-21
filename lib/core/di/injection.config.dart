@@ -576,8 +576,8 @@ import '../services/reminder_notification_presenter.dart' as _i829;
 import '../services/reminder_push_notification_service.dart' as _i774;
 import '../services/system_notification_presenter.dart' as _i569;
 import '../services/system_push_notification_service.dart' as _i491;
-import '../storage/qurafy_cache_manager.dart' as _i60;
 import '../storage/qurafy_in_memory_cache_manager.dart' as _i427;
+import '../storage/qurafy_preference_store.dart' as _i670;
 import '../storage/secure_storage_service.dart' as _i666;
 import 'register_module.dart' as _i291;
 
@@ -682,8 +682,8 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i569.SystemNotificationPresenter>(),
       ),
     );
-    gh.lazySingleton<_i60.QurafyCacheManager>(
-      () => _i60.QurafyCacheManager(gh<_i460.SharedPreferences>()),
+    gh.lazySingleton<_i670.QurafyPreferenceStore>(
+      () => _i670.QurafyPreferenceStore(gh<_i460.SharedPreferences>()),
     );
     gh.lazySingleton<_i695.FocusLockLocalDataSource>(
       () => _i695.FocusLockLocalDataSource(gh<_i460.SharedPreferences>()),
@@ -755,6 +755,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i310.ReadingSessionDraftLocalDataSource>(),
       ),
     );
+    gh.lazySingleton<_i910.MediaSettingsRepository>(
+      () => _i48.MediaSettingsRepositoryImpl(gh<_i670.QurafyPreferenceStore>()),
+    );
     gh.lazySingleton<_i692.FirebaseAuthRemoteDataSource>(
       () => _i692.FirebaseAuthRemoteDataSourceImpl(
         gh<_i59.FirebaseAuth>(),
@@ -763,9 +766,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i666.SecureStorageService>(
       () => _i666.SecureStorageService(gh<_i558.FlutterSecureStorage>()),
-    );
-    gh.lazySingleton<_i902.PlaybackHistoryRepository>(
-      () => _i86.PlaybackHistoryRepositoryImpl(gh<_i60.QurafyCacheManager>()),
     );
     gh.factory<_i623.SyncDailyVerseWidgetUseCase>(
       () => _i623.SyncDailyVerseWidgetUseCase(
@@ -799,9 +799,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i365.LocationOnboardingLocalDataSource>(),
       ),
     );
-    gh.lazySingleton<_i910.MediaSettingsRepository>(
-      () => _i48.MediaSettingsRepositoryImpl(gh<_i60.QurafyCacheManager>()),
-    );
     gh.lazySingleton<_i259.CalendarRemoteDataSource>(
       () => _i259.CalendarRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -824,6 +821,10 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i567.SavedVersesRemoteDataSource>(
       () => _i567.SavedVersesRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.lazySingleton<_i902.PlaybackHistoryRepository>(
+      () =>
+          _i86.PlaybackHistoryRepositoryImpl(gh<_i670.QurafyPreferenceStore>()),
     );
     gh.lazySingleton<_i568.PrayerTimeRepository>(
       () => _i414.PrayerTimeRepositoryImpl(

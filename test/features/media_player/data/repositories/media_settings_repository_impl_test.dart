@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/constants/storage_keys.dart';
-import 'package:qurafy_app/core/storage/qurafy_cache_manager.dart';
+import 'package:qurafy_app/core/storage/qurafy_preference_store.dart';
 import 'package:qurafy_app/features/media_player/data/repositories/media_settings_repository_impl.dart';
 import 'package:qurafy_app/features/media_player/domain/entities/media_settings.dart';
 import 'package:qurafy_app/features/media_player/domain/entities/player_repeat_mode.dart';
@@ -16,7 +16,7 @@ void main() {
   Future<void> boot(Map<String, Object> values) async {
     SharedPreferences.setMockInitialValues(values);
     final prefs = await SharedPreferences.getInstance();
-    repository = MediaSettingsRepositoryImpl(QurafyCacheManager(prefs));
+    repository = MediaSettingsRepositoryImpl(QurafyPreferenceStore(prefs));
   }
 
   setUp(() => boot({}));

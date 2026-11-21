@@ -8,10 +8,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// memakai salinan in-memory dari [SharedPreferences], jadi aman dipanggil di
 /// constructor cubit tanpa menunggu disk.
 @lazySingleton
-class QurafyCacheManager {
+class QurafyPreferenceStore {
   final SharedPreferences _prefs;
 
-  const QurafyCacheManager(this._prefs);
+  const QurafyPreferenceStore(this._prefs);
 
   /// Nilai untuk [key], atau `null` bila kosong atau tipenya tidak cocok.
   ///
