@@ -27,6 +27,27 @@ void main() {
     expect(find.text('Mulai Membaca'), findsOneWidget);
   });
 
+  testWidgets('gagal memuat menampilkan tombol coba lagi, bukan skeleton', (
+    tester,
+  ) async {
+    var retried = false;
+
+    await pump(
+      tester,
+      QuickReadingCard(
+        errorMessage: 'Tidak dapat terhubung ke server.',
+        onRetry: () => retried = true,
+      ),
+    );
+
+    expect(find.text('Gagal memuat data'), findsOneWidget);
+    expect(find.text('Coba lagi'), findsOneWidget);
+    expect(find.text('Mulai Membaca'), findsNothing);
+
+    await tester.tap(find.text('Coba lagi'));
+    expect(retried, isTrue);
+  });
+
   testWidgets('keadaan normal: tag, rentang, meta, dan tombol Mulai', (
     tester,
   ) async {

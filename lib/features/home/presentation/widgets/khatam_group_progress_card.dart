@@ -11,6 +11,7 @@ import '../../../khatam_group/domain/entities/khatam_group.dart';
 import '../../../khatam_group/domain/entities/khatam_group_member.dart';
 import '../../../khatam_group/presentation/widgets/group_member_avatar.dart';
 import 'home_card.dart';
+import 'home_card_error.dart';
 
 /// Kartu ringkas Khatam Bareng di dashboard Home.
 ///
@@ -40,12 +41,18 @@ class KhatamGroupProgressCard extends StatelessWidget {
   /// Sedang memuat data grup — tampilkan kerangka, bukan kartu ajakan.
   final bool isLoading;
 
+  /// Pesan gagal memuat grup; menampilkan tombol coba lagi.
+  final String? errorMessage;
+  final VoidCallback? onRetry;
+
   final VoidCallback? onTap;
 
   const KhatamGroupProgressCard({
     super.key,
     this.group,
     this.isLoading = false,
+    this.errorMessage,
+    this.onRetry,
     this.onTap,
   });
 
@@ -53,8 +60,11 @@ class KhatamGroupProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     if (isLoading) return _LoadingGroupCard(onTap: onTap);
     final group = this.group;
-    if (group == null) return _JoinGroupCard(onTap: onTap);
-    return _LoadedGroupCard(group: group, onTap: onTap);
+    if (group != null) return _LoadedGroupCard(group: group, onTap: onTap);
+    if (errorMessage != null) {
+      return _ErrorGroupCard(message: errorMessage!, onRetry: onRetry);
+    }
+    return _JoinGroupCard(onTap: onTap);
   }
 }
 
@@ -142,6 +152,40 @@ class _LoadingGroupCard extends StatelessWidget {
           ),
 
           // Pemisah statis antar blok, di luar shimmer.
+          const SizedBox(height: 12),
+          Divider(height: 1, thickness: 1, color: colors.edgeSoft),
+          const SizedBox(height: 4),
+        ],
+      ),
+    );
+  }
+}
+
+/// Kartu keadaan gagal memuat data grup, dengan tombol coba lagi.
+class _ErrorGroupCard extends StatelessWidget {
+  final String message;
+  final VoidCallback? onRetry;
+
+  const _ErrorGroupCard({required this.message, this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return _CardShell(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Khatam Quran Grup',
+            style: typography.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: colors.accent,
+            ),
+          ),
+          const SizedBox(height: 5),
+          HomeCardError(message: message, onRetry: onRetry),
           const SizedBox(height: 12),
           Divider(height: 1, thickness: 1, color: colors.edgeSoft),
           const SizedBox(height: 4),

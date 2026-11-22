@@ -251,7 +251,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     });
 
     if (error != null) {
-      emit(HomeError(error!));
+      emit(latest.copyWith(isPlanLoading: false, planError: error));
       return;
     }
 
@@ -568,14 +568,17 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
     var planResolvedToEmpty = false;
     String? planError;
+    String? groupError;
 
     void publish() {
       final resolvedEmpty =
-          planResolvedToEmpty && group == null && !groupLoading;
+          planResolvedToEmpty &&
+          group == null &&
+          !groupLoading &&
+          planError == null &&
+          groupError == null;
 
-      final next = planError != null
-          ? HomeError(planError!)
-          : resolvedEmpty
+      final next = resolvedEmpty
           ? const HomeEmpty()
           : HomeLoaded(
               plan: plan,
@@ -585,6 +588,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               habits: habits,
               isPlanLoading: planLoading,
               isGroupLoading: groupLoading,
+              planError: planError,
+              groupError: groupError,
             );
 
       if (next == state) return;
@@ -620,7 +625,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       final result = await _getMyGroup(const NoParams());
       if (isClosed) return;
 
-      group = result.getOrElse((_) => null);
+      result.fold((failure) => groupError = failure.message, (data) {
+        group = data;
+        groupError = null;
+      });
       groupLoading = false;
       if (isClosed) return;
 

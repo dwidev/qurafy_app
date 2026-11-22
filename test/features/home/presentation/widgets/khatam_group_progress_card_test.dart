@@ -43,6 +43,8 @@ void main() {
     WidgetTester tester, {
     KhatamGroup? group,
     bool isLoading = false,
+    String? errorMessage,
+    VoidCallback? onRetry,
     VoidCallback? onTap,
   }) async {
     await tester.pumpWidget(
@@ -62,6 +64,8 @@ void main() {
                   KhatamGroupProgressCard(
                     group: group,
                     isLoading: isLoading,
+                    errorMessage: errorMessage,
+                    onRetry: onRetry,
                     onTap: onTap,
                   ),
                 ],
@@ -259,5 +263,25 @@ void main() {
     expect(find.textContaining('Sesi'), findsNothing);
     expect(find.textContaining('Terakhir dibaca'), findsNothing);
     expect(find.byIcon(LucideIcons.history), findsNothing);
+  });
+
+  testWidgets('gagal memuat menampilkan tombol coba lagi, bukan skeleton', (
+    tester,
+  ) async {
+    var retried = false;
+
+    await pumpCard(
+      tester,
+      errorMessage: 'Tidak dapat terhubung ke server.',
+      onRetry: () => retried = true,
+    );
+
+    expect(find.text('Khatam Quran Grup'), findsOneWidget);
+    expect(find.text('Gagal memuat data'), findsOneWidget);
+    expect(find.text('Coba lagi'), findsOneWidget);
+    expect(find.byType(QfSkeleton), findsNothing);
+
+    await tester.tap(find.text('Coba lagi'));
+    expect(retried, isTrue);
   });
 }

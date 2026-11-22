@@ -495,7 +495,7 @@ void main() {
     );
 
     blocTest<HomeBloc, HomeState>(
-      'emits [HomeLoading, HomeError] when failure occurs',
+      'kegagalan plan muncul sebagai error kartu, bukan HomeError penuh',
       build: () {
         when(() => mockGetActivePlan(true)).thenAnswer(
           (_) async => const Left(ServerFailure(message: 'Network Error')),
@@ -503,7 +503,15 @@ void main() {
         return homeBloc;
       },
       act: (bloc) => bloc.add(const LoadHomeDataEvent(forceRefresh: true)),
-      expect: () => [const HomeLoading(), const HomeError('Network Error')],
+      expect: () => [
+        const HomeLoading(),
+        const HomeLoaded(
+          isPlanLoading: false,
+          isGroupLoading: true,
+          planError: 'Network Error',
+        ),
+        const HomeLoaded(planError: 'Network Error'),
+      ],
     );
 
     blocTest<HomeBloc, HomeState>(
@@ -605,7 +613,7 @@ void main() {
     );
 
     blocTest<HomeBloc, HomeState>(
-      'kegagalan grup tidak menjatuhkan dashboard — grup jadi null',
+      'kegagalan grup tidak menjatuhkan dashboard — error tampil di kartu',
       build: () {
         when(() => mockGetActivePlan(false)).thenAnswer(
           (_) async => Right((
@@ -634,6 +642,7 @@ void main() {
           currentSchedule: testSchedule,
           progress: null,
           group: null,
+          groupError: 'Group Error',
         ),
       ],
     );

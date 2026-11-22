@@ -45,6 +45,12 @@ class HomeLoaded extends HomeState {
   final bool isPlanLoading;
   final bool isGroupLoading;
 
+  /// Pesan gagal memuat plan/jadwal. Kartu plan menampilkan tombol coba lagi.
+  final String? planError;
+
+  /// Pesan gagal memuat grup. Kartu grup menampilkan tombol coba lagi.
+  final String? groupError;
+
   const HomeLoaded({
     this.plan,
     this.currentSchedule,
@@ -57,6 +63,8 @@ class HomeLoaded extends HomeState {
     this.calendarError,
     this.isPlanLoading = false,
     this.isGroupLoading = false,
+    this.planError,
+    this.groupError,
   });
 
   bool get hasPlan => plan != null;
@@ -79,6 +87,10 @@ class HomeLoaded extends HomeState {
     bool clearGroup = false,
     bool? isPlanLoading,
     bool? isGroupLoading,
+    String? planError,
+    String? groupError,
+    bool clearPlanError = false,
+    bool clearGroupError = false,
   }) {
     return HomeLoaded(
       plan: plan ?? this.plan,
@@ -94,6 +106,8 @@ class HomeLoaded extends HomeState {
           : (calendarError ?? this.calendarError),
       isPlanLoading: isPlanLoading ?? this.isPlanLoading,
       isGroupLoading: isGroupLoading ?? this.isGroupLoading,
+      planError: clearPlanError ? null : (planError ?? this.planError),
+      groupError: clearGroupError ? null : (groupError ?? this.groupError),
     );
   }
 
@@ -110,6 +124,8 @@ class HomeLoaded extends HomeState {
     calendarError,
     isPlanLoading,
     isGroupLoading,
+    planError,
+    groupError,
   ];
 }
 

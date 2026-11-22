@@ -260,9 +260,13 @@ class _HomePageViewState extends State<_HomePageView>
                 final progress = loaded?.progress;
 
                 final group = loaded?.group;
+                final planError = loaded?.planError;
+                final groupError = loaded?.groupError;
 
-                final showsPlanSection = hasActivePlan || isPlanLoading;
-                final showsGroupSection = isGroupLoading || group != null;
+                final showsPlanSection =
+                    hasActivePlan || isPlanLoading || planError != null;
+                final showsGroupSection =
+                    isGroupLoading || group != null || groupError != null;
 
                 final isLocked =
                     (schedule?.isLocked ?? false) ||
@@ -349,6 +353,10 @@ class _HomePageViewState extends State<_HomePageView>
                       ? KhatamGroupProgressCard(
                           group: group,
                           isLoading: isGroupLoading,
+                          errorMessage: group == null ? groupError : null,
+                          onRetry: () => context.read<HomeBloc>().add(
+                            const LoadHomeDataEvent(forceRefresh: true),
+                          ),
                           onTap: () =>
                               context.go(AppRouter.khatamGroupListPath),
                         )
@@ -360,6 +368,10 @@ class _HomePageViewState extends State<_HomePageView>
                       const SizedBox(height: QurafySpacing.space2),
                       QuickReadingCard(
                         isLoading: isPlanLoading,
+                        errorMessage: plan == null ? planError : null,
+                        onRetry: () => context.read<HomeBloc>().add(
+                          const LoadHomeDataEvent(forceRefresh: true),
+                        ),
                         tagText: scheduleTag,
                         rangeText: scheduleRange,
                         arabicText: schedule?.formattedArabicSurahName,

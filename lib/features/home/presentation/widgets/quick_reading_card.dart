@@ -7,6 +7,7 @@ import 'package:qurafy_app/core/widgets/qf_progress_bar.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 
 import 'home_card.dart';
+import 'home_card_error.dart';
 
 /// Kartu **TODAY** — target tilawah hari ini di puncak dashboard Home.
 ///
@@ -61,6 +62,10 @@ class QuickReadingCard extends StatelessWidget {
   /// tampil supaya tidak ada lompatan saat data tiba.
   final bool isLoading;
 
+  /// Pesan gagal memuat plan/jadwal; menampilkan tombol coba lagi.
+  final String? errorMessage;
+  final VoidCallback? onRetry;
+
   const QuickReadingCard({
     super.key,
     this.onTap,
@@ -89,6 +94,8 @@ class QuickReadingCard extends StatelessWidget {
     this.targetKhatam,
     this.onPlanTap,
     this.isLoading = false,
+    this.errorMessage,
+    this.onRetry,
   });
 
   @override
@@ -96,6 +103,26 @@ class QuickReadingCard extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final hasPlanProgress = percent != null;
+
+    if (errorMessage != null) {
+      return HomeCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Khatam Quran personal',
+              style: typography.caption.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colors.accent,
+              ),
+            ),
+            const SizedBox(height: 5),
+            HomeCardError(message: errorMessage!, onRetry: onRetry),
+          ],
+        ),
+      );
+    }
 
     return HomeCard(
       padding: const EdgeInsets.all(16),
