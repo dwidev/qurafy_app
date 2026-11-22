@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/mushaf_theme.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_ornaments.dart';
@@ -55,12 +56,16 @@ class ReaderPreviewCard extends StatelessWidget {
   final String? reciterStyle;
   final int? reciterId;
 
+  /// Tema kertas untuk pratinjau mode halaman.
+  final MushafTheme mushafTheme;
+
   const ReaderPreviewCard({
     super.key,
     required this.settings,
     required this.reciterName,
     this.reciterStyle,
     this.reciterId,
+    this.mushafTheme = mushafClassicTheme,
   });
 
   @override
@@ -76,11 +81,6 @@ class ReaderPreviewCard extends StatelessWidget {
     final metaStyle = typography.caption.copyWith(
       color: colors.muted,
       fontSize: 11.5,
-    );
-    final pageArabicStyle = QurafyTypography.getArabicTextStyle(
-      fontFamilyKey: 'scheherazade',
-      fontSize: 17.0,
-      color: colors.ink,
     );
     final verseArabicStyle = QurafyTypography.getArabicTextStyle(
       fontFamilyKey: settings.arabicFontFamily,
@@ -115,32 +115,45 @@ class ReaderPreviewCard extends StatelessWidget {
           ),
           const SizedBox(height: 16.0),
           if (isPageMode)
-            Container(
-              width: double.infinity,
-              decoration: BoxDecoration(color: colors.surface),
-              child: CustomPaint(
-                foregroundPainter: MushafPageFramePainter(
-                  color: colors.accent.withValues(alpha: 0.50),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12.0,
-                    vertical: 8.0,
-                  ),
-                  child: CustomPaint(
-                    painter: _PageRulesPainter(
-                      lineHeight: 17.0 * 2.2,
-                      color: colors.accent.withValues(alpha: 0.16),
+            mushafTheme.wrap(
+              context,
+              Builder(
+                builder: (context) {
+                  final colors = context.colors;
+                  final pageArabicStyle = QurafyTypography.getArabicTextStyle(
+                    fontFamilyKey: 'scheherazade',
+                    fontSize: 17.0,
+                    color: colors.ink,
+                  );
+                  return Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(color: colors.surface),
+                    child: CustomPaint(
+                      foregroundPainter: MushafPageFramePainter(
+                        color: colors.accent.withValues(alpha: 0.50),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12.0,
+                          vertical: 8.0,
+                        ),
+                        child: CustomPaint(
+                          painter: _PageRulesPainter(
+                            lineHeight: 17.0 * 2.2,
+                            color: colors.accent.withValues(alpha: 0.16),
+                          ),
+                          child: _pageLineText(
+                            pageArabicStyle,
+                            _previewLines,
+                            const [2, 3, 4],
+                            context: context,
+                            showTajweed: settings.showTajweed,
+                          ),
+                        ),
+                      ),
                     ),
-                    child: _pageLineText(
-                      pageArabicStyle,
-                      _previewLines,
-                      const [2, 3, 4],
-                      context: context,
-                      showTajweed: settings.showTajweed,
-                    ),
-                  ),
-                ),
+                  );
+                },
               ),
             )
           else ...[

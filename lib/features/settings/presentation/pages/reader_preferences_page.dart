@@ -4,9 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/design_system/mushaf_theme.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_form_card.dart';
 import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
+import 'package:qurafy_app/core/widgets/qf_paywall_bottom_sheet.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_state.dart';
 import 'package:qurafy_app/features/quran/presentation/pages/tajweed_info_page.dart';
 import 'package:qurafy_app/features/settings/domain/entities/user_settings.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/reciters/reciters_cubit.dart';
@@ -20,6 +24,7 @@ import 'package:qurafy_app/features/settings/presentation/widgets/audio_murottal
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_content_toggles.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_mode_selector.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_preview_card.dart';
+import 'package:qurafy_app/features/settings/presentation/widgets/mushaf_theme_selector.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reciter_picker_bottom_sheet.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
@@ -261,6 +266,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                     reciterName: reciterName,
                     reciterStyle: reciterStyle,
                     reciterId: recitationId,
+                    mushafTheme: mushafThemeById(settings.mushafTheme),
                   ),
                   const SizedBox(height: QurafySpacing.space5),
 
@@ -301,6 +307,29 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                       ],
                     ],
                   ),
+                  if (isPageMode) ...[
+                    const SizedBox(height: QurafySpacing.space4),
+                    QfFormCard(
+                      title: 'Tema mushaf',
+                      children: [
+                        BlocBuilder<EntitlementCubit, EntitlementState>(
+                          builder: (context, entitlement) {
+                            return MushafThemeSelector(
+                              selectedId: settings.mushafTheme,
+                              isPro: entitlement.isPro,
+                              onLockedTap: () =>
+                                  QfPaywallBottomSheet.show(context: context),
+                              onSelected: (id) {
+                                _updateSettings(
+                                  settings.copyWith(mushafTheme: id),
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: QurafySpacing.space4),
 
                   QfFormCard(

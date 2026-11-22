@@ -14,6 +14,7 @@ class UserSettingsModel extends UserSettings {
     super.showTranslation,
     super.showTransliteration,
     super.showTajweed,
+    super.mushafTheme,
     this.updatedAt,
   });
 
@@ -49,6 +50,7 @@ class UserSettingsModel extends UserSettings {
       showTranslation: rawShowTranslation ?? true,
       showTransliteration: rawShowTransliteration ?? false,
       showTajweed: rawShowTajweed ?? false,
+      mushafTheme: json['mushafTheme'] as String? ?? 'classic',
       updatedAt: rawUpdatedAt != null ? DateTime.tryParse(rawUpdatedAt) : null,
     );
   }
@@ -71,6 +73,7 @@ class UserSettingsModel extends UserSettings {
       'showTranslation': showTranslation,
       'showTransliteration': showTransliteration,
       'showTajweed': showTajweed,
+      'mushafTheme': mushafTheme,
     };
   }
 }

@@ -4836,6 +4836,7 @@ _(Catatan Android: server memposting lewat channel notifikasi `qurafy_reminders`
     "showTranslation": true,
     "showTransliteration": true,
     "showTajweed": false,
+    "mushafTheme": "classic",
     "updatedAt": "2026-09-06T15:00:00Z"
   }
 }
@@ -4856,7 +4857,8 @@ _(Catatan Android: server memposting lewat channel notifikasi `qurafy_reminders`
   "recitationId": 7,
   "showTranslation": true,
   "showTransliteration": false,
-  "showTajweed": true
+  "showTajweed": true,
+  "mushafTheme": "krem"
 }
 ```
 
@@ -4879,6 +4881,7 @@ _(Catatan Android: server memposting lewat channel notifikasi `qurafy_reminders`
 - `showTranslation`: boolean
 - `showTransliteration`: boolean
 - `showTajweed`: boolean
+- `mushafTheme`: `"classic"`, `"zaitun"`, `"krem"`, `"gading"`, `"sutra"`, `"zamrud"`, `"marun"`, atau `"nila"`. `krem`/`gading`/`sutra`/`zamrud`/`marun`/`nila` hanya untuk paket Pro — pengguna Free mendapat `422 MUSHAF_THEME_PRO_REQUIRED`
 
 ### 6.3 User Timezone (`/api/v1/me/timezone`)
 

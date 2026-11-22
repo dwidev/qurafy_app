@@ -82,12 +82,14 @@ class _QuranMushafViewState extends State<_QuranMushafView> {
     final userSettings = settings is SettingsLoaded ? settings.settings : null;
     final recitationId = userSettings?.recitationId ?? 7;
     final showTajweed = userSettings?.showTajweed ?? false;
+    final mushafTheme = userSettings?.mushafTheme ?? 'classic';
 
     return QfMushafShell(
       key: _shellKey,
       initialPage: widget.initialPage,
       recitationId: recitationId,
       showTajweed: showTajweed,
+      mushafTheme: mushafTheme,
       favoriteAyahsBySurah: saved.favoritesBySurah,
       bookmarkedAyahsBySurah: saved.bookmarksBySurah,
       onAyahTap: _showAyahSheet,

@@ -15,6 +15,7 @@ import '../../../features/quran/presentation/bloc/mushaf/mushaf_page_state.dart'
 import 'mushaf/mushaf_madinah_page.dart';
 import 'mushaf/mushaf_page_skeleton.dart';
 import '../../design_system/spacing.dart';
+import '../../design_system/mushaf_theme.dart';
 import '../../di/injection.dart';
 import '../../extensions/context_extension.dart';
 import '../qf_mini_toast.dart';
@@ -122,6 +123,9 @@ class QfMushafShell extends StatefulWidget {
   /// Warnai teks mushaf dengan aturan tajwid (`textUthmaniTajweed`).
   final bool showTajweed;
 
+  /// Id tema kertas mushaf (`classic`, `krem`, `zaitun`, `malam`).
+  final String mushafTheme;
+
   /// Callback tombol back (header & tombol sistem).
   ///
   /// Bila `null`, shell langsung `context.pop()`. Host yang ingin menahan
@@ -157,6 +161,7 @@ class QfMushafShell extends StatefulWidget {
     this.highlightStartVerse = false,
     this.sessionStartPosition,
     this.showTajweed = false,
+    this.mushafTheme = 'classic',
     this.onBack,
     this.onAudioPlayingChanged,
     this.onPageLoaded,
@@ -402,6 +407,11 @@ class QfMushafShellState extends State<QfMushafShell>
 
   @override
   Widget build(BuildContext context) {
+    return mushafThemeById(widget.mushafTheme)
+        .wrap(context, Builder(builder: _buildThemedShell));
+  }
+
+  Widget _buildThemedShell(BuildContext context) {
     final colors = context.colors;
 
     return BlocProvider.value(
@@ -600,6 +610,7 @@ class QfMushafShellState extends State<QfMushafShell>
                     highlightStartVerse: widget.highlightStartVerse,
                     sessionStartPosition: widget.sessionStartPosition,
                     showTajweed: widget.showTajweed,
+                    mushafTheme: mushafThemeById(widget.mushafTheme),
                     onAyahTap: (surahId, ayahNumber) => widget.onAyahTap?.call(
                       surahId,
                       ayahNumber,
@@ -627,7 +638,9 @@ class QfMushafShellState extends State<QfMushafShell>
                         ),
                       ),
                     )
-                  : const MushafPageSkeleton(),
+                  : MushafPageSkeleton(
+                      mushafTheme: mushafThemeById(widget.mushafTheme),
+                    ),
             );
           },
         );

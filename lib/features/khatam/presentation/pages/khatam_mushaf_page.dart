@@ -780,13 +780,16 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   }
 
   Widget _buildShell(SavedVersesState saved) {
-    final settingsState = context.read<SettingsBloc>().state;
+    final settingsState = context.watch<SettingsBloc>().state;
     final recitationId = settingsState is SettingsLoaded
         ? settingsState.settings.recitationId
         : 7;
     final showTajweed = settingsState is SettingsLoaded
         ? settingsState.settings.showTajweed
         : false;
+    final mushafTheme = settingsState is SettingsLoaded
+        ? settingsState.settings.mushafTheme
+        : 'classic';
 
     return QfMushafShell(
       key: _shellKey,
@@ -798,6 +801,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
       targetEndPosition: widget.endPosition,
       recitationId: recitationId,
       showTajweed: showTajweed,
+      mushafTheme: mushafTheme,
       favoriteAyahsBySurah: saved.favoritesBySurah,
       bookmarkedAyahsBySurah: saved.bookmarksBySurah,
       onUserInteraction: _dismissOverlay,

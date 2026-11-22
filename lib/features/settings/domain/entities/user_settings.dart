@@ -14,6 +14,10 @@ class UserSettings extends Equatable {
   /// (lihat catatan `toJson` di model).
   final bool showTajweed;
 
+  /// Palet kertas mushaf pilihan user: `classic`, `krem`, `zaitun`, atau
+  /// `malam`. Hanya berlaku di mode baca per halaman.
+  final String mushafTheme;
+
   const UserSettings({
     this.userId = '',
     this.theme = 'light',
@@ -24,6 +28,7 @@ class UserSettings extends Equatable {
     this.showTranslation = true,
     this.showTransliteration = false,
     this.showTajweed = false,
+    this.mushafTheme = 'classic',
   });
 
   UserSettings copyWith({
@@ -36,6 +41,7 @@ class UserSettings extends Equatable {
     bool? showTranslation,
     bool? showTransliteration,
     bool? showTajweed,
+    String? mushafTheme,
   }) {
     return UserSettings(
       userId: userId ?? this.userId,
@@ -47,6 +53,7 @@ class UserSettings extends Equatable {
       showTranslation: showTranslation ?? this.showTranslation,
       showTransliteration: showTransliteration ?? this.showTransliteration,
       showTajweed: showTajweed ?? this.showTajweed,
+      mushafTheme: mushafTheme ?? this.mushafTheme,
     );
   }
 
@@ -61,5 +68,6 @@ class UserSettings extends Equatable {
     showTranslation,
     showTransliteration,
     showTajweed,
+    mushafTheme,
   ];
 }

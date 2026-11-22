@@ -59,6 +59,7 @@ const Map<String, String> _byCode = {
       'Menjadi host Khatam Bareng tersedia di paket Pro.',
   'REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED':
       'Jam pengingat pilihan sendiri tersedia di paket Pro.',
+  'MUSHAF_THEME_PRO_REQUIRED': 'Tema mushaf ini tersedia di paket Pro.',
 
   // Khatam Bareng / grup
   'GROUP_NOT_FOUND': 'Grup tidak ditemukan.',

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../design_system/mushaf_theme.dart';
 import '../../../design_system/spacing.dart';
 import '../../../extensions/context_extension.dart';
 import '../../qf_skeleton.dart';
@@ -12,7 +13,9 @@ import 'mushaf_ornaments.dart';
 /// Satu halaman penuh dengan bingkai yang sama seperti halaman mushaf asli,
 /// lalu dipecah menjadi 15 baris skeleton seperti jumlah baris mushaf.
 class MushafPageSkeleton extends StatelessWidget {
-  const MushafPageSkeleton({super.key});
+  final MushafTheme mushafTheme;
+
+  const MushafPageSkeleton({super.key, this.mushafTheme = mushafClassicTheme});
 
   /// Rasio lebar terhadap tinggi halaman, sama dengan halaman mushaf asli.
   static const double _pageWidthRatio = 0.60;
@@ -22,6 +25,10 @@ class MushafPageSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return mushafTheme.wrap(context, Builder(builder: _buildThemedSkeleton));
+  }
+
+  Widget _buildThemedSkeleton(BuildContext context) {
     final colors = context.colors;
     final isDark = context.theme.brightness == Brightness.dark;
 

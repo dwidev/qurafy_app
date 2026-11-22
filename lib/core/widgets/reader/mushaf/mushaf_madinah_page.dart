@@ -5,6 +5,7 @@ import 'dart:ui';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../design_system/mushaf_theme.dart';
 import '../../../extensions/context_extension.dart';
 import '../../../design_system/spacing.dart';
 
@@ -95,6 +96,9 @@ class MushafMadinahPage extends StatelessWidget {
   /// Progres sapuan kata aktif (0..1), digerakkan suara.
   final double revealFraction;
 
+  /// Palet kertas halaman ini.
+  final MushafTheme mushafTheme;
+
   const MushafMadinahPage({
     super.key,
     required this.pageData,
@@ -118,6 +122,7 @@ class MushafMadinahPage extends StatelessWidget {
     this.hideText = false,
     this.revealWordCount,
     this.revealFraction = 0.0,
+    this.mushafTheme = mushafClassicTheme,
   });
 
   bool get _hasBlurredContent {
@@ -176,6 +181,7 @@ class MushafMadinahPage extends StatelessWidget {
         revealStartIndex: slot.line == null
             ? 0
             : (lineStart[slot.line!.lineNumber] ?? 0),
+        flowColor: mushafTheme.flowColor,
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(
         surahId: slot.surahId ?? 1,
@@ -200,6 +206,10 @@ class MushafMadinahPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return mushafTheme.wrap(context, Builder(builder: _buildThemedPage));
+  }
+
+  Widget _buildThemedPage(BuildContext context) {
     if (pageData.pageNumber == 1 || pageData.pageNumber == 2) {
       return MushafOpeningSpreadPage(
         pageData: pageData,
@@ -220,6 +230,7 @@ class MushafMadinahPage extends StatelessWidget {
         sessionStartPosition: sessionStartPosition,
         showTajweed: showTajweed,
         hideText: hideText,
+        flowColor: mushafTheme.flowColor,
       );
     }
 
@@ -386,6 +397,9 @@ class MushafOpeningSpreadPage extends StatelessWidget {
   /// nomor ayat tetap tampil.
   final bool hideText;
 
+  /// Warna sapuan kata berjalan untuk sesi audio.
+  final Color flowColor;
+
   const MushafOpeningSpreadPage({
     super.key,
     required this.pageData,
@@ -407,6 +421,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
     this.sessionStartPosition,
     this.showTajweed = false,
     this.hideText = false,
+    this.flowColor = const Color(0xFF16A34A),
   });
 
   bool get _hasBlurredContent {
@@ -467,6 +482,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
           sessionStartPosition: sessionStartPosition,
           showTajweed: showTajweed,
           hideText: hideText,
+          flowColor: flowColor,
         ),
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(

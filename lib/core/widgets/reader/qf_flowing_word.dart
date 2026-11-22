@@ -16,6 +16,10 @@ class QfFlowingWord extends StatefulWidget {
   final TextStyle baseStyle;
   final QurafyColors colors;
 
+  /// Warna sapuan kata berjalan. Bila null memakai `colors.accent`; tema
+  /// mushaf mengirim warna khusus agar sapuan tetap tegas di atas kertasnya.
+  final Color? flowColor;
+
   /// Tambahkan spasi setelah teks (dipakai `Wrap` di reader ayat). Matikan
   /// untuk layout justified mushaf yang mengatur jarak antar kata sendiri.
   final bool trailingSpace;
@@ -40,6 +44,7 @@ class QfFlowingWord extends StatefulWidget {
     this.duration,
     required this.baseStyle,
     required this.colors,
+    this.flowColor,
     this.trailingSpace = true,
     this.startProgress = 0.0,
     this.maskBleed = 0.0,
@@ -115,10 +120,11 @@ class _QfFlowingWordState extends State<QfFlowingWord>
   Widget build(BuildContext context) {
     final text = widget.trailingSpace ? '${widget.text} ' : widget.text;
     final spans = widget.spans;
+    final flow = widget.flowColor ?? widget.colors.accent;
 
     // Mode tajwid: warna aturan tidak pernah diganti. Kata aktif hanya diberi
     // lapisan accent transparan berbentuk huruf yang merambat mengikuti audio.
-    if (spans != null) return _buildTajweedWord(spans);
+    if (spans != null) return _buildTajweedWord(spans, flow);
 
     // 1. Kata yang belum aktif sama sekali: Render Text murni tanpa ShaderMask
     if (!widget.isCurrent && !widget.isPast) {
@@ -133,7 +139,7 @@ class _QfFlowingWordState extends State<QfFlowingWord>
     if (widget.isPast) {
       return Text(
         text,
-        style: widget.baseStyle.copyWith(color: widget.colors.accent),
+        style: widget.baseStyle.copyWith(color: flow),
         textDirection: TextDirection.rtl,
       );
     }
@@ -155,12 +161,7 @@ class _QfFlowingWordState extends State<QfFlowingWord>
             return LinearGradient(
               begin: Alignment.centerRight,
               end: Alignment.centerLeft,
-              colors: [
-                widget.colors.accent,
-                widget.colors.accent,
-                widget.colors.ink,
-                widget.colors.ink,
-              ],
+              colors: [flow, flow, widget.colors.ink, widget.colors.ink],
               stops: [0.0, stop1, stop2, 1.0],
             ).createShader(bounds);
           },
@@ -178,13 +179,13 @@ class _QfFlowingWordState extends State<QfFlowingWord>
   /// Kata bermode tajwid mengikuti gaya flowing biasa: kata lewat berwarna
   /// accent, kata aktif disapu accent. Bedanya, bagian kata aktif yang belum
   /// tersentuh sapuan dan kata yang belum dibaca tetap memakai warna tajwid.
-  Widget _buildTajweedWord(List<InlineSpan> spans) {
+  Widget _buildTajweedWord(List<InlineSpan> spans, Color flow) {
     if (!widget.isCurrent && !widget.isPast) return _richText(spans);
 
     if (widget.isPast) {
       return Text(
         widget.trailingSpace ? '${widget.text} ' : widget.text,
-        style: widget.baseStyle.copyWith(color: widget.colors.accent),
+        style: widget.baseStyle.copyWith(color: flow),
         textDirection: TextDirection.rtl,
       );
     }
@@ -198,7 +199,7 @@ class _QfFlowingWordState extends State<QfFlowingWord>
 
         final double stop1 = sweep.clamp(0.0, 1.0);
         final double stop2 = (sweep + bandWidth).clamp(0.0, 1.0);
-        final accent = widget.colors.accent;
+        final accent = flow;
         final clear = accent.withValues(alpha: 0.0);
 
         return Stack(
