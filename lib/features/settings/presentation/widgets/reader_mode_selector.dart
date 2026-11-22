@@ -34,7 +34,7 @@ class ReaderModeSelector extends StatelessWidget {
       child: IgnorePointer(
         ignoring: !enabled,
         child: QfSegmentedTabs(
-          labels: const ['Per Ayat', 'Per Halaman (Mushaf)'],
+          labels: const ['Per Ayat', 'Mushaf'],
           icons: const [LucideIcons.list, LucideIcons.bookOpen],
           selectedIndex: isMushaf ? 1 : 0,
           onChanged: (index) => onModeChanged(index == 1 ? 'mushaf' : 'verse'),
