@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'dart:math' as math;
 import 'dart:ui';
 
+import '../../../design_system/mushaf_theme.dart';
 import '../../../extensions/context_extension.dart';
 
 import '../../../../features/quran/domain/entities/mushaf_page.dart';
@@ -109,8 +110,8 @@ class MushafJustifiedLineRow extends StatefulWidget {
   /// Indeks global kata pertama pada baris ini untuk reveal progresif.
   final int revealStartIndex;
 
-  /// Warna sapuan kata berjalan; null = `context.colors.accent`.
-  final Color? flowColor;
+  /// Palet halaman ini; dipakai warna sapuan kata dan tooltip.
+  final MushafTheme? mushafTheme;
 
   const MushafJustifiedLineRow({
     super.key,
@@ -136,7 +137,7 @@ class MushafJustifiedLineRow extends StatefulWidget {
     this.revealWordCount,
     this.revealFraction = 0.0,
     this.revealStartIndex = 0,
-    this.flowColor,
+    this.mushafTheme,
   });
 
   @override
@@ -331,6 +332,7 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
       contextLabel:
           'QS ${spec.word.verseKey} • Kata ${spec.word.positionInVerse}',
       fontFamilyKey: 'scheherazade',
+      mushafTheme: widget.mushafTheme,
     );
   }
 
@@ -351,6 +353,7 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
   List<Widget> _buildWordWidgets({required double highlightExpand}) {
     final colors = context.colors;
     final style = _style!;
+    final flowColor = widget.mushafTheme?.flowColor ?? colors.accent;
     final activeKey = widget.activeVerseKey;
     final activePos = widget.activeWordPosition;
     final wordWidgets = <Widget>[];
@@ -425,7 +428,7 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
               maskBleed: (style.fontSize ?? 21.0) * 0.85,
               baseStyle: style,
               colors: colors,
-              flowColor: widget.flowColor,
+              flowColor: flowColor,
               trailingSpace: false,
             );
           } else if (isCurrent) {
@@ -440,16 +443,14 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
               maskBleed: (style.fontSize ?? 21.0) * 0.85,
               baseStyle: style,
               colors: colors,
-              flowColor: widget.flowColor,
+              flowColor: flowColor,
               trailingSpace: false,
             );
           } else {
             wordWidget = Text(
               spec.cleanText,
               textDirection: TextDirection.rtl,
-              style: isPast
-                  ? style.copyWith(color: widget.flowColor ?? colors.accent)
-                  : style,
+              style: isPast ? style.copyWith(color: flowColor) : style,
               maxLines: 1,
               softWrap: false,
             );

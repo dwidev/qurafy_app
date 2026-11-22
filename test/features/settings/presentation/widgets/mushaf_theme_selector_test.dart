@@ -30,6 +30,7 @@ void main() {
     for (final theme in mushafThemes) {
       expect(find.text(theme.label), findsOneWidget);
     }
+    expect(find.text('PRO'), findsNothing);
 
     await tester.ensureVisible(find.text('Zamrud'));
     await tester.pumpAndSettle();
@@ -50,6 +51,8 @@ void main() {
         ),
       ),
     );
+
+    expect(find.text('PRO'), findsNWidgets(6));
 
     await tester.ensureVisible(find.text('Marun'));
     await tester.pumpAndSettle();

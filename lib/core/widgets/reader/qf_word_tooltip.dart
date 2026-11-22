@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../features/quran/presentation/bloc/audio/quran_word_audio_cubit.dart';
+import '../../design_system/mushaf_theme.dart';
 import '../../design_system/spacing.dart';
 import '../../di/injection.dart';
 import '../../extensions/context_extension.dart';
@@ -100,6 +101,7 @@ class QfWordTooltip extends StatefulWidget {
     VoidCallback? onPlayAudio,
     VoidCallback? onDismiss,
     ValueNotifier<bool>? isPlayingNotifier,
+    MushafTheme? mushafTheme,
   }) {
     final overlayState = Overlay.of(context);
     late final OverlayEntry entry;
@@ -126,6 +128,10 @@ class QfWordTooltip extends StatefulWidget {
             onDismiss?.call();
           },
         );
+
+        if (mushafTheme != null) {
+          host = mushafTheme.wrap(overlayContext, host);
+        }
 
         if (getIt.isRegistered<QuranWordAudioCubit>()) {
           host = BlocProvider<QuranWordAudioCubit>(
@@ -394,11 +400,11 @@ class _QfWordTooltipState extends State<QfWordTooltip> {
     required bool isPlaying,
     required bool isPaused,
   }) {
-    final activeGradient = const LinearGradient(
+    final activeGradient = LinearGradient(
       colors: [
-        Color(0xFF15803D), // green 700
-        Color(0xFF22C55E), // green 500
-        Color(0xFF4ADE80), // green 400
+        colors.accentDeep,
+        colors.accent,
+        Color.alphaBlend(colors.accent.withValues(alpha: 0.55), colors.surface),
       ],
     );
     final pausedGradient = LinearGradient(
@@ -429,8 +435,7 @@ class _QfWordTooltipState extends State<QfWordTooltip> {
                 boxShadow: isPlaying
                     ? [
                         BoxShadow(
-                          color: const Color(0xFF22C55E)
-                              .withValues(alpha: 0.45),
+                          color: colors.accent.withValues(alpha: 0.45),
                           blurRadius: 4.0,
                           offset: const Offset(0.0, 1.0),
                         ),

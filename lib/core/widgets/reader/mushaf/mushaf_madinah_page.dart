@@ -181,7 +181,7 @@ class MushafMadinahPage extends StatelessWidget {
         revealStartIndex: slot.line == null
             ? 0
             : (lineStart[slot.line!.lineNumber] ?? 0),
-        flowColor: mushafTheme.flowColor,
+        mushafTheme: mushafTheme,
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(
         surahId: slot.surahId ?? 1,
@@ -230,7 +230,7 @@ class MushafMadinahPage extends StatelessWidget {
         sessionStartPosition: sessionStartPosition,
         showTajweed: showTajweed,
         hideText: hideText,
-        flowColor: mushafTheme.flowColor,
+        mushafTheme: mushafTheme,
       );
     }
 
@@ -397,8 +397,8 @@ class MushafOpeningSpreadPage extends StatelessWidget {
   /// nomor ayat tetap tampil.
   final bool hideText;
 
-  /// Warna sapuan kata berjalan untuk sesi audio.
-  final Color flowColor;
+  /// Palet halaman pembuka; sama dengan halaman mushaf biasa.
+  final MushafTheme mushafTheme;
 
   const MushafOpeningSpreadPage({
     super.key,
@@ -421,7 +421,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
     this.sessionStartPosition,
     this.showTajweed = false,
     this.hideText = false,
-    this.flowColor = const Color(0xFF16A34A),
+    this.mushafTheme = mushafClassicTheme,
   });
 
   bool get _hasBlurredContent {
@@ -482,7 +482,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
           sessionStartPosition: sessionStartPosition,
           showTajweed: showTajweed,
           hideText: hideText,
-          flowColor: flowColor,
+          mushafTheme: mushafTheme,
         ),
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(

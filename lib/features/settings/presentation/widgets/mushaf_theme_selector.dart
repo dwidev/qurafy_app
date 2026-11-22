@@ -149,7 +149,7 @@ class _MushafThemeTile extends StatelessWidget {
                           ),
                         ),
                       ),
-                    if (theme.pro)
+                    if (theme.pro && locked)
                       const Positioned(
                         top: 4.0,
                         right: 4.0,
