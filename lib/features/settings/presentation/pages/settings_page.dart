@@ -208,28 +208,6 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
     );
   }
 
-  /// Dummy hapus akun: endpoint backend belum ada, jadi aksi sementara hanya
-  /// mengakhiri sesi dan kembali ke layar login.
-  ///
-  /// shortcut: data akun belum benar-benar dihapus di server; ganti dengan
-  /// panggilan `DELETE /api/v1/me` plus pembersihan cache lokal saat endpoint
-  /// tersedia.
-  Future<void> _showDeleteAccountDialog(BuildContext context) async {
-    final confirmed = await QfNativeConfirmDialog.show(
-      context: context,
-      title: 'Hapus Akun',
-      message: 'Semua data akun dan riwayat bacaan akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.',
-      confirmLabel: 'Hapus Akun',
-      cancelLabel: 'Batal',
-      isDestructive: true,
-    );
-
-    if (confirmed == true && context.mounted) {
-      QfLoadingDialog.show(context);
-      context.read<AuthBloc>().add(const AuthLogoutRequested());
-    }
-  }
-
   Future<void> _showLogoutDialog(BuildContext context) async {
     final confirmed = await QfNativeConfirmDialog.show(
       context: context,
@@ -454,11 +432,6 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                           SettingsItem(
                             icon: LucideIcons.info,
                             title: 'Versi aplikasi',
-                          ),
-                          SettingsItem(
-                            icon: LucideIcons.trash2,
-                            title: 'Hapus akun',
-                            onTap: () => _showDeleteAccountDialog(context),
                           ),
                         ],
                       ),
