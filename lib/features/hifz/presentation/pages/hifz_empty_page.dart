@@ -25,7 +25,8 @@ import '../widgets/hifz_intro_overlay.dart';
 /// 2. **Ada riwayat** — ringkasan hafalan, daftar surah yang sudah dihafal,
 ///    muraja'ah bebas, dan riwayat rencana yang sudah selesai.
 ///
-/// Saat pertama dibuka, [HifzIntroOverlay] tampil sekali di atas layar ini.
+/// Setiap kali dibuka, [HifzIntroOverlay] tampil di atas layar ini dengan
+/// catatan bahwa mode hafalan masih dalam pengembangan.
 ///
 /// shortcut: keadaan "ada riwayat" memakai data dummy ([hifz_demo_data.dart])
 /// dan ditukar lewat tombol pratinjau di app bar, tanpa backend.
@@ -37,17 +38,12 @@ class HifzEmptyPage extends StatefulWidget {
 }
 
 class _HifzEmptyPageState extends State<HifzEmptyPage> {
-  /// Pengantar hanya tampil sekali per sesi aplikasi.
-  static bool _introShown = false;
-
   /// Keadaan yang sedang dipratinjau. Bawaan: benar-benar kosong.
   bool _hasHistory = false;
 
   @override
   void initState() {
     super.initState();
-    if (_introShown) return;
-    _introShown = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) HifzIntroOverlay.show(context);
     });

@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/theme.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/chips/qf_chip.dart';
 import '../../../../core/widgets/reader/qf_flowing_word.dart';
 import '../hifz_demo_data.dart';
 import 'reveal_arabic_word.dart';
@@ -17,10 +18,15 @@ import 'reveal_arabic_word.dart';
 /// `showGeneralDialog` + `BackdropFilter` + tema gelap, isi duduk langsung di
 /// atas latar yang diburamkan — tanpa kartu putih.
 ///
-/// Animasi memutar satu siklus, lalu menutup sendiri:
+/// Dua langkah berputar terus tanpa berhenti:
 /// 1. **Dengar** — teks tersapu *flowing* kata demi kata + bilah audio.
 /// 2. **Uji** — teks menghilang lalu tersingkap perlahan ([RevealArabicWord])
 ///    + mikrofon berdenyut.
+///
+/// Overlay sengaja tidak punya tombol tutup dan tidak menutup sendiri: selama
+/// mode hafalan masih dalam pengembangan, pengguna tidak boleh masuk ke alur
+/// di belakangnya. Catatan pengembangan ditampilkan sebagai chip hijau supaya
+/// jelas terbaca, bukan teks kecil yang terlewat.
 class HifzIntroOverlay extends StatefulWidget {
   const HifzIntroOverlay({super.key});
 
@@ -76,15 +82,9 @@ class _HifzIntroOverlayState extends State<HifzIntroOverlay>
       .where((word) => word.isNotEmpty)
       .toList(growable: false);
 
+  /// Apakah animasi sudah dijalankan. `didChangeDependencies` bisa terpanggil
+  /// berkali-kali, sedangkan `repeat` tidak boleh dipanggil ulang.
   bool _configured = false;
-  bool _closed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addStatusListener(_onStatus);
-    _controller.forward();
-  }
 
   @override
   void didChangeDependencies() {
@@ -92,25 +92,16 @@ class _HifzIntroOverlayState extends State<HifzIntroOverlay>
     if (_configured) return;
     _configured = true;
     if (MediaQuery.disableAnimationsOf(context)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _close());
+      _controller.value = _ujiEnd;
+    } else {
+      _controller.repeat();
     }
   }
 
   @override
   void dispose() {
-    _controller.removeStatusListener(_onStatus);
     _controller.dispose();
     super.dispose();
-  }
-
-  void _onStatus(AnimationStatus status) {
-    if (status == AnimationStatus.completed) _close();
-  }
-
-  void _close() {
-    if (_closed || !mounted) return;
-    _closed = true;
-    Navigator.of(context).pop();
   }
 
   @override
@@ -208,19 +199,18 @@ class _HifzIntroOverlayState extends State<HifzIntroOverlay>
                                 ),
                               ),
                             ),
-                            const SizedBox(height: QurafySpacing.space8),
+                            const SizedBox(height: QurafySpacing.space6),
                             Center(
-                              child: TextButton(
-                                onPressed: _close,
-                                style: TextButton.styleFrom(
-                                  foregroundColor: colors.muted,
-                                ),
-                                child: Text(
-                                  'Lewati',
-                                  style: typography.body.copyWith(
-                                    color: colors.muted,
-                                    fontSize: 14.0,
-                                    fontWeight: FontWeight.w500,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: QfChip(
+                                  label:
+                                      'Mode hafalan masih dalam pengembangan',
+                                  variant: QfChipVariant.completed,
+                                  icon: Icon(
+                                    LucideIcons.hourglass,
+                                    size: 13.0,
+                                    color: colors.accent,
                                   ),
                                 ),
                               ),
