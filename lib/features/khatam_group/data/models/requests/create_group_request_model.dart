@@ -24,6 +24,11 @@ class CreateGroupRequestModel {
   /// (bawaan) = masuk sebagai undangan pending (§3.20.2).
   final bool autoJoin;
 
+  /// Titik mulai bacaan dari juz (1–29) atau surah (1–78, maks An-Naba).
+  /// Maksimal salah satu terisi; keduanya kosong berarti khatam penuh.
+  final int? startJuz;
+  final int? startSurah;
+
   const CreateGroupRequestModel({
     required this.name,
     this.mode = 'estafet',
@@ -32,6 +37,8 @@ class CreateGroupRequestModel {
     this.inviteUserIds = const [],
     this.startDate,
     this.autoJoin = false,
+    this.startJuz,
+    this.startSurah,
   });
 
   factory CreateGroupRequestModel.fromDomain(CreateGroupParams params) {
@@ -43,6 +50,8 @@ class CreateGroupRequestModel {
       inviteUserIds: params.inviteUserIds,
       startDate: params.startDate,
       autoJoin: params.autoJoin,
+      startJuz: params.startJuz,
+      startSurah: params.startSurah,
     );
   }
 
@@ -57,6 +66,8 @@ class CreateGroupRequestModel {
       // (bawaan server), jadi tak perlu field-nya (§3.20.2).
       if (startDate != null) 'startDate': startDate,
       if (autoJoin) 'autoJoin': autoJoin,
+      if (startJuz != null) 'startJuz': startJuz,
+      if (startSurah != null) 'startSurah': startSurah,
     };
   }
 }

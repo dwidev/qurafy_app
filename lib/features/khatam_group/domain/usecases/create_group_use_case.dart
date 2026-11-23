@@ -27,6 +27,17 @@ class CreateGroupUseCase extends UseCase<KhatamGroup, CreateGroupParams> {
         statusCode: 422,
       );
     }
+    final startJuz = params.startJuz;
+    final startSurah = params.startSurah;
+    if ((startJuz != null && startSurah != null) ||
+        (startJuz != null && (startJuz < 1 || startJuz > 29)) ||
+        (startSurah != null && (startSurah < 1 || startSurah > 78))) {
+      throw const ServerException(
+        message: 'Rentang bacaan tidak valid.',
+        code: 'GROUP_RANGE_INVALID',
+        statusCode: 422,
+      );
+    }
     return _repository.createGroup(params);
   }
 }

@@ -76,6 +76,14 @@ bool _isToday(DateTime date) => _isSameDay(date, DateTime.now());
 bool _isSameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 
+/// Juz awal tertinggi untuk rentang grup — juz 30 adalah akhir mushaf, jadi
+/// mulai dari sana tidak menyisakan bacaan untuk dibagi (§3.20.2).
+const int _maxStartJuz = 29;
+
+/// Surah awal tertinggi untuk rentang grup — An-Naba (78), surah pertama juz
+/// 30 (§3.20.2).
+const int _maxStartSurah = 78;
+
 /// Titik awal bacaan grup — menentukan rentang target yang dihitung grup.
 ///
 /// Bukan teks bebas: pengguna memilih salah satu dari tiga bentuk yang stabil
@@ -142,10 +150,10 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
   /// Rentang target grup: khatam penuh, mulai dari juz, atau mulai dari surah.
   _RangeMode _rangeMode = _RangeMode.full;
 
-  /// Juz awal bila [_rangeMode] == [juz]. Nilai valid terakhir (1–30).
+  /// Juz awal bila [_rangeMode] == [juz]. Nilai valid terakhir (1–29).
   int _startJuz = 1;
 
-  /// Kolom angka juz — dipakai saat mode [juz]. Divalidasi 1–30.
+  /// Kolom angka juz — dipakai saat mode [juz]. Divalidasi 1–29.
   final TextEditingController _juzController = TextEditingController(text: '1');
 
   /// Nomor surah awal bila [_rangeMode] == [surah]. Bacaan selalu mulai dari
@@ -256,11 +264,11 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
   /// `CreateGroupEvent` ke [MyGroupBloc]; hasilnya ditangani [BlocListener] yang
   /// menutup halaman membawa grup, atau menampilkan galat.
   ///
-  /// **Keterbatasan:** `CreateGroupParams` (§3.20.2) belum menerima `mode` atau
-  /// `range` — hanya nama, tanggal target, tanggal mulai, timezone, daftar
-  /// undangan, dan `autoJoin`. Pilihan mode & rentang tetap ditampilkan di form
-  /// (dan di ringkasan) agar alurnya tak berubah, tetapi belum dikirim ke server
-  /// sampai kontrak mendukungnya.
+  /// **Keterbatasan:** `CreateGroupParams` (§3.20.2) belum menerima `mode` —
+  /// hanya nama, tanggal, mulai, timezone, daftar undangan, `autoJoin`, dan
+  /// rentang bacaan (`startJuz`/`startSurah`). Pilihan mode tetap ditampilkan
+  /// di form (dan di ringkasan) tetapi belum dikirim ke server sampai kontrak
+  /// mendukungnya.
   Future<void> _confirm(String name) async {
     final range = _rangeLabel;
     final approved = await showModalBottomSheet<bool>(
@@ -308,6 +316,9 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
         inviteUserIds: _invitedIds.toList(),
         startDate: startDate,
         autoJoin: _autoJoin,
+        // Khatam penuh → keduanya kosong (server membagi seluruh mushaf).
+        startJuz: _rangeMode == _RangeMode.juz ? _startJuz : null,
+        startSurah: _rangeMode == _RangeMode.surah ? _startSurah : null,
       ),
     );
   }
@@ -1058,23 +1069,26 @@ class _RangeInlinePicker extends StatelessWidget {
           ),
           _RangeMode.juz => QfStepperRow(
             label: 'Juz awal',
-            helper: 'Rentang 1–30. Anggota mulai membaca dari juz ini.',
+            helper: 'Rentang 1–29. Anggota mulai membaca dari juz ini.',
             controller: juzController,
             min: 1,
-            max: 30,
+            max: _maxStartJuz,
             // Tombol diturunkan otomatis dari min/max oleh QfStepperRow.
             canDecrement: juzValue > 1,
-            canIncrement: juzValue < 30,
-            onDecrement: () => onJuzChanged((juzValue - 1).clamp(1, 30)),
-            onIncrement: () => onJuzChanged((juzValue + 1).clamp(1, 30)),
+            canIncrement: juzValue < _maxStartJuz,
+            onDecrement: () =>
+                onJuzChanged((juzValue - 1).clamp(1, _maxStartJuz)),
+            onIncrement: () =>
+                onJuzChanged((juzValue + 1).clamp(1, _maxStartJuz)),
             onChanged: (raw) {
               final parsed = int.tryParse(raw);
-              if (parsed != null) onJuzChanged(parsed.clamp(1, 30));
+              if (parsed != null) onJuzChanged(parsed.clamp(1, _maxStartJuz));
             },
           ),
           _RangeMode.surah => QfSurahInlinePicker(
             selected: selectedSurah,
             onSelected: onSurahSelected,
+            maxSurah: _maxStartSurah,
           ),
         },
       ],

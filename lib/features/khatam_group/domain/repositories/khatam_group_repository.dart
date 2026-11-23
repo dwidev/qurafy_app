@@ -32,6 +32,13 @@ class CreateGroupParams {
   /// `true` = yang diundang langsung jadi anggota aktif (tanpa ACC).
   final bool autoJoin;
 
+  /// Titik mulai bacaan dari juz (1–29). `null` bila memakai [startSurah] atau
+  /// khatam penuh. Mengisi keduanya ditolak server (§3.20.2).
+  final int? startJuz;
+
+  /// Titik mulai bacaan dari surah (1–78, maks An-Naba), selalu ayat 1.
+  final int? startSurah;
+
   const CreateGroupParams({
     required this.name,
     required this.targetDate,
@@ -39,6 +46,8 @@ class CreateGroupParams {
     this.inviteUserIds = const [],
     this.startDate,
     this.autoJoin = false,
+    this.startJuz,
+    this.startSurah,
   });
 }
 

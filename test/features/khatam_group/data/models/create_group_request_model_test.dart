@@ -25,6 +25,28 @@ void main() {
       expect(model.startDate, '2026-09-20');
       expect(model.autoJoin, isTrue);
     });
+
+    test('memetakan rentang startJuz / startSurah', () {
+      final juz = CreateGroupRequestModel.fromDomain(
+        const CreateGroupParams(
+          name: 'Grup',
+          targetDate: '2026-10-06',
+          startJuz: 3,
+        ),
+      );
+      final surah = CreateGroupRequestModel.fromDomain(
+        const CreateGroupParams(
+          name: 'Grup',
+          targetDate: '2026-10-06',
+          startSurah: 78,
+        ),
+      );
+
+      expect(juz.toJson()['startJuz'], 3);
+      expect(juz.toJson().containsKey('startSurah'), isFalse);
+      expect(surah.toJson()['startSurah'], 78);
+      expect(surah.toJson().containsKey('startJuz'), isFalse);
+    });
   });
 
   group('CreateGroupRequestModel.toJson', () {
@@ -50,6 +72,38 @@ void main() {
       ).toJson();
 
       expect(json.containsKey('startDate'), isFalse);
+    });
+
+    test('startJuz dikirim bila diisi, startSurah tidak', () {
+      final json = CreateGroupRequestModel(
+        name: 'Grup',
+        targetDate: '2026-10-06',
+        startJuz: 29,
+      ).toJson();
+
+      expect(json['startJuz'], 29);
+      expect(json.containsKey('startSurah'), isFalse);
+    });
+
+    test('startSurah dikirim bila diisi, startJuz tidak', () {
+      final json = CreateGroupRequestModel(
+        name: 'Grup',
+        targetDate: '2026-10-06',
+        startSurah: 78,
+      ).toJson();
+
+      expect(json['startSurah'], 78);
+      expect(json.containsKey('startJuz'), isFalse);
+    });
+
+    test('tanpa rentang → khatam penuh, tak ada key rentang', () {
+      final json = CreateGroupRequestModel(
+        name: 'Grup',
+        targetDate: '2026-10-06',
+      ).toJson();
+
+      expect(json.containsKey('startJuz'), isFalse);
+      expect(json.containsKey('startSurah'), isFalse);
     });
 
     test('autoJoin false → tak dikirim (bawaan server false)', () {

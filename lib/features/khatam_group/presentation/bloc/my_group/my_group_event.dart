@@ -43,6 +43,10 @@ class CreateGroupEvent extends MyGroupEvent {
   /// `true` = yang diundang langsung jadi anggota aktif (§3.20.2).
   final bool autoJoin;
 
+  /// Titik mulai bacaan dari juz (1–29) atau surah (1–78, maks An-Naba).
+  final int? startJuz;
+  final int? startSurah;
+
   const CreateGroupEvent({
     required this.name,
     required this.targetDate,
@@ -50,6 +54,8 @@ class CreateGroupEvent extends MyGroupEvent {
     this.inviteUserIds = const [],
     this.startDate,
     this.autoJoin = false,
+    this.startJuz,
+    this.startSurah,
   });
 
   @override
@@ -60,6 +66,8 @@ class CreateGroupEvent extends MyGroupEvent {
     inviteUserIds,
     startDate,
     autoJoin,
+    startJuz,
+    startSurah,
   ];
 }
 

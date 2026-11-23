@@ -90,6 +90,8 @@ class MyGroupBloc extends Bloc<MyGroupEvent, MyGroupState> {
         inviteUserIds: event.inviteUserIds,
         startDate: event.startDate,
         autoJoin: event.autoJoin,
+        startJuz: event.startJuz,
+        startSurah: event.startSurah,
       ),
     );
     result.fold(

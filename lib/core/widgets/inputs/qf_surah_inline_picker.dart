@@ -34,12 +34,18 @@ class QfSurahInlinePicker extends StatefulWidget {
   /// Batas tinggi kotak hasil pencarian, agar daftar panjang tetap menggulir.
   final double maxListHeight;
 
+  /// Nomor surah tertinggi yang bisa dipilih. Default seluruh mushaf (114);
+  /// layar yang punya batas rentang — mis. buat grup Khatam Bareng, maks
+  /// An-Naba (78) — mengirim nilai yang lebih kecil.
+  final int maxSurah;
+
   const QfSurahInlinePicker({
     super.key,
     required this.selected,
     required this.onSelected,
     this.subtitle,
     this.maxListHeight = 200.0,
+    this.maxSurah = 114,
   });
 
   @override
@@ -88,6 +94,7 @@ class _QfSurahInlinePickerState extends State<QfSurahInlinePicker> {
     // "al fatiha" pun cocok dengan "Al-Fatihah". Nomor surah juga bisa dicari.
     final q = normalizeForSearch(_query);
     final filtered = quranSurahs.where((surah) {
+      if (surah.number > widget.maxSurah) return false;
       if (q.isEmpty) return true;
       return surah.number.toString() == _query.trim() ||
           matchesQuery(surah.name, _query) ||
