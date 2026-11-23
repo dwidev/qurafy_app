@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../domain/entities/khatam_group.dart';
+
 /// Aksi rencana pribadi saat bergabung grup (`docs/api-contract.md` §3.20.8).
 enum PersonalPlanAction {
   keep('keep'),
@@ -59,6 +61,17 @@ class CreateGroupEvent extends MyGroupEvent {
     startDate,
     autoJoin,
   ];
+}
+
+/// Isi state dengan grup yang sudah dimiliki pemanggil — mis. hasil
+/// `POST /groups` dari layar Buat Grup — tanpa `GET /groups/me`.
+class SeedMyGroup extends MyGroupEvent {
+  final KhatamGroup group;
+
+  const SeedMyGroup(this.group);
+
+  @override
+  List<Object?> get props => [group];
 }
 
 /// Gabung grup lewat kode.

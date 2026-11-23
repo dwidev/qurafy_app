@@ -1271,6 +1271,26 @@ void main() {
         await bloc.close();
       },
     );
+    test('seed grup lobby → state terisi tanpa GET detail', () async {
+      final repo = FakeKhatamGroupRepository();
+      final bloc = buildBloc(repo);
+      final seeded = sampleGroup(isStarted: false);
+
+      bloc.add(SeedGroupDetail(seeded));
+
+      await expectLater(
+        bloc.stream,
+        emits(
+          isA<GroupDetailState>()
+              .having((s) => s.isLoading, 'loading', false)
+              .having((s) => s.group?.id, 'grup', 'grp-1')
+              .having((s) => s.group?.isStarted, 'isStarted', false),
+        ),
+      );
+      expect(repo.getDetailCalls, 0);
+
+      await bloc.close();
+    });
   });
 }
 

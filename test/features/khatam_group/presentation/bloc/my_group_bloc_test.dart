@@ -199,6 +199,23 @@ void main() {
 
       await bloc.close();
     });
+    test('seed → MyGroupLoaded langsung dari grup pemanggil', () async {
+      final bloc = buildBloc(FakeKhatamGroupRepository());
+      final seeded = sampleGroup(name: 'Baru Dibuat', isStarted: false);
+
+      bloc.add(SeedMyGroup(seeded));
+
+      await expectLater(
+        bloc.stream,
+        emits(
+          isA<MyGroupLoaded>()
+              .having((s) => s.group.name, 'nama', 'Baru Dibuat')
+              .having((s) => s.group.isStarted, 'isStarted', false),
+        ),
+      );
+
+      await bloc.close();
+    });
   });
 }
 

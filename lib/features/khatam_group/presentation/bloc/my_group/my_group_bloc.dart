@@ -34,6 +34,7 @@ class MyGroupBloc extends Bloc<MyGroupEvent, MyGroupState> {
     on<LoadMyGroup>(_onLoad);
     on<RefreshMyGroup>(_onRefresh);
     on<CreateGroupEvent>(_onCreate);
+    on<SeedMyGroup>(_onSeed);
     on<JoinGroupEvent>(_onJoin);
     on<LeaveGroupEvent>(_onLeave);
     on<ClearMyGroupMessage>(_onClearMessage);
@@ -96,6 +97,10 @@ class MyGroupBloc extends Bloc<MyGroupEvent, MyGroupState> {
           emit(MyGroupFailure(message: failure.message, code: failure.code)),
       (group) => emit(MyGroupLoaded(group: group)),
     );
+  }
+
+  void _onSeed(SeedMyGroup event, Emitter<MyGroupState> emit) {
+    emit(MyGroupLoaded(group: event.group));
   }
 
   Future<void> _onJoin(JoinGroupEvent event, Emitter<MyGroupState> emit) async {

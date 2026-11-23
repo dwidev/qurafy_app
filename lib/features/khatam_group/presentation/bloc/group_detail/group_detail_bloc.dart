@@ -85,6 +85,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
   ) : groupId = param1,
       super(const GroupDetailState()) {
     on<LoadGroupDetail>(_onLoad);
+    on<SeedGroupDetail>(_onSeed);
     on<RefreshGroupDetail>(_onRefresh);
     on<StartGroup>(_onStart);
     on<TakeRelaySlotEvent>(_onTakeRelaySlot);
@@ -141,6 +142,20 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     Emitter<GroupDetailState> emit,
   ) async {
     await _fetch(emit);
+  }
+
+  /// Pakai grup yang sudah dimiliki pemanggil sebagai state awal (lobby).
+  /// Tidak ada request: anggota pending/aktif ikut dari `group.members` yang
+  /// dikirim server pada respons create/join.
+  void _onSeed(SeedGroupDetail event, Emitter<GroupDetailState> emit) {
+    emit(
+      state.copyWith(
+        isLoading: false,
+        group: event.group,
+        members: event.group.members,
+        clearError: true,
+      ),
+    );
   }
 
   /// `hasConsent` pemanggil sendiri dari roster ([KhatamGroupMember.isMe]),

@@ -63,7 +63,10 @@ class _KhatamGroupHomeView extends StatelessWidget {
   Future<void> _createGroup(BuildContext context) async {
     final group = await CreateGroupPage.show(context);
     if (group == null || !context.mounted) return;
-    _reload(context);
+    // Layar Buat Grup memakai MyGroupBloc sendiri; hasil POST-nya belum ada di
+    // BLoC tab ini. Seed langsung dari respons — tanpa GET /groups/me. Lobby
+    // lalu memakai group ini apa adanya.
+    context.read<MyGroupBloc>().add(SeedMyGroup(group));
     QfSnackBar.success(context, 'Grup "${group.name}" dibuat.');
   }
 

@@ -65,9 +65,18 @@ class KhatamGroupStage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          GetIt.I<GroupDetailBloc>(param1: groupId)
-            ..add(const LoadGroupDetail()),
+      create: (_) {
+        final bloc = GetIt.I<GroupDetailBloc>(param1: groupId);
+        final seeded = group;
+        // Lobby tak butuh Detail penuh: pakai hasil POST/GET /me yang sudah
+        // membawa group + roster. Detail baru dimuat setelah grup berjalan.
+        if (seeded != null && !seeded.isStarted) {
+          bloc.add(SeedGroupDetail(seeded));
+        } else {
+          bloc.add(const LoadGroupDetail());
+        }
+        return bloc;
+      },
       child: GroupCompletionGate(
         onFinished: onGroupCompleted ?? () {},
         child: BlocBuilder<GroupDetailBloc, GroupDetailState>(

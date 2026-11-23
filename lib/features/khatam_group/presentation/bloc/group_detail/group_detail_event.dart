@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../domain/entities/khatam_group.dart';
+
 /// Event layar Detail grup (+ lobby, settings, privasi).
 abstract class GroupDetailEvent extends Equatable {
   const GroupDetailEvent();
@@ -11,6 +13,18 @@ abstract class GroupDetailEvent extends Equatable {
 /// Muat detail grup.
 class LoadGroupDetail extends GroupDetailEvent {
   const LoadGroupDetail();
+}
+
+/// Isi state Detail dari `Group` yang sudah dipegang pemanggil — mis. hasil
+/// `POST /groups` saat grup baru dibuat. Dipakai untuk ruang tunggu agar tidak
+/// perlu `GET /groups/{id}` hanya demi menampilkan lobby.
+class SeedGroupDetail extends GroupDetailEvent {
+  final KhatamGroup group;
+
+  const SeedGroupDetail(this.group);
+
+  @override
+  List<Object?> get props => [group];
 }
 
 /// Muat ulang detail grup — mempertahankan data yang sudah tampil.

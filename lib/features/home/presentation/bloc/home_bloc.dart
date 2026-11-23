@@ -282,10 +282,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     RefreshHomeGroupEvent event,
     Emitter<HomeState> emit,
   ) async {
-    if (state is! HomeLoaded) {
-      add(const LoadHomeDataEvent());
-      return;
-    }
+    // Home belum termuat (mis. pengguna membuat grup dari tab Bareng sebelum
+    // dashboard pernah dibuka). Jangan memicu LoadHomeDataEvent penuh di sini:
+    // itu menembak plans/habits/recap hanya karena satu event grup. Dashboard
+    // akan memuat dirinya saat tab Beranda dibuka, dengan grup terbaru.
+    if (state is! HomeLoaded) return;
 
     // Server sudah mengembalikan grup terbaru pada kebanyakan mutasi (buat,
     // gabung, ubah, mulai, pulihkan) — pakai langsung tanpa `groups/me`.
