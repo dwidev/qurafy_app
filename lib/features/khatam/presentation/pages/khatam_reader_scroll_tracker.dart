@@ -51,27 +51,36 @@ class VerseScrollTracker {
   /// Evaluates the current scroll position and returns the new
   /// [Position] + progress fraction if an update should be applied,
   /// or `null` if nothing should change (including the "scrolled up" case).
+  ///
+  /// [isAtBottom] menandai daftar sudah mentok di dasar layar. Dalam kondisi
+  /// itu seluruh porsi sudah lewat, jadi ayat terakhir porsi yang berlaku —
+  /// bukan ayat yang kebetulan masih menyentuh garis baca di atas layar.
   VerseScrollResult? evaluate({
     required BuildContext context,
     required List<Verse> verses,
     required Position currentPosition,
     required double progressFraction,
     required double headerHeight,
+    bool isAtBottom = false,
   }) {
     if (!options.isStarted || verses.isEmpty || options.isAutoScrolling) {
       return null;
     }
 
     int? visibleIndex;
-    for (int i = verses.length - 1; i >= 0; i--) {
-      final verse = verses[i];
-      final key = options.verseKeys[verse.verseKey];
-      final renderBox = key?.currentContext?.findRenderObject() as RenderBox?;
-      if (renderBox != null && renderBox.hasSize) {
-        final position = renderBox.localToGlobal(Offset.zero);
-        if (position.dy <= headerHeight + 20) {
-          visibleIndex = i;
-          break;
+    if (isAtBottom) {
+      visibleIndex = verses.length - 1;
+    } else {
+      for (int i = verses.length - 1; i >= 0; i--) {
+        final verse = verses[i];
+        final key = options.verseKeys[verse.verseKey];
+        final renderBox = key?.currentContext?.findRenderObject() as RenderBox?;
+        if (renderBox != null && renderBox.hasSize) {
+          final position = renderBox.localToGlobal(Offset.zero);
+          if (position.dy <= headerHeight + 20) {
+            visibleIndex = i;
+            break;
+          }
         }
       }
     }

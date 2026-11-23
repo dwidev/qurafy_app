@@ -334,7 +334,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
   // Scroll tracking
   // -------------------------------------------------------------------------
 
-  void _onScrollNotification(List<Verse> verses) {
+  void _onScrollNotification(List<Verse> verses, ScrollMetrics metrics) {
     final session = widget.session;
     if (verses.isEmpty || session == null || !session.isStarted) return;
 
@@ -347,6 +347,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
       currentPosition: session.currentPosition,
       progressFraction: session.progressFraction,
       headerHeight: headerHeight,
+      isAtBottom: metrics.pixels > 0 && metrics.extentAfter <= 24.0,
     );
 
     if (result != null) {
@@ -690,6 +691,12 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
   ) async {
     final session = widget.session;
     if (session == null) return;
+
+    // "Selesai" berarti seluruh porsi tuntas: posisi akhir dipaksa ke ayat
+    // terakhir porsi, bukan ayat yang terakhir menyentuh garis baca.
+    if (verses.isNotEmpty) {
+      session.updatePosition(verses.last.toReadingPosition(), 1.0);
+    }
 
     // Persist before completion so the saved snapshot reflects the session.
     session.saveSilently(force: true);
@@ -1170,7 +1177,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
         });
     return NotificationListener<ScrollNotification>(
       onNotification: (scrollInfo) {
-        _onScrollNotification(verses);
+        _onScrollNotification(verses, scrollInfo.metrics);
         if (scrollInfo is ScrollUpdateNotification && state is ReaderLoaded) {
           final metrics = scrollInfo.metrics;
           final prefetchThreshold = metrics.viewportDimension * 2.5;
