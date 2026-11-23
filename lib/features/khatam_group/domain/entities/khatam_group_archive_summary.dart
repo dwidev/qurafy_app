@@ -61,6 +61,13 @@ class KhatamGroupArchiveSummary extends Equatable {
   /// Apakah seluruh porsi grup sudah tuntas.
   bool get isComplete => portionsTotal > 0 && portionsDone >= portionsTotal;
 
+  /// Label status untuk UI. Grup `completed` yang porsinya belum penuh tampil
+  /// sebagai "Berakhir", bukan "Tuntas" (D6).
+  String get statusLabel =>
+      status == KhatamGroupArchiveStatus.completed && !isComplete
+      ? 'Berakhir'
+      : status.label;
+
   @override
   List<Object?> get props => [
     group,

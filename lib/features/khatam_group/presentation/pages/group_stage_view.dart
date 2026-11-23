@@ -5,6 +5,7 @@ import 'package:get_it/get_it.dart';
 import '../../domain/entities/group_gone.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../bloc/group_detail/group_detail_bloc.dart';
+import '../widgets/detail/group_completion_overlay.dart';
 import '../widgets/group_lobby_view.dart';
 import 'detail/group_detail_view_page.dart';
 
@@ -43,6 +44,10 @@ class KhatamGroupStage extends StatelessWidget {
   /// punya grup".
   final VoidCallback? onGroupGone;
 
+  /// Dipanggil setelah pengguna menekan "Selesai" pada overlay grup tuntas.
+  /// `null` = overlay hanya menutup (dipakai bila pemanggil tak punya tujuan).
+  final VoidCallback? onGroupCompleted;
+
   /// Tombol opsional di kiri judul (mis. "kembali" pada rute tautan langsung).
   final Widget? headerLeading;
 
@@ -53,6 +58,7 @@ class KhatamGroupStage extends StatelessWidget {
     this.onLeaveGroup,
     this.onGroupRemoved,
     this.onGroupGone,
+    this.onGroupCompleted,
     this.headerLeading,
   });
 
@@ -97,10 +103,13 @@ class KhatamGroupStage extends StatelessWidget {
               headerLeading: headerLeading,
             );
           }
-          return GroupDetailView(
-            onLeaveGroup: onLeaveGroup,
-            onGroupRemoved: onGroupRemoved,
-            headerLeading: headerLeading,
+          return GroupCompletionGate(
+            onFinished: onGroupCompleted ?? () {},
+            child: GroupDetailView(
+              onLeaveGroup: onLeaveGroup,
+              onGroupRemoved: onGroupRemoved,
+              headerLeading: headerLeading,
+            ),
           );
         },
       ),

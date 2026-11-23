@@ -33,6 +33,9 @@ class KhatamGroupDetailPage extends StatelessWidget {
         // Grup hilang saat dimuat (dihapus host / dikeluarkan) → sama: kembali
         // ke tab "Bareng" alih-alih menyangkut di tahap lama.
         onGroupGone: () => context.go(AppRouter.khatamGroupListPath),
+        // "Selesai" pada overlay grup tuntas: tak ada halaman detail untuk
+        // di-pop, jadi kembali ke daftar (yang kini menampilkan riwayat).
+        onGroupCompleted: () => context.go(AppRouter.khatamGroupListPath),
         headerLeading: Material(
           color: Colors.transparent,
           shape: const CircleBorder(),

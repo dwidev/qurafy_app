@@ -1669,12 +1669,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i875.GetCachedMushafPageUseCase>(),
       ),
     );
-    gh.factoryParam<_i708.GroupHistoryDetailBloc, String, dynamic>(
-      (param1, _) => _i708.GroupHistoryDetailBloc(
-        param1,
-        gh<_i637.GetGroupHistoryDetailUseCase>(),
-      ),
-    );
     gh.factory<_i120.UserSearchBloc>(
       () => _i120.UserSearchBloc(gh<_i605.SearchGroupUsersUseCase>()),
     );
@@ -1702,6 +1696,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i672.RecitersCubit>(
       () => _i672.RecitersCubit(gh<_i703.GetRecitationsUseCase>()),
+    );
+    gh.factoryParam<_i708.GroupHistoryDetailBloc, String, dynamic>(
+      (param1, _) => _i708.GroupHistoryDetailBloc(
+        param1,
+        gh<_i637.GetGroupHistoryDetailUseCase>(),
+        gh<_i246.DeleteGroupUseCase>(),
+      ),
     );
     gh.factory<_i406.MediaCatalogCubit>(
       () => _i406.MediaCatalogCubit(

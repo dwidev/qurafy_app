@@ -45,7 +45,7 @@ Satu pengguna **hanya mengikuti satu grup aktif** (bukan daftar banyak grup). UI
 | `targetDate`                | string (ISO-8601 date) | tidak              | Tanggal target. Sisa hari dihitung klien.                                                 |
 | `memberCount`               | int                    | tidak              | Jumlah anggota (angka, bukan daftar).                                                     |
 | `collectiveProgressPercent` | int (0–100)            | tidak              | Progres kolektif. **Bukan** angka pribadi.                                                |
-| `isArchived`                | bool                   | tidak              | Arsip bila 90 hari tanpa kegiatan. Default `false`.                                       |
+| `isArchived`                | bool                   | tidak              | `true` = grup kosong setelah seluruh anggotanya keluar. Default `false`.                 |
 | `isHost`                    | bool                   | tidak              | Apakah pemanggil host grup ini.                                                           |
 | `isStarted`                 | bool                   | tidak              | `false` = masih ruang tunggu (lobby). Porsi/progres belum jalan.                          |
 | `previewMembers`            | array `GroupMember`    | tidak (boleh `[]`) | Cuplikan anggota (mis. 5 pertama) untuk tumpukan avatar di kartu. Bukan daftar lengkap.   |
@@ -743,7 +743,7 @@ Dipimpin oleh tab **"Bareng"** (`khatam_group_home_page`): daftar grup yang pern
 | `portionsTotal`             | int     | tidak    | Total porsi grup. Klien menandai "tuntas penuh" bila `portionsDone >= portionsTotal`. |
 | `memberCount`               | int     | tidak    | Jumlah anggota yang pernah ikut.                                                      |
 
-> `status` bukan penilaian: `"left"` = pemanggil keluar sebelum tuntas; `"archived"` = arsip otomatis (90 hari tanpa kegiatan). Tak ada urutan "rajin/malas" yang dikirim.
+> `status` bukan penilaian: `"left"` = pemanggil keluar sebelum tuntas; `"archived"` = grup kosong setelah seluruh anggotanya keluar. Tak ada urutan "rajin/malas" yang dikirim.
 
 **Error:** — (boleh `200` dengan `[]` bila belum ada riwayat).
 
@@ -853,7 +853,7 @@ Format envelope error mengikuti `api-contract.md` §0.
 | `active`    | "Aktif"      | Masih diikuti — pengguna belum keluar/tuntas. |
 | `completed` | "Tuntas"     | Khatam tuntas.                                |
 | `left`      | "Keluar"     | Pengguna keluar sebelum tuntas.               |
-| `archived`  | "Diarsipkan" | Arsip otomatis (90 hari tanpa kegiatan).      |
+| `archived`  | "Diarsipkan" | Grup kosong setelah seluruh anggotanya keluar. |
 
 ---
 

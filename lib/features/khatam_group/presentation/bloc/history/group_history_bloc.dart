@@ -6,6 +6,7 @@ import '../../../../../core/usecase/usecase.dart';
 import '../../../domain/entities/khatam_group.dart';
 import '../../../domain/entities/khatam_group_archive_summary.dart';
 import '../../../domain/entities/khatam_group_member.dart';
+import '../../../domain/usecases/delete_group_use_case.dart';
 import '../../../domain/usecases/group_history_use_cases.dart';
 
 /// Event layar Riwayat grup (daftar).
@@ -116,6 +117,11 @@ class LoadGroupHistoryDetail extends GroupHistoryDetailEvent {
   const LoadGroupHistoryDetail();
 }
 
+/// Hapus permanen grup dari Detail riwayat (host-only, D13).
+class DeleteHistoryGroup extends GroupHistoryDetailEvent {
+  const DeleteHistoryGroup();
+}
+
 /// Keadaan layar Detail riwayat grup.
 class GroupHistoryDetailState extends Equatable {
   final bool isLoading;
@@ -124,6 +130,8 @@ class GroupHistoryDetailState extends Equatable {
   final KhatamGroupArchiveSummary? summary;
   final String? error;
   final String? errorCode;
+  final bool isDeleting;
+  final bool deleted;
 
   const GroupHistoryDetailState({
     this.isLoading = true,
@@ -132,6 +140,8 @@ class GroupHistoryDetailState extends Equatable {
     this.summary,
     this.error,
     this.errorCode,
+    this.isDeleting = false,
+    this.deleted = false,
   });
 
   GroupHistoryDetailState copyWith({
@@ -142,6 +152,8 @@ class GroupHistoryDetailState extends Equatable {
     String? error,
     String? errorCode,
     bool clearError = false,
+    bool? isDeleting,
+    bool? deleted,
   }) {
     return GroupHistoryDetailState(
       isLoading: isLoading ?? this.isLoading,
@@ -150,6 +162,8 @@ class GroupHistoryDetailState extends Equatable {
       summary: summary ?? this.summary,
       error: clearError ? null : (error ?? this.error),
       errorCode: clearError ? null : (errorCode ?? this.errorCode),
+      isDeleting: isDeleting ?? this.isDeleting,
+      deleted: deleted ?? this.deleted,
     );
   }
 
@@ -161,6 +175,8 @@ class GroupHistoryDetailState extends Equatable {
     summary,
     error,
     errorCode,
+    isDeleting,
+    deleted,
   ];
 }
 
@@ -170,11 +186,16 @@ class GroupHistoryDetailBloc
     extends Bloc<GroupHistoryDetailEvent, GroupHistoryDetailState> {
   final String groupId;
   final GetGroupHistoryDetailUseCase _getHistoryDetail;
+  final DeleteGroupUseCase _deleteGroup;
 
-  GroupHistoryDetailBloc(@factoryParam String param1, this._getHistoryDetail)
-    : groupId = param1,
+  GroupHistoryDetailBloc(
+    @factoryParam String param1,
+    this._getHistoryDetail,
+    this._deleteGroup,
+  ) : groupId = param1,
       super(const GroupHistoryDetailState()) {
     on<LoadGroupHistoryDetail>(_onLoad);
+    on<DeleteHistoryGroup>(_onDelete);
   }
 
   Future<void> _onLoad(
@@ -200,6 +221,26 @@ class GroupHistoryDetailBloc
           clearError: true,
         ),
       ),
+    );
+  }
+
+  Future<void> _onDelete(
+    DeleteHistoryGroup event,
+    Emitter<GroupHistoryDetailState> emit,
+  ) async {
+    if (state.isDeleting) return;
+
+    emit(state.copyWith(isDeleting: true, clearError: true));
+    final result = await _deleteGroup(groupId);
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          isDeleting: false,
+          error: failure.message,
+          errorCode: failure.code,
+        ),
+      ),
+      (_) => emit(state.copyWith(isDeleting: false, deleted: true)),
     );
   }
 }

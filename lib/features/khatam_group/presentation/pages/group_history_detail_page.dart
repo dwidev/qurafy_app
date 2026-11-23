@@ -11,6 +11,8 @@ import '../../../../core/utils/date_formatters.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
+import '../../../../core/widgets/qf_native_confirm_dialog.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_archive_summary.dart';
@@ -65,19 +67,27 @@ class _HistoryDetailView extends StatelessWidget {
           ),
         ),
       ),
-      body: BlocBuilder<GroupHistoryDetailBloc, GroupHistoryDetailState>(
-        builder: (context, state) {
-          final group = state.group;
-          final summary = state.summary;
-          if (state.isLoading || group == null || summary == null) {
-            return const GroupHistoryDetailSkeleton();
-          }
-          return _HistoryBody(
-            group: group,
-            members: state.members,
-            summary: summary,
-          );
+      body: BlocListener<GroupHistoryDetailBloc, GroupHistoryDetailState>(
+        listenWhen: (previous, current) => current.deleted && !previous.deleted,
+        listener: (context, _) {
+          QfSnackBar.success(context, 'Grup dihapus permanen.');
+          context.go(AppRouter.khatamGroupHistoryPath);
         },
+        child: BlocBuilder<GroupHistoryDetailBloc, GroupHistoryDetailState>(
+          builder: (context, state) {
+            final group = state.group;
+            final summary = state.summary;
+            if (state.isLoading || group == null || summary == null) {
+              return const GroupHistoryDetailSkeleton();
+            }
+            return _HistoryBody(
+              group: group,
+              members: state.members,
+              summary: summary,
+              isDeleting: state.isDeleting,
+            );
+          },
+        ),
       ),
     );
   }
@@ -87,11 +97,13 @@ class _HistoryBody extends StatelessWidget {
   final KhatamGroup group;
   final List<KhatamGroupMember> members;
   final KhatamGroupArchiveSummary summary;
+  final bool isDeleting;
 
   const _HistoryBody({
     required this.group,
     required this.members,
     required this.summary,
+    required this.isDeleting,
   });
 
   @override
@@ -121,14 +133,14 @@ class _HistoryBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8.0),
-        _StatusLine(status: summary.status, group: group),
+        _StatusLine(summary: summary, group: group),
 
         const SizedBox(height: QurafySpacing.space5),
 
         // ── Tutup cerita: progres akhir. ────────────────────────────────
         _HistoryEndCard(
           percent: group.collectiveProgressPercent,
-          status: summary.status,
+          summary: summary,
         ),
 
         const SizedBox(height: QurafySpacing.space4),
@@ -193,24 +205,54 @@ class _HistoryBody extends StatelessWidget {
             ),
           ],
         ),
+
+        // ── Hapus permanen (host, D13) ───────────────────────────────────
+        if (group.viewerIsHost) ...[
+          const SizedBox(height: QurafySpacing.space6),
+          QfButton(
+            label: isDeleting ? 'Menghapus…' : 'Hapus permanen grup',
+            icon: LucideIcons.trash2,
+            variant: QfButtonVariant.destructive,
+            size: QfButtonSize.md,
+            expand: true,
+            onPressed: isDeleting ? null : () => _confirmDelete(context),
+          ),
+        ],
       ],
     );
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await QfNativeConfirmDialog.show(
+      context: context,
+      title: 'Hapus grup permanen?',
+      message:
+          'Riwayat grup ini akan hilang untuk semua anggota. '
+          'Tindakan ini tidak bisa dibatalkan.',
+      confirmLabel: 'Hapus',
+      isDestructive: true,
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    context.read<GroupHistoryDetailBloc>().add(const DeleteHistoryGroup());
   }
 }
 
 /// Baris status: label + mode + tanggal berakhir.
 class _StatusLine extends StatelessWidget {
-  final KhatamGroupArchiveStatus status;
+  final KhatamGroupArchiveSummary summary;
   final KhatamGroup group;
 
-  const _StatusLine({required this.status, required this.group});
+  const _StatusLine({required this.summary, required this.group});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    final isDone = status == KhatamGroupArchiveStatus.completed;
+    final isDone =
+        summary.status == KhatamGroupArchiveStatus.completed &&
+        summary.isComplete;
     final fg = isDone ? colors.accent : colors.muted;
 
     return Row(
@@ -223,7 +265,7 @@ class _StatusLine extends StatelessWidget {
         const SizedBox(width: 7.0),
         Flexible(
           child: Text(
-            '${status.label} · ${group.mode.label} · '
+            '${summary.statusLabel} · ${group.mode.label} · '
             'berakhir ${formatShortDate(group.targetDate)}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -242,16 +284,18 @@ class _StatusLine extends StatelessWidget {
 /// Kalimat penutup riwayat: satu angka besar + label status.
 class _HistoryEndCard extends StatelessWidget {
   final int percent;
-  final KhatamGroupArchiveStatus status;
+  final KhatamGroupArchiveSummary summary;
 
-  const _HistoryEndCard({required this.percent, required this.status});
+  const _HistoryEndCard({required this.percent, required this.summary});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
     final clamped = percent.clamp(0, 100) / 100.0;
-    final isDone = status == KhatamGroupArchiveStatus.completed;
+    final isDone =
+        summary.status == KhatamGroupArchiveStatus.completed &&
+        summary.isComplete;
 
     return QfSurfaceCard(
       padding: const EdgeInsets.all(QurafySpacing.space5),
@@ -271,7 +315,7 @@ class _HistoryEndCard extends StatelessWidget {
                 // Label status sentence case, w500, tanpa tracking: penunjuk
                 // keadaan tidak perlu kapital berspasi untuk terbaca.
                 child: Text(
-                  isDone ? 'Khatam tuntas' : 'Diarsipkan',
+                  summary.statusLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.label.copyWith(

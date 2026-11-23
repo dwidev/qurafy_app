@@ -132,6 +132,10 @@ class _KhatamGroupHomeView extends StatelessWidget {
           // grup sudah tak ada.
           onGroupGone: () =>
               context.read<MyGroupBloc>().add(const LoadMyGroup()),
+          // Grup tuntas bukan lagi grup aktif; muat ulang agar tab kembali ke
+          // layar pembuka yang sudah memuat riwayat grup (D11).
+          onGroupCompleted: () =>
+              context.read<MyGroupBloc>().add(const RefreshMyGroup()),
         );
       },
     );
@@ -196,11 +200,15 @@ class _GroupHome extends StatelessWidget {
   /// "belum punya grup".
   final VoidCallback onGroupGone;
 
+  /// Dipanggil setelah overlay "grup selesai" ditutup lewat "Selesai".
+  final VoidCallback onGroupCompleted;
+
   const _GroupHome({
     required this.group,
     required this.onLeaveGroup,
     required this.onGroupRemoved,
     required this.onGroupGone,
+    required this.onGroupCompleted,
   });
 
   @override
@@ -215,6 +223,7 @@ class _GroupHome extends StatelessWidget {
         onLeaveGroup: onLeaveGroup,
         onGroupRemoved: onGroupRemoved,
         onGroupGone: onGroupGone,
+        onGroupCompleted: onGroupCompleted,
       ),
     );
   }

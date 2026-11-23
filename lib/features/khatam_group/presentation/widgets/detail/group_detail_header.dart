@@ -90,7 +90,10 @@ class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
 
     final targetLabel =
         '${group.targetDate.day} ${_months[group.targetDate.month - 1]} ${group.targetDate.year}';
-    final isComplete = group.collectiveProgressPercent >= 100;
+    final isComplete =
+        group.status == KhatamGroupStatus.completed &&
+        group.collectiveProgressPercent >= 100;
+    final isEnded = group.status == KhatamGroupStatus.completed && !isComplete;
     final modeLabel = group.mode == KhatamGroupMode.estafet
         ? 'Estafet'
         : 'Khatam bersama';
@@ -99,6 +102,8 @@ class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
         : LucideIcons.usersRound;
     final stateSuffix = isComplete
         ? ' · sudah tuntas'
+        : isEnded
+        ? ' · sudah berakhir'
         : (group.daysRemaining == 0 ? ' · lewat target' : '');
 
     final expandedTitleOpacity = (1.0 - progress * 1.8).clamp(0.0, 1.0);

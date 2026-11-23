@@ -131,6 +131,19 @@ void main() {
       expect(model.members.length, 2);
     });
 
+    test('status dibaca dari wire; absen → active (kompatibel mundur)', () {
+      final completed = GroupModel.fromJson({
+        ..._groupJson,
+        'status': 'completed',
+      });
+      expect(completed.status, KhatamGroupStatus.completed);
+      expect(completed.isComplete, isTrue);
+
+      final legacy = GroupModel.fromJson(_groupJson);
+      expect(legacy.status, KhatamGroupStatus.active);
+      expect(legacy.isComplete, isFalse);
+    });
+
     test('anggota tanpa consent → progressPercent null, bukan 0 (§3.20.0)', () {
       final model = GroupModel.fromJson(_groupJson);
 
@@ -712,6 +725,20 @@ void main() {
       expect(summary.portionsTotal, 30);
       expect(summary.memberCount, 4);
       expect(summary.isComplete, isTrue);
+      expect(summary.statusLabel, 'Tuntas');
+    });
+
+    test('completed tapi porsi kurang → label "Berakhir" (D6)', () {
+      final summary = GroupArchiveSummaryModel.fromJson({
+        'group': _groupJson,
+        'status': 'completed',
+        'portionsDone': 24,
+        'portionsTotal': 30,
+        'memberCount': 4,
+      });
+
+      expect(summary.isComplete, isFalse);
+      expect(summary.statusLabel, 'Berakhir');
     });
 
     test('status tak dikenal jatuh ke active', () {

@@ -451,7 +451,9 @@ class _GroupDetailBody extends StatelessWidget {
     required List<KhatamRelaySlot> railSlots,
     required void Function(KhatamRelaySlot) takeSlot,
   }) {
-    if (!isEstafet || (railSlots.isEmpty && !state.isLoadingOpenSlots)) {
+    if (!isEstafet ||
+        state.group?.isReadOnly == true ||
+        (railSlots.isEmpty && !state.isLoadingOpenSlots)) {
       return const [];
     }
     return [
@@ -571,6 +573,8 @@ class _GroupDetailBody extends StatelessWidget {
     required QurafyColors colors,
     required QurafyTypography typography,
   }) {
+    final isReadOnly = group.isReadOnly;
+
     return [
       // ── Perjalanan grup — terbuka untuk semua anggota ─────────────────────
       _row(
@@ -595,7 +599,8 @@ class _GroupDetailBody extends StatelessWidget {
       ),
 
       // ── Pengaturan host ──────────────────────────────────────────────────
-      if (state.isHost) ...[
+      // Grup tuntas tidak menerima aksi tulis (D4); entri ini disembunyikan.
+      if (state.isHost && !isReadOnly) ...[
         _row(
           const SectionLabel(title: 'Pengaturan host'),
           top: QurafySpacing.space8,
@@ -629,7 +634,8 @@ class _GroupDetailBody extends StatelessWidget {
       ],
 
       // ── Gerbang keluar (bukan host) ──────────────────────────────────────
-      if (onLeaveGroup != null && !group.isHost) ...[
+      // Keluar dari grup tuntas ditolak server (D3); jangan tawarkan.
+      if (!isReadOnly && onLeaveGroup != null && !group.isHost) ...[
         _row(Hairline(colors.edgeSoft), top: QurafySpacing.space6),
         _row(
           SettingsRow(
@@ -643,7 +649,8 @@ class _GroupDetailBody extends StatelessWidget {
       ],
 
       // ── Zona berbahaya (host) — hapus permanen ───────────────────────────
-      if (group.isHost) ...[
+      // Grup tuntas dihapus dari Detail riwayat (D13), bukan dari sini.
+      if (group.isHost && !isReadOnly) ...[
         _row(Hairline(colors.edgeSoft), top: QurafySpacing.space6),
         _row(
           SettingsRow(
@@ -658,7 +665,7 @@ class _GroupDetailBody extends StatelessWidget {
       ],
 
       // ── Arsip ────────────────────────────────────────────────────────────
-      if (group.isArchived) ...[
+      if (group.status == KhatamGroupStatus.archived) ...[
         _row(Hairline(colors.edgeSoft), top: QurafySpacing.space4),
         _row(
           ArchivedNote(

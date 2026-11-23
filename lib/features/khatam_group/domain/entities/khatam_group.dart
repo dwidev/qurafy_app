@@ -34,6 +34,32 @@ enum KhatamGroupMode {
   }
 }
 
+/// Status siklus hidup grup — sumber kebenaran untuk "tuntas", bukan persentase.
+///
+/// `completed` berarti grup sudah berakhir (semua porsi tuntas atau targetDate
+/// lewat). Grup `completed`/`archived` tidak muncul di `/groups/me`; keduanya
+/// dibaca lewat riwayat.
+enum KhatamGroupStatus {
+  active,
+  completed,
+  archived;
+
+  String get wireValue => name;
+
+  /// Nilai tak dikenal / kosong jatuh ke [active] (perilaku lama).
+  static KhatamGroupStatus fromWire(String? value) {
+    switch (value) {
+      case 'completed':
+        return KhatamGroupStatus.completed;
+      case 'archived':
+        return KhatamGroupStatus.archived;
+      case 'active':
+      default:
+        return KhatamGroupStatus.active;
+    }
+  }
+}
+
 /// Satu kelompok Khatam Bareng.
 ///
 /// Angka `collectiveProgressPercent` adalah agregat kolektif — bukan angka
@@ -44,6 +70,9 @@ class KhatamGroup extends Equatable {
   final String name;
   final KhatamGroupMode mode;
   final DateTime targetDate;
+
+  /// Status siklus hidup dari server (`docs/api-contract.md` §3.20.0).
+  final KhatamGroupStatus status;
 
   /// Hari grup dijadwalkan mulai (TZ host), atau `null` bila host tidak memilih
   /// jadwal (bebas dimulai kapan saja). Bila [startDate] masih di depan, grup
@@ -87,6 +116,7 @@ class KhatamGroup extends Equatable {
     required this.name,
     required this.mode,
     required this.targetDate,
+    this.status = KhatamGroupStatus.active,
     this.startDate,
     required this.memberCount,
     required this.collectiveProgressPercent,
@@ -106,8 +136,14 @@ class KhatamGroup extends Equatable {
     return diff < 0 ? 0 : diff;
   }
 
-  /// Grup sudah tuntas — progres kolektif menyentuh 100%.
-  bool get isComplete => collectiveProgressPercent >= 100;
+  /// Grup sudah berakhir — status server `completed`.
+  ///
+  /// Bukan turunan persentase: grup bisa ditutup saat targetDate lewat dengan
+  /// porsi belum 100% (D5). Persentase hanya untuk tampilan.
+  bool get isComplete => status == KhatamGroupStatus.completed;
+
+  /// Grup tidak lagi menerima aksi tulis/keluar.
+  bool get isReadOnly => status != KhatamGroupStatus.active;
 
   /// Pemanggil benar-benar host grup ini.
   ///
@@ -139,13 +175,19 @@ class KhatamGroup extends Equatable {
   /// cuma lewat target.
   String get remainingDaysLabel {
     if (daysRemaining > 0) return '$daysRemaining hari lagi';
-    return isComplete ? 'sudah tuntas' : 'lewat target';
+    if (status == KhatamGroupStatus.completed) {
+      return collectiveProgressPercent >= 100
+          ? 'sudah tuntas'
+          : 'sudah berakhir';
+    }
+    return 'lewat target';
   }
 
   KhatamGroup copyWith({
     String? name,
     KhatamGroupMode? mode,
     DateTime? targetDate,
+    KhatamGroupStatus? status,
     DateTime? startDate,
     int? memberCount,
     int? collectiveProgressPercent,
@@ -160,6 +202,7 @@ class KhatamGroup extends Equatable {
       name: name ?? this.name,
       mode: mode ?? this.mode,
       targetDate: targetDate ?? this.targetDate,
+      status: status ?? this.status,
       startDate: startDate ?? this.startDate,
       memberCount: memberCount ?? this.memberCount,
       collectiveProgressPercent:
@@ -178,6 +221,7 @@ class KhatamGroup extends Equatable {
     name,
     mode,
     targetDate,
+    status,
     startDate,
     memberCount,
     collectiveProgressPercent,

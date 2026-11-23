@@ -9,6 +9,7 @@ class GroupModel extends KhatamGroup {
     required super.mode,
     required super.targetDate,
     super.startDate,
+    super.status,
     required super.memberCount,
     required super.collectiveProgressPercent,
     super.isArchived,
@@ -34,6 +35,7 @@ class GroupModel extends KhatamGroup {
       memberCount: json['memberCount'] as int? ?? 0,
       collectiveProgressPercent:
           (json['collectiveProgressPercent'] as num?)?.toInt() ?? 0,
+      status: KhatamGroupStatus.fromWire(json['status'] as String?),
       isArchived: json['isArchived'] as bool? ?? false,
       isHost: json['isHost'] as bool? ?? false,
       isStarted: json['isStarted'] as bool? ?? true,
@@ -54,6 +56,7 @@ class GroupModel extends KhatamGroup {
       if (startDate != null) 'startDate': _formatDate(startDate!),
       'memberCount': memberCount,
       'collectiveProgressPercent': collectiveProgressPercent,
+      'status': status.wireValue,
       'isArchived': isArchived,
       'isHost': isHost,
       'isStarted': isStarted,

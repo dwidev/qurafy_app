@@ -669,6 +669,14 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
         openRelaySlots: nextOpenRelaySlots,
       ),
     );
+
+    // Progres menyentuh 100% → server baru saja memindahkan grup ke completed.
+    // Muat ulang Detail supaya `status` ikut terbaca dan overlay penutup muncul
+    // (GroupCompletionGate). Tanpa ini, status klien tetap `active`.
+    final wasFull = (state.group?.collectiveProgressPercent ?? 0) >= 100;
+    if (!wasFull && result.collectiveProgressPercent >= 100) {
+      add(const RefreshGroupDetail());
+    }
   }
 
   /// Grup diperbarui di layar lain (mis. Kelola grup menyimpan nama / tanggal

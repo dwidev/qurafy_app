@@ -68,4 +68,36 @@ void main() {
       expect(_group().viewerIsHost, isFalse);
     });
   });
+
+  group('KhatamGroup.isComplete', () {
+    test('hanya true bila status server completed', () {
+      final group = KhatamGroup(
+        id: 'g',
+        name: 'Grup',
+        mode: KhatamGroupMode.estafet,
+        targetDate: DateTime(2026, 10, 6),
+        status: KhatamGroupStatus.completed,
+        memberCount: 1,
+        collectiveProgressPercent: 40,
+      );
+
+      // D5: grup bisa ditutup dengan porsi < 100%. Persentase bukan penentu.
+      expect(group.isComplete, isTrue);
+      expect(group.isReadOnly, isTrue);
+    });
+
+    test('100% tapi status active belum dianggap tuntas', () {
+      final group = KhatamGroup(
+        id: 'g',
+        name: 'Grup',
+        mode: KhatamGroupMode.estafet,
+        targetDate: DateTime(2026, 10, 6),
+        memberCount: 1,
+        collectiveProgressPercent: 100,
+      );
+
+      expect(group.isComplete, isFalse);
+      expect(group.isReadOnly, isFalse);
+    });
+  });
 }

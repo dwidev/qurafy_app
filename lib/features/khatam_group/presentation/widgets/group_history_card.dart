@@ -72,7 +72,7 @@ class GroupHistoryCard extends StatelessWidget {
                   children: [
                     _MemberStack(members: group.members),
                     const Spacer(),
-                    _StatusBadge(status: summary.status),
+                    _StatusBadge(summary: summary),
                   ],
                 ),
                 const SizedBox(height: QurafySpacing.space3),
@@ -236,16 +236,18 @@ class _ProgressLine extends StatelessWidget {
 
 /// Badge status akhir grup: Tuntas (hijau), lainnya netral.
 class _StatusBadge extends StatelessWidget {
-  final KhatamGroupArchiveStatus status;
+  final KhatamGroupArchiveSummary summary;
 
-  const _StatusBadge({required this.status});
+  const _StatusBadge({required this.summary});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    final isDone = status == KhatamGroupArchiveStatus.completed;
+    final status = summary.status;
+    final isDone =
+        status == KhatamGroupArchiveStatus.completed && summary.isComplete;
     final bg = isDone ? colors.accentSoft : colors.edgeSoft;
     final fg = isDone ? colors.accent : colors.muted;
     final icon = switch (status) {
@@ -267,7 +269,7 @@ class _StatusBadge extends StatelessWidget {
           Icon(icon, size: 12.0, color: fg),
           const SizedBox(width: 4.0),
           Text(
-            status.label,
+            summary.statusLabel,
             style: typography.caption.copyWith(
               color: fg,
               fontWeight: FontWeight.w700,
