@@ -115,8 +115,15 @@ class _GroupHistoryPageState extends State<GroupHistoryPage> {
                             return GroupHistoryCard(
                               summary: summary,
                               onTap: () => context.push(
-                                '${AppRouter.khatamGroupHistoryPath}/'
-                                '${summary.group.id}',
+                                // Completed → layar Detail grup yang sama.
+                                // Status lain tetap di detail riwayat karena
+                                // keanggotaan pemanggil sudah berakhir.
+                                summary.status ==
+                                        KhatamGroupArchiveStatus.completed
+                                    ? '${AppRouter.khatamGroupDetailPath}/'
+                                          '${summary.group.id}'
+                                    : '${AppRouter.khatamGroupHistoryPath}/'
+                                          '${summary.group.id}',
                               ),
                             );
                           },

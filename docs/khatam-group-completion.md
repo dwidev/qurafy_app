@@ -37,7 +37,7 @@ Prinsip yang diusulkan: **tuntas = terminal.** Grup tuntas keluar dari slot "gru
 | D10 | Arsip otomatis 90 hari?                        | **Ditunda.** Klaim "90 hari tanpa kegiatan" dicabut dari kontrak & docs. Grup hanya masuk `archived` bila seluruh anggotanya keluar.                                  |
 | D11 | Kapan overlay "grup selesai" tampil?           | **Setiap kali layar Detail grup dibuka** untuk grup `completed`. Sekali per kunjungan; tidak diputar ulang saat rebuild. Detail riwayat tidak memakai overlay.        |
 | D12 | Perilaku tombol "Lihat statistik" di overlay?  | **Push di atas overlay**; overlay tetap ada. Kembali dari statistik → tombol "Selesai" masih tersedia.                                                                 |
-| D13 | Host menghapus permanen grup tuntas?           | Aksi **"Hapus permanen"** di layar Detail riwayat (host-only), bukan di overlay. Overlay tetap dua tombol.                                                            |
+| D13 | Host menghapus permanen grup tuntas?           | Tombol **"Hapus permanen grup"** di overlay (host-only), karena overlay selalu blocking. Anggota biasa tetap dua tombol.                                              |
 
 > **Konsekuensi D1 + D2:** `GET /groups/{id}`, `GET /groups/{id}/analytics`, `GET /groups/{id}/relay-slots`, dan `POST /sessions` tetap memakai keanggotaan (`memberGroup`), sehingga analitik grup tuntas **tetap bisa dibuka** dari detail riwayat. Hanya `/groups/me`, create, dan join yang berubah.
 
@@ -234,7 +234,8 @@ Tambah `GROUP_NOT_ACTIVE` = `409`, pesan "group is no longer active".
 
 - [x] `GroupHistoryCard`: label mengikuti aturan §4.4 — "Tuntas" bila `portionsDone >= portionsTotal`, "Berakhir" bila kurang (tetap `status completed`).
 - [x] Detail riwayat tetap read-only; pastikan tombol "Lihat analitik grup" berfungsi karena keanggotaan tidak dihapus (D1).
-- [x] Detail riwayat: tambah baris **"Hapus permanen grup"** host-only (D13) — pakai `DeleteGroupUseCase` + dialog konfirmasi, lalu kembali ke daftar riwayat.
+- [x] Detail riwayat: baris **"Hapus permanen grup"** host-only tetap ada untuk grup non-completed.
+- [x] Riwayat `completed` membuka **layar Detail grup yang sama** (`/khatam/groups/{id}`), bukan halaman baru. Host menghapus dari overlay (D13). Riwayat `left`/`archived` tetap memakai Detail riwayat karena keanggotaannya sudah berakhir.
 - [ ] Notifikasi `group_completed`: arahkan ke **layar Detail grup** `/khatam/groups/{id}` agar overlay tampil (D11), dengan fallback ke tab Bareng bila detail 404/403.
 - [x] Setelah `LeaveGroupEvent` sukses / saat grup baru tuntas, muat ulang `MyGroupBloc` + `GroupHistoryBloc` agar grup pindah tab tanpa restart.
 
@@ -301,6 +302,6 @@ Rilis BE B1 tanpa Flutter aman: klien lama akan melihat `/groups/me` null dan ma
 | Label tuntas sebagian                        | **"Berakhir"**.                                                           |
 | Kapan overlay grup selesai tampil            | Setiap kali layar Detail grup completed dibuka (sekali per kunjungan).   |
 | Tombol "Lihat statistik"                     | Push analitik di atas overlay; overlay tetap hidup.                       |
-| Hapus permanen host                          | Aksi di Detail riwayat, host-only.                                        |
+| Hapus permanen host                          | Aksi di overlay grup selesai, host-only.                                  |
 
 Tidak ada pertanyaan produk tersisa. Langkah berikutnya: implementasi sesuai urutan §8.

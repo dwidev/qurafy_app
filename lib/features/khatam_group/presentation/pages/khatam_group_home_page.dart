@@ -16,6 +16,7 @@ import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 
 import '../../domain/entities/khatam_group.dart';
+import '../../domain/entities/khatam_group_archive_summary.dart';
 import '../bloc/history/group_history_bloc.dart';
 import '../bloc/invitations/group_invitations_bloc.dart';
 import '../bloc/my_group/my_group_bloc.dart';
@@ -368,7 +369,14 @@ class _HistorySection extends StatelessWidget {
                   summary: shown[i],
                   elevated: false,
                   onTap: () => context.push(
-                    '${AppRouter.khatamGroupHistoryPath}/${shown[i].group.id}',
+                    // Grup tuntas dibuka di layar Detail yang sama (read-only).
+                    // Riwayat non-completed tetap di layar riwayat karena
+                    // keanggotaannya sudah berakhir.
+                    shown[i].status == KhatamGroupArchiveStatus.completed
+                        ? '${AppRouter.khatamGroupDetailPath}/'
+                              '${shown[i].group.id}'
+                        : '${AppRouter.khatamGroupHistoryPath}/'
+                              '${shown[i].group.id}',
                   ),
                 ),
                 if (i < shown.length - 1)

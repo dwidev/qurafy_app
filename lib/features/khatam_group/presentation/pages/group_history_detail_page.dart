@@ -157,7 +157,8 @@ class _HistoryBody extends StatelessWidget {
             '?groupName=${Uri.encodeComponent(group.name)}'
             '&mode=${group.mode.wireValue}'
             '&members=${members.length}'
-            '&host=${group.viewerIsHost ? 1 : 0}',
+            '&host=${group.viewerIsHost ? 1 : 0}'
+            '&reveal=${group.isReadOnly ? 1 : 0}',
           ),
         ),
 

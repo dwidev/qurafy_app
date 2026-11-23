@@ -592,7 +592,8 @@ class _GroupDetailBody extends StatelessWidget {
             '?groupName=${Uri.encodeComponent(group.name)}'
             '&mode=${group.mode.wireValue}'
             '&members=${state.members.length}'
-            '&host=${group.viewerIsHost ? 1 : 0}',
+            '&host=${group.viewerIsHost ? 1 : 0}'
+            '&reveal=${group.isReadOnly ? 1 : 0}',
           ),
         ),
         top: QurafySpacing.space2,

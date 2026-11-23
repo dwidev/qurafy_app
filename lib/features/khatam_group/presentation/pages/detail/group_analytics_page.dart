@@ -29,8 +29,9 @@ import '../../widgets/group_weekly_activity_card.dart';
 /// Aturan yang dijaga ketat di sini (lihat `docs/khatam-group-ui.md` §2):
 ///  - **Tanpa peringkat.** Tidak ada urutan "siapa paling rajin", tidak ada
 ///    daftar penunggak. Kontribusi anggota ditampilkan setara.
-///  - **Consent menentukan angka.** Anggota tanpa consent tidak menampilkan
-///    angka apa pun — bahkan daftar bacaannya kosong, hanya "Tersembunyi".
+///  - **Consent menentukan angka selama grup berjalan.** Anggota tanpa consent
+///    tidak menampilkan angka apa pun — hanya "Tersembunyi". Setelah grup
+///    berakhir, semua progres dibuka karena datanya historis dan read-only.
 ///  - **`missed` netral.** Porsi terlewat tidak pernah diwarnai merah/alarm.
 ///
 /// Halaman ini disusun **dari kesimpulan ke rincian**, bukan sekadar tumpukan
@@ -74,6 +75,10 @@ class GroupAnalyticsPage extends StatelessWidget {
   /// boleh dibuka ([KhatamMemberDetail.isHidden]).
   final bool viewerIsHost;
 
+  /// Grup sudah berakhir (`completed`/`archived`): progres semua anggota
+  /// dibuka, termasuk yang menyembunyikan progresnya.
+  final bool revealProgress;
+
   const GroupAnalyticsPage({
     super.key,
     required this.groupId,
@@ -81,6 +86,7 @@ class GroupAnalyticsPage extends StatelessWidget {
     this.mode,
     this.memberCount,
     this.viewerIsHost = false,
+    this.revealProgress = false,
   });
 
   @override
@@ -94,7 +100,9 @@ class GroupAnalyticsPage extends StatelessWidget {
         groupName: groupName,
         mode: mode,
         memberCount: memberCount,
-        viewerIsHost: viewerIsHost,
+        // Anak-anak hanya mengenal `viewerIsHost`; grup berakhir diperlakukan
+        // setara host untuk urusan visibilitas.
+        viewerIsHost: viewerIsHost || revealProgress,
       ),
     );
   }

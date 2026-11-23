@@ -68,50 +68,50 @@ class KhatamGroupStage extends StatelessWidget {
       create: (_) =>
           GetIt.I<GroupDetailBloc>(param1: groupId)
             ..add(const LoadGroupDetail()),
-      child: BlocBuilder<GroupDetailBloc, GroupDetailState>(
-        builder: (context, state) {
-          // Grup sudah tak ada (host menghapus / pemanggil dikeluarkan): jangan
-          // render tahap apa pun. Beri tahu penampung di frame berikutnya —
-          // tak boleh memicu perubahan state saat build.
-          if (isGroupGoneCode(state.errorCode)) {
-            if (onGroupGone != null) {
-              WidgetsBinding.instance.addPostFrameCallback(
-                (_) => onGroupGone!(),
+      child: GroupCompletionGate(
+        onFinished: onGroupCompleted ?? () {},
+        child: BlocBuilder<GroupDetailBloc, GroupDetailState>(
+          builder: (context, state) {
+            // Grup sudah tak ada (host menghapus / pemanggil dikeluarkan): jangan
+            // render tahap apa pun. Beri tahu penampung di frame berikutnya —
+            // tak boleh memicu perubahan state saat build.
+            if (isGroupGoneCode(state.errorCode)) {
+              if (onGroupGone != null) {
+                WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => onGroupGone!(),
+                );
+              }
+              return const SizedBox.shrink();
+            }
+
+            // Pakai grup dari server bila sudah ada, kalau tidak jatuh ke grup
+            // yang dipegang pemanggil selama pemuatan berlangsung.
+            final current = state.group ?? group;
+
+            // Grup belum/tak terbaca (sedang memuat, atau gagal): serahkan ke
+            // [GroupDetailView], yang menangani kerangka memuat & layar galat.
+            if (current == null) {
+              return GroupDetailView(
+                onLeaveGroup: onLeaveGroup,
+                onGroupRemoved: onGroupRemoved,
+                headerLeading: headerLeading,
               );
             }
-            return const SizedBox.shrink();
-          }
 
-          // Pakai grup dari server bila sudah ada, kalau tidak jatuh ke grup
-          // yang dipegang pemanggil selama pemuatan berlangsung.
-          final current = state.group ?? group;
-
-          // Grup belum/tak terbaca (sedang memuat, atau gagal): serahkan ke
-          // [GroupDetailView], yang menangani kerangka memuat & layar galat.
-          if (current == null) {
+            if (!current.isStarted) {
+              return GroupLobbyView(
+                groupId: groupId,
+                onGroupRemoved: onGroupRemoved,
+                headerLeading: headerLeading,
+              );
+            }
             return GroupDetailView(
               onLeaveGroup: onLeaveGroup,
               onGroupRemoved: onGroupRemoved,
               headerLeading: headerLeading,
             );
-          }
-
-          if (!current.isStarted) {
-            return GroupLobbyView(
-              groupId: groupId,
-              onGroupRemoved: onGroupRemoved,
-              headerLeading: headerLeading,
-            );
-          }
-          return GroupCompletionGate(
-            onFinished: onGroupCompleted ?? () {},
-            child: GroupDetailView(
-              onLeaveGroup: onLeaveGroup,
-              onGroupRemoved: onGroupRemoved,
-              headerLeading: headerLeading,
-            ),
-          );
-        },
+          },
+        ),
       ),
     );
   }

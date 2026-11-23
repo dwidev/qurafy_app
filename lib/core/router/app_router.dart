@@ -464,6 +464,9 @@ class AppRouter {
             mode: query['mode'],
             memberCount: int.tryParse(query['members'] ?? ''),
             viewerIsHost: query['host'] == '1',
+            // Grup berakhir: progres seluruh anggota dibuka, termasuk yang
+            // menyembunyikan progresnya (data historis read-only).
+            revealProgress: query['reveal'] == '1',
           );
         },
       ),
