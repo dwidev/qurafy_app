@@ -377,7 +377,6 @@ class _AnalyticsBody extends StatelessWidget {
             groupId: groupId,
             details: analytics.memberDetails,
             contributions: analytics.contributions,
-            totalPortions: analytics.slots.total,
             viewerIsHost: viewerIsHost,
           ),
         ],
@@ -1526,14 +1525,12 @@ class _MemberList extends StatelessWidget {
   final String groupId;
   final List<KhatamMemberDetail> details;
   final List<KhatamMemberContribution> contributions;
-  final int totalPortions;
   final bool viewerIsHost;
 
   const _MemberList({
     required this.groupId,
     required this.details,
     required this.contributions,
-    required this.totalPortions,
     required this.viewerIsHost,
   });
 
@@ -1549,7 +1546,6 @@ class _MemberList extends StatelessWidget {
             groupId: groupId,
             detail: details[i],
             contribution: byId[details[i].member.id],
-            totalPortions: totalPortions,
             viewerIsHost: viewerIsHost,
           ),
           // Pemisah berbasis indeks, bukan `detail != details.last`: dua
@@ -1572,9 +1568,6 @@ class _MemberCard extends StatelessWidget {
   /// Kontribusi anggota ini (porsi). `null` bila tak ada di daftar kontribusi.
   final KhatamMemberContribution? contribution;
 
-  /// Total porsi bersama — dasar bilah porsi.
-  final int totalPortions;
-
   /// `true` bila penonton host — membuka gerbang consent.
   final bool viewerIsHost;
 
@@ -1582,7 +1575,6 @@ class _MemberCard extends StatelessWidget {
     required this.groupId,
     required this.detail,
     required this.contribution,
-    required this.totalPortions,
     this.viewerIsHost = false,
   });
 
@@ -1680,7 +1672,7 @@ class _MemberCard extends StatelessWidget {
           // ── Bar porsi (bila ada) — bagian kontribusi anggota ──
           if (!hidden && portionsDone > 0) ...[
             const SizedBox(height: QurafySpacing.space3),
-            _PortionBar(done: portionsDone, total: totalPortions),
+            _PortionBar(done: portionsDone, total: portionsTaken),
             const SizedBox(height: 5.0),
             Text(
               '$portionsDone porsi tuntas · $portionsTaken diambil',
@@ -1724,7 +1716,9 @@ class _MemberCard extends StatelessWidget {
   }
 }
 
-/// Bilah porsi tipis: bagian anggota ini dari total porsi bersama.
+/// Bilah porsi tipis: bagian anggota ini dari porsi yang dipegangnya.
+/// Saat semua porsi tuntas, bilahnya penuh — bukan persentase dari total
+/// porsi seluruh grup (yang tak pernah penuh untuk anggota mana pun).
 class _PortionBar extends StatelessWidget {
   final int done;
   final int total;
