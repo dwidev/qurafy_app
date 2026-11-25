@@ -53,131 +53,136 @@ class ReadyToReadSheet extends StatelessWidget {
 
     final buttonLabel = isResume ? 'Lanjutkan Membaca' : 'Mulai Membaca';
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        QurafySpacing.space4,
-        QurafySpacing.space2,
-        QurafySpacing.space4,
-        QurafySpacing.space6,
-      ),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(24),
-          topRight: Radius.circular(24),
+    return PopScope(
+      canPop: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(
+          QurafySpacing.space4,
+          QurafySpacing.space2,
+          QurafySpacing.space4,
+          QurafySpacing.space6,
         ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Drag handle
-          Center(
-            child: Container(
-              width: 32,
-              height: 4,
-              decoration: BoxDecoration(
-                color: colors.edgeSoft,
-                borderRadius: BorderRadius.circular(2),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(24),
+            topRight: Radius.circular(24),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Drag handle
+            Center(
+              child: Container(
+                width: 32,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.edgeSoft,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: QurafySpacing.space4),
+            const SizedBox(height: QurafySpacing.space4),
 
-          // Target Icon Badge
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: isDark ? colors.edgeSoft : colors.accentSoft,
-              shape: BoxShape.circle,
+            // Target Icon Badge
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: isDark ? colors.edgeSoft : colors.accentSoft,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                isResume
+                    ? LucideIcons.bookmarkCheck
+                    : (isKhatamMode
+                          ? LucideIcons.target
+                          : LucideIcons.bookOpen),
+                color: colors.accent,
+                size: 26,
+              ),
             ),
-            child: Icon(
-              isResume
-                  ? LucideIcons.bookmarkCheck
-                  : (isKhatamMode ? LucideIcons.target : LucideIcons.bookOpen),
-              color: colors.accent,
-              size: 26,
-            ),
-          ),
-          const SizedBox(height: QurafySpacing.space3),
+            const SizedBox(height: QurafySpacing.space3),
 
-          // Title
-          Text(
-            sheetTitle,
-            style: typography.heading.copyWith(
-              fontWeight: FontWeight.bold,
-              color: colors.ink,
-              fontSize: 20,
+            // Title
+            Text(
+              sheetTitle,
+              style: typography.heading.copyWith(
+                fontWeight: FontWeight.bold,
+                color: colors.ink,
+                fontSize: 20,
+              ),
+              textAlign: TextAlign.center,
             ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: QurafySpacing.space2),
+            const SizedBox(height: QurafySpacing.space2),
 
-          // Subtitle
-          Text(
-            sheetSubtitle,
-            style: typography.caption.copyWith(
-              color: colors.muted,
-              fontSize: 12,
-              height: 1.4,
+            // Subtitle
+            Text(
+              sheetSubtitle,
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 12,
+                height: 1.4,
+              ),
+              textAlign: TextAlign.center,
             ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: QurafySpacing.space4),
+            const SizedBox(height: QurafySpacing.space4),
 
-          // Target Summary Card
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: colors.edgeSoft,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: colors.edge, width: 0.5),
-            ),
-            child: Row(
-              children: [
-                Icon(LucideIcons.fileText, color: colors.accent, size: 20),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: typography.body.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: colors.ink,
-                          fontSize: 14,
+            // Target Summary Card
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: colors.edgeSoft,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: colors.edge, width: 0.5),
+              ),
+              child: Row(
+                children: [
+                  Icon(LucideIcons.fileText, color: colors.accent, size: 20),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: typography.body.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: colors.ink,
+                            fontSize: 14,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        summarySubtitle,
-                        style: typography.caption.copyWith(
-                          color: colors.muted,
-                          fontSize: 11,
+                        const SizedBox(height: 2),
+                        Text(
+                          summarySubtitle,
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 11,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: QurafySpacing.space6),
+            const SizedBox(height: QurafySpacing.space6),
 
-          // Action Button
-          QfButton(
-            onPressed: () {
-              Navigator.pop(context);
-              onStart();
-            },
-            variant: QfButtonVariant.dark,
-            size: QfButtonSize.lg,
-            expand: true,
-            label: buttonLabel,
-          ),
-        ],
+            // Action Button
+            QfButton(
+              onPressed: () {
+                Navigator.pop(context);
+                onStart();
+              },
+              variant: QfButtonVariant.dark,
+              size: QfButtonSize.lg,
+              expand: true,
+              label: buttonLabel,
+            ),
+          ],
+        ),
       ),
     );
   }
