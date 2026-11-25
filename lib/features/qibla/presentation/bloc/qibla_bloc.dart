@@ -60,6 +60,7 @@ class QiblaBloc extends Bloc<QiblaEvent, QiblaState> {
   void _startCompass() {
     _filter.reset();
     _firstSampleTimer = Timer(_firstSampleTimeout, () {
+      if (isClosed) return;
       add(
         const QiblaSensorFailed(
           'Sensor kompas tidak merespons. Perangkat ini mungkin tidak '
@@ -70,11 +71,13 @@ class QiblaBloc extends Bloc<QiblaEvent, QiblaState> {
 
     _headingSubscription = _watchCompassHeading().listen(
       (heading) {
+        if (isClosed) return;
         _firstSampleTimer?.cancel();
         _firstSampleTimer = null;
         add(QiblaHeadingReceived(heading));
       },
       onError: (Object error) {
+        if (isClosed) return;
         final message = error is PlatformException ? error.message : null;
         add(
           QiblaSensorFailed(
