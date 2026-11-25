@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../design_system/spacing.dart';
 import '../extensions/context_extension.dart';
+import '../monitoring/alice_service.dart' show navigatorKey;
 import 'cards/qf_plan_surface.dart';
 
 /// Toast kecil di bagian bawah layar untuk perubahan status ringan.
@@ -30,7 +31,13 @@ class QfMiniToast {
     _current = null;
     if (previous != null && previous.mounted) previous.remove();
 
-    final overlay = Overlay.of(context, rootOverlay: true);
+    // Pemanggil di `MaterialApp.builder` (mis. listener di akar aplikasi)
+    // berada di atas Navigator, jadi belum punya Overlay sendiri.
+    final overlay =
+        Overlay.maybeOf(context, rootOverlay: true) ??
+        navigatorKey.currentState?.overlay;
+    if (overlay == null) return;
+
     late final OverlayEntry entry;
     entry = OverlayEntry(
       builder: (toastContext) => _MiniToastOverlay(
