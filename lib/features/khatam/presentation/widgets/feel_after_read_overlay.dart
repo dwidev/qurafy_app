@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/design_system/colors.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/theme.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
@@ -12,14 +11,11 @@ import '../../../../core/widgets/buttons/qf_button.dart';
 /// tema aplikasi yang sedang aktif.
 ///
 /// Alasannya struktural, bukan selera: overlay ini duduk di atas barrier
-/// `Colors.black` 75% + blur, jadi latarnya gelap permanen. Kalau warnanya ikut
-/// tema, panel akan berubah terang di mode terang dan kontras teksnya pecah.
+/// gelap 75% + blur, jadi latarnya gelap permanen. Kalau warnanya ikut tema,
+/// panel akan berubah terang di mode terang dan kontras teksnya pecah.
 ///
-/// Nada visualnya sengaja netral: satu panel permukaan gelap, teks putih
-/// bertingkat opasitas, tanpa aksen hijau. Hijau di permukaan gelap membuat
-/// layar terasa seperti status/CTA, padahal momennya reflektif.
-QurafyColors get _overlay => QurafyColors.dark;
-
+/// Panel tidak memakai kartu besar: konten duduk langsung di atas latar yang
+/// diburamkan, dan tiap pilihan perasaan berdiri sendiri sebagai kartu kecil.
 class FeelingItem {
   final String id;
   final String emoji;
@@ -79,7 +75,7 @@ class FeelAfterReadOverlay extends StatefulWidget {
       context: context,
       barrierDismissible: true,
       barrierLabel: 'FeelAfterRead',
-      barrierColor: Colors.black.withValues(alpha: 0.75),
+      barrierColor: Colors.black.withValues(alpha: 0.60),
       transitionDuration: const Duration(milliseconds: 320),
       pageBuilder: (ctx, anim1, anim2) => FeelAfterReadOverlay(
         durationText: durationText,
@@ -95,8 +91,8 @@ class FeelAfterReadOverlay extends StatefulWidget {
         );
         return BackdropFilter(
           filter: ImageFilter.blur(
-            sigmaX: 10.0 * curve.value,
-            sigmaY: 10.0 * curve.value,
+            sigmaX: 20.0 * curve.value,
+            sigmaY: 20.0 * curve.value,
           ),
           child: FadeTransition(
             opacity: curve,
@@ -169,7 +165,6 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    final overlay = _overlay;
 
     return Material(
       color: Colors.transparent,
@@ -203,115 +198,88 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
                       duration: const Duration(milliseconds: 280),
                       curve: Curves.easeOutCubic,
                       alignment: Alignment.topCenter,
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(
-                          QurafySpacing.space5,
-                          QurafySpacing.space3,
-                          QurafySpacing.space5,
-                          QurafySpacing.space5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: overlay.surface,
-                          borderRadius: BorderRadius.circular(
-                            QurafySpacing.space6,
-                          ),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.08),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.40),
-                              blurRadius: 40.0,
-                              offset: const Offset(0.0, 16.0),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SizedBox(
-                              height: 34.0,
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  AnimatedOpacity(
-                                    opacity: _currentPage == 1 ? 1.0 : 0.0,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(
+                            height: 34.0,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                AnimatedOpacity(
+                                  opacity: _currentPage == 1 ? 1.0 : 0.0,
+                                  duration: const Duration(milliseconds: 220),
+                                  curve: Curves.easeOutCubic,
+                                  child: AnimatedScale(
+                                    scale: _currentPage == 1 ? 1.0 : 0.88,
                                     duration: const Duration(milliseconds: 220),
                                     curve: Curves.easeOutCubic,
-                                    child: AnimatedScale(
-                                      scale: _currentPage == 1 ? 1.0 : 0.88,
-                                      duration: const Duration(
-                                        milliseconds: 220,
-                                      ),
-                                      curve: Curves.easeOutCubic,
-                                      child: IgnorePointer(
-                                        ignoring: _currentPage != 1,
-                                        child: _CircleIconButton(
-                                          icon: LucideIcons.arrowLeft,
-                                          onTap: _goToPreviousPage,
-                                        ),
+                                    child: IgnorePointer(
+                                      ignoring: _currentPage != 1,
+                                      child: _CircleIconButton(
+                                        icon: LucideIcons.arrowLeft,
+                                        onTap: _goToPreviousPage,
                                       ),
                                     ),
                                   ),
-                                  _CircleIconButton(
-                                    icon: LucideIcons.x,
-                                    onTap: _close,
-                                  ),
-                                ],
-                              ),
+                                ),
+                                _CircleIconButton(
+                                  icon: LucideIcons.x,
+                                  onTap: _close,
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: QurafySpacing.space3),
+                          ),
+                          const SizedBox(height: QurafySpacing.space3),
 
-                            AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 300),
-                              switchInCurve: Curves.easeOutCubic,
-                              switchOutCurve: Curves.easeInCubic,
-                              layoutBuilder:
-                                  (
-                                    Widget? currentChild,
-                                    List<Widget> previousChildren,
-                                  ) {
-                                    return Stack(
-                                      alignment: Alignment.topCenter,
-                                      children: <Widget>[
-                                        ...previousChildren,
-                                        ?currentChild,
-                                      ],
-                                    );
-                                  },
-                              transitionBuilder:
-                                  (Widget child, Animation<double> animation) {
-                                    final isStepTwo =
-                                        child.key == const ValueKey('step_two');
-                                    final offset = Tween<Offset>(
-                                      begin: isStepTwo
-                                          ? const Offset(0.10, 0.0)
-                                          : const Offset(-0.10, 0.0),
-                                      end: Offset.zero,
-                                    ).animate(animation);
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 300),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            layoutBuilder:
+                                (
+                                  Widget? currentChild,
+                                  List<Widget> previousChildren,
+                                ) {
+                                  return Stack(
+                                    alignment: Alignment.topCenter,
+                                    children: <Widget>[
+                                      ...previousChildren,
+                                      ?currentChild,
+                                    ],
+                                  );
+                                },
+                            transitionBuilder:
+                                (Widget child, Animation<double> animation) {
+                                  final isStepTwo =
+                                      child.key == const ValueKey('step_two');
+                                  final offset = Tween<Offset>(
+                                    begin: isStepTwo
+                                        ? const Offset(0.10, 0.0)
+                                        : const Offset(-0.10, 0.0),
+                                    end: Offset.zero,
+                                  ).animate(animation);
 
-                                    return FadeTransition(
-                                      opacity: animation,
-                                      child: SlideTransition(
-                                        position: offset,
-                                        child: child,
-                                      ),
-                                    );
-                                  },
-                              child: _currentPage == 0
-                                  ? _buildStepOneFeelings(
-                                      context,
-                                      key: const ValueKey('step_one'),
-                                    )
-                                  : _buildStepTwoReflection(
-                                      context,
-                                      key: const ValueKey('step_two'),
+                                  return FadeTransition(
+                                    opacity: animation,
+                                    child: SlideTransition(
+                                      position: offset,
+                                      child: child,
                                     ),
-                            ),
-                          ],
-                        ),
+                                  );
+                                },
+                            child: _currentPage == 0
+                                ? _buildStepOneFeelings(
+                                    context,
+                                    key: const ValueKey('step_one'),
+                                  )
+                                : _buildStepTwoReflection(
+                                    context,
+                                    key: const ValueKey('step_two'),
+                                  ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -415,12 +383,12 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
                 duration: const Duration(milliseconds: 180),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(
-                    alpha: isSelected ? 0.12 : 0.04,
+                    alpha: isSelected ? 0.14 : 0.06,
                   ),
                   borderRadius: BorderRadius.circular(14.0),
                   border: Border.all(
                     color: Colors.white.withValues(
-                      alpha: isSelected ? 0.28 : 0.08,
+                      alpha: isSelected ? 0.30 : 0.10,
                     ),
                   ),
                 ),
@@ -611,7 +579,7 @@ class _CircleIconButton extends StatelessWidget {
         width: 32.0,
         height: 32.0,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.06),
+          color: Colors.white.withValues(alpha: 0.10),
           shape: BoxShape.circle,
         ),
         child: Center(
