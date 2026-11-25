@@ -10,7 +10,7 @@ void main() {
       'khatamCount': 1,
       'longestStreakDays': 30,
       'specialUnlocked': [
-        {'code': 'pioneer_2026', 'unlockedAt': '2026-01-14T03:00:00Z'},
+        {'code': 'pioneer_qurafy', 'unlockedAt': '2026-01-14T03:00:00Z'},
         {'code': 'dawn_guard'},
       ],
     });
@@ -20,7 +20,7 @@ void main() {
     expect(progress.schedulesCompleted, 42);
     expect(progress.khatamCount, 1);
     expect(progress.longestStreakDays, 30);
-    expect(progress.unlockedSpecialCodes, {'pioneer_2026', 'dawn_guard'});
+    expect(progress.unlockedSpecialCodes, {'pioneer_qurafy', 'dawn_guard'});
     expect(progress.specialUnlocked.first.unlockedAt, isNotNull);
   });
 

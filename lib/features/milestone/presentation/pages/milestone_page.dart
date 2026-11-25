@@ -157,7 +157,7 @@ class _MilestoneShelfList extends StatelessWidget {
             captionBuilder: (t, achieved) {
               if (achieved) return 'Tercapai';
               return switch (t.title) {
-                'Perintis 2026' => 'Akun rilis 2026',
+                'Perintis Qurafy' => 'Akun tahun rilis Qurafy',
                 'Khatam Ramadan 2027' => 'Khatam di Ramadan',
                 'Penjaga Fajar' => 'Tilawah saat Subuh',
                 'Penjaga Malam' => 'Sepertiga malam',

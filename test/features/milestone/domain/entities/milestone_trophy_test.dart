@@ -25,7 +25,7 @@ void main() {
         target: 2026,
         tier: TrophyTier.mythic,
         label: '2026',
-        title: 'Perintis 2026',
+        title: 'Perintis Qurafy',
         description: 'Lencana kehormatan pembaca awal.',
         isSpecial: true,
       );
@@ -93,7 +93,7 @@ void main() {
     expect(
       kSpecialTrophies.map((t) => t.code),
       containsAll([
-        'pioneer_2026',
+        'pioneer_qurafy',
         'ramadan_khatam_2027',
         'dawn_guard',
         'night_guard',
