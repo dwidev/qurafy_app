@@ -2543,8 +2543,17 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
   "mode": "estafet",
   "startDate": "2026-09-12",
   "targetDate": "2026-10-06",
+  "readingRangeStart": {
+    "page": 561,
+    "surah": 67,
+    "verse": 1,
+    "juz": 29,
+    "surahNameId": "Al-Mulk",
+    "surahNameArabic": "الملك"
+  },
   "memberCount": 5,
   "collectiveProgressPercent": 42,
+  "status": "active",
   "isArchived": false,
   "isHost": true,
   "isStarted": true,
@@ -2591,10 +2600,11 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
 | `mode`                      | string                | tidak              | Terkunci setelah dibuat. v1 hanya `"estafet"`.                                                                                                                                                                      |
 | `startDate`                 | string (`YYYY-MM-DD`) | tidak              | Hari grup dijadwalkan mulai (TZ host). Bila masih di depan → grup belum berjalan & terkunci.                                                                                                                        |
 | `targetDate`                | string (`YYYY-MM-DD`) | tidak              | Sisa hari dihitung klien.                                                                                                                                                                                           |
+| `readingRangeStart`         | `VersePosition`       | tidak              | Titik **mulai** bacaan grup. Seluruh ayat dari sini sampai 114:6 dibagi ke porsi estafet. `1:1` = seluruh mushaf. Berbeda dari `rangeStart` di analitik grup (tanggal).                                             |
 | `memberCount`               | int                   | tidak              | Jumlah anggota **AKTIF** (angka, bukan panjang array). **Undangan `pending` tidak dihitung.**                                                                                                                       |
 | `collectiveProgressPercent` | int (0–100)           | tidak              | Progres **kolektif**, bukan angka pribadi.                                                                                                                                                                          |
-| `status`                    | string                | tidak              | Status siklus hidup: `"active"` \| `"completed"` \| `"archived"`. Grup `completed`/`archived` tidak muncul di `/me`.                                                                                                |
-| `isArchived`                | bool                  | tidak              | `true` = grup kosong setelah seluruh anggotanya keluar.                                                                                                                                                             |
+| `status`                    | string                | tidak              | Status siklus hidup: `"active"` (berjalan/lobby) \| `"completed"` (semua porsi tuntas) \| `"archived"` (arsip).                                                                                                     |
+| `isArchived`                | bool                  | tidak              | `true` = grup kosong setelah seluruh anggotanya keluar. Tetap dikirim; `status` yang membedakan selesai dari berjalan.                                                                                              |
 | `isHost`                    | bool                  | tidak              | Pemanggil adalah host grup ini.                                                                                                                                                                                     |
 | `isStarted`                 | bool                  | tidak              | `false` = masih ruang tunggu (lobby); porsi/progres belum jalan.                                                                                                                                                    |
 | `isStartLocked`             | bool                  | tidak              | `true` = grup **dijadwalkan** (`startDate` di masa depan sejak dibuat) dan belum berjalan. Host **tidak boleh** memulai manual kecuali mengirim `startNow:true` (§3.20.5). Bawaan `false`.                          |
@@ -2888,7 +2898,7 @@ Sumber tunggal layar **Analitik grup** (§3.20.14).
 
 **Field turunan (JANGAN dikirim server, dihitung klien):** `latestPercent`, `deltaPercent`, `totalVersesRead`, `surahsTouched`, `daysRemaining`, `visibleProgress`, `holderLabel`, `initials`.
 
-**Aturan consent di analytics:** bagi **anggota biasa**, anggota `hasConsent:false` **wajib** membawa `readings: []` + seluruh angka `0`/`null`, dan bacaan mereka tidak muncul di `memberDetails`. **Pengecualian host:** host melihat `readings`/angka **seluruh** anggota apa adanya (tanpa nol paksa); `hasConsent` tetap `false` bila belum consent. **Pengecualian diri sendiri:** anggota yang menyembunyikan progresnya **tetap** melihat `readings` + angka miliknya sendiri apa adanya di `memberDetails`/`contributions`. Gerbang consent ini berlaku di **angka progres**; papan giliran (`relaySlots`/`relay-slots`) **tidak** bergerbang consent dan selalu menampilkan nama pemegang. **Grup `completed`/`archived` dikecualikan:** analitik grup yang sudah berakhir mengirim angka seluruh anggota apa adanya, termasuk yang `hasConsent:false`.
+**Aturan consent di analytics:** bagi **anggota biasa**, anggota `hasConsent:false` **wajib** membawa `readings: []` + seluruh angka `0`/`null`, dan bacaan mereka tidak muncul di `memberDetails`. **Pengecualian host:** host melihat `readings`/angka **seluruh** anggota apa adanya (tanpa nol paksa); `hasConsent` tetap `false` bila belum consent. **Pengecualian diri sendiri:** anggota yang menyembunyikan progresnya **tetap** melihat `readings` + angka miliknya sendiri apa adanya di `memberDetails`/`contributions`. Gerbang consent ini berlaku di **angka progres**; papan giliran (`relaySlots`/`relay-slots`) **tidak** bergerbang consent dan selalu menampilkan nama pemegang. **Grup `completed`/`archived` dikecualikan:** analitik grup yang sudah berakhir mengirim `readings` dan angka seluruh anggota apa adanya, termasuk yang `hasConsent:false`, karena datanya historis dan read-only.
 
 #### `GroupArchiveSummary` (riwayat)
 
@@ -2969,6 +2979,7 @@ Grup `completed`/`archived` **tidak** dikembalikan di sini — keduanya pindah k
   "mode": "estafet",
   "startDate": "2026-09-20",
   "targetDate": "2026-10-06",
+  "startJuz": 29,
   "timezone": "Asia/Jakarta",
   "inviteUserIds": ["u-aisyah", "u-fajar"],
   "autoJoin": false
@@ -2981,6 +2992,8 @@ Grup `completed`/`archived` **tidak** dikembalikan di sini — keduanya pindah k
 | `mode`          | tidak | Bila kosong, server memakai `"estafet"`. Nilai selain `"estafet"` → `422 GROUP_MODE_UNSUPPORTED`.                                                                                                                                                                                                                                                            |
 | `startDate`     | tidak | Jadwal mulai. **Kosong = hari ini** (host bebas menekan Start kapan saja). Tanggal **ke depan** = grup **terkunci** sampai tanggal itu lalu **mulai otomatis** (§3.20.5). Harus ≥ hari ini → `422 GROUP_START_DATE_INVALID`, dan < `targetDate` → `422 GROUP_TARGET_DATE_INVALID`.                                                                           |
 | `targetDate`    | ya    | Harus > hari ini → `422 GROUP_TARGET_DATE_INVALID`.                                                                                                                                                                                                                                                                                                          |
+| `startJuz`      | tidak | Titik mulai bacaan dari **juz**. Boleh 1–29. Grup membagi ayat dari awal juz itu sampai 114:6. Kosongkan bila memakai `startSurah`. Mengisi keduanya → `422 GROUP_RANGE_INVALID`. Di luar batas → `422 GROUP_RANGE_INVALID`.                                                                                                                                 |
+| `startSurah`    | tidak | Titik mulai bacaan dari **surah** (ayat 1). Boleh 1–78 (maks **An-Naba**). Grup membagi ayat dari surah itu sampai 114:6. Kosongkan bila memakai `startJuz`. Mengisi keduanya → `422 GROUP_RANGE_INVALID`. Di luar batas → `422 GROUP_RANGE_INVALID`. Keduanya kosong = seluruh mushaf (1:1).                                                                |
 | `timezone`      | tidak | **IANA name**, mis. `Asia/Jakarta`. Bila kosong, server memakai `Asia/Jakarta`. Nilai yang **bukan nama IANA** (mis. `"WIB"`, `"WIT"`, `"GMT+7"`, `"Jakarta"`) → `422 GROUP_TIMEZONE_INVALID`. Zona ini **disimpan permanen** sebagai zona grup (jangan kirim zona perangkat sementara — jadwal grup mengikutinya selamanya). Kirim zona **rumah** pengguna. |
 | `inviteUserIds` | tidak | Pengguna yang diundang. Nasibnya ditentukan `autoJoin` (lihat di bawah). Pembuat otomatis jadi host & anggota pertama.                                                                                                                                                                                                                                       |
 | `autoJoin`      | tidak | `true` = yang diundang **langsung jadi anggota aktif** (tanpa menekan Terima). `false` (bawaan) = masuk sebagai **undangan pending** (`membershipStatus:"pending"`) sampai mereka ACC (§3.20.19). Lihat aturan di bawah.                                                                                                                                     |
@@ -3003,7 +3016,7 @@ Grup `completed`/`archived` **tidak** dikembalikan di sini — keduanya pindah k
 >
 > **Yang diundang pending belum jadi anggota** sampai mereka menerima undangan (§3.20.19). Mereka tampil di roster host dengan `membershipStatus:"pending"` dan tidak dihitung `memberCount`.
 
-**Error:** `422 GROUP_NAME_REQUIRED` · `422 GROUP_MODE_UNSUPPORTED` · `422 GROUP_TIMEZONE_INVALID` · `422 GROUP_START_DATE_INVALID` · `422 GROUP_TARGET_DATE_INVALID` · `422 GROUP_FULL` (saat `autoJoin:true` melebihi kapasitas) · `422 GROUP_HOST_LIMIT_EXCEEDED`.
+**Error:** `422 GROUP_NAME_REQUIRED` · `422 GROUP_MODE_UNSUPPORTED` · `422 GROUP_TIMEZONE_INVALID` · `422 GROUP_START_DATE_INVALID` · `422 GROUP_TARGET_DATE_INVALID` · `422 GROUP_RANGE_INVALID` · `422 GROUP_FULL` (saat `autoJoin:true` melebihi kapasitas) · `422 GROUP_HOST_LIMIT_EXCEEDED`.
 
 ---
 
@@ -3527,7 +3540,7 @@ Field opsional — kirim hanya yang berubah. **`mode` TIDAK boleh** ada di sini 
 
 **Response `204 No Content`** (tanpa body).
 
-**Error:** `409 GROUP_NOT_ACTIVE` — grup sudah `completed`/`archived` dan tidak bisa ditinggalkan.
+**Error:** `409 GROUP_NOT_ACTIVE` — grup sudah `completed`/`archived`. Grup tuntas tidak bisa ditinggalkan; riwayatnya tetap utuh dan read-only.
 
 > Host keluar: kepemilikan dialihkan ke anggota tertua (`joined_at` paling awal); bila kelompok tinggal 0 anggota → arsip.
 
@@ -4252,7 +4265,7 @@ Error mengikuti envelop §0 (`{"code","message"}`). Kode-kode ini **dipetakan ke
 | `GROUP_NOT_MEMBER`            | 403  | Pemanggil bukan anggota.                                                                                                                      |
 | `GROUP_HOST_ONLY`             | 403  | Aksi host dijalankan non-host.                                                                                                                |
 | `GROUP_ALREADY_STARTED`       | 409  | Start grup yang sudah jalan.                                                                                                                  |
-| `GROUP_NOT_ACTIVE`            | 409  | Aksi tulis/keluar pada grup yang sudah `completed`/`archived`.                                                                                 |
+| `GROUP_NOT_ACTIVE`            | 409  | Aksi tulis/keluar pada grup yang sudah `completed`/`archived` (D3/D4).                                                                        |
 | `GROUP_START_LOCKED`          | 409  | Start manual saat `startDate` masih di depan, **tanpa** `startNow:true`. Kirim `{"startNow":true}` untuk membatalkan jadwal & mulai sekarang. |
 | `GROUP_MEMBERS_PENDING`       | 409  | Start saat masih ada anggota belum ACC (`data.pendingMembers`). Ulangi dengan `force:true` untuk menjatuhkan mereka.                          |
 | `GROUP_NOT_ARCHIVED`          | 409  | Restore grup yang tidak arsip.                                                                                                                |
@@ -4261,6 +4274,7 @@ Error mengikuti envelop §0 (`{"code","message"}`). Kode-kode ini **dipetakan ke
 | `GROUP_TARGET_DATE_INVALID`   | 422  | Tanggal target invalid/lewat.                                                                                                                 |
 | `GROUP_MODE_UNSUPPORTED`      | 422  | Mode selain `estafet`.                                                                                                                        |
 | `GROUP_TIMEZONE_INVALID`      | 422  | `timezone` bukan nama IANA (mis. `"WIB"`, `"GMT+7"`). Kirim `Asia/Jakarta` dst.                                                               |
+| `GROUP_RANGE_INVALID`         | 422  | Titik mulai bacaan invalid: `startJuz` di luar 1–29, `startSurah` di luar 1–78, atau keduanya diisi sekaligus.                                |
 | `GROUP_EMPTY`                 | 422  | Start grup tanpa anggota minimum.                                                                                                             |
 | `GROUP_HOST_LIMIT_EXCEEDED`   | 422  | Host melebihi kuota grup paketnya (Free: 1 grup).                                                                                             |
 | `GROUP_FULL`                  | 409  | Melebihi kapasitas (Free 5 / Pro 50).                                                                                                         |
@@ -6934,7 +6948,7 @@ dikenal di response wajib diabaikan klien.
 | `khatam_7`              | khatam   | 7      | Khatam ke-7         | mythic    | star        |
 | `khatam_8`              | khatam   | 8      | Khatam ke-8         | legendary | crown       |
 | `khatam_10`             | khatam   | 10     | Khatam ke-10        | legendary | tripleCrown |
-| `pioneer_2026`          | special  | —      | Perintis 2026       | mythic    | shamsa      |
+| `pioneer_qurafy`        | special  | —      | Perintis Qurafy     | mythic    | shamsa      |
 | `ramadan_khatam_2027`   | special  | —      | Khatam Ramadan 2027 | legendary | dome        |
 | `dawn_guard`            | special  | —      | Penjaga Fajar       | epic      | lantern     |
 | `night_guard`           | special  | —      | Penjaga Malam       | epic      | mihrab      |
@@ -6958,7 +6972,7 @@ dikenal di response wajib diabaikan klien.
     "khatamCount": 1,
     "longestStreakDays": 30,
     "specialUnlocked": [
-      { "code": "pioneer_2026", "unlockedAt": "2026-01-14T03:00:00Z" }
+      { "code": "pioneer_qurafy", "unlockedAt": "2026-01-14T03:00:00Z" }
     ]
   }
 }
@@ -6997,6 +7011,9 @@ tambahan `milestone`:
   saat ini; overlay tidak boleh muncul dua kali.
 - `CreateSession` dapat membuka `streak_*` dan koleksi langka berbasis waktu.
   `juz_*`, `activity_*`, dan `khatam_*` baru terbuka lewat `Complete`.
+- `pioneer_qurafy` ("Perintis Qurafy") terbuka pada aksi baca personal pertama
+  (sesi atau `Complete`) untuk akun yang dibuat pada tahun rilis Qurafy
+  (konstanta server, saat ini 2026), bukan saat akun dibuat.
 - `schedulesCompleted` dan `khatamCount` tidak berubah pada `CreateSession`.
 - Blok ini tidak mengirim `specialUnlocked` penuh dan tidak mengirim
   `completedJuz`.
@@ -7547,6 +7564,7 @@ Respons error dapat memuat field `data` (opsional) untuk konteks mesin yang dibu
 | `422`       | `GROUP_TARGET_DATE_INVALID`                    | `targetDate` invalid / sudah lewat                                                                                                            |
 | `422`       | `GROUP_MODE_UNSUPPORTED`                       | `mode` selain `estafet` (mode `bersama` belum didukung)                                                                                       |
 | `422`       | `GROUP_TIMEZONE_INVALID`                       | `timezone` pada `POST /groups` bukan nama IANA (mis. `"WIB"`, `"GMT+7"`) — kirim `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`             |
+| `422`       | `GROUP_RANGE_INVALID`                          | `startJuz` di luar 1–29 / `startSurah` di luar 1–78 / keduanya diisi pada `POST /groups`                                                      |
 | `422`       | `GROUP_EMPTY`                                  | `POST /groups/:id/start` tanpa anggota minimum                                                                                                |
 | `422`       | `GROUP_HOST_LIMIT_EXCEEDED`                    | Host melebihi kuota grup paketnya (Free dibatasi 1 grup) — naik Pro untuk beberapa grup                                                       |
 | `409`       | `GROUP_FULL`                                   | Group sudah penuh (kapasitas sesuai paket host: Free 5 / Pro 50)                                                                              |
