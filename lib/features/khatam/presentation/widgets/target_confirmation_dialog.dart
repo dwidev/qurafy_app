@@ -27,113 +27,118 @@ class TargetConfirmationDialog {
         final colors = dialogContext.colors;
         final typography = dialogContext.typography;
 
-        return AlertDialog(
-          backgroundColor: colors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: colors.edgeSoft, width: 1.0),
-          ),
-          titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-          contentPadding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          title: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: colors.accentSoft,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  LucideIcons.bookOpenCheck,
-                  size: 20,
-                  color: colors.accent,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Konfirmasi Target Bacaan',
-                  style: typography.heading.copyWith(
-                    fontSize: 16.0,
-                    fontWeight: FontWeight.w600,
-                    color: colors.ink,
+        return PopScope(
+          canPop: false,
+          child: AlertDialog(
+            backgroundColor: colors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: colors.edgeSoft, width: 1.0),
+            ),
+            titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+            contentPadding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: colors.accentSoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    LucideIcons.bookOpenCheck,
+                    size: 20,
+                    color: colors.accent,
                   ),
                 ),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                planTitle ?? 'Target Khatam',
-                style: typography.caption.copyWith(
-                  color: colors.muted,
-                  fontSize: 12.0,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12.0,
-                  vertical: 10.0,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.paper,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: colors.edgeSoft, width: 1.0),
-                ),
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.flag, size: 16, color: colors.accent),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        targetTitle ?? 'Halaman $activePage',
-                        style: typography.body.copyWith(
-                          fontSize: 14.0,
-                          fontWeight: FontWeight.w600,
-                          color: colors.ink,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Timer sesi membaca akan mulai berjalan begitu kamu menekan tombol di bawah.',
-                style: typography.caption.copyWith(
-                  color: colors.muted,
-                  fontSize: 12.0,
-                  height: 1.4,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            Row(
-              children: [
+                const SizedBox(width: 12),
                 Expanded(
-                  child: ValueListenableBuilder<bool>(
-                    valueListenable: isPageReady,
-                    builder: (context, isReady, _) => QfButton(
-                      label: isReady ? 'Mulai Membaca' : 'Menyiapkan halaman…',
-                      variant: QfButtonVariant.dark,
-                      size: QfButtonSize.md,
-                      expand: true,
-                      onPressed: isReady
-                          ? () => Navigator.of(dialogContext).pop(true)
-                          : null,
+                  child: Text(
+                    'Konfirmasi Target Bacaan',
+                    style: typography.heading.copyWith(
+                      fontSize: 16.0,
+                      fontWeight: FontWeight.w600,
+                      color: colors.ink,
                     ),
                   ),
                 ),
               ],
             ),
-          ],
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  planTitle ?? 'Target Khatam',
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 12.0,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12.0,
+                    vertical: 10.0,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.paper,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: colors.edgeSoft, width: 1.0),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(LucideIcons.flag, size: 16, color: colors.accent),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          targetTitle ?? 'Halaman $activePage',
+                          style: typography.body.copyWith(
+                            fontSize: 14.0,
+                            fontWeight: FontWeight.w600,
+                            color: colors.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Timer sesi membaca akan mulai berjalan begitu kamu menekan tombol di bawah.',
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 12.0,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              Row(
+                children: [
+                  Expanded(
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: isPageReady,
+                      builder: (context, isReady, _) => QfButton(
+                        label: isReady
+                            ? 'Mulai Membaca'
+                            : 'Menyiapkan halaman…',
+                        variant: QfButtonVariant.dark,
+                        size: QfButtonSize.md,
+                        expand: true,
+                        onPressed: isReady
+                            ? () => Navigator.of(dialogContext).pop(true)
+                            : null,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         );
       },
     );
