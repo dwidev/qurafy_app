@@ -1,0 +1,154 @@
+# Checklist Rilis Android — Qurafy
+
+Urutan pengerjaan: **Blocker → Build → Firebase/Google → Play Console → Rollout**.
+Jangan lompat ke Play Console sebelum semua blocker §1 selesai.
+
+Status konfigurasi saat dokumen ini dibuat (perlu dicek ulang sebelum rilis):
+
+| Area | Kondisi sekarang | Status |
+|---|---|---|
+| Signing release | `release { signingConfig = signingConfigs.getByName("debug") }` | ❌ blocker |
+| `google-services.json` prod | hanya ada `android/app/src/uat/` | ❌ blocker |
+| Flavor | `uat` (`uat.id.qurafy.app`) + `prod` (`id.qurafy.app`) | ✅ |
+| Environment | `--dart-define-from-file=.env.prod` | ✅ |
+| Ikon adaptive | `mipmap-anydpi-v26/` + lapisan foreground/monochrome | ✅ |
+| Ikon notifikasi | `drawable-*/ic_notification` (siluet putih) | ✅ |
+| R8/minify | belum diaktifkan, belum ada keep rules | ⚠️ opsional |
+
+---
+
+## 1. Blocker (wajib sebelum build release)
+
+- [ ] **Buat keystore release** (sekali saja, simpan di password manager + backup offline):
+      ```bash
+      keytool -genkeypair -v -keystore ~/keys/qurafy-release.jks \
+        -keyalg RSA -keysize 2048 -validity 10000 -alias qurafy
+      ```
+      Keystore hilang = aplikasi tidak bisa di-update lagi. Ini risiko terbesar di seluruh checklist.
+- [ ] Buat `android/key.properties` (sudah masuk `.gitignore`, jangan pernah commit):
+      ```properties
+      storePassword=...
+      keyPassword=...
+      keyAlias=qurafy
+      storeFile=/Users/<user>/keys/qurafy-release.jks
+      ```
+- [ ] Ubah `android/app/build.gradle.kts`:
+      - load `key.properties` → `signingConfigs.create("release")`
+      - `buildTypes.release.signingConfig = signingConfigs.getByName("release")`
+      - (opsional) `isMinifyEnabled = true`, `isShrinkResources = true` + `proguard-rules.pro`
+- [ ] Taruh **`google-services.json` project PROD** di `android/app/src/prod/google-services.json`.
+      Tanpa ini build `prod` gagal (plugin google-services), dan kalau salah taruh, prod akan menulis analytics/crash ke project Firebase UAT.
+- [ ] Cek `applicationId` build yang keluar: `uat.id.qurafy.app` vs `id.qurafy.app`.
+- [ ] Pastikan `targetSdk` (`flutter.targetSdkVersion`) memenuhi syarat minimum Google Play terbaru — https://developer.android.com/google/play/requirements/target-sdk
+- [ ] Konfirmasi backend prod (`BASE_URL` di `.env.prod`) hidup, HTTPS valid, dan CORS/domain tidak mengarah ke server UAT.
+- [ ] Cek `APP_KEY` / `APP_SECRET` di `.env.prod` bukan nilai dev (`qurafy_client_dev` / `secret`).
+
+---
+
+## 2. Build & uji release
+
+- [ ] Naikkan versi di `pubspec.yaml` (`version: X.Y.Z+N`) — `N` harus selalu naik.
+- [ ] Format & analisa bersih:
+      ```bash
+      dart format lib test
+      flutter analyze
+      flutter test
+      ```
+- [ ] Build bundle produksi:
+      ```bash
+      flutter build appbundle --flavor prod \
+        --dart-define-from-file=.env.prod \
+        --obfuscate --split-debug-info=build/symbols
+      ```
+      Simpan folder `build/symbols/` per versi — tanpa itu stack trace Crashlytics tidak terbaca.
+- [ ] Build APK release untuk uji lokal (opsional, `--split-per-abi` bila perlu).
+- [ ] Smoke test di **perangkat fisik** dengan build release (bukan debug):
+      - login Google (release SHA — lihat §3)
+      - baca Quran, pindah surat, audio murottal latar + kontrol notifikasi
+      - Khatam plan: buat, tandai selesai, regenerate
+      - notifikasi waktu sholat (termasuk setelah reboot) & pengingat
+      - mode hafalan (rekam mikrofon + izin)
+      - kunci aplikasi / fokus (overlay + Jangan Ganggu)
+      - pembelian/entitlement Pro
+      - share kartu ke galeri
+      - mode gelap, font scale besar, layar kecil
+- [ ] Uji upgrade dari versi Play sebelumnya (data lokal & sesi login tidak hilang).
+- [ ] Cek crash startup di perangkat API rendah (minSdk 24) — desugaring `java.time` dipakai notifikasi lokal.
+
+---
+
+## 3. Firebase & Google
+
+- [ ] Daftarkan **SHA-1 dan SHA-256 keystore release** di Firebase project prod (Project Settings → Your apps → Android `id.qurafy.app`). Unduh ulang `google-services.json`.
+- [ ] Kalau memakai **Play App Signing**, daftarkan juga SHA dari sertifikat Play (App integrity → App signing key certificate). Kalau tidak, Google Sign-In mati setelah upload ke Play.
+- [ ] Verifikasi Crashlytics menerima crash dari build prod (paksa 1 crash di internal track, cek console).
+- [ ] Verifikasi FCM prod mengirim ke build prod (bukan token UAT).
+- [ ] Aktifkan alert Crashlytics (velocity alert / regressed issue) ke email tim.
+- [ ] Cek `GoogleService-Info`/konfigurasi lain tidak menunjuk project UAT.
+
+---
+
+## 4. Play Console
+
+**Kebijakan & deklarasi**
+- [ ] **Data safety form**: data dikumpulkan = lokasi (waktu sholat), audio (mode hafalan), info akun Google, riwayat bacaan, analytics/crash. Nyatakan apakah dienkripsi saat transit, bisa dihapus, dibagikan ke pihak ketiga.
+- [ ] **Izin sensitif** — siapkan justifikasi tertulis:
+      - `RECORD_AUDIO` → butuh *prominent disclosure* in-app sebelum minta izin.
+      - `ACCESS_FINE_LOCATION` → hanya untuk waktu sholat, jelaskan di deskripsi & privasi.
+      - `SYSTEM_ALERT_WINDOW` (kunci aplikasi) → Play meninjau khusus; siapkan alasan + video demo bila diminta.
+      - `FOREGROUND_SERVICE_SPECIAL_USE` (kunci fokus, live activity) → deklarasikan tipe FGS di Console beserta deskripsi subtype.
+      - `SCHEDULE_EXACT_ALARM` → pastikan ada fallback inexact (sudah ada), jelaskan di form.
+      - `ACCESS_NOTIFICATION_POLICY` (Jangan Ganggu) → hanya diaktifkan manual user.
+- [ ] **Kebijakan privasi** URL publik (`.env.prod` `WEB_BASE_URL` harus menyajikan halaman ini).
+- [ ] **URL hapus akun** (wajib karena ada pembuatan akun Google Sign-In) — halaman web + jalur in-app.
+- [ ] Content rating questionnaire.
+- [ ] Target audience & "app for children" = bukan.
+- [ ] Kategori aplikasi + tag (Religion/Education).
+
+**Listing**
+- [ ] Nama `Qurafy`, deskripsi singkat (80 char) & panjang (4000 char).
+- [ ] Ikon 512×512, feature graphic 1024×500, minimal 4 screenshot ponsel.
+- [ ] Email kontak developer + situs web.
+- [ ] Catatan rilis (release notes) versi ini.
+
+**Distribusi**
+- [ ] Buat app di Play Console dengan `id.qurafy.app` (sekali saja, applicationId permanen).
+- [ ] Aktifkan Play App Signing.
+- [ ] Upload AAB ke **internal testing** → uji via link → naik ke **closed testing** (min. 12 tester / 14 hari jika akun developer baru).
+- [ ] Isi *Countries/regions*.
+- [ ] Siapkan jalur UAT terpisah sebagai build `uat` (bisa lewat Firebase App Distribution, tidak perlu Play).
+
+---
+
+## 5. Rollout & pasca-rilis
+
+- [ ] Rollout bertahap (10% → 50% → 100%), pantau Crashlytics + ANR + Play vitals setiap tahap.
+- [ ] Siapkan rencana rollback: **tidak bisa menurunkan versionCode** di Play, jadi perbaikan harus versi baru. Jeda rollout bila crash-free < target.
+- [ ] Pastikan backend kompatibel dengan versi lama (user yang belum update).
+- [ ] Arsipkan artefak: AAB, `build/symbols/`, commit hash, isi `.env.prod` (tanpa secret), dan catatan versi.
+- [ ] Tag git rilis: `git tag android-vX.Y.Z` (jangan push tanpa konfirmasi, lihat AGENTS.md §7).
+
+---
+
+## 6. Perintah ringkas
+
+```bash
+# UAT (internal)
+flutter build appbundle --flavor uat \
+  --dart-define-from-file=.env.uat \
+  --obfuscate --split-debug-info=build/symbols/uat
+
+# PROD (Play)
+flutter build appbundle --flavor prod \
+  --dart-define-from-file=.env.prod \
+  --obfuscate --split-debug-info=build/symbols/prod
+```
+
+---
+
+## 7. Item yang sengaja belum dicakup
+
+- Play Billing / subscription (belum ada di dependensi; perlu dokumen terpisah).
+- Proguard rules detail — baru perlu saat R8 diaktifkan.
+- CI/CD upload otomatis (fastlane / gradle-play-publisher).
+- Pelacakan iOS — dokumen terpisah.
