@@ -91,43 +91,48 @@ class ResumeShiftDialog extends StatelessWidget {
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24.0),
       child: Container(
-        padding: const EdgeInsets.all(20.0),
+        padding: const EdgeInsets.all(QurafySpacing.space6),
         decoration: BoxDecoration(
           color: colors.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(24.0),
+          border: Border.all(color: colors.edgeSoft, width: 1.0),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
+              blurRadius: 28.0,
+              offset: const Offset(0, 10),
             ),
           ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: colors.accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                LucideIcons.circlePlay,
-                color: colors.accent,
-                size: 20,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                width: 44.0,
+                height: 44.0,
+                decoration: BoxDecoration(
+                  color: colors.edgeSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  LucideIcons.circlePlay,
+                  color: colors.ink,
+                  size: 20.0,
+                ),
               ),
             ),
-            const SizedBox(height: QurafySpacing.space4),
+            const SizedBox(height: QurafySpacing.space5),
 
             Text(
               'Jeda selesai',
               style: typography.heading.copyWith(
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w700,
                 color: colors.ink,
-                fontSize: 18.0,
+                fontSize: 20.0,
+                letterSpacing: -0.3,
               ),
             ),
             const SizedBox(height: QurafySpacing.space2),
@@ -138,15 +143,15 @@ class ResumeShiftDialog extends StatelessWidget {
               style: typography.body.copyWith(
                 color: colors.muted,
                 fontSize: 13.5,
-                height: 1.4,
+                height: 1.45,
               ),
             ),
-            const SizedBox(height: QurafySpacing.space4),
+            const SizedBox(height: QurafySpacing.space5),
 
             Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: QurafySpacing.space4,
-                vertical: 12.0,
+                vertical: QurafySpacing.space3,
               ),
               decoration: BoxDecoration(
                 color: colors.edgeSoft,
@@ -154,12 +159,16 @@ class ResumeShiftDialog extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Text(
-                    _formatDate(oldTargetDate),
-                    style: typography.caption.copyWith(
-                      color: colors.faint,
-                      fontSize: 12.5,
-                      decoration: TextDecoration.lineThrough,
+                  Flexible(
+                    child: Text(
+                      _formatDate(oldTargetDate),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.caption.copyWith(
+                        color: colors.faint,
+                        fontSize: 12.5,
+                        decoration: TextDecoration.lineThrough,
+                      ),
                     ),
                   ),
                   Padding(
@@ -168,16 +177,20 @@ class ResumeShiftDialog extends StatelessWidget {
                     ),
                     child: Icon(
                       LucideIcons.arrowRight,
-                      size: 14,
+                      size: 14.0,
                       color: colors.muted,
                     ),
                   ),
-                  Text(
-                    _formatDate(newTargetDate),
-                    style: typography.body.copyWith(
-                      color: colors.ink,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.5,
+                  Flexible(
+                    child: Text(
+                      _formatDate(newTargetDate),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.body.copyWith(
+                        color: colors.ink,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
                     ),
                   ),
                 ],
@@ -188,7 +201,7 @@ class ResumeShiftDialog extends StatelessWidget {
               const SizedBox(height: QurafySpacing.space3),
               Row(
                 children: [
-                  Icon(LucideIcons.bookOpen, size: 14, color: colors.muted),
+                  Icon(LucideIcons.bookOpen, size: 14.0, color: colors.muted),
                   const SizedBox(width: QurafySpacing.space2),
                   Expanded(
                     child: Text(
@@ -210,8 +223,11 @@ class ResumeShiftDialog extends StatelessWidget {
                 Navigator.of(context).pop();
                 onStartReading();
               },
-              variant: QfButtonVariant.primary,
+              // Gelap, bukan hijau: aksi utama Khatam memakai gradasi
+              // `planSurface`, sama seperti "Lanjut sekarang".
+              variant: QfButtonVariant.dark,
               size: QfButtonSize.lg,
+              icon: LucideIcons.bookOpen,
               label: 'Mulai baca',
               expand: true,
             ),
