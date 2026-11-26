@@ -15,6 +15,7 @@ import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedules_pagi
 import 'package:qurafy_app/features/khatam/domain/entities/schedule_filter.dart';
 import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_session.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/resume_result.dart';
 import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
 import 'package:qurafy_app/features/khatam/domain/services/khatam_notification_center.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.dart';
@@ -194,6 +195,7 @@ void main() {
     registerFallbackValue(
       PausePlanParams(planId: 'p-1', endDate: DateTime(2026, 9, 20)),
     );
+    registerFallbackValue(const ResumePlanParams(planId: 'p-1'));
   });
 
   setUp(() {
@@ -896,6 +898,57 @@ void main() {
       final state = await errored;
 
       expect((state as KhatamPlanLoaded).actionError, 'raw server');
+    });
+  });
+
+  group('KhatamPlanBloc Resume Plan notifications', () {
+    Future<void> resumeWithShift(int shiftDays) async {
+      when(() => mockGetPlanOverview('p-1'))
+          .thenAnswer((_) async => Right(overview));
+      when(() => mockResumePlan(any())).thenAnswer(
+        (_) async => Right(
+          ResumeResult(
+            plan: plan,
+            oldTargetDate: DateTime(2026, 10, 6),
+            newTargetDate: DateTime(2026, 10, 6).add(Duration(days: shiftDays)),
+            shiftDays: shiftDays,
+          ),
+        ),
+      );
+
+      final loaded = khatamPlanBloc.stream.firstWhere(
+        (state) => state is KhatamPlanLoaded,
+      );
+      planUpdatedStreamController.add(plan);
+      await loaded;
+
+      final resumed = khatamPlanBloc.stream.firstWhere(
+        (state) => state is KhatamPlanLoaded && state.resumeResult != null,
+      );
+      khatamPlanBloc.add(const ResumeKhatamPlanEvent(planId: 'p-1'));
+      await resumed;
+    }
+
+    test('tanpa pergeseran target tidak mengirim notifikasi', () async {
+      await resumeWithShift(0);
+
+      verifyNever(
+        () => mockNotificationCenter.planResumed(
+          newTargetDate: DateTime(2026, 10, 6),
+          shiftDays: 0,
+        ),
+      );
+    });
+
+    test('dengan pergeseran target mengirim notifikasi', () async {
+      await resumeWithShift(3);
+
+      verify(
+        () => mockNotificationCenter.planResumed(
+          newTargetDate: DateTime(2026, 10, 9),
+          shiftDays: 3,
+        ),
+      ).called(1);
     });
   });
 }

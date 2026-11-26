@@ -329,17 +329,21 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     final resumeResult = state.resumeResult;
     if (resumeResult != null) {
       QfLoadingDialog.hide(context);
-      ResumeShiftDialog.show(
-        context,
-        oldTargetDate: resumeResult.oldTargetDate,
-        newTargetDate: resumeResult.newTargetDate,
-        shiftDays: resumeResult.shiftDays,
-        resumedFrom: resumeResult.resumedFrom,
-        onStartReading: () {
-          final schedule = state.currentSchedule;
-          if (schedule != null) _openFocusModeForSchedule(schedule);
-        },
-      );
+      // Tanpa pergeseran target tidak ada yang perlu dikabarkan: lanjut lebih
+      // awal dari jadwal cukup diam, seperti resume biasa.
+      if (resumeResult.shiftDays > 0) {
+        ResumeShiftDialog.show(
+          context,
+          oldTargetDate: resumeResult.oldTargetDate,
+          newTargetDate: resumeResult.newTargetDate,
+          shiftDays: resumeResult.shiftDays,
+          resumedFrom: resumeResult.resumedFrom,
+          onStartReading: () {
+            final schedule = state.currentSchedule;
+            if (schedule != null) _openFocusModeForSchedule(schedule);
+          },
+        );
+      }
       context.read<KhatamPlanBloc>().add(const ClearPlanActionFeedbackEvent());
       return;
     }

@@ -580,10 +580,12 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
           ),
         );
 
-        await _notificationCenter.planResumed(
-          newTargetDate: resume.newTargetDate,
-          shiftDays: resume.shiftDays,
-        );
+        if (resume.shiftDays > 0) {
+          await _notificationCenter.planResumed(
+            newTargetDate: resume.newTargetDate,
+            shiftDays: resume.shiftDays,
+          );
+        }
       },
     );
   }
