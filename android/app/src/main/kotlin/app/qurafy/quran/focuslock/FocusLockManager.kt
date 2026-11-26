@@ -1,4 +1,4 @@
-package id.qurafy.app.focuslock
+package app.qurafy.quran.focuslock
 
 import android.content.Context
 import android.content.SharedPreferences

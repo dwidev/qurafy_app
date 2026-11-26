@@ -1,4 +1,4 @@
-package id.qurafy.app.liveactivity
+package app.qurafy.quran.liveactivity
 
 import android.content.Context
 

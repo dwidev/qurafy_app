@@ -9,7 +9,7 @@ Status konfigurasi saat dokumen ini dibuat (perlu dicek ulang sebelum rilis):
 |---|---|---|
 | Signing release | `release { signingConfig = signingConfigs.getByName("debug") }` | ❌ blocker |
 | `google-services.json` prod | hanya ada `android/app/src/uat/` | ❌ blocker |
-| Flavor | `uat` (`uat.id.qurafy.app`) + `prod` (`id.qurafy.app`) | ✅ |
+| Flavor | `uat` (`uat.app.qurafy.quran`) + `prod` (`app.qurafy.quran`) | ✅ |
 | Environment | `--dart-define-from-file=.env.prod` | ✅ |
 | Ikon adaptive | `mipmap-anydpi-v26/` + lapisan foreground/monochrome | ✅ |
 | Ikon notifikasi | `drawable-*/ic_notification` (siluet putih) | ✅ |
@@ -38,7 +38,7 @@ Status konfigurasi saat dokumen ini dibuat (perlu dicek ulang sebelum rilis):
       - (opsional) `isMinifyEnabled = true`, `isShrinkResources = true` + `proguard-rules.pro`
 - [ ] Taruh **`google-services.json` project PROD** di `android/app/src/prod/google-services.json`.
       Tanpa ini build `prod` gagal (plugin google-services), dan kalau salah taruh, prod akan menulis analytics/crash ke project Firebase UAT.
-- [ ] Cek `applicationId` build yang keluar: `uat.id.qurafy.app` vs `id.qurafy.app`.
+- [ ] Cek `applicationId` build yang keluar: `uat.app.qurafy.quran` vs `app.qurafy.quran`.
 - [ ] Pastikan `targetSdk` (`flutter.targetSdkVersion`) memenuhi syarat minimum Google Play terbaru — https://developer.android.com/google/play/requirements/target-sdk
 - [ ] Konfirmasi backend prod (`BASE_URL` di `.env.prod`) hidup, HTTPS valid, dan CORS/domain tidak mengarah ke server UAT.
 - [ ] Cek `APP_KEY` / `APP_SECRET` di `.env.prod` bukan nilai dev (`qurafy_client_dev` / `secret`).
@@ -79,7 +79,7 @@ Status konfigurasi saat dokumen ini dibuat (perlu dicek ulang sebelum rilis):
 
 ## 3. Firebase & Google
 
-- [ ] Daftarkan **SHA-1 dan SHA-256 keystore release** di Firebase project prod (Project Settings → Your apps → Android `id.qurafy.app`). Unduh ulang `google-services.json`.
+- [ ] Daftarkan **SHA-1 dan SHA-256 keystore release** di Firebase project prod (Project Settings → Your apps → Android `app.qurafy.quran`). Unduh ulang `google-services.json`.
 - [ ] Kalau memakai **Play App Signing**, daftarkan juga SHA dari sertifikat Play (App integrity → App signing key certificate). Kalau tidak, Google Sign-In mati setelah upload ke Play.
 - [ ] Verifikasi Crashlytics menerima crash dari build prod (paksa 1 crash di internal track, cek console).
 - [ ] Verifikasi FCM prod mengirim ke build prod (bukan token UAT).
@@ -112,7 +112,7 @@ Status konfigurasi saat dokumen ini dibuat (perlu dicek ulang sebelum rilis):
 - [ ] Catatan rilis (release notes) versi ini.
 
 **Distribusi**
-- [ ] Buat app di Play Console dengan `id.qurafy.app` (sekali saja, applicationId permanen).
+- [ ] Buat app di Play Console dengan `app.qurafy.quran` (sekali saja, applicationId permanen).
 - [ ] Aktifkan Play App Signing.
 - [ ] Upload AAB ke **internal testing** → uji via link → naik ke **closed testing** (min. 12 tester / 14 hari jika akun developer baru).
 - [ ] Isi *Countries/regions*.

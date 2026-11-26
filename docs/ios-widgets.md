@@ -22,14 +22,14 @@ dan progres khatam bareng adalah hal yang pengguna ingin lihat **tanpa membuka a
 
 Widget yang diusulkan, diurutkan berdasarkan nilai vs biaya:
 
-| # | Widget | Nilai | Data | Ketergantungan backend |
-|---|---|---|---|---|
-| W1 | Waktu Sholat (semua waktu) | Sangat tinggi (ibadah harian) | on-device, 0 ms | tidak ada |
-| W2 | Target bacaan hari ini (Khatam) | Tinggi (core product) | API `plans/active` | ya |
-| W3 | Khatam Bareng / grup | Tinggi (fitur sosial) | API `khatam/groups` | ya |
-| W4 | Countdown target khatam | Sedang | API `plans/active` | ya |
-| W5 | Ayat / mutiara harian | Sedang (keterlibatan) | API `notifications` / cache | ya |
-| W6 | Lanjut baca (quick action) | Rendah–sedang | snapshot lokal | tidak langsung |
+| #   | Widget                          | Nilai                         | Data                        | Ketergantungan backend |
+| --- | ------------------------------- | ----------------------------- | --------------------------- | ---------------------- |
+| W1  | Waktu Sholat (semua waktu)      | Sangat tinggi (ibadah harian) | on-device, 0 ms             | tidak ada              |
+| W2  | Target bacaan hari ini (Khatam) | Tinggi (core product)         | API `plans/active`          | ya                     |
+| W3  | Khatam Bareng / grup            | Tinggi (fitur sosial)         | API `khatam/groups`         | ya                     |
+| W4  | Countdown target khatam         | Sedang                        | API `plans/active`          | ya                     |
+| W5  | Ayat / mutiara harian           | Sedang (keterlibatan)         | API `notifications` / cache | ya                     |
+| W6  | Lanjut baca (quick action)      | Rendah–sedang                 | snapshot lokal              | tidak langsung         |
 
 W1 berdiri sendiri karena datanya 100% on-device dan tidak butuh login — paling cepat
 dikerjakan dan paling sedikit risiko. W2 dan W3 adalah "khatam plan" dan "group plan"
@@ -40,25 +40,25 @@ infrastruktur berbagi data di §5.
 
 ## 2. Status Saat Ini
 
-| Komponen | Keadaan |
-|---|---|
-| Target ekstensi `QurafyWidgetsExtension` | Sudah ada, pakai `PBXFileSystemSynchronizedRootGroup` (path `ios/QurafyWidgets/`) — file Swift baru yang ditaruh di folder itu **otomatis ikut ter-compile**, tanpa edit `project.pbxproj`. |
-| `QurafyWidgetsBundle.swift` (`@main`) | Sudah ada, berisi `QurafyLiveActivityWidget()` + `QurafyPrayerWidget()`. |
-| Live Activity timer tilawah | Sudah ada (`ActivityKit`, `ReadingTimerAttributes`, `LiveActivityManager.swift`). |
-| **W1 Waktu Sholat** | **Sudah diimplementasikan** (`PrayerWidget.swift`): permukaan gradient gelap soft, snapshot 7 hari, penanda aktif lewat Timeline per waktu. Lima entri galeri: **Waktu Sholat** (hero + sisa jadwal, medium), **Waktu Sholat · Baris** (5 ikon berjajar, medium), **Waktu Sholat · Daftar** (medium), **Waktu Sholat · Ringkas** (small), **Waktu Sholat · Layar Kunci** (accessory inline/circular/rectangular). |
-| **W2 Khatam Plan** | **Sudah diimplementasikan** (`KhatamWidget.swift`): satu entri **Khatam Plan** dengan ukuran persegi (`systemSmall`) dan panjang (`systemMedium`). Permukaan gelap `planSurface` tanpa ornamen latar, ikon mushaf terbuka, judul sans-serif besar. Versi panjang: meta `Hari/Sisa/streak` di atas progress bar, persen di ujung bar, lalu blok target bergaya Live Activity (nama surah Arab + Latin + ayat, kiri → kanan). **Saat hari ini selesai, blok target berganti ke jadwal besok dengan judul `Jadwal hari esok · Hari N`.** Snapshot ditulis `KhatamPlanBloc` saat layar Khatam Plan memuat overview — Home tidak menambah request. |
-| **App Group** | Sudah ditambahkan: `group.id.qurafy.app` di `ios/Runner/Runner.entitlements` dan `ios/QurafyWidgets/QurafyWidgets.entitlements`, terpasang lewat `CODE_SIGN_ENTITLEMENTS` di kedua target. |
-| **Keychain Sharing** | Belum ada. Token disimpan di `flutter_secure_storage` (Keychain milik Runner saja). |
-| Penulisan snapshot | `WidgetDataService` (Dart) → MethodChannel `com.qurafy.app/widgets` → `UserDefaults(suiteName:)` + `WidgetCenter.reloadTimelines`. |
-| Token warna | Satu sumber `WidgetTheme.swift` untuk semua widget + Live Activity: aksen `#4ADE80`, permukaan `planSurface`, teks `paper`/`muted`, hairline. |
-| Bundle id | Runner = `id.qurafy.app` · ekstensi = `id.qurafy.app.QurafyWidgets` (pola `PBXFileSystemSynchronizedRootGroup`). |
+| Komponen                                 | Keadaan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Target ekstensi `QurafyWidgetsExtension` | Sudah ada, pakai `PBXFileSystemSynchronizedRootGroup` (path `ios/QurafyWidgets/`) — file Swift baru yang ditaruh di folder itu **otomatis ikut ter-compile**, tanpa edit `project.pbxproj`.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `QurafyWidgetsBundle.swift` (`@main`)    | Sudah ada, berisi `QurafyLiveActivityWidget()` + `QurafyPrayerWidget()`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Live Activity timer tilawah              | Sudah ada (`ActivityKit`, `ReadingTimerAttributes`, `LiveActivityManager.swift`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **W1 Waktu Sholat**                      | **Sudah diimplementasikan** (`PrayerWidget.swift`): permukaan gradient gelap soft, snapshot 7 hari, penanda aktif lewat Timeline per waktu. Lima entri galeri: **Waktu Sholat** (hero + sisa jadwal, medium), **Waktu Sholat · Baris** (5 ikon berjajar, medium), **Waktu Sholat · Daftar** (medium), **Waktu Sholat · Ringkas** (small), **Waktu Sholat · Layar Kunci** (accessory inline/circular/rectangular).                                                                                                                                                                                                                             |
+| **W2 Khatam Plan**                       | **Sudah diimplementasikan** (`KhatamWidget.swift`): satu entri **Khatam Plan** dengan ukuran persegi (`systemSmall`) dan panjang (`systemMedium`). Permukaan gelap `planSurface` tanpa ornamen latar, ikon mushaf terbuka, judul sans-serif besar. Versi panjang: meta `Hari/Sisa/streak` di atas progress bar, persen di ujung bar, lalu blok target bergaya Live Activity (nama surah Arab + Latin + ayat, kiri → kanan). **Saat hari ini selesai, blok target berganti ke jadwal besok dengan judul `Jadwal hari esok · Hari N`.** Snapshot ditulis `KhatamPlanBloc` saat layar Khatam Plan memuat overview — Home tidak menambah request. |
+| **App Group**                            | Sudah ditambahkan: `group.app.qurafy.quran` di `ios/Runner/Runner.entitlements` dan `ios/QurafyWidgets/QurafyWidgets.entitlements`, terpasang lewat `CODE_SIGN_ENTITLEMENTS` di kedua target.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Keychain Sharing**                     | Belum ada. Token disimpan di `flutter_secure_storage` (Keychain milik Runner saja).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Penulisan snapshot                       | `WidgetDataService` (Dart) → MethodChannel `app.qurafy.quran/widgets` → `UserDefaults(suiteName:)` + `WidgetCenter.reloadTimelines`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Token warna                              | Satu sumber `WidgetTheme.swift` untuk semua widget + Live Activity: aksen `#4ADE80`, permukaan `planSurface`, teks `paper`/`muted`, hairline.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Bundle id                                | Runner = `app.qurafy.quran` · ekstensi = `app.qurafy.quran.QurafyWidgets` (pola `PBXFileSystemSynchronizedRootGroup`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 Live Activity tidak butuh berbagi data (data dilewatkan lewat ActivityKit saat `startTimer`).
 Widget tetap butuh cara membaca data saat proses aplikasi tidak berjalan — itulah peran App
 Group dan snapshot di §5.
 
-**Prasyarat uji di device (W1):** App Group `group.id.qurafy.app` harus terdaftar di App ID
-`id.qurafy.app` dan `id.qurafy.app.QurafyWidgets`. Dengan Automatic Signing, Xcode mendaftarkannya
+**Prasyarat uji di device (W1):** App Group `group.app.qurafy.quran` harus terdaftar di App ID
+`app.qurafy.quran` dan `app.qurafy.quran.QurafyWidgets`. Dengan Automatic Signing, Xcode mendaftarkannya
 saat build pertama; kalau ditolak, buka **Signing & Capabilities → + Capability → App Groups**
 di kedua target. Di akun gratis (Personal Team) App Group umumnya bekerja, tetapi profile tetap
 kedaluwarsa tiap 7 hari. Widget bisa dicoba di Simulator; verifikasi signing + App Group sebaiknya
@@ -75,19 +75,19 @@ di device fisik.
 WidgetKit punya beberapa "keluarga" ukuran, bukan ukuran bebas. Tidak semua cocok untuk
 tiap data — tabel ini jadi acuan pemilihan:
 
-| Keluarga | Lokasi | Ukuran/rasio | Cocok untuk |
-|---|---|---|---|
-| `systemSmall` | Home Screen | 1×1 ikon (persegi) | satu angka besar + label (countdown sholat, % khatam, hari tersisa) |
-| `systemMedium` | Home Screen | 2×1 | dua–tiga metrik sejajar (jadwal sholat 5 waktu, target + progres) |
-| `systemLarge` | Home Screen | 2×2 | ringkasan kaya (progres + timeline + ayat) — **hindari di v1**, cenderung jadi "dashboard kecil" yang berat |
-| `accessoryInline` | Lock Screen | satu baris teks | `Subuh 04:41 · Khatam 64%` |
-| `accessoryCircular` | Lock Screen | lingkaran kecil | persentase progres khatam, atau hitung mundur sholat |
-| `accessoryRectangular` | Lock Screen | baris lebar | jadwal 2–3 waktu sholat berikutnya + target baca |
-| **Live Activity** | Lock Screen / Island | dinamis | sudah ada (timer tilawah); bukan prioritas dokumen ini |
+| Keluarga               | Lokasi               | Ukuran/rasio       | Cocok untuk                                                                                                 |
+| ---------------------- | -------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `systemSmall`          | Home Screen          | 1×1 ikon (persegi) | satu angka besar + label (countdown sholat, % khatam, hari tersisa)                                         |
+| `systemMedium`         | Home Screen          | 2×1                | dua–tiga metrik sejajar (jadwal sholat 5 waktu, target + progres)                                           |
+| `systemLarge`          | Home Screen          | 2×2                | ringkasan kaya (progres + timeline + ayat) — **hindari di v1**, cenderung jadi "dashboard kecil" yang berat |
+| `accessoryInline`      | Lock Screen          | satu baris teks    | `Subuh 04:41 · Khatam 64%`                                                                                  |
+| `accessoryCircular`    | Lock Screen          | lingkaran kecil    | persentase progres khatam, atau hitung mundur sholat                                                        |
+| `accessoryRectangular` | Lock Screen          | baris lebar        | jadwal 2–3 waktu sholat berikutnya + target baca                                                            |
+| **Live Activity**      | Lock Screen / Island | dinamis            | sudah ada (timer tilawah); bukan prioritas dokumen ini                                                      |
 
 **Keterbatasan penting (memengaruhi desain, bukan pilihan):**
 
-1. **Tidak ada refresh real-time / per menit.** Widget di-refresh lewat *Timeline* yang
+1. **Tidak ada refresh real-time / per menit.** Widget di-refresh lewat _Timeline_ yang
    dijadwalkan sistem. `Text(…, style: .timer)` hanya berlaku di Live Activity, **bukan** di
    Home Screen widget. Countdown menit-ke-menit di Home Screen adalah kebohongan UI — sistem
    paling sering hanya mengizinkan refresh tiap ~15 menit dan tidak menjaminnya.
@@ -157,7 +157,8 @@ didaftarkan, sisanya bisa jadi gaya di dalam config.
 
 **A. Daftar (medium) — default, paling terbaca.**
 Semua waktu sebagai baris vertikal rata kiri; jam rata kanan. Sholat aktif = teks `accent`
-+ titik `accent`; yang lewat = `faint`; yang akan datang = `body`. Tanpa kolom, tanpa kotak.
+
+- titik `accent`; yang lewat = `faint`; yang akan datang = `body`. Tanpa kolom, tanpa kotak.
 
 ```
 Subuh     04:41     ← faint
@@ -293,12 +294,12 @@ Dio**. Semua data harus tersedia lewat mekanisme sistem:
 
 ### 5.1 Kanal data yang tersedia
 
-| Kanal | Untuk apa | Butuh konfigurasi |
-|---|---|---|
-| **App Group `UserDefaults(suiteName:)`** | Snapshot JSON kecil (jadwal sholat, progres, target, ayat) yang ditulis Runner dan dibaca ekstensi. | `com.apple.security.application-groups` di **kedua** target + id grup yang sama. |
-| **Keychain Sharing** | Widget fetch API sendiri dengan token dari `flutter_secure_storage`. | `keychain-access-groups` di kedua target. Lebih kompleks, port auth + `URLSession` ke Swift. |
-| **`WidgetCenter.shared.reloadTimelines`** | Memberi tahu sistem "ada data baru, render ulang sekarang" dari Runner. | Tidak ada — API standar. |
-| **Timeline provider** | Menjadwalkan kapan widget di-render berikutnya. | Tidak ada — API standar. |
+| Kanal                                     | Untuk apa                                                                                           | Butuh konfigurasi                                                                            |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **App Group `UserDefaults(suiteName:)`**  | Snapshot JSON kecil (jadwal sholat, progres, target, ayat) yang ditulis Runner dan dibaca ekstensi. | `com.apple.security.application-groups` di **kedua** target + id grup yang sama.             |
+| **Keychain Sharing**                      | Widget fetch API sendiri dengan token dari `flutter_secure_storage`.                                | `keychain-access-groups` di kedua target. Lebih kompleks, port auth + `URLSession` ke Swift. |
+| **`WidgetCenter.shared.reloadTimelines`** | Memberi tahu sistem "ada data baru, render ulang sekarang" dari Runner.                             | Tidak ada — API standar.                                                                     |
+| **Timeline provider**                     | Menjadwalkan kapan widget di-render berikutnya.                                                     | Tidak ada — API standar.                                                                     |
 
 ### 5.2 Dua strategi, dua data
 
@@ -342,7 +343,7 @@ Satu kunci per jenis data, nilai = JSON string. Contoh:
 Snapshot ditulis lewat satu `MethodChannel` baru (pola yang sama dengan
 `LiveActivityService`/`FocusLockService`), atau — lebih bersih — service Dart yang memanggil
 `UserDefaults(suiteName:)` via channel dan menulis JSON. Ekstensi membaca dengan
-`UserDefaults(suiteName: "group.id.qurafy.app")`.
+`UserDefaults(suiteName: "group.app.qurafy.quran")`.
 
 ---
 
@@ -388,12 +389,12 @@ var inkOnPaper: Color { scheme == .dark ? QfColor.paper : QfColor.ink }
 
 ### 6.2 Tipografi
 
-| Peran | Font SwiftUI | Token aplikasi |
-|---|---|---|
-| Judul plan (widget Khatam) | `Font.custom("Lora", size: 15).weight(.semibold)` | `font-voice` / Lora SemiBold |
-| Angka dominan (jam, %) | `.system(size: 34, weight: .semibold, design: .rounded)` + `.monospacedDigit()` | `heading` |
-| Label / meta | `.system(size: 12)` warna `muted` | `caption` |
-| Teks Arab (W5, deferred) | font KFGQPC/Amiri yang di-bundle ke ekstensi + `TextDirection.rtl` | §3.3 |
+| Peran                      | Font SwiftUI                                                                    | Token aplikasi               |
+| -------------------------- | ------------------------------------------------------------------------------- | ---------------------------- |
+| Judul plan (widget Khatam) | `Font.custom("Lora", size: 15).weight(.semibold)`                               | `font-voice` / Lora SemiBold |
+| Angka dominan (jam, %)     | `.system(size: 34, weight: .semibold, design: .rounded)` + `.monospacedDigit()` | `heading`                    |
+| Label / meta               | `.system(size: 12)` warna `muted`                                               | `caption`                    |
+| Teks Arab (W5, deferred)   | font KFGQPC/Amiri yang di-bundle ke ekstensi + `TextDirection.rtl`              | §3.3                         |
 
 ### 6.3 Prinsip visual yang mengikat
 
@@ -471,12 +472,12 @@ tambahkan `app_links` (butuh konfirmasi karena di luar tech stack) atau tangkap 
 `AppDelegate` lalu teruskan lewat MethodChannel ke `GoRouter.go(...)`. Baru setelah handler
 ada, `widgetURL` boleh dipasang kembali — dengan path yang cocok, mis. `qurafy:///khatam/reader`.
 
-| Widget | Tautan (saat handler siap) | Rute |
-|---|---|---|
-| W1 Waktu sholat | — (buka home) | `dashboardPath` via splash |
-| W2 Target khatam | `qurafy:///home/plan` | `planPath` |
-| W3 Grup | `qurafy:///khatam/groups/<groupId>` | `khatamGroupDetailPath` |
-| W6 Lanjut baca | `qurafy:///khatam/reader` | `khatamReaderPath` |
+| Widget           | Tautan (saat handler siap)          | Rute                       |
+| ---------------- | ----------------------------------- | -------------------------- |
+| W1 Waktu sholat  | — (buka home)                       | `dashboardPath` via splash |
+| W2 Target khatam | `qurafy:///home/plan`               | `planPath`                 |
+| W3 Grup          | `qurafy:///khatam/groups/<groupId>` | `khatamGroupDetailPath`    |
+| W6 Lanjut baca   | `qurafy:///khatam/reader`           | `khatamReaderPath`         |
 
 ---
 
@@ -487,11 +488,11 @@ Urutan ini menaruh infrastruktur yang paling mahal di depan, dan widget yang pal
 
 ### Phase A — Fondasi berbagi data + W1 Waktu Sholat
 
-1. Aktifkan **App Group** di kedua target (Runner + ekstensi), id `group.id.qurafy.app`.
-2. Tambah `MethodChannel` baru (mis. `com.qurafy.app/widgets`) + service Dart
+1. Aktifkan **App Group** di kedua target (Runner + ekstensi), id `group.app.qurafy.quran`.
+2. Tambah `MethodChannel` baru (mis. `app.qurafy.quran/widgets`) + service Dart
    `WidgetDataService` yang menulis snapshot JSON ke `UserDefaults(suiteName:)`.
 3. Runner menulis snapshot jadwal sholat (7 hari) setiap kali `PrayerTimeBloc` berhasil hitung
-   + saat `AppLifecycleState.resumed`.
+   - saat `AppLifecycleState.resumed`.
 4. Tambah `PrayerWidget` (`StaticConfiguration`) di `QurafyWidgetsBundle`, baca snapshot,
    render `systemSmall` + `accessoryRectangular`/`accessoryInline`.
 5. Deep link `qurafy://home/dashboard`.
@@ -524,7 +525,7 @@ Urutan ini menaruh infrastruktur yang paling mahal di depan, dan widget yang pal
 Sebelum menulis kode, beberapa keputusan ini harus diputuskan (banyak di antaranya butuh
 perubahan yang tidak bisa dibalik dengan mudah, seperti App Group / Keychain Sharing):
 
-1. **Id App Group.** `group.id.qurafy.app` diusulkan. Butuh sinkron dengan Apple Developer
+1. **Id App Group.** `group.app.qurafy.quran` diusulkan. Butuh sinkron dengan Apple Developer
    portal (App ID harus mengaktifkan capability App Groups). Ini blocker administratif,
    mirip Family Controls di `focus-mode-phase3-ios-native-guide.md`.
 2. **Snapshot vs fetch mandiri.** Dokumen ini merekomendasikan snapshot (Runner menulis,
@@ -536,7 +537,7 @@ perubahan yang tidak bisa dibalik dengan mudah, seperti App Group / Keychain Sha
 4. **Deep link: skema kustom vs Universal Link.** Pilih satu untuk semua widget.
 5. **Widget mana yang dikerjakan dulu.** Rekomendasi urutan W1 → W2 → W3. W4/W5/W6 bersifat
    opsional dan tidak direncanakan di v1.
-6. **Bundle id ekstensi.** Pastikan `id.qurafy.app.QurafyWidgets` (pola saat ini) konsisten
+6. **Bundle id ekstensi.** Pastikan `app.qurafy.quran.QurafyWidgets` (pola saat ini) konsisten
    dengan App ID di portal; App Group hanya bisa dipakai bila id grup terdaftar di **kedua**
    App ID (Runner + ekstensi).
 7. **Gating fitur.** Konfirmasi bahwa W2 (target harian) gratis dan tidak ada permukaan Pro

@@ -12,7 +12,7 @@ struct DailyVerseSnapshot: Codable {
 }
 
 enum DailyVerseStore {
-    static let suite = "group.id.qurafy.app"
+    static let suite = "group.app.qurafy.quran"
     static let key = "qurafy_widget_daily_verse"
 
     static func snapshot() -> DailyVerseSnapshot? {

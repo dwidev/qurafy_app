@@ -18,7 +18,7 @@ struct KhatamGroupSnapshot: Codable {
 }
 
 enum KhatamGroupStore {
-    static let suite = "group.id.qurafy.app"
+    static let suite = "group.app.qurafy.quran"
     static let key = "qurafy_widget_khatam_group"
 
     static func snapshot() -> KhatamGroupSnapshot? {

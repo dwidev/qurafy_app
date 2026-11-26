@@ -31,8 +31,8 @@ import WidgetKit
   /// WidgetKit merender ulang. Snapshot dibuat di Dart (`WidgetDataService`); di
   /// sini hanya penyimpanan dan pemicu refresh.
   private func setupWidgetDataChannel(with binaryMessenger: FlutterBinaryMessenger) {
-    let appGroup = "group.id.qurafy.app"
-    let channel = FlutterMethodChannel(name: "com.qurafy.app/widgets", binaryMessenger: binaryMessenger)
+    let appGroup = "group.app.qurafy.quran"
+    let channel = FlutterMethodChannel(name: "app.qurafy.quran/widgets", binaryMessenger: binaryMessenger)
 
     channel.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) in
       switch call.method {
@@ -105,7 +105,7 @@ import WidgetKit
   }
 
   private func setupLiveActivityChannel(with binaryMessenger: FlutterBinaryMessenger) {
-    let channel = FlutterMethodChannel(name: "com.qurafy.app/live_activity", binaryMessenger: binaryMessenger)
+    let channel = FlutterMethodChannel(name: "app.qurafy.quran/live_activity", binaryMessenger: binaryMessenger)
 
     channel.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) in
       guard #available(iOS 16.1, *) else {

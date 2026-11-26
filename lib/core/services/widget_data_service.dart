@@ -3,8 +3,9 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:qurafy_app/core/constants/app_identity.dart';
 
-/// Jembatan data ke widget iOS lewat App Group `group.id.qurafy.app`.
+/// Jembatan data ke widget iOS lewat App Group `group.app.qurafy.quran`.
 ///
 /// Widget di-render proses terpisah yang tidak bisa memakai Dart, `adhan`, atau
 /// Dio. Aplikasi menulis snapshot JSON lewat MethodChannel, lalu widget native
@@ -15,7 +16,9 @@ import 'package:flutter/services.dart';
 /// `KhatamWidgetDataService`, …) yang mendefinisikan payload dan nama method
 /// native-nya sendiri. Turunan dipanggil dari usecase, bukan dari bloc.
 abstract class WidgetDataService {
-  static const MethodChannel _channel = MethodChannel('com.qurafy.app/widgets');
+  static const MethodChannel _channel = MethodChannel(
+    AppIdentity.widgetsChannel,
+  );
 
   /// Hanya iOS yang punya widget berbasis App Group saat ini. Platform lain
   /// menjadi tanpa efek supaya pemanggil tidak perlu bercabang.

@@ -1,4 +1,4 @@
-package id.qurafy.app.focuslock
+package app.qurafy.quran.focuslock
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -12,8 +12,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import id.qurafy.app.MainActivity
-import id.qurafy.app.R
+import app.qurafy.quran.MainActivity
+import app.qurafy.quran.R
 
 /**
  * Penjaga fokus Android: service yang hidup selama sesi baca berlangsung dan
@@ -211,7 +211,7 @@ class FocusGuardService : Service() {
     private const val NOTIFICATION_ID = 4101
     private const val EXCEPTION_CHECK_INTERVAL_MS = 1000L
 
-    private const val ACTION_START = "id.qurafy.app.focuslock.START"
+    private const val ACTION_START = "app.qurafy.quran.focuslock.START"
 
     /**
      * Service yang sedang hidup, atau `null` kalau tidak ada sesi.

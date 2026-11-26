@@ -8,8 +8,8 @@ Panduan langkah demi langkah untuk mengonfigurasi Firebase Console, Android debu
 
 | Environment | Android Package Name (`applicationId`) | iOS Bundle Identifier | Display Name |
 |---|---|---|---|
-| **UAT (Staging)** | `uat.id.qurafy.app` | `uat.id.qurafy.app` | `Qurafy UAT` |
-| **PROD (Production)** | `id.qurafy.app` | `id.qurafy.app` | `Qurafy` |
+| **UAT (Staging)** | `uat.app.qurafy.quran` | `uat.app.qurafy.quran` | `Qurafy UAT` |
+| **PROD (Production)** | `app.qurafy.quran` | `app.qurafy.quran` | `Qurafy` |
 
 ---
 
@@ -41,7 +41,7 @@ Salin nilai pada baris **SHA1** (contoh: `A1:B2:C3:D4:...`).
 1. Di Firebase Console, buka **Project Settings** (ikon gear) -> tab **General**.
 2. Di bagian **Your apps**, klik **Add app** -> pilih ikon **Android**.
 3. Isi data:
-   - **Android package name**: `uat.id.qurafy.app` (untuk UAT) atau `id.qurafy.app` (untuk PROD).
+   - **Android package name**: `uat.app.qurafy.quran` (untuk UAT) atau `app.qurafy.quran` (untuk PROD).
    - **App nickname**: `Qurafy Android UAT`.
    - **Debug signing certificate SHA-1**: Tempel nilai SHA-1 yang diambil pada langkah 3.1.
 4. Klik **Register app**.
@@ -71,7 +71,7 @@ sebagai bawaan.
 1. Di Firebase Console -> **Project Settings** -> tab **General**.
 2. Di bagian **Your apps**, klik **Add app** -> pilih ikon **iOS**.
 3. Isi data:
-   - **Apple bundle ID**: `uat.id.qurafy.app` (untuk UAT) atau `id.qurafy.app` (untuk PROD).
+   - **Apple bundle ID**: `uat.app.qurafy.quran` (untuk UAT) atau `app.qurafy.quran` (untuk PROD).
    - **App nickname**: `Qurafy iOS UAT`.
 4. Klik **Register app**.
 5. Unduh file `GoogleService-Info.plist`.
@@ -125,5 +125,5 @@ flutter run --flavor uat --dart-define=ENV=uat
 
 | Masalah / Error | Penyebab | Solusi |
 |---|---|---|
-| `ApiException: 10` (Android) | Package name di Firebase bukan `uat.id.qurafy.app` atau SHA-1 belum ditambahkan. | Daftarkan package `uat.id.qurafy.app` dengan SHA-1 debug keystore. |
+| `ApiException: 10` (Android) | Package name di Firebase bukan `uat.app.qurafy.quran` atau SHA-1 belum ditambahkan. | Daftarkan package `uat.app.qurafy.quran` dengan SHA-1 debug keystore. |
 | `401 Unauthorized` dari Backend | Firebase project di backend Go berbeda dengan client mobile. | Pastikan backend UAT dan `google-services.json` mengarah ke Firebase project yang sama. |

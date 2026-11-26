@@ -18,7 +18,7 @@
 Batasan berikut bukan opini, tapi perilaku platform yang tidak bisa dinegosiasikan. Setiap desain di bawah adalah konsekuensinya.
 
 1. **Qurafy tidak bisa shield bundle id-nya sendiri.** `ManagedSettingsStore` menolak `ActivityCategoryToken`/`ApplicationToken` milik app yang sedang berjalan. Artinya user selalu masih bisa kembali ke Qurafy selama shield aktif. Ini justru yang diinginkan, tapi harus ditulis supaya tidak ada yang mengira shield bisa mengunci total.
-2. **Apple tidak pernah membocorkan NAMA aplikasi ke app pihak ketiga.** Setelah user memilih di `FamilyActivityPicker`, Qurafy hanya menerima token opaque. Qurafy bisa tahu *jumlah* aplikasi yang diblokir, tidak bisa tahu *aplikasi apa*. Karena itu UI tidak boleh berjanji "Instagram diblokir" — hanya boleh bilang "3 aplikasi diblokir".
+2. **Apple tidak pernah membocorkan NAMA aplikasi ke app pihak ketiga.** Setelah user memilih di `FamilyActivityPicker`, Qurafy hanya menerima token opaque. Qurafy bisa tahu _jumlah_ aplikasi yang diblokir, tidak bisa tahu _aplikasi apa_. Karena itu UI tidak boleh berjanji "Instagram diblokir" — hanya boleh bilang "3 aplikasi diblokir".
 3. **API Screen Time tidak jalan di Simulator.** Butuh device fisik, dan device itu harus login iCloud (Authorization Center butuh akun Apple ID aktif). Lihat §8C.
 4. **Butuh entitlement `com.apple.developer.family-controls`.** Untuk distribusi lewat TestFlight/App Store, entitlement ini butuh approval manual terpisah dari Apple ("Family Controls (Distribution)"). Status per dokumen ini ditulis: **belum diajukan**. Lihat Phase 0.
 5. **API Screen Time butuh iOS 16.** Deployment target Runner saat ini 15.0. Kode native wajib di-guard `#available(iOS 16.0, *)` dan mengembalikan status `unsupported` di iOS 15, bukan crash.
@@ -108,7 +108,7 @@ Entitlement Family Controls **tidak berlaku di Android** — dua platform punya 
         │                                     │
         ▼                                     ▼
 [ FocusLockLocalDataSource ]        [ FocusLockService ]
-  SharedPreferences                   MethodChannel 'com.qurafy.app/focus_lock'
+  SharedPreferences                   MethodChannel 'app.qurafy.quran/focus_lock'
   key: StorageKeys.focusLockConfig    (lib/core/services/focus_lock_service.dart)
   (lib/features/focus_lock/data/              │
    datasources/)                              ▼
@@ -122,27 +122,27 @@ Keputusan scope "fisik + digital" berarti ada **dua** tempat di presentation lay
 
 **Situs 1 — sesi fisik.** `lib/features/read/presentation/pages/physical_timer_page.dart`
 
-| Peran | Lokasi | Keterangan |
-|---|---|---|
-| apply | `_startFresh()` `:121` | sesi baru dimulai |
-| apply | `_restoreSession()` `:131` | sesi lama dipulihkan dari storage |
-| release | `_clearSession()` `:190` | **satu-satunya funnel release** |
-| release (pemanggil) | `_handleExit()` `:346`, `:350` | dua cabang: dengan konfirmasi dan tanpa |
-| release (pemanggil) | `:430` | di dalam `BlocListener` setelah `_completeReading()` sukses |
-| release (pemanggil) | `:225` | dialog recovery, user pilih "Mulai Baru" |
-| reconcile | `didChangeAppLifecycleState` `:98` | sudah ada; tambah cabang `resumed` |
+| Peran               | Lokasi                             | Keterangan                                                  |
+| ------------------- | ---------------------------------- | ----------------------------------------------------------- |
+| apply               | `_startFresh()` `:121`             | sesi baru dimulai                                           |
+| apply               | `_restoreSession()` `:131`         | sesi lama dipulihkan dari storage                           |
+| release             | `_clearSession()` `:190`           | **satu-satunya funnel release**                             |
+| release (pemanggil) | `_handleExit()` `:346`, `:350`     | dua cabang: dengan konfirmasi dan tanpa                     |
+| release (pemanggil) | `:430`                             | di dalam `BlocListener` setelah `_completeReading()` sukses |
+| release (pemanggil) | `:225`                             | dialog recovery, user pilih "Mulai Baru"                    |
+| reconcile           | `didChangeAppLifecycleState` `:98` | sudah ada; tambah cabang `resumed`                          |
 
 Sesi fisik **terpersist** lewat `FocusSessionLocalDataSource`, jadi reconcile setelah force-quit bisa tahu bahwa sesi masih hidup, dan shield tidak perlu dilepas.
 
 **Situs 2 — sesi digital.** `lib/features/khatam/presentation/pages/khatam_reader_page.dart`
 
-| Peran | Lokasi | Keterangan |
-|---|---|---|
-| apply | `_onReadyToStart()` `:256-265`, tepat di `_session.start(...)` `:261` | sesi mulai saat user menekan tombol di `ReadyToReadSheet` |
-| release | `_onFinishTargetPressed()` `:271-321` | user menyelesaikan target |
-| release | `_onBack()` `:323-342` | user keluar lewat tombol back |
-| release | `dispose()` `:100-108` | jaring pengaman terakhir |
-| reconcile | `didChangeAppLifecycleState` `:110-116` | **saat ini hanya menangani `paused`/`inactive`** (untuk `_session.saveSilently()`); tambah cabang `resumed` |
+| Peran     | Lokasi                                                                | Keterangan                                                                                                  |
+| --------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| apply     | `_onReadyToStart()` `:256-265`, tepat di `_session.start(...)` `:261` | sesi mulai saat user menekan tombol di `ReadyToReadSheet`                                                   |
+| release   | `_onFinishTargetPressed()` `:271-321`                                 | user menyelesaikan target                                                                                   |
+| release   | `_onBack()` `:323-342`                                                | user keluar lewat tombol back                                                                               |
+| release   | `dispose()` `:100-108`                                                | jaring pengaman terakhir                                                                                    |
+| reconcile | `didChangeAppLifecycleState` `:110-116`                               | **saat ini hanya menangani `paused`/`inactive`** (untuk `_session.saveSilently()`); tambah cabang `resumed` |
 
 Plumbing state digital sudah ada dan tidak perlu diubah: `core/router/app_router.dart:97-99` mengirim `focus=$isFocusMode` di route `khatamReaderPath`, lalu `:189` mem-parsing dan `:222` meneruskannya ke `initialFocusMode`. Yang kurang hanya hook start/end di atas.
 
@@ -183,13 +183,13 @@ Catatan penting soal `selectionBlob`: **Dart tidak pernah mem-parse isinya.** Bl
 
 Scope fisik-vs-digital sudah diputuskan user (fisik + digital) dan entitlements sudah dikonfirmasi belum diajukan. Keputusan berikut masih terbuka.
 
-| ID | Pertanyaan | Rekomendasi | Blocking? |
-|---|---|---|---|
-| D-1 | Format serialisasi `FamilyActivitySelection` — `JSONEncoder` atau `PropertyListEncoder`? Keduanya ada di atas kertas, tapi mana yang stabil lintas versi iOS belum diverifikasi. | Verifikasi empiris di Phase 3 spike, bukan diasumsikan. Kalau keduanya gagal, fallback: simpan token individual, bukan seluruh `FamilyActivitySelection`. | Blocking Phase 3 |
-| D-2 | Tiga usecase terpisah (`ApplyFocusLock`, `ReleaseFocusLock`, `ReconcileFocusLock`) atau satu usecase dengan parameter aksi? | Tiga terpisah. Lebih mudah dites dan lebih jelas di log. | Tidak |
-| D-3 | Taksonomi error: `PlatformException` dipetakan ke `PlatformFailure` baru, atau ke `CacheFailure`/`ServerFailure` yang sudah ada? | `PlatformFailure` baru di `lib/core/network/error/failures.dart`. Butuh satu cabang `on PlatformException` tambahan di `lib/core/usecase/usecase.dart` — tanpa itu `PlatformException` jatuh ke catch-all dan salah dipetakan jadi `ServerFailure`. Sifatnya aditif. | Tidak |
-| D-4 | Lokasi folder `FocusLock` — `lib/features/focus_lock/` baru, atau di dalam `features/read/`? | `lib/features/focus_lock/` baru. Dipakai dua fitur (`read` dan `khatam`), jadi tidak boleh numpang di salah satunya. Lihat catatan di bawah. | Tidak, tapi butuh ack |
-| D-5 | Deployment target Runner dinaikkan ke 16.0, atau tetap 15.0 dengan `#available` guard? | Tetap 15.0 + guard. Menaikkan target memutus device iOS 15 dan itu keputusan produk, bukan keputusan teknis. | Tidak |
+| ID  | Pertanyaan                                                                                                                                                                       | Rekomendasi                                                                                                                                                                                                                                                          | Blocking?             |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| D-1 | Format serialisasi `FamilyActivitySelection` — `JSONEncoder` atau `PropertyListEncoder`? Keduanya ada di atas kertas, tapi mana yang stabil lintas versi iOS belum diverifikasi. | Verifikasi empiris di Phase 3 spike, bukan diasumsikan. Kalau keduanya gagal, fallback: simpan token individual, bukan seluruh `FamilyActivitySelection`.                                                                                                            | Blocking Phase 3      |
+| D-2 | Tiga usecase terpisah (`ApplyFocusLock`, `ReleaseFocusLock`, `ReconcileFocusLock`) atau satu usecase dengan parameter aksi?                                                      | Tiga terpisah. Lebih mudah dites dan lebih jelas di log.                                                                                                                                                                                                             | Tidak                 |
+| D-3 | Taksonomi error: `PlatformException` dipetakan ke `PlatformFailure` baru, atau ke `CacheFailure`/`ServerFailure` yang sudah ada?                                                 | `PlatformFailure` baru di `lib/core/network/error/failures.dart`. Butuh satu cabang `on PlatformException` tambahan di `lib/core/usecase/usecase.dart` — tanpa itu `PlatformException` jatuh ke catch-all dan salah dipetakan jadi `ServerFailure`. Sifatnya aditif. | Tidak                 |
+| D-4 | Lokasi folder `FocusLock` — `lib/features/focus_lock/` baru, atau di dalam `features/read/`?                                                                                     | `lib/features/focus_lock/` baru. Dipakai dua fitur (`read` dan `khatam`), jadi tidak boleh numpang di salah satunya. Lihat catatan di bawah.                                                                                                                         | Tidak, tapi butuh ack |
+| D-5 | Deployment target Runner dinaikkan ke 16.0, atau tetap 15.0 dengan `#available` guard?                                                                                           | Tetap 15.0 + guard. Menaikkan target memutus device iOS 15 dan itu keputusan produk, bukan keputusan teknis.                                                                                                                                                         | Tidak                 |
 
 **Catatan D-4.** `FocusLock` dipakai dua fitur, jadi folder baru `lib/features/focus_lock/` adalah satu-satunya penempatan yang tidak melanggar `AGENTS.md` §2.3 (larangan import widget lintas fitur) atau §8 (larangan menggabungkan dua domain dalam satu folder). Konsekuensi yang perlu di-ack: `features/read/` dan `features/khatam/` akan meng-import **BLoC dan usecase** dari `features/focus_lock/`. Ini tidak melanggar §2.3 karena §2.3 mengatur widget, dan tidak ada widget yang menyeberang — entry point picker memakai widget lokal di folder masing-masing. Kalau tim lebih suka tidak ada import lintas fitur sama sekali, alternatifnya adalah menaikkan `FocusLockBloc` ke `core/`, tapi itu melanggar §2 karena `core/` bukan tempat logika bisnis fitur.
 
@@ -254,7 +254,7 @@ ios/Runner/
 │                                                     #   repo saat ini NOL file .entitlements
 ├── AppDelegate.swift                                 # UBAH: tambah setupFocusLockChannel
 │                                                     #   sejajar setupLiveActivityChannel (:22)
-│                                                     #   konvensi channel com.qurafy.app/<fitur>
+│                                                     #   konvensi channelapp.qurafy.quran/<fitur>
 ├── FocusLock/
 │   ├── FocusLockChannel.swift                        # BARU: handler MethodChannel, routing 5 method
 │   └── FocusLockManager.swift                        # BARU: wrapper FamilyControls + ManagedSettings
@@ -273,17 +273,17 @@ Dependency iOS proyek ini pakai SPM, bukan CocoaPods — tidak ada `Podfile`. Ti
 
 ## 6. MethodChannel Contract
 
-Nama channel: `com.qurafy.app/focus_lock`, mengikuti konvensi yang sudah dipakai `com.qurafy.app/live_activity`.
+Nama channel: `app.qurafy.quran/focus_lock`, mengikuti konvensi yang sudah dipakai `app.qurafy.quran/live_activity`.
 
 ### A. Dart → iOS
 
-| Method | Arguments | Return | Error code | Dipanggil dari |
-|---|---|---|---|---|
-| `requestAuthorization` | — | `String` — `'approved'` \| `'denied'` \| `'notDetermined'` \| `'unsupported'` | `AUTH_FAILED` | `PickFocusLockAppsUseCase` sebelum membuka picker |
-| `pickApps` | — | `String?` — base64 blob, atau `null` kalau user cancel | `PICKER_UNAVAILABLE` | `PickFocusLockAppsUseCase` |
-| `applyShield` | `selectionBlob: String` | `bool` | `INVALID_SELECTION`, `AUTH_DENIED`, `UNSUPPORTED_OS` | `ApplyFocusLockUseCase` |
-| `clearShield` | — | `bool` | `UNSUPPORTED_OS` | `ReleaseFocusLockUseCase` |
-| `getStatus` | — | `Map` — `{ isShieldActive: bool, isSelectionValid: bool, authStatus: String }` | `UNSUPPORTED_OS` | `ReconcileFocusLockUseCase` |
+| Method                 | Arguments               | Return                                                                         | Error code                                           | Dipanggil dari                                    |
+| ---------------------- | ----------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------- |
+| `requestAuthorization` | —                       | `String` — `'approved'` \| `'denied'` \| `'notDetermined'` \| `'unsupported'`  | `AUTH_FAILED`                                        | `PickFocusLockAppsUseCase` sebelum membuka picker |
+| `pickApps`             | —                       | `String?` — base64 blob, atau `null` kalau user cancel                         | `PICKER_UNAVAILABLE`                                 | `PickFocusLockAppsUseCase`                        |
+| `applyShield`          | `selectionBlob: String` | `bool`                                                                         | `INVALID_SELECTION`, `AUTH_DENIED`, `UNSUPPORTED_OS` | `ApplyFocusLockUseCase`                           |
+| `clearShield`          | —                       | `bool`                                                                         | `UNSUPPORTED_OS`                                     | `ReleaseFocusLockUseCase`                         |
+| `getStatus`            | —                       | `Map` — `{ isShieldActive: bool, isSelectionValid: bool, authStatus: String }` | `UNSUPPORTED_OS`                                     | `ReconcileFocusLockUseCase`                       |
 
 Semua error dikirim sebagai `FlutterError` dengan `code` di atas, sehingga sisi Dart menerimanya sebagai `PlatformException` dengan `code` yang bisa dibedakan. Karena `UseCase.call` di `lib/core/usecase/usecase.dart` memetakan error tak dikenal ke `ServerFailure(message: 'Unexpected error: $e')`, `PlatformException` **harus** ditangkap lebih dulu oleh cabang `on PlatformException` baru (D-3). Tanpa itu, user akan melihat pesan error generik alih-alih pesan yang berguna.
 
@@ -343,7 +343,7 @@ Urutan fase disusun berdasarkan panjangnya lead time. Phase 0 dikerjakan hari pe
 - [ ] Buat `ios/Runner/FocusLock/FocusLockChannel.swift` — handler `MethodChannel`, routing 5 method di §6A, error sebagai `FlutterError` dengan `code` yang sesuai.
 - [ ] Daftarkan kedua file Swift ke target Runner **lewat Xcode**. Runner pakai `PBXGroup` klasik, jadi file tidak ikut ter-compile hanya dengan ditaruh di folder (lihat §5B).
 - [ ] Tambah `setupFocusLockChannel(with:)` di `ios/Runner/AppDelegate.swift`, dipanggil dari `didInitializeImplicitFlutterEngine` (`:22`) sejajar `setupLiveActivityChannel`.
-- [ ] Buat `lib/core/services/focus_lock_service.dart` — `@lazySingleton`, `MethodChannel('com.qurafy.app/focus_lock')`. **Tidak menelan error.**
+- [ ] Buat `lib/core/services/focus_lock_service.dart` — `@lazySingleton`, `MethodChannel('app.qurafy.quran/focus_lock')`. **Tidak menelan error.**
 - [ ] Uji manual di device fisik: authorize, pick, apply, clear. Lihat §8B.
 
 ### Phase 4 — UI Wiring di Dua Situs + Copy
@@ -440,14 +440,14 @@ Karena app tidak bisa menyalakannya, Guided Access adalah fitur **edukasi + dete
 
 ### Perbedaan perilaku yang harus jelas di UI
 
-| | Shield (Family Controls) | Guided Access |
-|---|---|---|
-| Perlu approval Apple | Ya | Tidak |
-| Perlu izin user di dalam app | Ya (dialog sistem) | Tidak ada dialog |
-| Perlu setup manual di Settings | Tidak | Ya |
-| Bisa diaktifkan app | Ya | **Tidak** — user harus triple-click sendiri |
-| Cakupan | hanya app yang dipilih | seluruh device |
-| Bisa dipakai di iOS 15 | Tidak (butuh iOS 16) | Ya |
+|                                | Shield (Family Controls) | Guided Access                               |
+| ------------------------------ | ------------------------ | ------------------------------------------- |
+| Perlu approval Apple           | Ya                       | Tidak                                       |
+| Perlu izin user di dalam app   | Ya (dialog sistem)       | Tidak ada dialog                            |
+| Perlu setup manual di Settings | Tidak                    | Ya                                          |
+| Bisa diaktifkan app            | Ya                       | **Tidak** — user harus triple-click sendiri |
+| Cakupan                        | hanya app yang dipilih   | seluruh device                              |
+| Bisa dipakai di iOS 15         | Tidak (butuh iOS 16)     | Ya                                          |
 
 Karena Guided Access mengunci **seluruh** device termasuk Qurafy, app tidak bisa keluar sendiri. Ini harus disebut di copy edukasinya, supaya user tidak panik saat tidak bisa keluar.
 

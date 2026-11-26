@@ -15,7 +15,7 @@ dependencies {
 }
 
 android {
-    namespace = "id.qurafy.app"
+    namespace = "app.qurafy.quran"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -43,13 +43,25 @@ android {
     productFlavors {
         create("uat") {
             dimension = "default"
-            applicationId = "uat.id.qurafy.app"
+            applicationId = "uat.app.qurafy.quran"
             resValue("string", "app_name", "Qurafy UAT")
         }
         create("prod") {
             dimension = "default"
-            applicationId = "id.qurafy.app"
+            applicationId = "app.qurafy.quran"
             resValue("string", "app_name", "Qurafy")
+        }
+    }
+
+    // Debug keystore ikut repo supaya SHA-1 semua mesin sama dan Google Sign-In
+    // tidak putus saat build di mesin lain. Hanya untuk debug; rilis Play harus
+    // memakai upload keystore sendiri.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
         }
     }
 

@@ -17,20 +17,20 @@ adalah gerbang keras: tanpa itu, langkah 4 sampai 6 tidak mungkin dikerjakan.
 ## 0. Status — Apa yang Sudah Selesai
 
 **Sisi Dart (Phase 1, 2, 4).** Selesai dan hijau. Sisi Dart memanggil
-`MethodChannel('com.qurafy.app/focus_lock')` dengan 5 method persis seperti §6A
+`MethodChannel('app.qurafy.quran/focus_lock')` dengan 5 method persis seperti §6A
 dokumen roadmap: `requestAuthorization`, `pickApps`, `applyShield`,
 `clearShield`, `getStatus`.
 
 **Sisi Swift (Phase 3).** Selesai ditulis dan sudah terdaftar di target Runner.
 
-| File | Status | Isi |
-|---|---|---|
-| `lib/core/services/focus_lock_service.dart` | ada | Kontrak MethodChannel sisi Dart. |
-| `lib/features/focus_lock/**` | ada | Domain, data, BLoC, widget. 21 test lulus. |
-| `ios/Runner/FocusLockManager.swift` | **baru** | Wrapper `FamilyControls` + `ManagedSettings`: otorisasi, picker, encode/decode, apply/clear shield, status. |
-| `ios/Runner/FocusLockChannel.swift` | **baru** | Handler method channel `com.qurafy.app/focus_lock`. |
-| `ios/Runner/AppDelegate.swift` | diubah | Satu baris `setupFocusLockChannel(...)` di `didInitializeImplicitFlutterEngine`. |
-| `ios/Runner.xcodeproj/project.pbxproj` | diubah | Empat entri pendaftaran kedua file Swift ke target Runner. |
+| File                                        | Status   | Isi                                                                                                         |
+| ------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
+| `lib/core/services/focus_lock_service.dart` | ada      | Kontrak MethodChannel sisi Dart.                                                                            |
+| `lib/features/focus_lock/**`                | ada      | Domain, data, BLoC, widget. 21 test lulus.                                                                  |
+| `ios/Runner/FocusLockManager.swift`         | **baru** | Wrapper `FamilyControls` + `ManagedSettings`: otorisasi, picker, encode/decode, apply/clear shield, status. |
+| `ios/Runner/FocusLockChannel.swift`         | **baru** | Handler method channel `app.qurafy.quran/focus_lock`.                                                       |
+| `ios/Runner/AppDelegate.swift`              | diubah   | Satu baris `setupFocusLockChannel(...)` di `didInitializeImplicitFlutterEngine`.                            |
+| `ios/Runner.xcodeproj/project.pbxproj`      | diubah   | Empat entri pendaftaran kedua file Swift ke target Runner.                                                  |
 
 Dua file Swift duduk **flat di `ios/Runner/`**, tanpa subfolder. Itu konvensi
 repo ini — `LiveActivityManager.swift` dan `SceneDelegate.swift` juga di sana.
@@ -103,7 +103,7 @@ Ini Phase 0 di dokumen roadmap, dan statusnya saat dokumen ini ditulis: **belum
 diajukan ke Apple**. Langkah ini butuh GUI portal Apple — tidak ada cara
 mengerjakannya dari sesi Claude Code.
 
-1. Pastikan App ID eksplisit `id.qurafy.app` ada di Apple Developer portal dan
+1. Pastikan App ID eksplisit `app.qurafy.quran` ada di Apple Developer portal dan
    dimiliki team Anda (`DEVELOPMENT_TEAM = B4MMBDVUGG` di `project.pbxproj`).
 2. Buka project: `open ios/Runner.xcworkspace`.
 3. Klik `Runner` di Project navigator, lalu **TARGETS → Runner**.
@@ -118,10 +118,10 @@ Request** di portal. Review-nya manual, waktu tunggu hari sampai minggu.
 Bedakan dua entitlement berikut — Xcode memilih yang sesuai konfigurasi signing
 Anda:
 
-| Kunci | Untuk |
-|---|---|
-| `com.apple.developer.family-controls.development` | Uji lokal di device. Cukup untuk §4. |
-| `com.apple.developer.family-controls` | Distribution. Blocker rilis, bukan blocker uji device. |
+| Kunci                                             | Untuk                                                  |
+| ------------------------------------------------- | ------------------------------------------------------ |
+| `com.apple.developer.family-controls.development` | Uji lokal di device. Cukup untuk §4.                   |
+| `com.apple.developer.family-controls`             | Distribution. Blocker rilis, bukan blocker uji device. |
 
 Entitlement distribution diminta **per bundle id**, dan nanti per bundle id
 extension juga kalau ada extension. Di v1 hanya target Runner yang butuh, karena
@@ -152,8 +152,8 @@ memunculkan UI yang tidak bisa bekerja.
 
 **Kerjakan langkah ini hanya setelah §2 selesai.** Kalau file `.entitlements`
 sudah memuat kunci yang belum ada di provisioning profile, build ke device gagal
-saat signing dengan pesan seperti *Provisioning profile doesn't include the
-com.apple.developer.family-controls entitlement*. Build yang tadinya jalan ikut
+saat signing dengan pesan seperti _Provisioning profile doesn't include the
+com.apple.developer.family-controls entitlement_. Build yang tadinya jalan ikut
 rusak.
 
 Hasil §2 di Xcode adalah dua perubahan teks, dan keduanya bisa dikerjakan dari
@@ -230,17 +230,17 @@ dimulai.
 
 ## 6. Troubleshooting
 
-| Gejala | Sebab | Tindakan |
-|---|---|---|
-| `Provisioning profile ... doesn't include the com.apple.developer.family-controls entitlement` | File `.entitlements` memuat kunci yang belum ada di provisioning profile | §2 dulu, §3 belakangan. Jangan dibalik |
-| Capability **Family Controls** tidak ada di daftar **+ Capability** | Team-nya Personal Team (akun gratis), atau tab yang dibuka bukan **Signing & Capabilities** milik target Runner | §1. Akun gratis tidak bisa; perlu Apple Developer Program berbayar |
-| `Cannot find 'FocusLockManager' in scope` | File belum masuk target Runner | Ulangi §0 bagian pendaftaran: empat entri pbxproj |
-| `MissingPluginException(No implementation found for method requestAuthorization)` | Channel belum terdaftar, atau build belum diulang penuh | Cek baris `setupFocusLockChannel` di `AppDelegate.swift`, lalu `flutter run` ulang (hot restart tidak cukup) |
-| Dialog izin tidak muncul, status tetap `notDetermined` | Dijalankan di **Simulator** | Pakai device fisik. API Screen Time memang tidak jalan di Simulator |
-| Picker kosong / langsung tertutup | Belum login iCloud, atau otorisasi belum `approved` | Login iCloud di Settings, ulangi otorisasi |
-| Shield tidak muncul di app yang dipilih | App target belum dipilih di picker, atau shield dilepas oleh reconcile | Ulangi picker, lalu ulangi sesi |
-| `store.shield.applications` di-set tapi tidak berdampak | App target **sedang** terbuka saat shield dipasang; shield berlaku saat app berikutnya dibuka | Uji dengan membuka app target setelah shield aktif |
-| Upload TestFlight gagal karena entitlement distribution | Entitlement distribution belum diajukan ke Apple | §2. Ini blocker rilis, bukan blocker uji device |
+| Gejala                                                                                         | Sebab                                                                                                           | Tindakan                                                                                                     |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `Provisioning profile ... doesn't include the com.apple.developer.family-controls entitlement` | File `.entitlements` memuat kunci yang belum ada di provisioning profile                                        | §2 dulu, §3 belakangan. Jangan dibalik                                                                       |
+| Capability **Family Controls** tidak ada di daftar **+ Capability**                            | Team-nya Personal Team (akun gratis), atau tab yang dibuka bukan **Signing & Capabilities** milik target Runner | §1. Akun gratis tidak bisa; perlu Apple Developer Program berbayar                                           |
+| `Cannot find 'FocusLockManager' in scope`                                                      | File belum masuk target Runner                                                                                  | Ulangi §0 bagian pendaftaran: empat entri pbxproj                                                            |
+| `MissingPluginException(No implementation found for method requestAuthorization)`              | Channel belum terdaftar, atau build belum diulang penuh                                                         | Cek baris `setupFocusLockChannel` di `AppDelegate.swift`, lalu `flutter run` ulang (hot restart tidak cukup) |
+| Dialog izin tidak muncul, status tetap `notDetermined`                                         | Dijalankan di **Simulator**                                                                                     | Pakai device fisik. API Screen Time memang tidak jalan di Simulator                                          |
+| Picker kosong / langsung tertutup                                                              | Belum login iCloud, atau otorisasi belum `approved`                                                             | Login iCloud di Settings, ulangi otorisasi                                                                   |
+| Shield tidak muncul di app yang dipilih                                                        | App target belum dipilih di picker, atau shield dilepas oleh reconcile                                          | Ulangi picker, lalu ulangi sesi                                                                              |
+| `store.shield.applications` di-set tapi tidak berdampak                                        | App target **sedang** terbuka saat shield dipasang; shield berlaku saat app berikutnya dibuka                   | Uji dengan membuka app target setelah shield aktif                                                           |
+| Upload TestFlight gagal karena entitlement distribution                                        | Entitlement distribution belum diajukan ke Apple                                                                | §2. Ini blocker rilis, bukan blocker uji device                                                              |
 
 Catatan tambahan yang sering bikin bingung:
 

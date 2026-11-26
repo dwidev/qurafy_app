@@ -1,4 +1,4 @@
-package id.qurafy.app.focuslock
+package app.qurafy.quran.focuslock
 
 import android.app.AutomaticZenRule
 import android.app.NotificationManager
@@ -47,7 +47,7 @@ object FocusDndController {
    * yang menilai kondisi. Providernya tetap dibutuhkan karena konstruktor
    * `AutomaticZenRule` menuntut `owner` berupa komponen provider.
    */
-  private val CONDITION_ID: Uri = Uri.parse("condition://id.qurafy.app/focus_session")
+  private val CONDITION_ID: Uri = Uri.parse("condition://app.qurafy.quran/focus_session")
 
   /**
    * Izin DND. Diakses user manual di Pengaturan Android, tanpa dialog runtime:

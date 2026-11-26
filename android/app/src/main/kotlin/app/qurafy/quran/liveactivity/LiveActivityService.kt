@@ -1,4 +1,4 @@
-package id.qurafy.app.liveactivity
+package app.qurafy.quran.liveactivity
 
 import android.app.Service
 import android.content.Context
@@ -79,8 +79,8 @@ class LiveActivityService : Service() {
   companion object {
     private const val TAG = "LiveActivityService"
 
-    private const val ACTION_UPDATE = "id.qurafy.app.liveactivity.UPDATE"
-    private const val ACTION_STOP = "id.qurafy.app.liveactivity.STOP"
+    private const val ACTION_UPDATE = "app.qurafy.quran.liveactivity.UPDATE"
+    private const val ACTION_STOP = "app.qurafy.quran.liveactivity.STOP"
 
     private const val EXTRA_SCHEDULE_ID = "scheduleId"
     private const val EXTRA_PLAN_TITLE = "planTitle"

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:injectable/injectable.dart';
 
+import '../constants/app_identity.dart';
 import '../constants/feature_flags.dart';
 import '../constants/focus_lock_status.dart';
 
@@ -50,7 +51,7 @@ class FocusLockPlatformStatus {
 /// Bridge tipis ke kunci aplikasi native: Screen Time di iOS, overlay di
 /// Android.
 ///
-/// Dua platform memakai channel yang sama (`com.qurafy.app/focus_lock`). Yang
+/// Dua platform memakai channel yang sama (`app.qurafy.quran/focus_lock`). Yang
 /// berbeda cuma satu: iOS mengunci daftar aplikasi pilihan user, Android
 /// mengunci semua aplikasi lain sekaligus. Perbedaan itu dibaca lewat
 /// [requiresSelection], bukan lewat cabang `Platform.isX` di pemanggil.
@@ -62,7 +63,7 @@ class FocusLockPlatformStatus {
 @lazySingleton
 class FocusLockService {
   static const MethodChannel _channel = MethodChannel(
-    'com.qurafy.app/focus_lock',
+    AppIdentity.focusLockChannel,
   );
 
   bool get _isIos => Platform.isIOS;

@@ -3,11 +3,12 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:injectable/injectable.dart';
+import 'package:qurafy_app/core/constants/app_identity.dart';
 
 /// Bridge ke Live Activity native: `ActivityKit` di iOS, notifikasi persisten
 /// di Android.
 ///
-/// Dua platform memakai channel yang sama (`com.qurafy.app/live_activity`) dan
+/// Dua platform memakai channel yang sama (`app.qurafy.quran/live_activity`) dan
 /// method yang sama, jadi pemanggilnya (`PhysicalTimerShell`) tidak perlu tahu
 /// sedang berjalan di platform mana. Yang berbeda hanya bentuk visualnya:
 /// `LiveActivityManager.swift` menggambar kartu Lock Screen lewat ActivityKit,
@@ -20,7 +21,7 @@ import 'package:injectable/injectable.dart';
 @lazySingleton
 class LiveActivityService {
   static const MethodChannel _channel = MethodChannel(
-    'com.qurafy.app/live_activity',
+    AppIdentity.liveActivityChannel,
   );
 
   /// Platform yang punya padanan Live Activity. Selain keduanya (desktop, web)

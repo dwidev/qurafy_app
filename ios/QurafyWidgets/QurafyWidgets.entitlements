@@ -4,7 +4,7 @@
 <dict>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.id.qurafy.app</string>
+		<string>group.app.qurafy.quran</string>
 	</array>
 </dict>
 </plist>

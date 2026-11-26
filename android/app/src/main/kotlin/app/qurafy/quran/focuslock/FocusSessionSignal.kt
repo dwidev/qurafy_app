@@ -1,4 +1,4 @@
-package id.qurafy.app.focuslock
+package app.qurafy.quran.focuslock
 
 import android.app.Activity
 import android.app.Application
@@ -7,7 +7,7 @@ import android.content.Context
 import android.media.AudioManager
 import android.os.Bundle
 import android.os.PowerManager
-import id.qurafy.app.MainActivity
+import app.qurafy.quran.MainActivity
 
 /**
  * Sumber sinyal sesi baca (roadmap §3B). Tidak butuh izin apa pun: seluruhnya

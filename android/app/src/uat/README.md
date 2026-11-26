@@ -1,2 +1,2 @@
 # Firebase UAT Android Configuration
-Letakkan file `google-services.json` untuk project Firebase UAT (`uat.id.qurafy.app`) di folder ini.
+Letakkan file `google-services.json` untuk project Firebase UAT (`uat.app.qurafy.quran`) di folder ini.

@@ -1,4 +1,4 @@
-package id.qurafy.app.focuslock
+package app.qurafy.quran.focuslock
 
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -9,11 +9,11 @@ import android.util.Log
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 
-private const val CHANNEL_NAME = "com.qurafy.app/focus_lock"
+private const val CHANNEL_NAME = "app.qurafy.quran/focus_lock"
 private const val TAG = "FocusLockChannel"
 
 /**
- * Jembatan MethodChannel `com.qurafy.app/focus_lock` sisi Android.
+ * Jembatan MethodChannel `app.qurafy.quran/focus_lock` sisi Android.
  *
  * Nama channel dan nama method sama dengan sisi iOS supaya `FocusLockService`
  * tetap satu pintu. Yang berbeda: Android tidak punya daftar aplikasi, jadi

@@ -1,13 +1,13 @@
-package id.qurafy.app.liveactivity
+package app.qurafy.quran.liveactivity
 
 import android.content.Context
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 
-private const val CHANNEL_NAME = "com.qurafy.app/live_activity"
+private const val CHANNEL_NAME = "app.qurafy.quran/live_activity"
 
 /**
- * Jembatan MethodChannel `com.qurafy.app/live_activity` sisi Android.
+ * Jembatan MethodChannel `app.qurafy.quran/live_activity` sisi Android.
  *
  * Nama channel dan nama method sama persis dengan sisi iOS
  * (`ios/Runner/AppDelegate.swift`) supaya `LiveActivityService` di Dart tetap

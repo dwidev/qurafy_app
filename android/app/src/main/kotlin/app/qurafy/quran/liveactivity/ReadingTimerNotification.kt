@@ -1,4 +1,4 @@
-package id.qurafy.app.liveactivity
+package app.qurafy.quran.liveactivity
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -7,8 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import id.qurafy.app.MainActivity
-import id.qurafy.app.R
+import app.qurafy.quran.MainActivity
+import app.qurafy.quran.R
 
 /**
  * Pembangun notifikasi Live Activity Android — padanan `LockScreenLiveActivityView`
@@ -48,7 +48,7 @@ internal object ReadingTimerNotification {
   /** `accent` dari docs/design-system.md §2. */
   private const val ACCENT_GREEN = 0xFF16A34A.toInt()
 
-  private const val GROUP_KEY = "id.qurafy.app.READING_TIMER"
+  private const val GROUP_KEY = "app.qurafy.quran.READING_TIMER"
   private const val REQUEST_CODE = 4201
 
   fun ensureChannel(context: Context) {

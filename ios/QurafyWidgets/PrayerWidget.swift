@@ -40,7 +40,7 @@ struct PrayerMoment {
 }
 
 enum PrayerStore {
-    static let suite = "group.id.qurafy.app"
+    static let suite = "group.app.qurafy.quran"
     static let key = "qurafy_widget_prayer"
 
     static func snapshot() -> PrayerSnapshot? {

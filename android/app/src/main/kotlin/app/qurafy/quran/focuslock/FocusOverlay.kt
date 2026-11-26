@@ -1,4 +1,4 @@
-package id.qurafy.app.focuslock
+package app.qurafy.quran.focuslock
 
 import android.content.Context
 import android.content.Intent
@@ -16,8 +16,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import id.qurafy.app.MainActivity
-import id.qurafy.app.R
+import app.qurafy.quran.MainActivity
+import app.qurafy.quran.R
 
 /**
  * Overlay penjaga fokus: satu window penuh layar yang menutupi aplikasi yang

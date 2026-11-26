@@ -1,12 +1,12 @@
-package id.qurafy.app
+package app.qurafy.quran
 
 import android.os.Bundle
 import com.ryanheise.audioservice.AudioServiceActivity
-import id.qurafy.app.focuslock.FocusDndController
-import id.qurafy.app.focuslock.FocusLockManager
-import id.qurafy.app.focuslock.FocusSessionSignal
-import id.qurafy.app.focuslock.setupFocusLockChannel
-import id.qurafy.app.liveactivity.setupLiveActivityChannel
+import app.qurafy.quran.focuslock.FocusDndController
+import app.qurafy.quran.focuslock.FocusLockManager
+import app.qurafy.quran.focuslock.FocusSessionSignal
+import app.qurafy.quran.focuslock.setupFocusLockChannel
+import app.qurafy.quran.liveactivity.setupLiveActivityChannel
 import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : AudioServiceActivity() {

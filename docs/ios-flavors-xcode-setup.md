@@ -8,8 +8,8 @@ Dokumentasi ini menjelaskan secara rinci bagaimana arsitektur flavor di iOS beke
 
 ### Kenapa Butuh Setup Ini di iOS?
 1. **Pemisahan Identitas Aplikasi**:
-   - **UAT**: Bundle ID `uat.id.qurafy.app`, Nama App: `Qurafy UAT`, Firebase Project: UAT.
-   - **PROD**: Bundle ID `id.qurafy.app`, Nama App: `Qurafy`, Firebase Project: Production.
+   - **UAT**: Bundle ID `uat.app.qurafy.quran`, Nama App: `Qurafy UAT`, Firebase Project: UAT.
+   - **PROD**: Bundle ID `app.qurafy.quran`, Nama App: `Qurafy`, Firebase Project: Production.
 2. **Keterbatasan Firebase iOS**:
    Firebase SDK di iOS **hanya bisa membaca satu file** bernama `GoogleService-Info.plist` di root aplikasi saat runtime.
 3. **Solusi Otomatis**:
@@ -56,10 +56,10 @@ ios/
 │       └── GoogleService-Info.plist  <-- Taruh file Firebase PROD di sini
 │
 ├── Flutter/
-│   ├── Debug-uat.xcconfig            <-- Bundle ID: uat.id.qurafy.app, Name: Qurafy UAT
+│   ├── Debug-uat.xcconfig            <-- Bundle ID: uat.app.qurafy.quran, Name: Qurafy UAT
 │   ├── Release-uat.xcconfig
 │   ├── Profile-uat.xcconfig
-│   ├── Debug-prod.xcconfig           <-- Bundle ID: id.qurafy.app, Name: Qurafy
+│   ├── Debug-prod.xcconfig           <-- Bundle ID: app.qurafy.quran, Name: Qurafy
 │   ├── Release-prod.xcconfig
 │   └── Profile-prod.xcconfig
 │

@@ -1,6 +1,7 @@
 # Plan: Stopwatch Persistence & Live Activity (Mushaf Fisik)
 
 ## 1. Problem Statement & Scope
+
 - **Scope Khusus:** Fitur ini **hanya berlaku untuk Mushaf Fisik** (`PhysicalTimerPage`). Reader Al-Quran digital (`KhatamReaderPage`) tidak terpengaruh.
 - Stopwatch sebelumnya menggunakan `Timer.periodic(Duration(seconds: 1))` di state widget lokal.
 - Ketika iOS terkunci (layar mati), app masuk ke background, atau app di-terminate oleh OS:
@@ -12,7 +13,9 @@
 ## 2. Technical Architecture & Strategy
 
 ### A. Epoch Timestamp Strategy (Core Engine)
+
 Menghitung waktu tanpa bergantung pada background thread/background timer:
+
 1. **Saat Start/Mulai Membaca:**
    - Catat `startedAtMillis` (timestamp epoch `DateTime.now().millisecondsSinceEpoch`).
    - `accumulatedSeconds` diset ke 0.
@@ -53,6 +56,7 @@ Menghitung waktu tanpa bergantung pada background thread/background timer:
 Menampilkan widget timer membaca live di Lock Screen & Dynamic Island (iOS 16.1+).
 
 ### A. Konsep Teknis
+
 - **WidgetKit Extension (Swift / SwiftUI):** Dibuat sebagai target baru di Xcode (`Runner.xcodeproj`).
 - **Activity Attributes:**
   ```swift
@@ -72,14 +76,18 @@ Menampilkan widget timer membaca live di Lock Screen & Dynamic Island (iOS 16.1+
 ### B. Pertanyaan Teknis: Simulator & Apple Developer Account
 
 #### 1. Apakah bisa dijalankan di iOS Simulator?
+
 > **BISA.**
+>
 > - Simulator dengan iOS 16.2+ (misal iPhone 14 Pro, 15, 16) mendukung penuh:
 >   - **Lock Screen Live Activity**
 >   - **Dynamic Island** (Compact & Expanded presentation)
 > - Sangat nyaman untuk pengembangan UI SwiftUI tanpa harus colok device fisik.
 
 #### 2. Apakah butuh Apple Developer Account (Berbayar $99/tahun)?
+
 > **TIDAK BUTUH untuk development & testing.**
+>
 > - **Simulator:** 100% gratis, bisa langsung jalan dengan personal team gratis atau tanpa signing certificate khusus.
 > - **Device Fisik (Debug):** Menggunakan **Free Apple ID** (Personal Team di Xcode). Cukup login Apple ID gratisan di Xcode Settings, lalu atur Signing Team.
 > - **Kapan Apple Developer Account berbayar dibutuhkan?**
@@ -91,7 +99,7 @@ Menampilkan widget timer membaca live di Lock Screen & Dynamic Island (iOS 16.1+
 
 ## 5. Detailed Roadmap: iOS Live Activity & Dynamic Island (ActivityKit)
 
-Roadmap implementasi Live Activity dari desain UI minimalis (*Clean & Monochromatic*) hingga integrasi native MethodChannel / ActivityKit.
+Roadmap implementasi Live Activity dari desain UI minimalis (_Clean & Monochromatic_) hingga integrasi native MethodChannel / ActivityKit.
 
 ```
 Step 1: Desain UI & Token Visual (Lock Screen + Dynamic Island)
@@ -112,11 +120,13 @@ Step 7: Testing & Verifikasi di iOS Simulator
 ---
 
 ### Step 1: Desain UI (Design Tokens & Layout)
+
 Sesuai aturan `docs/design-system.md` (White–Black–Green palette, thin border `edgeSoft`, outline icons):
 
 #### A. Lock Screen Banner Layout
+
 - **Container:** Rounded rectangle (radius 20pt), background dark blur / system ultra-thin material, border tipis neutral.
-- **Kiri:** Ikon mushaf/buku (`book-open` outline), label "MUSHAF FISIK" (badge kecil abu-abu), dan target bacaan (contoh: *"Al-Baqarah 21 → 30"* font semi-bold).
+- **Kiri:** Ikon mushaf/buku (`book-open` outline), label "MUSHAF FISIK" (badge kecil abu-abu), dan target bacaan (contoh: _"Al-Baqarah 21 → 30"_ font semi-bold).
 - **Kanan:**
   - Timer live besar dengan format `mm:ss` menggunakan native SwiftUI:
     ```swift
@@ -125,9 +135,10 @@ Sesuai aturan `docs/design-system.md` (White–Black–Green palette, thin borde
         .font(.system(size: 28, weight: .bold))
         .foregroundColor(Color(hex: "#16A34A")) // Qurafy Accent Green
     ```
-  - Status chip kecil: *"Fokus Berjalan"* / *"Dijeda"*.
+  - Status chip kecil: _"Fokus Berjalan"_ / _"Dijeda"_.
 
 #### B. Dynamic Island Presentations
+
 1. **Compact Leading (Kiri Island):** Ikon Al-Quran kecil warna hijau aksen (`#16A34A`).
 2. **Compact Trailing (Kanan Island):** Timer live monospaced (`04:12`) warna putih.
 3. **Minimal (Saat ada 2 app aktif):** Ikon Qurafy hijau kecil.
@@ -139,10 +150,11 @@ Sesuai aturan `docs/design-system.md` (White–Black–Green palette, thin borde
 ---
 
 ### Step 2: Setup Xcode Widget Extension
+
 1. Buka workspace di Xcode (`open ios/Runner.xcworkspace`).
 2. Buat target baru: **File → New → Target → Widget Extension**.
    - Nama: `QurafyWidgets`
-   - Uncheck *"Include Configuration Intent"* (pilih static / ActivityKit).
+   - Uncheck _"Include Configuration Intent"_ (pilih static / ActivityKit).
 3. Update `ios/Runner/Info.plist`:
    ```xml
    <key>NSSupportsLiveActivities</key>
@@ -155,6 +167,7 @@ Sesuai aturan `docs/design-system.md` (White–Black–Green palette, thin borde
 ---
 
 ### Step 3: Model Data Swift (`ReadingTimerAttributes.swift`)
+
 File dibuat di dalam folder target `ios/QurafyWidgets/`:
 
 ```swift
@@ -176,6 +189,7 @@ public struct ReadingTimerAttributes: ActivityAttributes {
 ---
 
 ### Step 4: Implementasi UI SwiftUI (`QurafyLiveActivityWidget.swift`)
+
 Menggunakan framework `ActivityConfiguration` dan `DynamicIsland`:
 
 ```swift
@@ -222,6 +236,7 @@ struct QurafyLiveActivityWidget: Widget {
 ---
 
 ### Step 5: Native MethodChannel Bridge (Dart ↔ Swift)
+
 Alih-alih menambahkan dependency external pihak ketiga yang rentan conflict dengan Flutter 3.x, gunakan lightweight native **FlutterMethodChannel**:
 
 1. **Dart Service (`lib/core/services/live_activity_service.dart`):**
@@ -232,13 +247,15 @@ Alih-alih menambahkan dependency external pihak ketiga yang rentan conflict deng
      - `resumePhysicalTimer({required DateTime newStartTime, required int accumulatedSeconds})`
      - `endPhysicalTimer()`
 2. **Swift Handler (`ios/Runner/AppDelegate.swift`):**
-   - Listener `MethodChannel("com.qurafy.app/live_activity")`
+   - Listener `MethodChannel("app.qurafy.quran/live_activity")`
    - Memanggil `Activity<ReadingTimerAttributes>.request(...)` dan `.update(...)`.
 
 ---
 
 ### Step 6: Integrasi ke `PhysicalTimerPage`
+
 Hubungkan method service ke lifecycle yang sudah ada di `PhysicalTimerPage`:
+
 - Saat `_startFresh()` / `_restoreSession()` → `liveActivityService.startPhysicalTimer(...)`
 - Saat `_togglePlayPause()` (Pause) → `liveActivityService.pausePhysicalTimer(...)`
 - Saat `_togglePlayPause()` (Play) → `liveActivityService.resumePhysicalTimer(...)`
@@ -247,6 +264,7 @@ Hubungkan method service ke lifecycle yang sudah ada di `PhysicalTimerPage`:
 ---
 
 ### Step 7: Testing di iOS Simulator
+
 1. Jalankan Simulator bertipe iPhone dengan Dynamic Island:
    ```bash
    open -a Simulator --args -CurrentDeviceUDID <iPhone-15-Pro-UDID>
@@ -267,16 +285,16 @@ iOS memakai ActivityKit; Android tidak punya padanannya. Yang tersedia, dan
 dipakai di sini, adalah **notifikasi persisten** yang muncul di lock screen
 dengan timer berjalan — pola yang sama dengan Strava. Dari sisi Dart keduanya
 satu pintu: `LiveActivityService` memanggil MethodChannel
-`com.qurafy.app/live_activity` dengan method `startTimer`, `pauseTimer`,
+`app.qurafy.quran/live_activity` dengan method `startTimer`, `pauseTimer`,
 `resumeTimer`, `endTimer`, persis seperti sisi iOS.
 
 ### A. Kenapa notifikasi, bukan widget
 
-| Kandidat | Alasan tidak dipakai |
-|---|---|
-| Widget home screen (`AppWidgetProvider`) | Tidak terikat sesi: tidak muncul/hilang otomatis saat start/pause/end, dan tidak bisa menampilkan timer berjalan tanpa pembaruan berkala dari aplikasi. |
-| Notifikasi biasa non-ongoing | Bisa di-swipe dan disapu sistem saat aplikasi di belakang — justru saat kartu paling dibutuhkan (layar terkunci). |
-| **Notifikasi persisten + foreground service** | Muncul di lock screen, bertahan selama sesi, tidak bisa di-swipe. Ini yang dipakai. |
+| Kandidat                                      | Alasan tidak dipakai                                                                                                                                    |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Widget home screen (`AppWidgetProvider`)      | Tidak terikat sesi: tidak muncul/hilang otomatis saat start/pause/end, dan tidak bisa menampilkan timer berjalan tanpa pembaruan berkala dari aplikasi. |
+| Notifikasi biasa non-ongoing                  | Bisa di-swipe dan disapu sistem saat aplikasi di belakang — justru saat kartu paling dibutuhkan (layar terkunci).                                       |
+| **Notifikasi persisten + foreground service** | Muncul di lock screen, bertahan selama sesi, tidak bisa di-swipe. Ini yang dipakai.                                                                     |
 
 ### B. Timer tanpa update tiap detik
 
@@ -334,4 +352,3 @@ baca.
 Yang perlu diperhatikan saat menguji: sebagian vendor (Xiaomi, Oppo, Vivo)
 menyembunyikan notifikasi lock screen secara default dan perlu diaktifkan user di
 Pengaturan vendor. Itu batas platform, bukan bug aplikasi.
-

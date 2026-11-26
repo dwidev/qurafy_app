@@ -1,4 +1,4 @@
-package id.qurafy.app.liveactivity
+package app.qurafy.quran.liveactivity
 
 /**
  * Salinan Android dari `ReadingTimerAttributes` sisi iOS

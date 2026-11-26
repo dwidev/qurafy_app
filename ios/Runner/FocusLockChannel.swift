@@ -4,7 +4,7 @@ import UIKit
 
 func setupFocusLockChannel(with binaryMessenger: FlutterBinaryMessenger) {
   let channel = FlutterMethodChannel(
-    name: "com.qurafy.app/focus_lock",
+    name: "app.qurafy.quran/focus_lock",
     binaryMessenger: binaryMessenger
   )
 

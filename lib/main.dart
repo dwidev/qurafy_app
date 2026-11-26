@@ -11,6 +11,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:qurafy_app/core/constants/app_identity.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/services/audio/chapter_audio_handler.dart';
@@ -76,7 +77,7 @@ Future<void> main() async {
   await AudioService.init(
     builder: () => getIt<ChapterAudioHandler>(),
     config: const AudioServiceConfig(
-      androidNotificationChannelId: 'id.qurafy.app.audio',
+      androidNotificationChannelId: AppIdentity.notificationChannelId,
       androidNotificationChannelName: 'Pemutaran murottal',
       androidNotificationOngoing: true,
       androidStopForegroundOnPause: true,

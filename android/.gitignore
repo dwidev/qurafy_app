@@ -12,5 +12,9 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+# Pengecualian: debug keystore ikut repo supaya SHA-1 sama di semua mesin.
+# Kredensialnya publik (androiddebugkey / android), jadi bukan rahasia. Rilis
+# Play tetap memakai upload keystore sendiri.
+!app/debug.keystore
 google-*
 build/*
