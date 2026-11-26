@@ -61,7 +61,7 @@ abstract class BaseNotificationPresenter {
     try {
       final plugin = FlutterLocalNotificationsPlugin();
       const settings = InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('ic_notification'),
         iOS: DarwinInitializationSettings(),
       );
 

@@ -23,7 +23,7 @@ class _MyAlice {
         navigatorKey: navigatorKey,
         showNotification: true,
         showInspectorOnShake: true,
-        notificationIcon: '@mipmap/ic_launcher',
+        notificationIcon: 'ic_notification',
       );
     } else {
       alice = null;
