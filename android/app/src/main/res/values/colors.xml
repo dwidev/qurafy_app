@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Latar `paper` (docs/design-system.md §2) untuk splash native, senada
+         dengan `SplashPage` Flutter supaya perpindahan tidak berkedip. -->
+    <color name="splash_background">#FAFAFA</color>
+</resources>
