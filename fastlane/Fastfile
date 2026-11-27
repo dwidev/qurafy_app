@@ -1,0 +1,53 @@
+default_platform(:android)
+
+# Repo root: Fastfile ini ada di <root>/fastlane/.
+ROOT = File.expand_path("..", __dir__)
+
+ENV_FILES = { "uat" => ".env.uat", "prod" => ".env.prod" }.freeze
+TARGETS = %w[apk appbundle].freeze
+
+def run_flutter(*args)
+  Dir.chdir(ROOT) { sh("flutter", *args) }
+end
+
+def dart_define(flavor)
+  file = ENV_FILES.fetch(flavor)
+  path = File.join(ROOT, file)
+  UI.user_error!("File #{file} tidak ditemukan. Salin dari .env.example.") unless File.exist?(path)
+  "--dart-define-from-file=#{file}"
+end
+
+platform :android do
+  desc <<~DESC
+    Build release satu flavor. Opsi: flavor (uat|prod, default prod),
+    target (apk|appbundle, default appbundle).
+    Contoh: fastlane android build flavor:uat target:apk
+  DESC
+  lane :build do |options|
+    flavor = (options[:flavor] || "prod").to_s
+    target = (options[:target] || "appbundle").to_s
+
+    UI.user_error!("flavor tidak dikenal: #{flavor} (pakai uat atau prod)") unless ENV_FILES.key?(flavor)
+    UI.user_error!("target tidak dikenal: #{target} (pakai apk atau appbundle)") unless TARGETS.include?(target)
+
+    run_flutter(
+      "build", target,
+      "--release",
+      "--flavor", flavor,
+      dart_define(flavor),
+      "--obfuscate",
+      "--split-debug-info=build/symbols/#{flavor}"
+    )
+
+    UI.message("Selesai. Simpan build/symbols/#{flavor} untuk membaca stack trace Crashlytics.")
+  end
+
+  desc "Format check, analyze, dan unit test."
+  lane :check do
+    Dir.chdir(ROOT) do
+      sh("dart", "format", "--set-exit-if-changed", "lib", "test")
+      sh("flutter", "analyze")
+      sh("flutter", "test")
+    end
+  end
+end

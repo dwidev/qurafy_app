@@ -56,3 +56,10 @@ app.*.map.json
 .fvmrc
 .vscode/*
 .claude/settings.local.json
+
+# Fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output/
+vendor/bundle/
