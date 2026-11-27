@@ -40,6 +40,8 @@ Dokumen spesifikasi teknis, standar arsitektur Clean Architecture, state managem
 | **UAT (Staging)** | `https://api.uat.qurafy.my.id` | `.env.uat` | `flutter run --flavor uat --dart-define-from-file=.env.uat` |
 | **PROD (Production)** | `https://api.qurafy.my.id` | `.env.prod` | `flutter run --flavor prod --dart-define-from-file=.env.prod` |
 
+> **Sementara:** `.env.prod` masih diarahkan ke `https://api.uat.qurafy.my.id` sampai API prod siap, supaya build prod bisa di-smoke-test. Build dari kondisi ini belum boleh dirilis ke Play. Setelah API prod hidup, ganti `BASE_URL` di `.env.prod` lalu hapus catatan ini.
+
 ---
 
 ## 3. Centralized Error Handling di BaseUseCase (Template Pattern)
