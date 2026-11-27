@@ -16,6 +16,12 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+// File kosong atau setengah terisi dianggap belum ada, supaya error-nya jelas
+// dan bukan NullPointerException dari getProperty.
+val releaseKeystoreFields = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val hasReleaseKeystore = keystorePropertiesFile.exists() &&
+    releaseKeystoreFields.all { !keystoreProperties.getProperty(it).isNullOrBlank() }
+
 dependencies {
   implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
   implementation("com.google.firebase:firebase-analytics")
@@ -75,7 +81,7 @@ android {
             keyPassword = "android"
         }
 
-        if (keystorePropertiesFile.exists()) {
+        if (hasReleaseKeystore) {
             create("release") {
                 storeFile = file(keystoreProperties.getProperty("storeFile"))
                 storePassword = keystoreProperties.getProperty("storePassword")
@@ -99,8 +105,8 @@ android {
 tasks.configureEach {
     if (name.contains("Release", ignoreCase = true)) {
         doFirst {
-            check(keystorePropertiesFile.exists()) {
-                "android/key.properties tidak ditemukan. Build release wajib memakai upload keystore; lihat docs/android-release-checklist.md §1."
+            check(hasReleaseKeystore) {
+                "android/key.properties tidak ada atau belum lengkap (storeFile, storePassword, keyAlias, keyPassword). Build release wajib memakai upload keystore; lihat docs/android-release-checklist.md §1."
             }
         }
     }
