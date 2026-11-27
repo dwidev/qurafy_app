@@ -18,12 +18,20 @@ samples, guidance on mobile development, and a full API reference.
 
 ## Build lewat Fastlane
 
-```bash
-bundle install   # sekali saja
+Install sekali per mesin:
 
-bundle exec fastlane android build flavor:uat target:apk
-bundle exec fastlane android build flavor:prod target:appbundle
-bundle exec fastlane android check
+```bash
+brew install fastlane
+fastlane --version
+```
+
+Lalu dari root repo:
+
+```bash
+fastlane android build flavor:uat target:apk
+fastlane android build flavor:prod target:appbundle
+fastlane android check
+fastlane lanes          # daftar lane + opsinya
 ```
 
 `build` selalu `--release --obfuscate`, membaca `.env.<flavor>`, dan menaruh
