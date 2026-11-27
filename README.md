@@ -28,10 +28,13 @@ fastlane --version
 Lalu dari root repo:
 
 ```bash
-fastlane android build flavor:uat target:apk
-fastlane android build flavor:prod target:appbundle
-fastlane android check
-fastlane lanes          # daftar lane + opsinya
+./tool/build.sh                 # menu interaktif: pilih flavor & target
+./tool/build.sh uat apk         # langsung
+./tool/build.sh prod appbundle
+
+fastlane android build flavor:uat target:apk   # lane mentah
+fastlane android check                         # format, analyze, test
+fastlane lanes                                 # daftar lane + opsinya
 ```
 
 `build` selalu `--release --obfuscate`, membaca `.env.<flavor>`, dan menaruh
