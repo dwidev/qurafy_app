@@ -27,15 +27,14 @@ fastlane --version
 
 Lalu dari root repo:
 
-```bash
-fastlane android uat              # AAB UAT
-fastlane android uat target:apk   # APK UAT
-fastlane android prod             # AAB prod
-fastlane android prod target:apk
+| Perintah | Hasil | Env |
+|---|---|---|
+| `fastlane android uat` | AAB UAT | `.env.uat` |
+| `fastlane android uat target:apk` | APK UAT | `.env.uat` |
+| `fastlane android prod` | AAB prod | `.env.prod` |
+| `fastlane android prod target:apk` | APK prod | `.env.prod` |
+| `fastlane android check` | format check + analyze + test | — |
+| `fastlane lanes` | tabel lane + opsinya | — |
 
-fastlane android check            # format, analyze, test
-fastlane lanes                    # daftar lane + opsinya
-```
-
-`build` selalu `--release --obfuscate`, membaca `.env.<flavor>`, dan menaruh
+Semua build `--release --obfuscate`, membaca `.env.<flavor>`, dan menaruh
 debug symbols di `build/symbols/<flavor>`.
