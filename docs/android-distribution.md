@@ -37,14 +37,14 @@ npx --yes firebase-tools login
 ### 4. Build & unggah
 
 ```bash
-bundle exec fastlane android uat_distribute
+fastlane android uat_distribute
 ```
 
 Lane ini build APK release UAT lalu langsung mengunggahnya ke App Distribution
 grup `testers`. Opsi:
 
 ```bash
-bundle exec fastlane android uat_distribute groups:internal notes:"UAT 27 Nov"
+fastlane android uat_distribute groups:internal notes:"UAT 27 Nov"
 ```
 
 Hasil build tetap ada di `build/app/outputs/flutter-apk/app-uat-release.apk`
@@ -94,7 +94,7 @@ fastlane android prod
 ### 4. Smoke test prod lewat App Distribution (opsional)
 
 ```bash
-bundle exec fastlane android prod_distribute
+fastlane android prod_distribute
 ```
 
 Build ini menulis analytics/crash ke project Firebase yang sama dengan UAT
@@ -111,7 +111,7 @@ Untuk CI, pakai service account:
 
 ```bash
 export GOOGLE_APPLICATION_CREDENTIALS=/path/ke-service-account.json
-bundle exec fastlane android uat_distribute
+fastlane android uat_distribute
 ```
 
 Service account butuh role **Firebase App Distribution Admin**. Jangan pakai

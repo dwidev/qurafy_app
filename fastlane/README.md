@@ -31,6 +31,22 @@ Build release UAT. Default appbundle; tambah target:apk untuk APK.
 
 Build release prod. Default appbundle; tambah target:apk untuk APK.
 
+### android uat_distribute
+
+```sh
+[bundle exec] fastlane android uat_distribute
+```
+
+Build APK UAT lalu unggah ke Firebase App Distribution. Opsi: groups (default testers), notes.
+
+### android prod_distribute
+
+```sh
+[bundle exec] fastlane android prod_distribute
+```
+
+Build APK prod lalu unggah ke Firebase App Distribution. Opsi: groups (default testers), notes.
+
 ### android check
 
 ```sh

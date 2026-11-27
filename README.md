@@ -22,24 +22,23 @@ Install sekali per mesin:
 
 ```bash
 brew install fastlane
-bundle install          # plugin App Distribution menuntut bundler
-bundle exec fastlane --version
+fastlane --version
 ```
 
-Semua perintah dijalankan dari root repo dengan `bundle exec`. Kalau `bundle`
-menunjuk Ruby lama (gejala: `Bundler::PermissionError` atau bundler version
-mismatch), pakai path eksplisit: `/opt/homebrew/bin/bundle exec fastlane …`.
+Perintah dijalankan apa adanya dari root repo (tanpa `bundle exec`). Fastlane
+mencetak peringatan "didn't use bundle exec" — abaikan, plugin sudah terpasang
+global; `Gemfile` hanya dipakai fastlane untuk tahu plugin mana yang dimuat.
 
 | Perintah | Hasil | Env |
 |---|---|---|
-| `bundle exec fastlane android uat` | AAB UAT | `.env.uat` |
-| `bundle exec fastlane android uat target:apk` | APK UAT | `.env.uat` |
-| `bundle exec fastlane android prod` | AAB prod | `.env.prod` |
-| `bundle exec fastlane android prod target:apk` | APK prod | `.env.prod` |
-| `bundle exec fastlane android uat_distribute` | APK UAT → Firebase App Distribution | `.env.uat` |
-| `bundle exec fastlane android prod_distribute` | APK prod → Firebase App Distribution | `.env.prod` |
-| `bundle exec fastlane android check` | format check + analyze + test | — |
-| `bundle exec fastlane lanes` | tabel lane + opsinya | — |
+| `fastlane android uat` | AAB UAT | `.env.uat` |
+| `fastlane android uat target:apk` | APK UAT | `.env.uat` |
+| `fastlane android prod` | AAB prod | `.env.prod` |
+| `fastlane android prod target:apk` | APK prod | `.env.prod` |
+| `fastlane android uat_distribute` | APK UAT → Firebase App Distribution | `.env.uat` |
+| `fastlane android prod_distribute` | APK prod → Firebase App Distribution | `.env.prod` |
+| `fastlane android check` | format check + analyze + test | — |
+| `fastlane lanes` | tabel lane + opsinya | — |
 
 Semua build `--release --obfuscate`, membaca `.env.<flavor>`, dan menaruh
 debug symbols di `build/symbols/<flavor>`.
