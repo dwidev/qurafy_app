@@ -38,3 +38,5 @@ Lalu dari root repo:
 
 Semua build `--release --obfuscate`, membaca `.env.<flavor>`, dan menaruh
 debug symbols di `build/symbols/<flavor>`.
+
+Cara membagikan build: `docs/android-distribution.md`.
