@@ -33,6 +33,8 @@ Lalu dari root repo:
 | `fastlane android uat target:apk` | APK UAT | `.env.uat` |
 | `fastlane android prod` | AAB prod | `.env.prod` |
 | `fastlane android prod target:apk` | APK prod | `.env.prod` |
+| `fastlane android uat_distribute` | APK UAT → Firebase App Distribution | `.env.uat` |
+| `fastlane android prod_distribute` | APK prod → Firebase App Distribution | `.env.prod` |
 | `fastlane android check` | format check + analyze + test | — |
 | `fastlane lanes` | tabel lane + opsinya | — |
 

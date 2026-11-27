@@ -26,29 +26,34 @@ SHA-256: FC:D4:62:2B:03:E4:F7:12:3F:E1:59:01:45:40:91:61:A7:6B:48:7D:17:DF:EA:23
 
 Lalu unduh ulang `google-services.json` → `android/app/src/uat/`.
 
-### 3. Build & unggah
+### 3. Login sekali per mesin
+
+Fastlane memanggil Firebase CLI (`npx firebase-tools`), jadi autentikasinya milik
+Firebase CLI:
 
 ```bash
-fastlane android uat target:apk
-# hasil: build/app/outputs/flutter-apk/app-uat-release.apk
+npx --yes firebase-tools login
 ```
 
-**Manual:** Console → App Distribution → *Distribute app* → pilih APK → grup
-`testers` → catatan rilis → kirim. Penguji menerima email dan memasang
-**App Tester**.
-
-**CLI, kalau ingin bisa diulang:**
+### 4. Build & unggah
 
 ```bash
-npx firebase-tools login            # sekali saja
-npx firebase-tools appdistribution:distribute \
-  build/app/outputs/flutter-apk/app-uat-release.apk \
-  --app 1:399626238775:android:894babd4ff2d6317f138b2 \
-  --groups testers \
-  --release-notes "UAT $(date +%Y-%m-%d)"
+fastlane android uat_distribute
 ```
 
-### 4. Setelah terpasang
+Lane ini build APK release UAT lalu langsung mengunggahnya ke App Distribution
+grup `testers`. Opsi:
+
+```bash
+fastlane android uat_distribute groups:internal notes:"UAT 27 Nov"
+```
+
+Hasil build tetap ada di `build/app/outputs/flutter-apk/app-uat-release.apk`
+kalau perlu diunggah manual dulu (Console → App Distribution → *Distribute app*).
+
+Penguji menerima email berisi tautan unduh dan diarahkan memasang **App Tester**.
+
+### 5. Setelah terpasang
 
 - Uninstall Qurafy UAT lama bila bundle ID-nya masih `uat.id.qurafy.app`.
 - Uji Google Sign-In, FCM, notifikasi + suara adzan, audio latar, kunci fokus,
@@ -90,13 +95,7 @@ fastlane android prod
 ### 4. Smoke test prod lewat App Distribution (opsional)
 
 ```bash
-fastlane android prod target:apk
-
-npx firebase-tools appdistribution:distribute \
-  build/app/outputs/flutter-apk/app-prod-release.apk \
-  --app 1:399626238775:android:4344cb32eb8ab161f138b2 \
-  --groups testers \
-  --release-notes "Prod smoke test $(date +%Y-%m-%d)"
+fastlane android prod_distribute
 ```
 
 Build ini menulis analytics/crash ke project Firebase yang sama dengan UAT
@@ -104,8 +103,18 @@ Build ini menulis analytics/crash ke project Firebase yang sama dengan UAT
 
 ---
 
-## Otomatisasi penuh?
+## Autentikasi di CI
 
-Plugin `firebase_app_distribution` untuk fastlane menuntut bundler/Gemfile,
-sedangkan fastlane di sini dipasang lewat Homebrew. Selama belum pindah ke
-bundler, jalur CLI di atas sudah bisa dipakai di CI.
+Lane `*_distribute` memakai kredensial Firebase CLI dari mesin tempat lane
+dijalankan. Untuk CI, set service account:
+
+```bash
+export GOOGLE_APPLICATION_CREDENTIALS=/path/ke-service-account.json
+```
+
+Service account butuh role **Firebase App Distribution Admin**. Jangan pakai
+`firebase login` interaktif di runner.
+
+Catatan: plugin `firebase_app_distribution` milik fastlane tidak dipakai karena
+menuntut bundler, sedangkan fastlane di sini dari Homebrew. Lane memanggil
+`npx firebase-tools` langsung — hasilnya sama, tanpa Gemfile.
