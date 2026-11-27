@@ -45,14 +45,12 @@ def distribute(flavor, groups, notes)
   apk = File.join(ROOT, "build/app/outputs/flutter-apk/app-#{flavor}-release.apk")
   UI.user_error!("APK tidak ditemukan: #{apk}") unless File.exist?(apk)
 
-  Dir.chdir(ROOT) do
-    sh(
-      "npx", "--yes", "firebase-tools", "appdistribution:distribute", apk,
-      "--app", FIREBASE_APP_IDS.fetch(flavor),
-      "--groups", groups,
-      "--release-notes", notes
-    )
-  end
+  firebase_app_distribution(
+    app: FIREBASE_APP_IDS.fetch(flavor),
+    apk_path: apk,
+    groups: groups,
+    release_notes: notes
+  )
 end
 
 platform :android do

@@ -28,8 +28,7 @@ Lalu unduh ulang `google-services.json` → `android/app/src/uat/`.
 
 ### 3. Login sekali per mesin
 
-Fastlane memanggil Firebase CLI (`npx firebase-tools`), jadi autentikasinya milik
-Firebase CLI:
+Plugin memakai kredensial cache Firebase CLI kalau tidak ada service account:
 
 ```bash
 npx --yes firebase-tools login
@@ -38,14 +37,14 @@ npx --yes firebase-tools login
 ### 4. Build & unggah
 
 ```bash
-fastlane android uat_distribute
+bundle exec fastlane android uat_distribute
 ```
 
 Lane ini build APK release UAT lalu langsung mengunggahnya ke App Distribution
 grup `testers`. Opsi:
 
 ```bash
-fastlane android uat_distribute groups:internal notes:"UAT 27 Nov"
+bundle exec fastlane android uat_distribute groups:internal notes:"UAT 27 Nov"
 ```
 
 Hasil build tetap ada di `build/app/outputs/flutter-apk/app-uat-release.apk`
@@ -95,7 +94,7 @@ fastlane android prod
 ### 4. Smoke test prod lewat App Distribution (opsional)
 
 ```bash
-fastlane android prod_distribute
+bundle exec fastlane android prod_distribute
 ```
 
 Build ini menulis analytics/crash ke project Firebase yang sama dengan UAT
@@ -105,16 +104,15 @@ Build ini menulis analytics/crash ke project Firebase yang sama dengan UAT
 
 ## Autentikasi di CI
 
-Lane `*_distribute` memakai kredensial Firebase CLI dari mesin tempat lane
-dijalankan. Untuk CI, set service account:
+Urutan autentikasi plugin: `service_credentials_file` → `firebase_cli_token` →
+`FIREBASE_TOKEN` → cache `firebase login` → Application Default Credentials.
+
+Untuk CI, pakai service account:
 
 ```bash
 export GOOGLE_APPLICATION_CREDENTIALS=/path/ke-service-account.json
+bundle exec fastlane android uat_distribute
 ```
 
 Service account butuh role **Firebase App Distribution Admin**. Jangan pakai
 `firebase login` interaktif di runner.
-
-Catatan: plugin `firebase_app_distribution` milik fastlane tidak dipakai karena
-menuntut bundler, sedangkan fastlane di sini dari Homebrew. Lane memanggil
-`npx firebase-tools` langsung — hasilnya sama, tanpa Gemfile.
