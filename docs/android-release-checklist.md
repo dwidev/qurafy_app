@@ -7,7 +7,7 @@ Status konfigurasi saat dokumen ini dibuat (perlu dicek ulang sebelum rilis):
 
 | Area | Kondisi sekarang | Status |
 |---|---|---|
-| Signing release | `release` memakai `android/key.properties` bila ada; tanpa itu jatuh ke debug keystore | ⚠️ menunggu keystore |
+| Signing release | wajib `android/key.properties`; tanpa itu task release digagalkan (tidak ada fallback ke debug) | ⚠️ menunggu keystore |
 | `google-services.json` prod | hanya ada `android/app/src/uat/` | ❌ blocker |
 | Flavor | `uat` (`uat.app.qurafy.quran`) + `prod` (`app.qurafy.quran`) | ✅ |
 | Environment | `--dart-define-from-file=.env.prod` | ✅ |

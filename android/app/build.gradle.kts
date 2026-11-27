@@ -87,11 +87,21 @@ android {
 
     buildTypes {
         release {
-            // Tanpa android/key.properties, release tetap debug-signed agar build
-            // lokal tidak putus. AAB yang keluar dari kondisi itu jangan diunggah
-            // ke Play: Play menolak sertifikat debug.
+            // Tanpa upload keystore, task release digagalkan oleh guard di bawah;
+            // jangan pernah diam-diam memakai debug key.
             signingConfig = signingConfigs.findByName("release")
-                ?: signingConfigs.getByName("debug")
+        }
+    }
+}
+
+// Release tidak boleh jatuh ke debug key: Play menolaknya, dan fallback diam-diam
+// mengirim build dengan identitas signing yang salah. Gagalkan sebelum build mulai.
+tasks.configureEach {
+    if (name.contains("Release", ignoreCase = true)) {
+        doFirst {
+            check(keystorePropertiesFile.exists()) {
+                "android/key.properties tidak ditemukan. Build release wajib memakai upload keystore; lihat docs/android-release-checklist.md §1."
+            }
         }
     }
 }
