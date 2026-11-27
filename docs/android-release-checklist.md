@@ -3,14 +3,15 @@
 Urutan pengerjaan: **Blocker → Build → Firebase/Google → Play Console → Rollout**.
 Jangan lompat ke Play Console sebelum semua blocker §1 selesai.
 
-Status konfigurasi saat dokumen ini dibuat (perlu dicek ulang sebelum rilis):
+Status konfigurasi per 27 Nov 2026 (perlu dicek ulang sebelum rilis):
 
 | Area | Kondisi sekarang | Status |
 |---|---|---|
-| Signing release | wajib `android/key.properties`; tanpa itu task release digagalkan (tidak ada fallback ke debug) | ⚠️ menunggu keystore |
-| `google-services.json` prod | hanya ada `android/app/src/uat/` | ❌ blocker |
+| Signing release | `android/key.properties` → `~/.keys/qurafy-release.jks` (alias `qurafy`, SHA-1 `94:60:56:…`, valid s/d 2054); task release digagalkan kalau file itu tidak lengkap | ✅ |
+| `google-services.json` prod | ada di `android/app/src/prod/`, package `app.qurafy.quran`, SHA-1 release terdaftar (`oauth_client` type 1) | ✅ |
 | Flavor | `uat` (`uat.app.qurafy.quran`) + `prod` (`app.qurafy.quran`) | ✅ |
-| Environment | `--dart-define-from-file=.env.prod` | ✅ |
+| Environment | `--dart-define-from-file=.env.prod`; `BASE_URL` sementara ke API UAT | ⚠️ sementara |
+| Project Firebase | prod & UAT memakai project yang sama (`qurafy-e9796`), Crashlytics/Analytics bercampur | ⚠️ keputusan |
 | Ikon adaptive | `mipmap-anydpi-v26/` + lapisan foreground/monochrome | ✅ |
 | Ikon notifikasi | `drawable-*/ic_notification` (siluet putih) | ✅ |
 | R8/minify | belum diaktifkan, belum ada keep rules | ⚠️ opsional |
@@ -19,25 +20,28 @@ Status konfigurasi saat dokumen ini dibuat (perlu dicek ulang sebelum rilis):
 
 ## 1. Blocker (wajib sebelum build release)
 
-- [ ] **Buat keystore release** (sekali saja, simpan di password manager + backup offline):
+- [x] **Buat keystore release** (sekali saja, simpan di password manager + backup offline):
       ```bash
-      keytool -genkeypair -v -keystore ~/keys/qurafy-release.jks \
+      keytool -genkeypair -v -keystore ~/.keys/qurafy-release.jks \
         -keyalg RSA -keysize 2048 -validity 10000 -alias qurafy
       ```
       Keystore hilang = aplikasi tidak bisa di-update lagi. Ini risiko terbesar di seluruh checklist.
-- [ ] Buat `android/key.properties` (sudah masuk `.gitignore`, jangan pernah commit):
+      Sudah ada: `~/.keys/qurafy-release.jks`, alias `qurafy`, valid s/d 14 Apr 2054.
+- [x] Buat `android/key.properties` (sudah masuk `.gitignore`, jangan pernah commit):
       ```properties
       storePassword=...
       keyPassword=...
       keyAlias=qurafy
-      storeFile=/Users/<user>/keys/qurafy-release.jks
+      storeFile=/Users/<user>/.keys/qurafy-release.jks
       ```
-- [ ] Ubah `android/app/build.gradle.kts`:
+- [x] Ubah `android/app/build.gradle.kts`:
       - load `key.properties` → `signingConfigs.create("release")`
       - `buildTypes.release.signingConfig = signingConfigs.getByName("release")`
-      - (opsional) `isMinifyEnabled = true`, `isShrinkResources = true` + `proguard-rules.pro`
-- [ ] Taruh **`google-services.json` project PROD** di `android/app/src/prod/google-services.json`.
+      - release digagalkan bila `key.properties` tidak ada/tidak lengkap
+      - (opsional) `isMinifyEnabled = true`, `isShrinkResources = true` + `proguard-rules.pro` — **belum**
+- [x] Taruh **`google-services.json` project PROD** di `android/app/src/prod/google-services.json`.
       Tanpa ini build `prod` gagal (plugin google-services), dan kalau salah taruh, prod akan menulis analytics/crash ke project Firebase UAT.
+      Sudah ada: package `app.qurafy.quran`, SHA-1 release terdaftar.
 - [ ] Cek `applicationId` build yang keluar: `uat.app.qurafy.quran` vs `app.qurafy.quran`.
 - [ ] Pastikan `targetSdk` (`flutter.targetSdkVersion`) memenuhi syarat minimum Google Play terbaru — https://developer.android.com/google/play/requirements/target-sdk
 - [ ] Konfirmasi backend prod (`BASE_URL` di `.env.prod`) hidup, HTTPS valid, dan CORS/domain tidak mengarah ke server UAT.
@@ -80,7 +84,8 @@ Status konfigurasi saat dokumen ini dibuat (perlu dicek ulang sebelum rilis):
 
 ## 3. Firebase & Google
 
-- [ ] Daftarkan **SHA-1 dan SHA-256 keystore release** di Firebase project prod (Project Settings → Your apps → Android `app.qurafy.quran`). Unduh ulang `google-services.json`.
+- [x] Daftarkan **SHA-1 dan SHA-256 keystore release** di Firebase project prod (Project Settings → Your apps → Android `app.qurafy.quran`). Unduh ulang `google-services.json`.
+      Sudah: `oauth_client` type 1 dengan `certificate_hash 9460564f…` (SHA-1 `94:60:56:…`).
 - [ ] Kalau memakai **Play App Signing**, daftarkan juga SHA dari sertifikat Play (App integrity → App signing key certificate). Kalau tidak, Google Sign-In mati setelah upload ke Play.
 - [ ] Verifikasi Crashlytics menerima crash dari build prod (paksa 1 crash di internal track, cek console).
 - [ ] Verifikasi FCM prod mengirim ke build prod (bukan token UAT).
