@@ -14,7 +14,7 @@ Status konfigurasi per 27 Nov 2026 (perlu dicek ulang sebelum rilis):
 | Project Firebase | prod & UAT memakai project yang sama (`qurafy-e9796`), Crashlytics/Analytics bercampur | ⚠️ keputusan |
 | Ikon adaptive | `mipmap-anydpi-v26/` + lapisan foreground/monochrome | ✅ |
 | Ikon notifikasi | `drawable-*/ic_notification` (siluet putih) | ✅ |
-| R8/minify | belum diaktifkan, belum ada keep rules | ⚠️ opsional |
+| R8/minify | `isMinifyEnabled` + `isShrinkResources` aktif; keep rules di `android/app/proguard-rules.pro`, resource lewat `res/raw/keep.xml` | ✅ |
 
 ---
 
@@ -38,7 +38,7 @@ Status konfigurasi per 27 Nov 2026 (perlu dicek ulang sebelum rilis):
       - load `key.properties` → `signingConfigs.create("release")`
       - `buildTypes.release.signingConfig = signingConfigs.getByName("release")`
       - release digagalkan bila `key.properties` tidak ada/tidak lengkap
-      - (opsional) `isMinifyEnabled = true`, `isShrinkResources = true` + `proguard-rules.pro` — **belum**
+      - (opsional) `isMinifyEnabled = true`, `isShrinkResources = true` + `proguard-rules.pro` — **sudah**
 - [x] Taruh **`google-services.json` project PROD** di `android/app/src/prod/google-services.json`.
       Tanpa ini build `prod` gagal (plugin google-services), dan kalau salah taruh, prod akan menulis analytics/crash ke project Firebase UAT.
       Sudah ada: package `app.qurafy.quran`, SHA-1 release terdaftar.

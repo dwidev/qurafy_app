@@ -96,6 +96,12 @@ android {
             // Tanpa upload keystore, task release digagalkan oleh guard di bawah;
             // jangan pernah diam-diam memakai debug key.
             signingConfig = signingConfigs.findByName("release")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Bunyi notifikasi Android dirujuk lewat nama resource dari Dart
-  (`RawResourceAndroidNotificationSound`), bukan dari kode Java/Kotlin. Tanpa
-  penanda ini, resource shrinker pada build rilis menghapusnya dan plugin
-  melaporkan `invalid_sound`, sehingga adzan jatuh ke notifikasi senyap.
+  Resource yang dirujuk lewat nama dari Dart tidak terlihat oleh resource
+  shrinker, jadi harus ditandai di sini.
+
+  - `@raw/adhan_full`: `RawResourceAndroidNotificationSound` (adzan). Tanpa ini
+    plugin melaporkan `invalid_sound` dan adzan jatuh ke notifikasi senyap.
+  - `@drawable/ic_notification`: ikon kecil notifikasi yang dipilih lewat
+    `AndroidInitializationSettings`/`notificationIcon` di Dart.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/adhan_full" />
+    tools:keep="@raw/adhan_full,@drawable/ic_notification" />
