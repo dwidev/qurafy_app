@@ -8,7 +8,10 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/router/app_navigator.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_text_field.dart';
+import 'package:qurafy_app/core/widgets/qf_native_confirm_dialog.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/surah_list/surah_list_bloc.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/surah_list/surah_list_event.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/surah_list/surah_list_state.dart';
@@ -70,7 +73,25 @@ class _SurahPageViewState extends State<_SurahPageView> {
           IconButton(
             icon: Icon(LucideIcons.headphones, color: colors.ink, size: 20),
             tooltip: 'Pemutar murottal',
-            onPressed: () => context.push(AppRouter.mediaPlayerPath),
+            onPressed: () async {
+              final authState = context.read<AuthBloc>().state;
+              if (authState is! Authenticated) {
+                final proceed = await QfNativeConfirmDialog.show(
+                  context: context,
+                  title: 'Perlu Masuk Akun',
+                  message: 'Fitur pemutar murottal hanya dapat diakses setelah masuk ke akun Qurafy Anda.',
+                  confirmLabel: 'Masuk Sekarang',
+                  cancelLabel: 'Nanti',
+                );
+                if (proceed == true && context.mounted) {
+                  context.push(AppRouter.loginPath);
+                }
+                return;
+              }
+              if (context.mounted) {
+                context.push(AppRouter.mediaPlayerPath);
+              }
+            },
           ),
           IconButton(
             icon: Icon(

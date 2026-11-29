@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -7,6 +8,8 @@ import '../../../../core/constants/app_env.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../settings/presentation/bloc/settings_bloc.dart';
+import '../../../settings/presentation/bloc/settings_state.dart';
 
 /// Satu layar webview untuk dokumen legal (privasi & ketentuan).
 ///
@@ -16,13 +19,41 @@ class LegalPage extends StatefulWidget {
   static const String privacyPath = '/legal/privacy';
   static const String termsPath = '/legal/terms';
 
-  static String get privacyUrl => '${AppEnv.webBaseUrl}/privacy';
-  static String get termsUrl => '${AppEnv.webBaseUrl}/terms';
+  /// Membangun URL untuk halaman legal dengan query parameter bahasa dan tema.
+  static String buildLegalUrl({
+    required String path,
+    String? language,
+    String? theme,
+  }) {
+    final base = Uri.parse('${AppEnv.webBaseUrl}$path');
+    final queryParameters = Map<String, String>.from(base.queryParameters);
+    if (language != null && language.isNotEmpty) {
+      queryParameters['lang'] = language;
+    }
+    if (theme != null && theme.isNotEmpty) {
+      queryParameters['theme'] = theme;
+    }
+    if (queryParameters.isEmpty) {
+      return base.toString();
+    }
+    return base.replace(queryParameters: queryParameters).toString();
+  }
+
+  static String privacyUrl({String? language, String? theme}) =>
+      buildLegalUrl(path: '/webview/privacy', language: language, theme: theme);
+
+  static String termsUrl({String? language, String? theme}) =>
+      buildLegalUrl(path: '/webview/terms', language: language, theme: theme);
 
   final String title;
-  final String url;
+  final String? url;
+  final String? path;
 
-  const LegalPage({super.key, required this.title, required this.url});
+  const LegalPage({super.key, required this.title, this.url, this.path})
+    : assert(
+        url != null || path != null,
+        'Either url or path must be provided',
+      );
 
   @override
   State<LegalPage> createState() => _LegalPageState();
@@ -33,6 +64,7 @@ class _LegalPageState extends State<LegalPage> {
   double _progress = 0;
   bool _isLoading = true;
   bool _hasError = false;
+  String _currentLoadedUrl = '';
 
   @override
   void initState() {
@@ -68,8 +100,48 @@ class _LegalPageState extends State<LegalPage> {
             });
           },
         ),
-      )
-      ..loadRequest(Uri.parse(widget.url));
+      );
+
+    if (widget.url != null) {
+      _currentLoadedUrl = widget.url!;
+      _controller.loadRequest(Uri.parse(_currentLoadedUrl));
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.url == null && widget.path != null) {
+      final targetUrl = _resolveTargetUrl();
+      if (_currentLoadedUrl != targetUrl) {
+        _currentLoadedUrl = targetUrl;
+        _controller.loadRequest(Uri.parse(_currentLoadedUrl));
+      }
+    }
+  }
+
+  String _resolveTargetUrl() {
+    if (widget.url != null) return widget.url!;
+
+    String theme = 'light';
+    try {
+      final settingsState = context.read<SettingsBloc>().state;
+      if (settingsState is SettingsLoaded) {
+        theme = settingsState.settings.theme;
+      }
+    } catch (_) {
+      final brightness = Theme.of(context).brightness;
+      theme = brightness == Brightness.dark ? 'dark' : 'light';
+    }
+
+    final locale = View.of(context).platformDispatcher.locale;
+    final lang = locale.languageCode == 'en' ? 'en' : 'id';
+
+    return LegalPage.buildLegalUrl(
+      path: widget.path!,
+      language: lang,
+      theme: theme,
+    );
   }
 
   Future<void> _goBack() async {
@@ -125,7 +197,12 @@ class _LegalPageState extends State<LegalPage> {
       ),
       body: _hasError
           ? _ErrorView(
-              onRetry: () => _controller.loadRequest(Uri.parse(widget.url)),
+              onRetry: () {
+                final urlToLoad = _currentLoadedUrl.isNotEmpty
+                    ? _currentLoadedUrl
+                    : _resolveTargetUrl();
+                _controller.loadRequest(Uri.parse(urlToLoad));
+              },
             )
           : WebViewWidget(controller: _controller),
     );

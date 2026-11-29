@@ -206,13 +206,17 @@ class AppRouter {
       ),
       GoRoute(
         path: LegalPage.privacyPath,
-        builder: (context, state) =>
-            LegalPage(title: 'Kebijakan Privasi', url: LegalPage.privacyUrl),
+        builder: (context, state) => const LegalPage(
+          title: 'Kebijakan Privasi',
+          path: '/webview/privacy',
+        ),
       ),
       GoRoute(
         path: LegalPage.termsPath,
-        builder: (context, state) =>
-            LegalPage(title: 'Syarat & Ketentuan', url: LegalPage.termsUrl),
+        builder: (context, state) => const LegalPage(
+          title: 'Syarat & Ketentuan',
+          path: '/webview/terms',
+        ),
       ),
       GoRoute(
         path: adhanSettingsPath,
@@ -289,6 +293,13 @@ class AppRouter {
       ),
       GoRoute(
         path: mediaPlayerPath,
+        redirect: (context, state) {
+          final authState = getIt<AuthBloc>().state;
+          if (authState is! Authenticated) {
+            return loginPath;
+          }
+          return null;
+        },
         pageBuilder: (context, state) => CustomTransitionPage<void>(
           key: state.pageKey,
           child: const MediaPlayerPage(),

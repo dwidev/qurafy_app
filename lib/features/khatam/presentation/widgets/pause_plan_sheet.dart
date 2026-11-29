@@ -156,11 +156,14 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   late DateTime _endDate;
   late DateTime _initialWindowStart;
   late DateTime _windowStart;
+  late PageController _pageController;
+  int _currentPageIndex = 0;
   final TextEditingController _reasonController = TextEditingController();
   PauseReason? _selectedReason;
 
   @override
   void dispose() {
+    _pageController.dispose();
     _reasonController.dispose();
     super.dispose();
   }
@@ -228,6 +231,8 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     final weekday = (_pauseStartDate.weekday - DateTime.monday) % 7;
     _initialWindowStart = _pauseStartDate.subtract(Duration(days: weekday));
     _windowStart = _initialWindowStart;
+    _currentPageIndex = 0;
+    _pageController = PageController(initialPage: _currentPageIndex);
   }
 
   int get _pauseLength => PlanPauseCalculator.pauseLengthInDays(
@@ -270,32 +275,49 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
-  bool get _canGoBack {
-    final now = DateTime.now();
-    final prevStart = _windowStart.subtract(const Duration(days: 14));
-    if (prevStart.year < now.year) return false;
-    if (prevStart.year == now.year && prevStart.month < now.month) return false;
-    if (!_windowStart.isAfter(_initialWindowStart)) return false;
-    return true;
+  DateTime _windowStartForPage(int page) {
+    return _initialWindowStart.add(Duration(days: page * 14));
   }
 
-  bool get _canGoNext {
-    if (!widget.isPro) return false;
-    final nextStart = _windowStart.add(const Duration(days: 14));
-    return !nextStart.isAfter(_effectiveLastAllowedEndDate);
+  int get _maxPageIndex {
+    if (!widget.isPro) return 0;
+    var maxPage = 0;
+    while (true) {
+      final nextStart = _windowStartForPage(maxPage + 1);
+      if (nextStart.isAfter(_effectiveLastAllowedEndDate)) {
+        break;
+      }
+      maxPage++;
+    }
+    return maxPage;
   }
+
+  int get _totalPageCount => _maxPageIndex + 1;
+
+  bool get _canGoBack => _currentPageIndex > 0;
+
+  bool get _canGoNext => _currentPageIndex < _maxPageIndex;
 
   void _goToPreviousWindow() {
     if (!_canGoBack) return;
-    setState(() {
-      _windowStart = _windowStart.subtract(const Duration(days: 14));
-    });
+    _pageController.previousPage(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeInOut,
+    );
   }
 
   void _goToNextWindow() {
     if (!_canGoNext) return;
+    _pageController.nextPage(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  void _onPageChanged(int index) {
     setState(() {
-      _windowStart = _windowStart.add(const Duration(days: 14));
+      _currentPageIndex = index;
+      _windowStart = _windowStartForPage(index);
     });
   }
 
@@ -441,13 +463,24 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
                 ],
               ),
               children: [
-                _PauseRangeCalendar(
-                  windowStart: _windowStart,
-                  pauseStart: _pauseStartDate,
-                  endDate: _endDate,
-                  firstAllowed: _pauseStartDate,
-                  lastAllowed: _effectiveLastAllowedEndDate,
-                  onDayTapped: _onDayTapped,
+                SizedBox(
+                  height: 104.0,
+                  child: PageView.builder(
+                    controller: _pageController,
+                    onPageChanged: _onPageChanged,
+                    itemCount: _totalPageCount,
+                    itemBuilder: (context, index) {
+                      final window = _windowStartForPage(index);
+                      return _PauseRangeCalendar(
+                        windowStart: window,
+                        pauseStart: _pauseStartDate,
+                        endDate: _endDate,
+                        firstAllowed: _pauseStartDate,
+                        lastAllowed: _effectiveLastAllowedEndDate,
+                        onDayTapped: _onDayTapped,
+                      );
+                    },
+                  ),
                 ),
                 const SizedBox(height: QurafySpacing.space3),
                 _InfoRow(

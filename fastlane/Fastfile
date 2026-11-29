@@ -12,6 +12,9 @@ FIREBASE_APP_IDS = {
   "prod" => "1:399626238775:android:4344cb32eb8ab161f138b2"
 }.freeze
 
+# Batas aman panjang release notes (API Firebase membatasi ukurannya).
+MAX_NOTES_LENGTH = 4000
+
 def build_release(flavor, target)
   target = (target || "appbundle").to_s
 
@@ -23,7 +26,7 @@ def build_release(flavor, target)
 
   Dir.chdir(ROOT) do
     sh(
-      "flutter", "build", target,
+      "fvm", "flutter", "build", target,
       "--release",
       "--flavor", flavor,
       "--dart-define-from-file=#{env_file}",
@@ -35,10 +38,37 @@ def build_release(flavor, target)
   UI.message("Selesai. Simpan build/symbols/#{flavor} untuk membaca stack trace Crashlytics.")
 end
 
+# Jalankan perintah git di root repo, kembalikan string kosong kalau gagal.
+def git(*args)
+  Dir.chdir(ROOT) do
+    `git #{args.join(' ')} 2>/dev/null`.strip
+  end
+rescue StandardError
+  ""
+end
+
+# Release notes default: header (flavor, waktu, branch, hash) + pesan commit terakhir.
+def default_release_notes(flavor)
+  time = Time.now.strftime("%Y-%m-%d %H:%M")
+  branch = git("rev-parse", "--abbrev-ref", "HEAD")
+  hash = git("rev-parse", "--short", "HEAD")
+  message = git("log", "-1", "--pretty=%B")
+  dirty = !git("status", "--porcelain").empty?
+
+  header = "Qurafy #{flavor} #{time}"
+  header += " (#{branch}@#{hash})" unless hash.empty?
+
+  notes = header
+  notes += "\n\n#{message}" unless message.empty?
+  notes += "\n\n(ada perubahan yang belum di-commit)" if dirty
+
+  notes[0, MAX_NOTES_LENGTH]
+end
+
 # App Distribution hanya menerima APK, jadi selalu build APK dulu.
 def distribute(flavor, groups, notes)
   groups ||= "testers"
-  notes ||= "#{flavor} #{Time.now.strftime('%Y-%m-%d %H:%M')}"
+  notes ||= default_release_notes(flavor)
 
   build_release(flavor, "apk")
 
@@ -64,12 +94,12 @@ platform :android do
     build_release("prod", options[:target])
   end
 
-  desc "Build APK UAT lalu unggah ke Firebase App Distribution. Opsi: groups (default testers), notes."
+  desc "Build APK UAT lalu unggah ke Firebase App Distribution. Opsi: groups (default testers), notes (default commit terakhir)."
   lane :uat_distribute do |options|
     distribute("uat", options[:groups], options[:notes])
   end
 
-  desc "Build APK prod lalu unggah ke Firebase App Distribution. Opsi: groups (default testers), notes."
+  desc "Build APK prod lalu unggah ke Firebase App Distribution. Opsi: groups (default testers), notes (default commit terakhir)."
   lane :prod_distribute do |options|
     distribute("prod", options[:groups], options[:notes])
   end
@@ -77,9 +107,9 @@ platform :android do
   desc "Format check, analyze, dan unit test."
   lane :check do
     Dir.chdir(ROOT) do
-      sh("dart", "format", "--set-exit-if-changed", "lib", "test")
-      sh("flutter", "analyze")
-      sh("flutter", "test")
+      sh("fvm", "dart", "format", "--set-exit-if-changed", "lib", "test")
+      sh("fvm", "flutter", "analyze")
+      sh("fvm", "flutter", "test")
     end
   end
 end
