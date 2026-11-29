@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 
 import '../../../domain/entities/khatam_group.dart';
@@ -26,8 +28,14 @@ class LoadMyGroup extends MyGroupEvent {
 }
 
 /// Muat ulang grup milik pengguna (pull-to-refresh).
+///
+/// [completer] dituntaskan tepat saat permintaan jaringan selesai sehingga
+/// `RefreshIndicator` tidak menggantung walau state baru identik dengan state
+/// sebelumnya (mis. sama-sama kosong).
 class RefreshMyGroup extends MyGroupEvent {
-  const RefreshMyGroup();
+  final Completer<void>? completer;
+
+  const RefreshMyGroup({this.completer});
 }
 
 /// Buat grup baru.

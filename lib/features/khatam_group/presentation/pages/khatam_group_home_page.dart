@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -252,75 +254,112 @@ class _NoGroupYet extends StatelessWidget {
     required this.onInvitationAccepted,
   });
 
+  /// Tarik ke bawah di layar kosong menyegarkan sekaligus status grup aktif,
+  /// daftar undangan masuk, dan riwayat grup lampau tanpa menumpuk skeleton.
+  /// Memakai [Completer] per-event agar indikator langsung hilang saat request
+  /// selesai walau state BLoC tidak berubah (deduplikasi Equatable).
+  Future<void> _refresh(BuildContext context) {
+    final myGroupCompleter = Completer<void>();
+    final invitationsCompleter = Completer<void>();
+    final historyCompleter = Completer<void>();
+
+    context.read<MyGroupBloc>().add(
+      RefreshMyGroup(completer: myGroupCompleter),
+    );
+    context.read<GroupInvitationsBloc>().add(
+      RefreshInvitations(completer: invitationsCompleter),
+    );
+    context.read<GroupHistoryBloc>().add(
+      RefreshGroupHistory(completer: historyCompleter),
+    );
+
+    return Future.wait([
+      myGroupCompleter.future,
+      invitationsCompleter.future,
+      historyCompleter.future,
+    ]).then((_) {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        QurafySpacing.space5,
-        MediaQuery.paddingOf(context).top + QurafySpacing.space4,
-        QurafySpacing.space5,
-        QurafySpacing.space8,
-      ),
-      children: [
-        _EmptyHero(onCreate: onCreate),
-
-        // Undangan pending (§3.20.19) tampil di atas segalanya: ini hal
-        // terdekat yang bisa pengguna lakukan, dan Terima langsung memunculkan
-        // grupnya tanpa lewat kode/QR.
-        const SizedBox(height: QurafySpacing.space6),
-        GroupInvitationsBlock(onAccepted: (_) => onInvitationAccepted()),
-
-        const SizedBox(height: QurafySpacing.space6),
-
-        // Dua cara membaca — baris ringkas berikon, tanpa kartu.
-        const QfSectionLabel('Dua cara membaca'),
-        const SizedBox(height: QurafySpacing.space1),
-        _ModeRow(
-          icon: LucideIcons.repeat2,
-          mode: KhatamGroupMode.estafet,
-          onTap: () =>
-              GroupModeInfoSheet.show(context, KhatamGroupMode.estafet),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(left: 54.0),
-          child: Container(height: 1.0, color: colors.edgeSoft),
-        ),
-        _ModeRow(
-          icon: LucideIcons.usersRound,
-          mode: KhatamGroupMode.bersama,
-          onTap: () =>
-              GroupModeInfoSheet.show(context, KhatamGroupMode.bersama),
-        ),
-
-        const SizedBox(height: QurafySpacing.space8),
-
-        // Satu-satunya urusan lain: gabung. Disajikan ringan, bukan deretan
-        // tombol — tautan undangan bahkan tidak perlu di sini karena ia membuka
-        // aplikasi sendiri lalu langsung menggabungkan pengguna.
-        const QfSectionLabel('Punya undangan?'),
-        const SizedBox(height: QurafySpacing.space3),
-        _JoinStrip(onJoin: onJoinByCode, onScanQr: onScanQr),
-        const SizedBox(height: QurafySpacing.space3),
-        Center(
-          child: Text(
-            'Atau ketuk tautan undangan — kamu langsung masuk.',
-            textAlign: TextAlign.center,
-            style: typography.caption.copyWith(
-              color: colors.faint,
-              fontSize: 11.5,
+    return BlocProvider(
+      create: (_) => GetIt.I<GroupHistoryBloc>()..add(const LoadGroupHistory()),
+      child: Builder(
+        builder: (innerContext) => RefreshIndicator(
+          color: colors.accent,
+          backgroundColor: colors.surface,
+          onRefresh: () => _refresh(innerContext),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              QurafySpacing.space5,
+              MediaQuery.paddingOf(context).top + QurafySpacing.space4,
+              QurafySpacing.space5,
+              QurafySpacing.space8,
             ),
+            children: [
+              _EmptyHero(onCreate: onCreate),
+
+              // Undangan pending (§3.20.19) tampil di atas segalanya: ini hal
+              // terdekat yang bisa pengguna lakukan, dan Terima langsung memunculkan
+              // grupnya tanpa lewat kode/QR.
+              const SizedBox(height: QurafySpacing.space6),
+              GroupInvitationsBlock(onAccepted: (_) => onInvitationAccepted()),
+
+              const SizedBox(height: QurafySpacing.space6),
+
+              // Dua cara membaca — baris ringkas berikon, tanpa kartu.
+              const QfSectionLabel('Dua cara membaca'),
+              const SizedBox(height: QurafySpacing.space1),
+              _ModeRow(
+                icon: LucideIcons.repeat2,
+                mode: KhatamGroupMode.estafet,
+                onTap: () =>
+                    GroupModeInfoSheet.show(context, KhatamGroupMode.estafet),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(left: 54.0),
+                child: Container(height: 1.0, color: colors.edgeSoft),
+              ),
+              _ModeRow(
+                icon: LucideIcons.usersRound,
+                mode: KhatamGroupMode.bersama,
+                onTap: () =>
+                    GroupModeInfoSheet.show(context, KhatamGroupMode.bersama),
+              ),
+
+              const SizedBox(height: QurafySpacing.space8),
+
+              // Satu-satunya urusan lain: gabung. Disajikan ringan, bukan deretan
+              // tombol — tautan undangan bahkan tidak perlu di sini karena ia membuka
+              // aplikasi sendiri lalu langsung menggabungkan pengguna.
+              const QfSectionLabel('Punya undangan?'),
+              const SizedBox(height: QurafySpacing.space3),
+              _JoinStrip(onJoin: onJoinByCode, onScanQr: onScanQr),
+              const SizedBox(height: QurafySpacing.space3),
+              Center(
+                child: Text(
+                  'Atau ketuk tautan undangan — kamu langsung masuk.',
+                  textAlign: TextAlign.center,
+                  style: typography.caption.copyWith(
+                    color: colors.faint,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ),
+
+              // ── Riwayat grup: daftar langsung di bawah kode/QR ──────────────
+              // Bukan pintu masuk tersembunyi: grup-grup lampau ditampilkan apa
+              // adanya di sini, supaya perjalanan pengguna tetap terlihat walau ia
+              // sedang tidak punya grup aktif.
+              const _HistorySection(),
+            ],
           ),
         ),
-
-        // ── Riwayat grup: daftar langsung di bawah kode/QR ──────────────
-        // Bukan pintu masuk tersembunyi: grup-grup lampau ditampilkan apa
-        // adanya di sini, supaya perjalanan pengguna tetap terlihat walau ia
-        // sedang tidak punya grup aktif.
-        const _HistorySection(),
-      ],
+      ),
     );
   }
 }
@@ -342,59 +381,56 @@ class _HistorySection extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return BlocProvider(
-      create: (_) => GetIt.I<GroupHistoryBloc>()..add(const LoadGroupHistory()),
-      child: BlocBuilder<GroupHistoryBloc, GroupHistoryState>(
-        builder: (context, state) {
-          final groups = state.summaries;
-          if (groups.isEmpty) return const SizedBox.shrink();
+    return BlocBuilder<GroupHistoryBloc, GroupHistoryState>(
+      builder: (context, state) {
+        final groups = state.summaries;
+        if (groups.isEmpty) return const SizedBox.shrink();
 
-          final shown = groups.take(_maxItems).toList();
-          final hasMore = groups.length > shown.length;
+        final shown = groups.take(_maxItems).toList();
+        final hasMore = groups.length > shown.length;
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: QurafySpacing.space8),
-              QfSectionLabel(
-                'Riwayat grup',
-                trailing: Text(
-                  '${groups.length} grup',
-                  style: typography.caption.copyWith(
-                    color: colors.faint,
-                    fontSize: 11.0,
-                  ),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: QurafySpacing.space8),
+            QfSectionLabel(
+              'Riwayat grup',
+              trailing: Text(
+                '${groups.length} grup',
+                style: typography.caption.copyWith(
+                  color: colors.faint,
+                  fontSize: 11.0,
                 ),
               ),
-              const SizedBox(height: QurafySpacing.space3),
-              for (var i = 0; i < shown.length; i++) ...[
-                GroupHistoryCard(
-                  summary: shown[i],
-                  elevated: false,
-                  onTap: () => context.push(
-                    // Grup tuntas dibuka di layar Detail yang sama (read-only).
-                    // Riwayat non-completed tetap di layar riwayat karena
-                    // keanggotaannya sudah berakhir.
-                    shown[i].status == KhatamGroupArchiveStatus.completed
-                        ? '${AppRouter.khatamGroupDetailPath}/'
-                              '${shown[i].group.id}'
-                        : '${AppRouter.khatamGroupHistoryPath}/'
-                              '${shown[i].group.id}',
-                  ),
+            ),
+            const SizedBox(height: QurafySpacing.space3),
+            for (var i = 0; i < shown.length; i++) ...[
+              GroupHistoryCard(
+                summary: shown[i],
+                elevated: false,
+                onTap: () => context.push(
+                  // Grup tuntas dibuka di layar Detail yang sama (read-only).
+                  // Riwayat non-completed tetap di layar riwayat karena
+                  // keanggotaannya sudah berakhir.
+                  shown[i].status == KhatamGroupArchiveStatus.completed
+                      ? '${AppRouter.khatamGroupDetailPath}/'
+                            '${shown[i].group.id}'
+                      : '${AppRouter.khatamGroupHistoryPath}/'
+                            '${shown[i].group.id}',
                 ),
-                if (i < shown.length - 1)
-                  const SizedBox(height: QurafySpacing.space3),
-              ],
-              if (hasMore) ...[
+              ),
+              if (i < shown.length - 1)
                 const SizedBox(height: QurafySpacing.space3),
-                _SeeAllHistory(
-                  onTap: () => context.push(AppRouter.khatamGroupHistoryPath),
-                ),
-              ],
             ],
-          );
-        },
-      ),
+            if (hasMore) ...[
+              const SizedBox(height: QurafySpacing.space3),
+              _SeeAllHistory(
+                onTap: () => context.push(AppRouter.khatamGroupHistoryPath),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

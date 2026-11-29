@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/create_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/get_my_group_use_case.dart';
@@ -162,4 +163,35 @@ void main() {
     expect(find.text('A'), findsOneWidget);
     expect(find.text('B'), findsOneWidget);
   });
+
+  testWidgets(
+    'gagal ke-2x berturut-turut tetap mereset loading dan menampilkan info error',
+    (tester) async {
+      final repo = FakeKhatamGroupRepository()
+        ..joinError = const ServerException(
+          message: 'Kode undangan tidak valid.',
+          code: 'INVITE_CODE_NOT_FOUND',
+        );
+      _registerMyGroupBloc(repo);
+      await _openDialog(tester);
+
+      // Percobaan ke-1: ketik 6 karakter salah
+      await tester.enterText(find.byType(TextField), 'ABCDEF');
+      await tester.pumpAndSettle();
+
+      // Memastikan error ke-1 tampil dan spinner loading hilang
+      expect(find.text('Kode undangan tidak valid.'), findsOneWidget);
+      expect(find.text('Menghubungkan…'), findsNothing);
+
+      // Hapus 1 karakter lalu ketik ulang karakter ke-6 agar memicu submit ke-2
+      await tester.enterText(find.byType(TextField), 'ABCDE');
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'ABCDEF');
+      await tester.pumpAndSettle();
+
+      // Percobaan ke-2 harus tidak stuck di loading dan tetap menampilkan pesan error
+      expect(find.text('Menghubungkan…'), findsNothing);
+      expect(find.text('Kode undangan tidak valid.'), findsOneWidget);
+    },
+  );
 }

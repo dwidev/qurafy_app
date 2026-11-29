@@ -115,6 +115,31 @@ void main() {
     expect(picked!.title, 'Satu Tahun Santai');
     expect(picked!.durationDays, 365);
   });
+
+  testWidgets('pull to refresh memanggil callback onRefresh', (tester) async {
+    var refreshCount = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: QurafyTheme.light,
+        home: Scaffold(
+          body: KhatamEmptyState(
+            onCreatePlanPressed: () {},
+            onTemplateSelected: (_) {},
+            onRefresh: () async {
+              refreshCount++;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.fling(find.byType(ListView), const Offset(0, 320), 1000);
+    await tester.pumpAndSettle();
+
+    expect(refreshCount, 1);
+  });
 }
 
 /// Nilai yang ditangkap dari callback, agar tes tak bergantung pada tipe enum.

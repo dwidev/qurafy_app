@@ -56,26 +56,32 @@ class MyGroupBloc extends Bloc<MyGroupEvent, MyGroupState> {
     RefreshMyGroup event,
     Emitter<MyGroupState> emit,
   ) async {
-    final result = await _getMyGroup(const NoParams());
-    result.fold(
-      (failure) {
-        if (isGroupGoneCode(failure.code)) {
-          emit(const MyGroupEmpty());
-          return;
-        }
+    try {
+      final result = await _getMyGroup(const NoParams());
+      result.fold(
+        (failure) {
+          if (isGroupGoneCode(failure.code)) {
+            emit(const MyGroupEmpty());
+            return;
+          }
 
-        emit(
-          MyGroupFailure(
-            message: failure.message,
-            code: failure.code,
-            group: _currentGroup(),
-          ),
-        );
-      },
-      (group) => emit(
-        group == null ? const MyGroupEmpty() : MyGroupLoaded(group: group),
-      ),
-    );
+          emit(
+            MyGroupFailure(
+              message: failure.message,
+              code: failure.code,
+              group: _currentGroup(),
+            ),
+          );
+        },
+        (group) => emit(
+          group == null ? const MyGroupEmpty() : MyGroupLoaded(group: group),
+        ),
+      );
+    } finally {
+      if (event.completer != null && !event.completer!.isCompleted) {
+        event.completer!.complete();
+      }
+    }
   }
 
   Future<void> _onCreate(
@@ -106,6 +112,7 @@ class MyGroupBloc extends Bloc<MyGroupEvent, MyGroupState> {
   }
 
   Future<void> _onJoin(JoinGroupEvent event, Emitter<MyGroupState> emit) async {
+    emit(const MyGroupLoading());
     final result = await _joinGroup(
       JoinGroupParams(
         code: event.code,

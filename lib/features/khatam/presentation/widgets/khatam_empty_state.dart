@@ -24,17 +24,22 @@ class KhatamEmptyState extends StatelessWidget {
   /// form yang sudah terisi.
   final ValueChanged<KhatamPlanTemplate>? onTemplateSelected;
 
+  /// Tarik ke bawah untuk menyegarkan status rencana dari server.
+  final Future<void> Function()? onRefresh;
+
   const KhatamEmptyState({
     super.key,
     this.onCreatePlanPressed,
     this.onTemplateSelected,
+    this.onRefresh,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return ListView(
+    final listView = ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
         QurafySpacing.space5,
         MediaQuery.paddingOf(context).top + QurafySpacing.space4,
@@ -89,6 +94,14 @@ class KhatamEmptyState extends StatelessWidget {
           text: 'Ikuti porsi harian sampai khatam. Bacaanmu tercatat rapi.',
         ),
       ],
+    );
+
+    if (onRefresh == null) return listView;
+    return RefreshIndicator(
+      color: colors.accent,
+      backgroundColor: colors.surface,
+      onRefresh: onRefresh!,
+      child: listView,
     );
   }
 }

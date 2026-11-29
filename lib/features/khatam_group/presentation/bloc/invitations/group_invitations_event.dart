@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 
 /// Event permukaan undangan pending (`docs/api-contract.md` §3.20.19).
@@ -15,7 +17,9 @@ class LoadInvitations extends GroupInvitationsEvent {
 
 /// Muat ulang daftar undangan pending.
 class RefreshInvitations extends GroupInvitationsEvent {
-  const RefreshInvitations();
+  final Completer<void>? completer;
+
+  const RefreshInvitations({this.completer});
 }
 
 /// Terima undangan grup tertentu.

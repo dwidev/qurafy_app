@@ -169,10 +169,21 @@ class MyApp extends StatelessWidget {
                 // Penyegaran status juga di sini: izin Android hanya berubah di
                 // Pengaturan sistem, jadi statusnya dibaca ulang tiap aplikasi
                 // kembali ke depan.
-                builder: (context, child) => HabitReminderListener(
-                  child: FocusLockStatusRefresh(
-                    child: FocusLockFailureListener(
-                      child: child ?? const SizedBox.shrink(),
+                // Listener di akar aplikasi juga menangani penutupan keyboard
+                // otomatis saat pengguna mengetuk di luar bidang input.
+                builder: (context, child) => Listener(
+                  onPointerDown: (_) {
+                    final currentFocus = FocusManager.instance.primaryFocus;
+                    if (currentFocus != null && currentFocus.hasFocus) {
+                      currentFocus.unfocus();
+                    }
+                  },
+                  behavior: HitTestBehavior.translucent,
+                  child: HabitReminderListener(
+                    child: FocusLockStatusRefresh(
+                      child: FocusLockFailureListener(
+                        child: child ?? const SizedBox.shrink(),
+                      ),
                     ),
                   ),
                 ),

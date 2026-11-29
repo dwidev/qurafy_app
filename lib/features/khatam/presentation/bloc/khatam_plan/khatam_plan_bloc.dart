@@ -113,34 +113,40 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     LoadActivePlanOverviewEvent event,
     Emitter<KhatamPlanState> emit,
   ) async {
-    if (state is! KhatamPlanLoaded && state is! KhatamPlanEmpty) {
-      emit(const KhatamPlanLoading());
-    }
-
-    final overviewResult = await _getPlanOverview(null);
-    overviewResult.fold((failure) => emit(KhatamPlanError(failure.message)), (
-      overview,
-    ) {
-      final plan = overview.plan;
-      if (plan == null) {
-        emit(const KhatamPlanEmpty());
-      } else {
-        final firstPage = _firstPage(overview);
-
-        emit(
-          KhatamPlanLoaded(
-            plan: plan,
-            currentSchedule: overview.todaySchedule,
-            overview: overview,
-            paginatedSchedules: firstPage.schedules,
-            activeFilter: _defaultFilter(plan),
-            activeFrom: _defaultFrom(plan),
-            currentPage: 1,
-            hasNextPage: firstPage.hasNextPage,
-          ),
-        );
+    try {
+      if (state is! KhatamPlanLoaded && state is! KhatamPlanEmpty) {
+        emit(const KhatamPlanLoading());
       }
-    });
+
+      final overviewResult = await _getPlanOverview(null);
+      overviewResult.fold((failure) => emit(KhatamPlanError(failure.message)), (
+        overview,
+      ) {
+        final plan = overview.plan;
+        if (plan == null) {
+          emit(const KhatamPlanEmpty());
+        } else {
+          final firstPage = _firstPage(overview);
+
+          emit(
+            KhatamPlanLoaded(
+              plan: plan,
+              currentSchedule: overview.todaySchedule,
+              overview: overview,
+              paginatedSchedules: firstPage.schedules,
+              activeFilter: _defaultFilter(plan),
+              activeFrom: _defaultFrom(plan),
+              currentPage: 1,
+              hasNextPage: firstPage.hasNextPage,
+            ),
+          );
+        }
+      });
+    } finally {
+      if (event.completer != null && !event.completer!.isCompleted) {
+        event.completer!.complete();
+      }
+    }
   }
 
   Future<void> _onLoadPlanOverview(

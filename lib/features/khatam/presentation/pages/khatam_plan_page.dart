@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -714,10 +716,15 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                   ? RefreshIndicator(
                       color: colors.accent,
                       backgroundColor: colors.surface,
-                      onRefresh: () async {
+                      onRefresh: () {
+                        final completer = Completer<void>();
                         context.read<KhatamPlanBloc>().add(
-                          const LoadActivePlanOverviewEvent(forceRefresh: true),
+                          LoadActivePlanOverviewEvent(
+                            forceRefresh: true,
+                            completer: completer,
+                          ),
                         );
+                        return completer.future;
                       },
                       // Selama dijeda, isi halaman diganti keadaan jeda —
                       // bukan ditumpuki banner. Tidak ada target harian yang
@@ -907,6 +914,16 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                     )
                   : KhatamEmptyState(
                       onCreatePlanPressed: () => _navigateToCreatePlan(),
+                      onRefresh: () {
+                        final completer = Completer<void>();
+                        context.read<KhatamPlanBloc>().add(
+                          LoadActivePlanOverviewEvent(
+                            forceRefresh: true,
+                            completer: completer,
+                          ),
+                        );
+                        return completer.future;
+                      },
                       // Template: satu ketukan langsung membuka form dengan
                       // nama & durasi terisi. Titik awal tetap Juz 1 — template
                       // hanya membedakan tempo.

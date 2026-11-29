@@ -96,6 +96,9 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   /// "sedang menghubungkan" tanpa hasil langsung.
   Completer<JoinGroupResult>? joinCompleter;
 
+  /// Galat yang dilempar `joinGroup`.
+  Object? joinError;
+
   GroupDetail? detail;
   RelaySlotPage? relaySlotPage;
 
@@ -170,6 +173,9 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   int takeSlotCalls = 0;
   int getRelaySlotsCalls = 0;
   int getDetailCalls = 0;
+  int getMyGroupCalls = 0;
+  int getInvitationsCalls = 0;
+  int getHistoryCalls = 0;
   int? lastRelaySlotsPage;
   String? lastRelaySlotsStatus;
   bool lastRelaySlotsMine = false;
@@ -193,7 +199,10 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   }
 
   @override
-  Future<KhatamGroup?> getMyGroup() async => myGroup;
+  Future<KhatamGroup?> getMyGroup() async {
+    getMyGroupCalls++;
+    return myGroup;
+  }
 
   @override
   Future<KhatamGroup> createGroup(CreateGroupParams params) async {
@@ -337,6 +346,7 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   @override
   Future<JoinGroupResult> joinGroup(JoinGroupParams params) async {
     lastJoinParams = params;
+    if (joinError != null) throw joinError!;
     if (joinCompleter != null) {
       final joined = await joinCompleter!.future;
       _announce(
@@ -419,6 +429,7 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
 
   @override
   Future<List<GroupInvitation>> getMyInvitations() async {
+    getInvitationsCalls++;
     if (invitationsError != null) throw invitationsError!;
     return invitations;
   }
@@ -479,7 +490,10 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   }
 
   @override
-  Future<List<KhatamGroupArchiveSummary>> getGroupHistory() async => history;
+  Future<List<KhatamGroupArchiveSummary>> getGroupHistory() async {
+    getHistoryCalls++;
+    return history;
+  }
 
   @override
   Future<GroupHistoryDetail> getGroupHistoryDetail(String groupId) async =>

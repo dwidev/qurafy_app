@@ -9,6 +9,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_form_card.dart';
 import '../../../../core/widgets/chips/qf_pill.dart';
+import '../../../../core/widgets/inputs/qf_field_surface.dart';
 import '../../../../core/widgets/inputs/qf_surah_inline_picker.dart';
 import '../../../../core/widgets/inputs/qf_date_field.dart';
 import '../../../../core/widgets/inputs/qf_number_badge.dart';
@@ -24,6 +25,7 @@ import '../bloc/khatam_plan/khatam_plan_bloc.dart';
 import '../bloc/khatam_plan/khatam_plan_event.dart';
 import '../bloc/khatam_plan/khatam_plan_state.dart';
 import '../utils/date_picker_helper.dart';
+import '../utils/khatam_plan_templates.dart';
 import '../utils/plan_formatters.dart';
 
 typedef StartMode = KhatamStartMode;
@@ -79,6 +81,8 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
   late final TextEditingController _verseController;
   late final TextEditingController _pageController;
   late final ScrollController _juzScrollController;
+  final ScrollController _pageScrollController = ScrollController();
+  final FocusNode _nameFocusNode = FocusNode();
 
   StartMode _startMode = StartMode.juz;
   int _selectedJuz = 1;
@@ -92,6 +96,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
   int? _selectedPresetDays = 30;
 
   bool _isSubmitting = false;
+  bool _showNameError = false;
 
   SurahModel get _currentSurah =>
       quranSurahs[(_selectedSurah - 1).clamp(0, quranSurahs.length - 1)];
@@ -139,6 +144,8 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
     _verseController.dispose();
     _pageController.dispose();
     _juzScrollController.dispose();
+    _pageScrollController.dispose();
+    _nameFocusNode.dispose();
     super.dispose();
   }
 
@@ -231,6 +238,22 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
     });
   }
 
+  /// Mengisi nama saran, durasi target, dan mereset titik awal ke Juz 1 sesuai
+  /// aturan [KhatamPlanTemplate] tanpa langsung men-submit form.
+  void _applyTemplate(KhatamPlanTemplate template) {
+    setState(() {
+      _nameController.text = template.suggestedName;
+      _showNameError = false;
+      _targetDays = template.durationDays;
+      _targetDate = targetDateForDays(_startDate, template.durationDays);
+      _selectedPresetDays = planDurationPresets.contains(template.durationDays)
+          ? template.durationDays
+          : null;
+      _startMode = StartMode.juz;
+      _selectedJuz = 1;
+    });
+  }
+
   Future<void> _pickTargetDate() async {
     final today = todayDate();
     final minDate = _startDate.isAfter(today) ? _startDate : today;
@@ -295,9 +318,20 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
 
   void _handleSubmitPlan() {
     final planName = _nameController.text.trim();
-    // Nama plan tidak lagi dibuatkan otomatis — kalau kosong, jangan kirim apa
-    // pun. Pengguna yang menentukan namanya sendiri.
-    if (planName.isEmpty) return;
+    if (planName.isEmpty) {
+      setState(() {
+        _showNameError = true;
+      });
+      if (_pageScrollController.hasClients) {
+        _pageScrollController.animateTo(
+          0.0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+      _nameFocusNode.requestFocus();
+      return;
+    }
 
     final startDateStr = formatIsoDate(_startDate);
     final targetDateStr = formatIsoDate(_targetDate);
@@ -423,6 +457,8 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
           ),
         ),
         body: ListView(
+          controller: _pageScrollController,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(
             QurafySpacing.space5,
             QurafySpacing.space2,
@@ -455,18 +491,61 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             ),
             const SizedBox(height: QurafySpacing.space5),
 
+            _PlanTemplateStrip(
+              selectedDurationDays: _targetDays,
+              currentName: _nameController.text,
+              startMode: _startMode,
+              selectedJuz: _selectedJuz,
+              onPick: _applyTemplate,
+            ),
+
+            const SizedBox(height: QurafySpacing.space4),
+
             // ── Kartu 1: Detail rencana ──────────────────────────────────
             QfFormCard(
               title: 'Detail rencana',
               children: [
                 QfTextField(
                   controller: _nameController,
+                  focusNode: _nameFocusNode,
                   maxLength: 100,
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
-                  onChanged: (_) => setState(() {}),
+                  isError: _showNameError,
+                  onChanged: (val) {
+                    if (_showNameError && val.trim().isNotEmpty) {
+                      setState(() {
+                        _showNameError = false;
+                      });
+                    } else {
+                      setState(() {});
+                    }
+                  },
                   hint: 'Nama rencana, mis. Khatam Ramadan 1447',
                 ),
+                if (_showNameError) ...[
+                  const SizedBox(height: QurafySpacing.space2),
+                  Row(
+                    children: [
+                      Icon(
+                        LucideIcons.alertCircle,
+                        size: 13.5,
+                        color: colors.danger,
+                      ),
+                      const SizedBox(width: 6.0),
+                      Expanded(
+                        child: Text(
+                          'Nama rencana harus diisi.',
+                          style: typography.caption.copyWith(
+                            color: colors.danger,
+                            fontSize: 12.0,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
 
                 const QfCardDivider(),
 
@@ -662,11 +741,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
 
             const SizedBox(height: QurafySpacing.space6),
             QfButton(
-              // Tombol mati sampai nama plan diisi — tanpa nama, tidak ada
-              // yang bisa dikirim.
-              onPressed: _isSubmitting || _nameController.text.trim().isEmpty
-                  ? null
-                  : _handleSubmitPlan,
+              onPressed: _isSubmitting ? null : _handleSubmitPlan,
               variant: QfButtonVariant.dark,
               size: QfButtonSize.lg,
               label: _isSubmitting ? 'Menyimpan…' : 'Buat Rencana Khatam',
@@ -831,6 +906,187 @@ class _SummaryMetric extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Bilah horizontal pintasan template rencana khatam.
+///
+/// Diletakkan langsung di atas `paper` tanpa kartu pembungkus dan tanpa toggle
+/// lipat: lima pilihan mengalir ke samping (meluber ke tepi layar) agar
+/// pengguna bisa langsung melirik dan mengetuk salah satunya tanpa memakan
+/// tinggi layar. Satu ubin dianggap aktif hanya bila nama rencana, durasi, dan
+/// titik awalnya benar-benar cocok dengan isi template tersebut.
+class _PlanTemplateStrip extends StatelessWidget {
+  final int selectedDurationDays;
+  final String currentName;
+  final StartMode startMode;
+  final int selectedJuz;
+  final ValueChanged<KhatamPlanTemplate> onPick;
+
+  const _PlanTemplateStrip({
+    required this.selectedDurationDays,
+    required this.currentName,
+    required this.startMode,
+    required this.selectedJuz,
+    required this.onPick,
+  });
+
+  bool _matches(KhatamPlanTemplate template) {
+    return currentName.trim() == template.suggestedName &&
+        selectedDurationDays == template.durationDays &&
+        startMode == StartMode.juz &&
+        selectedJuz == 1;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Mulai dari template',
+          style: typography.caption.copyWith(
+            color: colors.muted,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: QurafySpacing.space2),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          physics: const BouncingScrollPhysics(),
+          child: Row(
+            children: [
+              for (var i = 0; i < KhatamPlanTemplate.all.length; i++) ...[
+                if (i > 0) const SizedBox(width: QurafySpacing.space2),
+                _PlanTemplateTile(
+                  template: KhatamPlanTemplate.all[i],
+                  isSelected: _matches(KhatamPlanTemplate.all[i]),
+                  onTap: () => onPick(KhatamPlanTemplate.all[i]),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Satu ubin template ringkas dua baris: judul di atas, durasi & porsi harian
+/// di bawah. Memakai nada terpilih yang sama halusnya dengan [QfPill]: gradasi
+/// pucat ke `surface`, titik kecil sebagai penanda aktif, dan teks tetap netral
+/// agar ubin tidak berubah menjadi blok hijau pekat.
+class _PlanTemplateTile extends StatelessWidget {
+  final KhatamPlanTemplate template;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _PlanTemplateTile({
+    required this.template,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final isDark = context.theme.brightness == Brightness.dark;
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: '${template.title}, ${template.subtitle}',
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12.0),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: isSelected ? null : colors.surface,
+            gradient: isSelected
+                ? QfFieldSurface.selectedGradientOf(context)
+                : null,
+            borderRadius: BorderRadius.circular(12.0),
+            border: Border.all(
+              color: isSelected
+                  ? colors.accent.withValues(alpha: isDark ? 0.18 : 0.14)
+                  : colors.edgeSoft,
+              width: 1.0,
+            ),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12.0),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48.0),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14.0,
+                  vertical: 10.0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          curve: Curves.easeOut,
+                          width: isSelected ? 5.0 : 0.0,
+                          height: 5.0,
+                          margin: EdgeInsets.only(
+                            right: isSelected ? 6.0 : 0.0,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.accent.withValues(alpha: 0.85),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        Text(
+                          template.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: typography.body.copyWith(
+                            color: isSelected
+                                ? colors.ink
+                                : colors.ink.withValues(alpha: 0.88),
+                            fontSize: 13.0,
+                            fontWeight: FontWeight.w500,
+                            height: 1.25,
+                            letterSpacing: -0.1,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2.0),
+                    Text(
+                      template.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.caption.copyWith(
+                        color: colors.muted,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w400,
+                        height: 1.25,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

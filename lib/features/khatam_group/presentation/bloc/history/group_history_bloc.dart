@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
@@ -22,7 +24,9 @@ class LoadGroupHistory extends GroupHistoryEvent {
 }
 
 class RefreshGroupHistory extends GroupHistoryEvent {
-  const RefreshGroupHistory();
+  final Completer<void>? completer;
+
+  const RefreshGroupHistory({this.completer});
 }
 
 /// Keadaan layar Riwayat grup.
@@ -80,7 +84,13 @@ class GroupHistoryBloc extends Bloc<GroupHistoryEvent, GroupHistoryState> {
     RefreshGroupHistory event,
     Emitter<GroupHistoryState> emit,
   ) async {
-    await _fetch(emit);
+    try {
+      await _fetch(emit);
+    } finally {
+      if (event.completer != null && !event.completer!.isCompleted) {
+        event.completer!.complete();
+      }
+    }
   }
 
   Future<void> _fetch(Emitter<GroupHistoryState> emit) async {

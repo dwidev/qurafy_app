@@ -47,7 +47,13 @@ class GroupInvitationsBloc
     RefreshInvitations event,
     Emitter<GroupInvitationsState> emit,
   ) async {
-    await _fetch(emit);
+    try {
+      await _fetch(emit);
+    } finally {
+      if (event.completer != null && !event.completer!.isCompleted) {
+        event.completer!.complete();
+      }
+    }
   }
 
   Future<void> _fetch(Emitter<GroupInvitationsState> emit) async {

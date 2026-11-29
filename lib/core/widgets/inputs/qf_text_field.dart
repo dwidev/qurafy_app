@@ -140,13 +140,13 @@ class QfTextField extends StatelessWidget {
           // walau field tidak difokus — kalau tidak, pengguna hanya tahu
           // setelah mengetuknya.
           enabledBorder: isError
-              ? border(colors.miss)
+              ? border(colors.danger)
               : border(Colors.transparent),
           disabledBorder: border(Colors.transparent),
           border: border(Colors.transparent),
           focusedBorder: border(
             isError
-                ? colors.miss
+                ? colors.danger
                 : colors.accent.withValues(
                     alpha: context.theme.brightness == Brightness.dark
                         ? 0.45

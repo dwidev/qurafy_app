@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 
 import '../../../domain/entities/complete_schedule_result.dart';
@@ -14,8 +16,12 @@ abstract class KhatamPlanEvent extends Equatable {
 
 class LoadActivePlanOverviewEvent extends KhatamPlanEvent {
   final bool forceRefresh;
+  final Completer<void>? completer;
 
-  const LoadActivePlanOverviewEvent({this.forceRefresh = false});
+  const LoadActivePlanOverviewEvent({
+    this.forceRefresh = false,
+    this.completer,
+  });
 
   @override
   List<Object?> get props => [forceRefresh];

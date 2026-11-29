@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -142,4 +144,35 @@ void main() {
     expect(find.text('Riwayat grup'), findsNothing);
     expect(find.text('Lihat semua riwayat'), findsNothing);
   });
+
+  testWidgets(
+    'pull to refresh di empty state memuat ulang grup, undangan, dan riwayat serta menutup indikator segera tanpa menggantung',
+    (tester) async {
+      final repo = FakeKhatamGroupRepository();
+      register(repo);
+      await pump(tester);
+
+      final myGroupBefore = repo.getMyGroupCalls;
+      final invitationsBefore = repo.getInvitationsCalls;
+      final historyBefore = repo.getHistoryCalls;
+
+      final indicator = tester.widget<RefreshIndicator>(
+        find.byType(RefreshIndicator),
+      );
+
+      // Pastikan Future onRefresh selesai segera tanpa menunggu timeout detik,
+      // walau ketiga BLoC sama-sama mengembalikan state kosong yang identik.
+      var completed = false;
+      unawaited(indicator.onRefresh().then((_) => completed = true));
+      await tester.pump();
+      expect(completed, isTrue);
+
+      await tester.fling(find.byType(ListView), const Offset(0, 320), 1000);
+      await tester.pumpAndSettle();
+
+      expect(repo.getMyGroupCalls, greaterThan(myGroupBefore));
+      expect(repo.getInvitationsCalls, greaterThan(invitationsBefore));
+      expect(repo.getHistoryCalls, greaterThan(historyBefore));
+    },
+  );
 }
