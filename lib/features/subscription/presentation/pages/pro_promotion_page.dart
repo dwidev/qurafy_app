@@ -584,6 +584,7 @@ class _FeatureGridTile extends StatelessWidget {
 ///
 /// Lebar kartu menyesuaikan layar sempit agar tidak meluber, dan tinggi baris
 /// tidak dikunci kaku sehingga aman pada perbesaran teks 200%.
+// ignore: unused_element
 class _HorizontalReviewsSection extends StatelessWidget {
   final List<ProAppReviewItem> reviews;
 
