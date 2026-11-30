@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       groups:
-        description: 'Grup tester Firebase (pisahkan dengan koma)'
+        description: "Grup tester Firebase (pisahkan dengan koma)"
         required: false
         default: testers
       notes:
-        description: 'Catatan rilis tambahan (opsional)'
+        description: "Catatan rilis tambahan (opsional)"
         required: false
 
 concurrency:
@@ -19,8 +19,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  FLUTTER_CHANNEL: stable
-  FIREBASE_APP_ID: '1:399626238775:android:894babd4ff2d6317f138b2'
+  FLUTTER_CHANNEL: 3.47.5
+  FIREBASE_APP_ID: "1:399626238775:android:894babd4ff2d6317f138b2"
 
 jobs:
   distribute:
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
       - uses: subosito/flutter-action@v2
         with:
