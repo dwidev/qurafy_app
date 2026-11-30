@@ -1,0 +1,123 @@
+name: Android UAT → Firebase App Distribution
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [development]
+  workflow_dispatch:
+    inputs:
+      groups:
+        description: 'Grup tester Firebase (pisahkan dengan koma)'
+        required: false
+        default: testers
+      notes:
+        description: 'Catatan rilis tambahan (opsional)'
+        required: false
+
+concurrency:
+  group: android-uat-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_CHANNEL: stable
+  FIREBASE_APP_ID: '1:399626238775:android:894babd4ff2d6317f138b2'
+
+jobs:
+  distribute:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.ref }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: Siapkan konfigurasi UAT
+        env:
+          UAT_ENV_FILE: ${{ secrets.UAT_ENV_FILE }}
+          UAT_GOOGLE_SERVICES_JSON: ${{ secrets.UAT_GOOGLE_SERVICES_JSON }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          printf '%s\n' "$UAT_ENV_FILE" > .env.uat
+          printf '%s' "$UAT_GOOGLE_SERVICES_JSON" > android/app/src/uat/google-services.json
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          cat > android/key.uat.properties <<EOF
+          storeFile=$GITHUB_WORKSPACE/android/app/upload-keystore.jks
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build APK release UAT
+        run: |
+          flutter build apk \
+            --release \
+            --flavor uat \
+            --dart-define-from-file=.env.uat \
+            --obfuscate \
+            --split-debug-info=build/symbols/uat
+
+      - name: Susun release notes
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          NOTES_INPUT: ${{ inputs.notes }}
+        run: |
+          {
+            if [ -n "$PR_BODY" ]; then
+              echo "$PR_BODY"
+            else
+              git log -1 --pretty=%B
+            fi
+            echo
+            echo "Commit: ${GITHUB_SHA::12}"
+            if [ -n "$PR_NUMBER" ]; then
+              echo "Pull request: #$PR_NUMBER"
+            fi
+            if [ -n "$NOTES_INPUT" ]; then
+              echo
+              echo "$NOTES_INPUT"
+            fi
+          } | head -c 4000 > build/release-notes.txt
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Unggah ke Firebase App Distribution
+        env:
+          GROUPS: ${{ inputs.groups || 'testers' }}
+        run: |
+          npx --yes firebase-tools@13 appdistribution:distribute \
+            build/app/outputs/flutter-apk/app-uat-release.apk \
+            --app "$FIREBASE_APP_ID" \
+            --groups "$GROUPS" \
+            --release-notes-file build/release-notes.txt
+
+      - name: Simpan APK dan debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: qurafy-uat-${{ github.sha }}
+          path: |
+            build/app/outputs/flutter-apk/app-uat-release.apk
+            build/symbols/uat
+          retention-days: 14

@@ -13,15 +13,15 @@ Build yang dibagikan selalu build **release** (R8 aktif), bukan debug.
 
 ### 2. Daftarkan SHA-1 build release
 
-Build release UAT ditandatangani upload keystore (`~/.keys/qurafy-release.jks`),
-bukan debug keystore. Tanpa langkah ini Google Sign-In di build UAT gagal dengan
-`ApiException: 10`.
+Build release UAT ditandatangani upload keystore UAT (`~/.keys/qurafy-uat.jks`,
+alias `qurafy-uat`), terpisah dari key prod. Tanpa langkah ini Google Sign-In di
+build UAT gagal dengan `ApiException: 10`.
 
 Project settings → Your apps → Android `uat.app.qurafy.quran` → **Add fingerprint**:
 
 ```
-SHA-1:   94:60:56:4F:B7:7F:0F:7C:33:4C:38:24:C1:30:82:5B:DB:36:9A:D3
-SHA-256: FC:D4:62:2B:03:E4:F7:12:3F:E1:59:01:45:40:91:61:A7:6B:48:7D:17:DF:EA:23:3D:14:2F:3A:2A:E7:06:2D
+SHA-1:   AE:22:08:60:4B:4B:DF:10:A0:70:4B:1B:3E:12:6A:45:D9:3F:BD:A5
+SHA-256: 31:44:6B:B5:C9:8E:4D:21:AA:7F:FA:03:DF:D2:CF:B2:A2:11:38:9A:D9:2A:59:94:32:FE:97:7B:5A:12:47:28
 ```
 
 Lalu unduh ulang `google-services.json` → `android/app/src/uat/`.
@@ -69,8 +69,8 @@ tetap lewat Play. Checklist lengkap ada di `docs/android-release-checklist.md`.
 ### 1. Prasyarat
 
 - SHA release sudah terdaftar di app Android prod (`app.qurafy.quran`) — sudah.
-- `.env.prod` masih menunjuk API UAT (lihat catatan di `.env.prod` dan
-  checklist §1). Jangan rilis sebelum diganti ke `https://api.qurafy.site`.
+- `.env.prod` menunjuk `https://api.qurafy.site`. Jangan rilis sebelum API
+  prod (DNS + HTTPS + deploy) hidup.
 - Naikkan `version` di `pubspec.yaml` sebelum build.
 
 ### 2. Build AAB
@@ -116,3 +116,30 @@ fastlane android uat_distribute
 
 Service account butuh role **Firebase App Distribution Admin**. Jangan pakai
 `firebase login` interaktif di runner.
+
+---
+
+## GitHub Actions
+
+Workflow `.github/workflows/android-uat.yml` build APK release UAT lalu
+mengunggahnya ke App Distribution grup `testers`. Jalan otomatis saat PR
+di-merge ke `development` (`main` belum), atau manual lewat **Actions → Android
+UAT → Run workflow** (bisa ganti grup dan tambah catatan rilis).
+
+Catatan rilis diambil dari deskripsi PR, ditutup dengan hash commit yang
+di-build.
+
+Isi **Settings → Secrets and variables → Actions**:
+
+| Secret | Isi |
+| --- | --- |
+| `UAT_ENV_FILE` | Seluruh isi `.env.uat` |
+| `UAT_GOOGLE_SERVICES_JSON` | Isi `android/app/src/uat/google-services.json` |
+| `ANDROID_KEYSTORE_BASE64` | `base64 -i ~/.keys/qurafy-uat.jks` (satu baris) |
+| `ANDROID_KEYSTORE_PASSWORD` | `storePassword` dari `android/key.uat.properties` |
+| `ANDROID_KEY_ALIAS` | `keyAlias` dari `android/key.uat.properties` (`qurafy-uat`) |
+| `ANDROID_KEY_PASSWORD` | `keyPassword` dari `android/key.uat.properties` |
+| `FIREBASE_SERVICE_ACCOUNT` | JSON service account role **Firebase App Distribution Admin** |
+
+APK dan `build/symbols/uat` disimpan sebagai artifact 14 hari untuk membaca
+stack trace Crashlytics.

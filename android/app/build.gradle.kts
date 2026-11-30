@@ -22,6 +22,16 @@ val releaseKeystoreFields = listOf("storeFile", "storePassword", "keyAlias", "ke
 val hasReleaseKeystore = keystorePropertiesFile.exists() &&
     releaseKeystoreFields.all { !keystoreProperties.getProperty(it).isNullOrBlank() }
 
+// UAT memakai keystore sendiri supaya key prod tidak ikut tersebar ke tester.
+val uatKeystorePropertiesFile = rootProject.file("key.uat.properties")
+val uatKeystoreProperties = Properties().apply {
+    if (uatKeystorePropertiesFile.exists()) {
+        FileInputStream(uatKeystorePropertiesFile).use { load(it) }
+    }
+}
+val hasUatKeystore = uatKeystorePropertiesFile.exists() &&
+    releaseKeystoreFields.all { !uatKeystoreProperties.getProperty(it).isNullOrBlank() }
+
 dependencies {
   implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
   implementation("com.google.firebase:firebase-analytics")
@@ -57,19 +67,6 @@ android {
 
     flavorDimensions += "default"
 
-    productFlavors {
-        create("uat") {
-            dimension = "default"
-            applicationId = "uat.app.qurafy.quran"
-            resValue("string", "app_name", "Qurafy UAT")
-        }
-        create("prod") {
-            dimension = "default"
-            applicationId = "app.qurafy.quran"
-            resValue("string", "app_name", "Qurafy")
-        }
-    }
-
     // Debug keystore ikut repo supaya SHA-1 semua mesin sama dan Google Sign-In
     // tidak putus saat build di mesin lain. Hanya untuk debug; rilis Play harus
     // memakai upload keystore sendiri.
@@ -89,13 +86,34 @@ android {
                 keyPassword = keystoreProperties.getProperty("keyPassword")
             }
         }
+
+        if (hasUatKeystore) {
+            create("uatRelease") {
+                storeFile = file(uatKeystoreProperties.getProperty("storeFile"))
+                storePassword = uatKeystoreProperties.getProperty("storePassword")
+                keyAlias = uatKeystoreProperties.getProperty("keyAlias")
+                keyPassword = uatKeystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
+    productFlavors {
+        create("uat") {
+            dimension = "default"
+            applicationId = "uat.app.qurafy.quran"
+            resValue("string", "app_name", "Qurafy UAT")
+            signingConfig = signingConfigs.findByName("uatRelease")
+        }
+        create("prod") {
+            dimension = "default"
+            applicationId = "app.qurafy.quran"
+            resValue("string", "app_name", "Qurafy")
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
 
     buildTypes {
         release {
-            // Tanpa upload keystore, task release digagalkan oleh guard di bawah;
-            // jangan pernah diam-diam memakai debug key.
-            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -111,8 +129,15 @@ android {
 tasks.configureEach {
     if (name.contains("Release", ignoreCase = true)) {
         doFirst {
-            check(hasReleaseKeystore) {
-                "android/key.properties tidak ada atau belum lengkap (storeFile, storePassword, keyAlias, keyPassword). Build release wajib memakai upload keystore; lihat docs/android-release-checklist.md §1."
+            when {
+                name.contains("Uat", ignoreCase = true) ->
+                    check(hasUatKeystore) {
+                        "android/key.uat.properties tidak ada atau belum lengkap (storeFile, storePassword, keyAlias, keyPassword). Build UAT wajib memakai upload keystore UAT."
+                    }
+                name.contains("Prod", ignoreCase = true) ->
+                    check(hasReleaseKeystore) {
+                        "android/key.properties tidak ada atau belum lengkap (storeFile, storePassword, keyAlias, keyPassword). Build prod wajib memakai upload keystore prod; lihat docs/android-release-checklist.md §1."
+                    }
             }
         }
     }
