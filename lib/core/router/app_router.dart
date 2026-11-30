@@ -58,6 +58,7 @@ import '../../features/zakat/presentation/pages/zakat_calculator_page.dart';
 import '../../features/zikir/presentation/pages/zikir_counter_page.dart';
 import '../../features/settings/presentation/pages/bookmarks_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
+import '../../features/subscription/presentation/pages/pro_promotion_page.dart';
 import '../../features/subscription/presentation/pages/subscription_plans_page.dart';
 import '../../features/habit_tracker/presentation/pages/habit_tracker_page.dart';
 import '../../features/surah/presentation/pages/surah_page.dart';
@@ -151,6 +152,7 @@ class AppRouter {
   static const String zakatCalculatorPath = '/settings/zakat';
   static const String zikirCounterPath = '/settings/zikir';
   static const String subscriptionPlansPath = '/subscription/plans';
+  static const String proPromotionPath = '/subscription/pro-promotion';
   static const String habitTrackerPath = '/habits';
 
   /// Mode hafalan (Hifz) — prototype UI, data dummy tanpa API.
@@ -193,7 +195,7 @@ class AppRouter {
       GoRoute(
         path: locationPermissionPath,
         builder: (context, state) =>
-            LocationPermissionPage(onDone: () => context.go(dashboardPath)),
+            LocationPermissionPage(onDone: () => context.go(proPromotionPath)),
       ),
       GoRoute(path: loginPath, builder: (context, state) => const LoginPage()),
       GoRoute(
@@ -672,6 +674,11 @@ class AppRouter {
       GoRoute(
         path: subscriptionPlansPath,
         builder: (context, state) => const SubscriptionPlansPage(),
+      ),
+      GoRoute(
+        path: proPromotionPath,
+        builder: (context, state) =>
+            ProPromotionPage(onDismiss: () => context.go(dashboardPath)),
       ),
       GoRoute(
         path: habitTrackerPath,

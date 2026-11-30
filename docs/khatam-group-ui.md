@@ -104,7 +104,7 @@ Form berurutan:
 
 ## 5. Sheet: Gabung Lewat Tautan
 
-Dibuka dari deep link (`https://qurafy.app/join/<token>`) atau tempel tautan manual.
+Dibuka dari deep link (`https://qurafy.site/join/<token>`) atau tempel tautan manual.
 
 Isi sheet:
 

@@ -6,7 +6,7 @@ Build yang dibagikan selalu build **release** (R8 aktif), bukan debug.
 
 ### 1. Prasyarat di Firebase Console
 
-1. Project `qurafy-e9796` → **App Distribution** → *Get started*.
+1. Project `qurafy-e9796` → **App Distribution** → _Get started_.
 2. Tab **Testers & Groups** → buat grup `testers` → tambahkan email penguji.
 3. App ID Android UAT: `1:399626238775:android:894babd4ff2d6317f138b2`
    (juga ada di `android/app/src/uat/google-services.json`).
@@ -48,7 +48,7 @@ fastlane android uat_distribute groups:internal notes:"UAT 27 Nov"
 ```
 
 Hasil build tetap ada di `build/app/outputs/flutter-apk/app-uat-release.apk`
-kalau perlu diunggah manual dulu (Console → App Distribution → *Distribute app*).
+kalau perlu diunggah manual dulu (Console → App Distribution → _Distribute app_).
 
 Penguji menerima email berisi tautan unduh dan diarahkan memasang **App Tester**.
 
@@ -70,7 +70,7 @@ tetap lewat Play. Checklist lengkap ada di `docs/android-release-checklist.md`.
 
 - SHA release sudah terdaftar di app Android prod (`app.qurafy.quran`) — sudah.
 - `.env.prod` masih menunjuk API UAT (lihat catatan di `.env.prod` dan
-  checklist §1). Jangan rilis sebelum diganti ke `https://api.qurafy.my.id`.
+  checklist §1). Jangan rilis sebelum diganti ke `https://api.qurafy.site`.
 - Naikkan `version` di `pubspec.yaml` sebelum build.
 
 ### 2. Build AAB
@@ -85,7 +85,7 @@ fastlane android prod
 1. Play Console → buat app `app.qurafy.quran` (sekali saja, permanen).
 2. Aktifkan **Play App Signing**.
 3. Upload AAB ke **Internal testing** → tambah tester → kirim tautan.
-4. Ambil SHA sertifikat Play: *App integrity* → *App signing key certificate*.
+4. Ambil SHA sertifikat Play: _App integrity_ → _App signing key certificate_.
    Daftarkan SHA-1 + SHA-256 itu ke Firebase app Android prod, lalu unduh ulang
    `google-services.json` → `android/app/src/prod/`. Tanpa ini Google Sign-In
    mati pada build yang diunduh dari Play.

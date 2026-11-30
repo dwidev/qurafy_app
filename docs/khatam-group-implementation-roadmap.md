@@ -179,5 +179,5 @@ Mengganti pembacaan `context.read<MyGroupCubit>()`/`GroupDetailCubit` (`khatam_g
 ## 4. Yang belum bisa dikerjakan (blocked / ditunda)
 
 - **Mode `bersama`:** kontrak §3.20 & spec §10 sengaja menunda — UI mode Bersama belum disusun ulang. Jangan buat endpoint/entity mode Bersama sampai `api-contract.md` §3.20 memuat `targetRange` + `bersamaToday`/`bersamaAggregate`. `POST /groups` dengan `mode != estafet` → tampilkan `422 GROUP_MODE_UNSUPPORTED`.
-- **Deep link `https://qurafy.app/join/<code>`:** butuh konfigurasi universal link/App Link (iOS/Android). Ditangani terpisah dari roadmap API ini; sampai siap, jalur tempel-kode (`scan_qr_page`/`join_by_code_dialog`) sudah cukup.
+- **Deep link `https://qurafy.site/join/<code>`:** butuh konfigurasi universal link/App Link (iOS/Android). Ditangani terpisah dari roadmap API ini; sampai siap, jalur tempel-kode (`scan_qr_page`/`join_by_code_dialog`) sudah cukup.
 - **Field turunan klien** (`latestPercent`, `deltaPercent`, `totalVersesRead`, `surahsTouched`, `daysRemaining`, `visibleProgress`, `holderLabel`, `initials`) **tidak** ada di wire — sudah dihitung di entity; jangan tambahkan field ini ke DTO.

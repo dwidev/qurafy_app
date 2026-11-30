@@ -321,7 +321,7 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
       invite ??
       const GroupInvite(
         code: 'QRF-8K2M',
-        inviteLink: 'https://qurafy.app/join/QRF-8K2M',
+        inviteLink: 'https://qurafy.site/join/QRF-8K2M',
         isClosed: false,
       );
 
@@ -330,7 +330,7 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
       closedInvite ??
       const GroupInvite(
         code: 'QRF-8K2M',
-        inviteLink: 'https://qurafy.app/join/QRF-8K2M',
+        inviteLink: 'https://qurafy.site/join/QRF-8K2M',
         isClosed: true,
       );
 
@@ -339,7 +339,7 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
       reopenedInvite ??
       const GroupInvite(
         code: 'QRF-8K2M',
-        inviteLink: 'https://qurafy.app/join/QRF-8K2M',
+        inviteLink: 'https://qurafy.site/join/QRF-8K2M',
         isClosed: false,
       );
 

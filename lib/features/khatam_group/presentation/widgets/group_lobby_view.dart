@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:qurafy_app/core/constants/app_env.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
@@ -614,17 +615,17 @@ class GroupInviteHero extends StatelessWidget {
     if (link != null && link!.isNotEmpty) return link!;
     final raw = code;
     if (raw != null && raw.length > 4) {
-      return 'qurafy.app/g/${raw.substring(4)}';
+      return '${AppEnv.shortWebBaseUrl}/g/${raw.substring(4)}';
     }
-    return 'qurafy.app/g/••••••';
+    return '${AppEnv.shortWebBaseUrl}/g/••••••';
   }
 
   /// Tautan penuh (versi panjang) yang disalin ke clipboard.
   String get _link {
     if (link != null && link!.isNotEmpty) return link!;
     final raw = code;
-    if (raw != null && raw.isNotEmpty) return 'https://qurafy.app/join/$raw';
-    return 'https://qurafy.app/join/';
+    if (raw != null && raw.isNotEmpty) return '${AppEnv.webBaseUrl}/join/$raw';
+    return '${AppEnv.webBaseUrl}/join/';
   }
 
   /// Ukuran petak QR. Menyusut satu langkah di layar pendek agar tetap muat

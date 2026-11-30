@@ -530,7 +530,7 @@ void main() {
     test('memetakan kode, tautan, status & waktu', () {
       final invite = GroupInviteModel.fromJson({
         'code': 'QRF-8K2M',
-        'inviteLink': 'https://qurafy.app/join/QRF-8K2M',
+        'inviteLink': 'https://qurafy.site/join/QRF-8K2M',
         'isClosed': true,
         'closedAt': '2026-09-10T12:00:00Z',
         'validUntil': '2026-09-20T00:00:00Z',
@@ -538,7 +538,7 @@ void main() {
       });
 
       expect(invite.code, 'QRF-8K2M');
-      expect(invite.inviteLink, 'https://qurafy.app/join/QRF-8K2M');
+      expect(invite.inviteLink, 'https://qurafy.site/join/QRF-8K2M');
       expect(invite.isClosed, isTrue);
       expect(invite.closedAt, isNotNull);
       expect(invite.validUntil, isNotNull);
@@ -548,7 +548,7 @@ void main() {
     test('isActive dipetakan apa adanya dari server', () {
       final invite = GroupInviteModel.fromJson({
         'code': 'QRF-0001',
-        'inviteLink': 'https://qurafy.app/join/QRF-0001',
+        'inviteLink': 'https://qurafy.site/join/QRF-0001',
         'isClosed': false,
         'isActive': true,
       });
@@ -560,14 +560,14 @@ void main() {
     test('isActive absen → turun dari isClosed (tak menyalakan share)', () {
       final closed = GroupInviteModel.fromJson({
         'code': 'QRF-0002',
-        'inviteLink': 'https://qurafy.app/join/QRF-0002',
+        'inviteLink': 'https://qurafy.site/join/QRF-0002',
         'isClosed': true,
       });
       expect(closed.isActive, isFalse);
 
       final open = GroupInviteModel.fromJson({
         'code': 'QRF-0003',
-        'inviteLink': 'https://qurafy.app/join/QRF-0003',
+        'inviteLink': 'https://qurafy.site/join/QRF-0003',
         'isClosed': false,
       });
       expect(open.isActive, isTrue);
@@ -576,7 +576,7 @@ void main() {
     test('closedAt/validUntil null → null, bukan error', () {
       final invite = GroupInviteModel.fromJson({
         'code': 'QRF-0000',
-        'inviteLink': 'https://qurafy.app/join/QRF-0000',
+        'inviteLink': 'https://qurafy.site/join/QRF-0000',
         'isClosed': false,
       });
       expect(invite.closedAt, isNull);

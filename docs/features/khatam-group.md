@@ -45,7 +45,7 @@ Satu pengguna **hanya mengikuti satu grup aktif** (bukan daftar banyak grup). UI
 | `targetDate`                | string (ISO-8601 date) | tidak              | Tanggal target. Sisa hari dihitung klien.                                                 |
 | `memberCount`               | int                    | tidak              | Jumlah anggota (angka, bukan daftar).                                                     |
 | `collectiveProgressPercent` | int (0–100)            | tidak              | Progres kolektif. **Bukan** angka pribadi.                                                |
-| `isArchived`                | bool                   | tidak              | `true` = grup kosong setelah seluruh anggotanya keluar. Default `false`.                 |
+| `isArchived`                | bool                   | tidak              | `true` = grup kosong setelah seluruh anggotanya keluar. Default `false`.                  |
 | `isHost`                    | bool                   | tidak              | Apakah pemanggil host grup ini.                                                           |
 | `isStarted`                 | bool                   | tidak              | `false` = masih ruang tunggu (lobby). Porsi/progres belum jalan.                          |
 | `previewMembers`            | array `GroupMember`    | tidak (boleh `[]`) | Cuplikan anggota (mis. 5 pertama) untuk tumpukan avatar di kartu. Bukan daftar lengkap.   |
@@ -67,20 +67,20 @@ Satu pengguna **hanya mengikuti satu grup aktif** (bukan daftar banyak grup). UI
 
 ### 2.3 `RelaySlot` (mode Estafet)
 
-| Field            | Tipe                                                   | Nullable | Catatan                                                                                                    |
-| ---------------- | ------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------- |
-| `id`             | string                                                 | tidak    |                                                                                                            |
-| `dayNumber`      | int                                                    | tidak    | Nomor hari (mis. 2).                                                                                       |
-| `date`           | string (ISO-8601 date)                                 | tidak    | Tanggal porsi.                                                                                             |
-| `timeRange`      | string                                                 | tidak    | Slot jam, mis. `"05:00 – 14:00"`.                                                                          |
-| `verseRange`     | string                                                 | tidak    | Label siap tampil, mis. `"Al-Baqarah 21 – 141"`.                                                           |
-| `start`          | object `VersePosition`                                 | **ya**   | Posisi awal porsi (lihat §2.3.1). `null` bila data terstruktur tak tersedia — kartu jatuh ke `verseRange`. |
-| `end`            | object `VersePosition`                                 | ya       | Posisi akhir porsi. `null` mengikuti aturan `start`.                                                       |
-| `verseCount`     | int                                                    | ya       | Jumlah ayat porsi.                                                                                         |
+| Field            | Tipe                                                 | Nullable | Catatan                                                                                                    |
+| ---------------- | ---------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+| `id`             | string                                               | tidak    |                                                                                                            |
+| `dayNumber`      | int                                                  | tidak    | Nomor hari (mis. 2).                                                                                       |
+| `date`           | string (ISO-8601 date)                               | tidak    | Tanggal porsi.                                                                                             |
+| `timeRange`      | string                                               | tidak    | Slot jam, mis. `"05:00 – 14:00"`.                                                                          |
+| `verseRange`     | string                                               | tidak    | Label siap tampil, mis. `"Al-Baqarah 21 – 141"`.                                                           |
+| `start`          | object `VersePosition`                               | **ya**   | Posisi awal porsi (lihat §2.3.1). `null` bila data terstruktur tak tersedia — kartu jatuh ke `verseRange`. |
+| `end`            | object `VersePosition`                               | ya       | Posisi akhir porsi. `null` mengikuti aturan `start`.                                                       |
+| `verseCount`     | int                                                  | ya       | Jumlah ayat porsi.                                                                                         |
 | `status`         | `"scheduled"` \| `"taken"` \| `"done"` \| `"missed"` | tidak    | `missed` netral.                                                                                           |
-| `holderName`     | string                                                 | **ya**   | Nama pemegang bila consent ada. `null` + `isHidden:false` = "Belum dipegang".                              |
-| `isHidden`       | bool                                                   | tidak    | Pemegang ada tapi tanpa consent → UI tampil "Tersembunyi". Default `false`.                                |
-| `isOpenForRelay` | bool                                                   | tidak    | Porsi terbuka untuk diambil → UI menampilkan tombol "Ambil". Default `false`. Lihat aturan di bawah.       |
+| `holderName`     | string                                               | **ya**   | Nama pemegang bila consent ada. `null` + `isHidden:false` = "Belum dipegang".                              |
+| `isHidden`       | bool                                                 | tidak    | Pemegang ada tapi tanpa consent → UI tampil "Tersembunyi". Default `false`.                                |
+| `isOpenForRelay` | bool                                                 | tidak    | Porsi terbuka untuk diambil → UI menampilkan tombol "Ambil". Default `false`. Lihat aturan di bawah.       |
 
 > Papan **selalu urut waktu** (hari → jam). Klien tidak mengelompokkan per anggota; backend cukup kirim urut, atau klien urutkan.
 
@@ -180,7 +180,7 @@ Angka-arahan, bukan penilaian. Total = jumlah kelimanya.
 | `start`               | object `VersePosition` | **ya**   | Posisi awal bacaan (§2.3.1) — membawa nomor surah, ayat, `surahNameId`, `surahNameArabic`, juz, halaman. |
 | `end`                 | object `VersePosition` | ya       | Posisi akhir bacaan. Bila `start.surah != end.surah`, rentang menyeberang surah.                         |
 | `verseCount`          | int                    | ya       | Jumlah ayat porsi.                                                                                       |
-| `status`              | string                 | tidak    | `"done"` \| `"taken"` \| `"scheduled"` \| `"missed"` \| `"open"`. Terminologi sama dengan `RelaySlot`. |
+| `status`              | string                 | tidak    | `"done"` \| `"taken"` \| `"scheduled"` \| `"missed"` \| `"open"`. Terminologi sama dengan `RelaySlot`.   |
 | `date`                | string (ISO-8601 date) | tidak    | Tanggal bacaan.                                                                                          |
 | `timeRange`           | string                 | tidak    | Slot jam, mis. `"05:00 – 14:00"`. Boleh `""` bila tak ada slot.                                          |
 
@@ -274,13 +274,13 @@ Semua endpoint di bawah **Protected** (`Authorization: Bearer <accessToken>`), p
 }
 ```
 
-| Field           | Wajib | Catatan                                                                                  |
-| --------------- | ----- | ---------------------------------------------------------------------------------------- |
-| `name`          | ya    | Tak boleh kosong/kosong-spasi.                                                           |
-| `mode`          | tidak | Kosong → server pakai `"estafet"`. Nilai lain → `422` (`bersama` menyusul — §10).        |
-| `targetDate`    | ya    | Harus > hari ini.                                                                        |
+| Field           | Wajib | Catatan                                                                                                                                                                  |
+| --------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`          | ya    | Tak boleh kosong/kosong-spasi.                                                                                                                                           |
+| `mode`          | tidak | Kosong → server pakai `"estafet"`. Nilai lain → `422` (`bersama` menyusul — §10).                                                                                        |
+| `targetDate`    | ya    | Harus > hari ini.                                                                                                                                                        |
 | `timezone`      | tidak | **Nama IANA** zona rumah (mis. `Asia/Jakarta`), dari `FlutterTimezone` — bukan `WIB`/`GMT+7`. Kosong → server pakai `Asia/Jakarta`. Disimpan permanen sebagai zona grup. |
-| `inviteUserIds` | tidak | Pengguna yang langsung diundang saat buat. Pembuat otomatis jadi host & anggota pertama. |
+| `inviteUserIds` | tidak | Pengguna yang langsung diundang saat buat. Pembuat otomatis jadi host & anggota pertama.                                                                                 |
 
 **Response `201`:** `data` = objek `Group` lengkap, dengan `isHost: true`, `isStarted: false`, `previewMembers` = pembuat + yang diundang.
 
@@ -354,11 +354,11 @@ Semua endpoint di bawah **Protected** (`Authorization: Bearer <accessToken>`), p
 
 **Dua sumber porsi (mode Estafet):**
 
-| Field            | Isi                                                                                                                                | Dipakai layar Detail untuk                                                     |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `relaySlots`     | **Potongan** giliran, urut kronologis: satu giliran pemanggil + giliran berikutnya milik siapa pun (total ~5). **Bukan** papan penuh. | Daftar **"Giliran berikutnya"** + angka "Giliran sisa".                        |
-| `mySlot`         | `RelaySlot` tunggal — giliran pemanggil paling awal pada/setelah hari ini, atau `null` **(selalu hadir)**.                          | Kartu utama **"Giliranku"** — baca langsung, tanpa menyaring `relaySlots`.     |
-| `openRelayCount` | Angka **total** porsi terbuka (mis. `7`).                                                                                          | Badge jumlah di label "Bagian terbuka".                                        |
+| Field            | Isi                                                                                                                                   | Dipakai layar Detail untuk                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `relaySlots`     | **Potongan** giliran, urut kronologis: satu giliran pemanggil + giliran berikutnya milik siapa pun (total ~5). **Bukan** papan penuh. | Daftar **"Giliran berikutnya"** + angka "Giliran sisa".                    |
+| `mySlot`         | `RelaySlot` tunggal — giliran pemanggil paling awal pada/setelah hari ini, atau `null` **(selalu hadir)**.                            | Kartu utama **"Giliranku"** — baca langsung, tanpa menyaring `relaySlots`. |
+| `openRelayCount` | Angka **total** porsi terbuka (mis. `7`).                                                                                             | Badge jumlah di label "Bagian terbuka".                                    |
 
 > **`mySlot` satu sumber dengan `relaySlots`.** Objeknya entri yang sama (bukan hitungan kedua), jadi aman dipakai sebagai kartu "Giliranku" tanpa duplikasi logika penyaringan di klien. Field tak pernah hilang dari JSON — `null` saat pemanggil tak punya giliran mendatang (termasuk saat lobby).
 
@@ -389,12 +389,12 @@ Dipakai layar **Papan Giliran** (`khatam_group_rotation_board_page`). Ini sumber
 
 **Query:**
 
-| Param    | Default | Catatan                                                                                             |
-| -------- | ------- | --------------------------------------------------------------------------------------------------- |
-| `page`   | `1`     | Halaman (1-based).                                                                                  |
-| `limit`  | `20`    | Jumlah per halaman. Maks ditentukan backend (mis. 100).                                             |
+| Param    | Default | Catatan                                                                                           |
+| -------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `page`   | `1`     | Halaman (1-based).                                                                                |
+| `limit`  | `20`    | Jumlah per halaman. Maks ditentukan backend (mis. 100).                                           |
 | `status` | `all`   | Filter opsional: `scheduled` \| `taken` \| `done` \| `missed` \| `open` (porsi terbuka) \| `all`. |
-| `date`   | —       | Opsional, `YYYY-MM-DD`, untuk lompat ke satu hari tertentu.                                         |
+| `date`   | —       | Opsional, `YYYY-MM-DD`, untuk lompat ke satu hari tertentu.                                       |
 
 **Response `200`** — mengikuti envelope paginasi `api-contract.md` §0: `data` = **array** `RelaySlot` (urut waktu), plus key sibling `pagination`:
 
@@ -459,7 +459,7 @@ Dipakai layar **Papan Giliran** (`khatam_group_rotation_board_page`). Ini sumber
   "message": "success",
   "data": {
     "code": "GRP-8FA2-31KD",
-    "inviteLink": "https://qurafy.app/join/GRP-8FA2-31KD",
+    "inviteLink": "https://qurafy.site/join/GRP-8FA2-31KD",
     "isClosed": false,
     "closedAt": null,
     "validUntil": "2026-09-20T14:00:00Z"
@@ -609,7 +609,7 @@ Dipakai layar **Analitik grup** (`group_analytics_page`) — dibuka dari Detail 
     ],
     "slots": {
       "done": 18,
-          "taken": 2,
+      "taken": 2,
       "scheduled": 9,
       "missed": 3,
       "open": 2
@@ -827,32 +827,32 @@ Format envelope error mengikuti `api-contract.md` §0.
 
 ## 5. Pemetaan layar → endpoint
 
-| Layar (kode)                                             | Endpoint utama                                                                                                     |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Daftar "Bareng" (`khatam_group_home_page`)               | `GET /groups/me`, `GET /groups/history` (seksi riwayat)                                                            |
-| Buat grup (`create_group_page`)                          | `POST /groups`, `GET /groups/user-search`                                                                          |
-| Ruang tunggu host (`GroupLobbyView`)                     | payload dari `GET /groups/{id}`, `POST /groups/{id}/start`                                                         |
+| Layar (kode)                                             | Endpoint utama                                                                                                                                                |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Daftar "Bareng" (`khatam_group_home_page`)               | `GET /groups/me`, `GET /groups/history` (seksi riwayat)                                                                                                       |
+| Buat grup (`create_group_page`)                          | `POST /groups`, `GET /groups/user-search`                                                                                                                     |
+| Ruang tunggu host (`GroupLobbyView`)                     | payload dari `GET /groups/{id}`, `POST /groups/{id}/start`                                                                                                    |
 | Detail grup (`group_detail_view`)                        | `GET /groups/{id}` (`relaySlots` + `mySlot` + `openRelayCount`), `GET /groups/{id}/relay-slots?status=open` (bilah terbuka), `POST .../relay-slots/{id}/take` |
-| Papan giliran penuh (`khatam_group_rotation_board_page`) | `GET /groups/{id}/relay-slots?page=&limit=` (berpaginasi), `POST .../take`                                         |
-| Kelola undangan (`khatam_group_manage_invite_page`)      | `GET /groups/{id}/invite`, `POST .../close`, `POST .../reopen`                                                     |
-| Privasi (`khatam_group_privacy_page`)                    | `PUT /groups/{id}/privacy`                                                                                         |
-| Pengaturan grup (`khatam_group_settings_page`)           | `PATCH /groups/{id}`                                                                                               |
-| Keluar grup (gerbang di Detail)                          | `DELETE /groups/{id}/membership`                                                                                   |
-| Pulihkan grup arsip                                      | `POST /groups/{id}/restore`                                                                                        |
-| Gabung via QR/kode (`scan_qr_page`)                      | `POST /groups/join`                                                                                                |
-| **Analitik grup** (`group_analytics_page`)               | `GET /groups/{id}/analytics` (§3.14)                                                                               |
-| **Riwayat grup** (`group_history_page`)                  | `GET /groups/history` (§3.15)                                                                                      |
-| **Detail riwayat** (`group_history_detail_page`)         | `GET /groups/history/{id}` (§3.16), lalu `GET /groups/{id}/analytics` untuk tombol "Lihat analitik grup"           |
+| Papan giliran penuh (`khatam_group_rotation_board_page`) | `GET /groups/{id}/relay-slots?page=&limit=` (berpaginasi), `POST .../take`                                                                                    |
+| Kelola undangan (`khatam_group_manage_invite_page`)      | `GET /groups/{id}/invite`, `POST .../close`, `POST .../reopen`                                                                                                |
+| Privasi (`khatam_group_privacy_page`)                    | `PUT /groups/{id}/privacy`                                                                                                                                    |
+| Pengaturan grup (`khatam_group_settings_page`)           | `PATCH /groups/{id}`                                                                                                                                          |
+| Keluar grup (gerbang di Detail)                          | `DELETE /groups/{id}/membership`                                                                                                                              |
+| Pulihkan grup arsip                                      | `POST /groups/{id}/restore`                                                                                                                                   |
+| Gabung via QR/kode (`scan_qr_page`)                      | `POST /groups/join`                                                                                                                                           |
+| **Analitik grup** (`group_analytics_page`)               | `GET /groups/{id}/analytics` (§3.14)                                                                                                                          |
+| **Riwayat grup** (`group_history_page`)                  | `GET /groups/history` (§3.15)                                                                                                                                 |
+| **Detail riwayat** (`group_history_detail_page`)         | `GET /groups/history/{id}` (§3.16), lalu `GET /groups/{id}/analytics` untuk tombol "Lihat analitik grup"                                                      |
 
 ### 5.1 Label status riwayat
 
 `GroupArchiveSummary.status` (§3.15) → teks kartu di UI:
 
-| Nilai       | Label UI     | Arti                                          |
-| ----------- | ------------ | --------------------------------------------- |
-| `active`    | "Aktif"      | Masih diikuti — pengguna belum keluar/tuntas. |
-| `completed` | "Tuntas"     | Khatam tuntas.                                |
-| `left`      | "Keluar"     | Pengguna keluar sebelum tuntas.               |
+| Nilai       | Label UI     | Arti                                           |
+| ----------- | ------------ | ---------------------------------------------- |
+| `active`    | "Aktif"      | Masih diikuti — pengguna belum keluar/tuntas.  |
+| `completed` | "Tuntas"     | Khatam tuntas.                                 |
+| `left`      | "Keluar"     | Pengguna keluar sebelum tuntas.                |
 | `archived`  | "Diarsipkan" | Grup kosong setelah seluruh anggotanya keluar. |
 
 ---

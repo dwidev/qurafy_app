@@ -3441,7 +3441,7 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
   "message": "success",
   "data": {
     "code": "A2B3C4",
-    "inviteLink": "https://qurafy.app/join/A2B3C4",
+    "inviteLink": "https://qurafy.site/join/A2B3C4",
     "isClosed": false,
     "closedAt": null,
     "validUntil": "2026-09-20T14:00:00Z",

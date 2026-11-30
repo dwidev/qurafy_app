@@ -316,7 +316,7 @@ void main() {
       const [_host, _ready],
       configure: (repo) => repo.invite = const GroupInvite(
         code: 'QRF-8K2M',
-        inviteLink: 'https://qurafy.app/join/QRF-8K2M',
+        inviteLink: 'https://qurafy.site/join/QRF-8K2M',
         isClosed: false,
         isActive: false,
       ),
@@ -334,7 +334,7 @@ void main() {
       const [_host, _ready],
       configure: (repo) => repo.invite = const GroupInvite(
         code: 'QRF-8K2M',
-        inviteLink: 'https://qurafy.app/join/QRF-8K2M',
+        inviteLink: 'https://qurafy.site/join/QRF-8K2M',
         isClosed: false,
         isActive: true,
       ),

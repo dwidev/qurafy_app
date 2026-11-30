@@ -7,7 +7,7 @@ class GroupInvite extends Equatable {
   final String code;
 
   /// Tautan undangan yang di-QR-kan & dibagikan — **dari server**, dipakai apa
-  /// adanya (mobile tidak menyusun). Mis. `https://qurafy.app/join/A2B3C4`.
+  /// adanya (mobile tidak menyusun). Mis. `https://qurafy.site/join/A2B3C4`.
   final String inviteLink;
 
   /// `true` = host menekan "Stop undangan". Grup tetap jalan; hanya penerimaan

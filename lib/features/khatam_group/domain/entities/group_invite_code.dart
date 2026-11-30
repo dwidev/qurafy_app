@@ -21,10 +21,10 @@ const int kInviteCodeLength = 6;
 ///    [kInviteCodeLength] karakter dari [kInviteCodeAlphabet], mis. `A2B3C4`.
 ///    Ini isi QR yang dihasilkan aplikasi (mobile meng-QR-kan kode mentah).
 /// 2. **Sematkan di URL/deep-link** — ada parameter `code=<6 karakter>`
-///    (mis. `https://qurafy.app/join?code=A2B3C4`). Bila param `code` ada tapi
+///    (mis. `https://qurafy.site/join?code=A2B3C4`). Bila param `code` ada tapi
 ///    isinya bukan kode sah, hasilnya `null` (jangan cari di tempat lain).
 /// 3. **Kode di path URL** — segmen terakhir bertanda `/join/<6 karakter>`,
-///    cocok dengan `inviteLink` server (`https://qurafy.app/join/A2B3C4`).
+///    cocok dengan `inviteLink` server (`https://qurafy.site/join/A2B3C4`).
 ///
 /// Huruf besar/kecil dianggap sama.
 String? extractInviteCode(String? raw) {

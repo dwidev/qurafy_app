@@ -72,7 +72,7 @@ class _LoginPageState extends State<LoginPage> {
             context.go(
               state.showLocationPermission
                   ? AppRouter.locationPermissionPath
-                  : AppRouter.dashboardPath,
+                  : AppRouter.proPromotionPath,
             );
           }
         },

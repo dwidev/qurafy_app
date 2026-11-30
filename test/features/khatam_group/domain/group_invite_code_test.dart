@@ -17,7 +17,7 @@ void main() {
 
     test('kode tersemat di URL (param code=) diambil', () {
       expect(
-        extractInviteCode('https://qurafy.app/join?code=A2B3C4'),
+        extractInviteCode('https://qurafy.site/join?code=A2B3C4'),
         'A2B3C4',
       );
     });
@@ -27,17 +27,17 @@ void main() {
     });
 
     test('param code bukan kode sah → null (tak menebak di tempat lain)', () {
-      expect(extractInviteCode('https://qurafy.app/join?code=IO01IO'), isNull);
+      expect(extractInviteCode('https://qurafy.site/join?code=IO01IO'), isNull);
     });
 
     test('kode di path URL (inviteLink server) diambil', () {
       // Bentuk `inviteLink` dari server (§3.20.7): kode ada di path, bukan query.
-      expect(extractInviteCode('https://qurafy.app/join/A2B3C4'), 'A2B3C4');
+      expect(extractInviteCode('https://qurafy.site/join/A2B3C4'), 'A2B3C4');
     });
 
     test('path /join/ dengan kode tak sah → null', () {
-      expect(extractInviteCode('https://qurafy.app/join/IO01IO'), isNull);
-      expect(extractInviteCode('https://qurafy.app/join/XX'), isNull);
+      expect(extractInviteCode('https://qurafy.site/join/IO01IO'), isNull);
+      expect(extractInviteCode('https://qurafy.site/join/XX'), isNull);
     });
 
     test('teks biasa → null (tak salah dibaca sebagai kode)', () {
