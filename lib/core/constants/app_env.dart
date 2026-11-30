@@ -48,6 +48,8 @@ class AppEnv {
       ? _customWebBaseUrl
       : 'https://www.qurafy.site';
 
+  /// Domain pendek tanpa skema dan `www.`, mis. `qurafy.site` untuk label
+  /// tautan undangan. Diturunkan dari [webBaseUrl] agar tidak pernah kosong.
   static String get shortWebBaseUrl =>
-      _customWebBaseUrl.replaceAll("https://www.", "");
+      webBaseUrl.replaceFirst(RegExp(r'^https?://(www\.)?'), '');
 }
