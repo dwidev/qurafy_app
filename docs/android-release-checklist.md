@@ -41,7 +41,7 @@ Status konfigurasi per 27 Nov 2026 (perlu dicek ulang sebelum rilis):
 - [ ] Cek `applicationId` build yang keluar: `uat.app.qurafy.quran` vs `app.qurafy.quran`.
 - [ ] Pastikan `targetSdk` (`flutter.targetSdkVersion`) memenuhi syarat minimum Google Play terbaru — https://developer.android.com/google/play/requirements/target-sdk
 - [ ] Konfirmasi backend prod (`BASE_URL` di `.env.prod`) hidup, HTTPS valid, dan CORS/domain tidak mengarah ke server UAT.
-      **Sementara:** `.env.prod` diarahkan ke `https://api-uat.qurafy.site` sampai API prod siap. Jangan rilis ke Play dari kondisi ini; ganti ke `https://api.qurafy.site` dan hapus catatan ini setelah API prod hidup.
+      `.env.prod` memakai `https://api.qurafy.site`. Jangan rilis ke Play sebelum DNS, HTTPS, dan deploy API prod hidup.
 - [ ] Cek `APP_KEY` / `APP_SECRET` di `.env.prod` bukan nilai dev (`qurafy_client_dev` / `secret`).
 
 ---

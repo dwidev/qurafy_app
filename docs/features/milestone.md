@@ -233,13 +233,13 @@ Ketukan lencana tercapai membuka `showGeneralDialog`:
   border tipis, sudut 22px saat belum ada background.
 - Isi kartu: header `PENCAPAIAN · 1448 H · 2026 M`, lencana, judul, caption
   (`Tercapai`/`Lencana Tertinggi`), deskripsi naratif, footer watermark
-  (logo + `Qurafy` + `qurafy.app`).
+  (logo + `Qurafy` + `qurafy.site`).
 - Aksi awal: `Tutup` dan `Bagikan` (membuka kartu penuh). Setelah kartu terbuka:
   baris tombol bulat **Edit · Simpan · Bagikan · Salin Teks**.
 - Kembali: mengecilkan kartu dan **melepas background** yang dipilih.
 - Simpan: `ShareCardImageService.capture` → galeri, nama file
   `qurafy-trofi-<slug-judul>`. Bagikan: share sheet gambar + teks
-  `<judul>\n<caption>\n<deskripsi>\n\nQurafy · qurafy.app`. Salin Teks: teks
+  `<judul>\n<caption>\n<deskripsi>\n\nQurafy · qurafy.site`. Salin Teks: teks
   yang sama ke clipboard. Toast kecil untuk sukses/gagal.
 
 ### 5.5 Edit background kartu bagikan (gratis)

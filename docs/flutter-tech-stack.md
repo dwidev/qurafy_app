@@ -41,7 +41,8 @@ Dokumen spesifikasi teknis, standar arsitektur Clean Architecture, state managem
 | **UAT (Staging)**     | `https://api-uat.qurafy.site` | `.env.uat`  | `flutter run --flavor uat --dart-define-from-file=.env.uat`   |
 | **PROD (Production)** | `https://api.qurafy.site`     | `.env.prod` | `flutter run --flavor prod --dart-define-from-file=.env.prod` |
 
-> **Sementara:** `.env.prod` masih diarahkan ke `https://api-uat.qurafy.site` sampai API prod siap, supaya build prod bisa di-smoke-test. Build dari kondisi ini belum boleh dirilis ke Play. Setelah API prod hidup, ganti `BASE_URL` di `.env.prod` lalu hapus catatan ini.
+> `.env.prod` memakai `https://api.qurafy.site`. Pastikan DNS, HTTPS, dan
+> deploy API prod sudah hidup sebelum build prod dirilis ke Play.
 
 ---
 
