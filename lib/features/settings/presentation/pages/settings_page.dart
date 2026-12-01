@@ -446,6 +446,20 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: QurafySpacing.space4 + 4.0),
+                      const QfSectionLabel('Dukungan'),
+                      const SizedBox(height: QurafySpacing.space1),
+                      SettingsGroup(
+                        children: [
+                          SettingsItem(
+                            icon: LucideIcons.heartHandshake,
+                            title: 'Dukung Qurafy',
+                            onTap: () {
+                              context.push(AppRouter.supportQurafyPath);
+                            },
+                          ),
+                        ],
+                      ),
 
                       const SizedBox(height: QurafySpacing.space4 + 8),
 

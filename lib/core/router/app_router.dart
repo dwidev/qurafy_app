@@ -61,6 +61,7 @@ import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/subscription/presentation/pages/manage_subscription_page.dart';
 import '../../features/subscription/presentation/pages/pro_promotion_page.dart';
 import '../../features/subscription/presentation/pages/subscription_plans_page.dart';
+import '../../features/subscription/presentation/pages/support_qurafy_page.dart';
 import '../../features/habit_tracker/presentation/pages/habit_tracker_page.dart';
 import '../../features/surah/presentation/pages/surah_page.dart';
 import '../../features/hifz/presentation/pages/hifz_empty_page.dart';
@@ -154,6 +155,7 @@ class AppRouter {
   static const String zikirCounterPath = '/settings/zikir';
   static const String subscriptionPlansPath = '/subscription/plans';
   static const String manageSubscriptionPath = '/subscription/manage';
+  static const String supportQurafyPath = '/subscription/support';
   static const String proPromotionPath = '/subscription/pro-promotion';
   static const String habitTrackerPath = '/habits';
 
@@ -181,9 +183,8 @@ class AppRouter {
   static String hifzRecitePath(String title, {int ayah = 1}) =>
       '$hifzRecitePathRoot?title=${Uri.encodeComponent(title)}&ayah=$ayah';
 
-  /// Membangun halaman transisi muncul dari bawah ke atas ala bottom sheet
-  /// (`Offset(0, 1)` → `Offset.zero`) khusus rute [proPromotionPath], sambil
-  /// menghormati `disableAnimations` (§6).
+  /// Membangun halaman modal penuh dengan transisi muncul dari bawah ke atas
+  /// (`Offset(0, 1)` → `Offset.zero`), menghormati `disableAnimations` (§6).
   static CustomTransitionPage<void> buildProPromotionPage({
     required LocalKey pageKey,
     required Widget child,
@@ -191,8 +192,9 @@ class AppRouter {
     return CustomTransitionPage<void>(
       key: pageKey,
       child: child,
-      transitionDuration: const Duration(milliseconds: 320),
-      reverseTransitionDuration: const Duration(milliseconds: 240),
+      fullscreenDialog: true,
+      transitionDuration: const Duration(milliseconds: 340),
+      reverseTransitionDuration: const Duration(milliseconds: 260),
       transitionsBuilder: (context, animation, secondaryAnimation, pageChild) {
         if (MediaQuery.disableAnimationsOf(context)) return pageChild;
         final curved = CurvedAnimation(
@@ -710,6 +712,14 @@ class AppRouter {
       GoRoute(
         path: manageSubscriptionPath,
         builder: (context, state) => const ManageSubscriptionPage(),
+      ),
+      GoRoute(
+        path: supportQurafyPath,
+        parentNavigatorKey: navigatorKey,
+        pageBuilder: (context, state) => buildProPromotionPage(
+          pageKey: state.pageKey,
+          child: const SupportQurafyPage(),
+        ),
       ),
       GoRoute(
         path: proPromotionPath,

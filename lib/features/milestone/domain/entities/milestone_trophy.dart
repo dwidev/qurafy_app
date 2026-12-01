@@ -500,9 +500,20 @@ const List<MilestoneTrophy> kSpecialTrophies = [
     description: 'Koleksi langka: hadir dan beraktivitas di Qurafy selama Ramadan 1448 H / 2027.',
     isSpecial: true,
   ),
+  MilestoneTrophy(
+    target: 1,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.gem,
+    icon: LucideIcons.heartHandshake,
+    label: 'Pendukung',
+    title: 'Pendukung Qurafy',
+    code: 'supporter_qurafy',
+    description: 'Lencana apresiasi bagi pembaca yang ikut mendukung keberlanjutan Qurafy bebas iklan.',
+    isSpecial: true,
+  ),
 ];
 
-/// Seluruh 43 lencana, urut keluarga seperti di layar Pencapaian.
+/// Seluruh 44 lencana, urut keluarga seperti di layar Pencapaian.
 const List<MilestoneTrophy> kAllTrophies = [
   ...kJuzTrophies,
   ...kActivityTrophies,
