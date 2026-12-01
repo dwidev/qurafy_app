@@ -179,6 +179,36 @@ class AppRouter {
   static String hifzRecitePath(String title, {int ayah = 1}) =>
       '$hifzRecitePathRoot?title=${Uri.encodeComponent(title)}&ayah=$ayah';
 
+  /// Membangun halaman transisi muncul dari bawah ke atas ala bottom sheet
+  /// (`Offset(0, 1)` → `Offset.zero`) khusus rute [proPromotionPath], sambil
+  /// menghormati `disableAnimations` (§6).
+  static CustomTransitionPage<void> buildProPromotionPage({
+    required LocalKey pageKey,
+    required Widget child,
+  }) {
+    return CustomTransitionPage<void>(
+      key: pageKey,
+      child: child,
+      transitionDuration: const Duration(milliseconds: 320),
+      reverseTransitionDuration: const Duration(milliseconds: 240),
+      transitionsBuilder: (context, animation, secondaryAnimation, pageChild) {
+        if (MediaQuery.disableAnimationsOf(context)) return pageChild;
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0.0, 1.0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: pageChild,
+        );
+      },
+    );
+  }
+
   static final GoRouter router = GoRouter(
     navigatorKey: navigatorKey,
     initialLocation: splashPath,
@@ -677,8 +707,10 @@ class AppRouter {
       ),
       GoRoute(
         path: proPromotionPath,
-        builder: (context, state) =>
-            ProPromotionPage(onDismiss: () => context.go(dashboardPath)),
+        pageBuilder: (context, state) => buildProPromotionPage(
+          pageKey: state.pageKey,
+          child: ProPromotionPage(onDismiss: () => context.go(dashboardPath)),
+        ),
       ),
       GoRoute(
         path: habitTrackerPath,
