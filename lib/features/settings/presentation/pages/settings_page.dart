@@ -301,7 +301,11 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                             photo: userPhoto,
                             isPro: entState.isPro,
                             onUpgradeTap: () {
-                              context.push(AppRouter.subscriptionPlansPath);
+                              context.push(
+                                entState.isPro
+                                    ? AppRouter.manageSubscriptionPath
+                                    : AppRouter.subscriptionPlansPath,
+                              );
                             },
                           );
                         },
@@ -415,6 +419,13 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       const SizedBox(height: QurafySpacing.space1),
                       SettingsGroup(
                         children: [
+                          SettingsItem(
+                            icon: LucideIcons.creditCard,
+                            title: 'Kelola Langganan',
+                            onTap: () {
+                              context.push(AppRouter.manageSubscriptionPath);
+                            },
+                          ),
                           SettingsItem(
                             icon: LucideIcons.shieldAlert,
                             title: 'Kebijakan Privasi',

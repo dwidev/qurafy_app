@@ -58,6 +58,7 @@ import '../../features/zakat/presentation/pages/zakat_calculator_page.dart';
 import '../../features/zikir/presentation/pages/zikir_counter_page.dart';
 import '../../features/settings/presentation/pages/bookmarks_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
+import '../../features/subscription/presentation/pages/manage_subscription_page.dart';
 import '../../features/subscription/presentation/pages/pro_promotion_page.dart';
 import '../../features/subscription/presentation/pages/subscription_plans_page.dart';
 import '../../features/habit_tracker/presentation/pages/habit_tracker_page.dart';
@@ -152,6 +153,7 @@ class AppRouter {
   static const String zakatCalculatorPath = '/settings/zakat';
   static const String zikirCounterPath = '/settings/zikir';
   static const String subscriptionPlansPath = '/subscription/plans';
+  static const String manageSubscriptionPath = '/subscription/manage';
   static const String proPromotionPath = '/subscription/pro-promotion';
   static const String habitTrackerPath = '/habits';
 
@@ -704,6 +706,10 @@ class AppRouter {
       GoRoute(
         path: subscriptionPlansPath,
         builder: (context, state) => const SubscriptionPlansPage(),
+      ),
+      GoRoute(
+        path: manageSubscriptionPath,
+        builder: (context, state) => const ManageSubscriptionPage(),
       ),
       GoRoute(
         path: proPromotionPath,
