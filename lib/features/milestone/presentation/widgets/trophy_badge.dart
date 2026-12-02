@@ -431,6 +431,7 @@ class _TrophyBadgePainter extends CustomPainter {
     TrophyShape.gem => _gem,
     TrophyShape.celestial => _celestial,
     TrophyShape.ketupat => _ketupat,
+    TrophyShape.sovereign => _sovereign,
     TrophyShape.tripleCrown => _crown,
   };
 
@@ -457,6 +458,7 @@ class _TrophyBadgePainter extends CustomPainter {
   static final Path _gem = _buildGem();
   static final Path _celestial = _buildCelestial();
   static final Path _ketupat = _buildKetupat();
+  static final Path _sovereign = _buildSovereign();
   static final Path _rosette = _buildRosette();
 
   static final Path _crownBaseBand = Path()
@@ -666,6 +668,23 @@ class _TrophyBadgePainter extends CustomPainter {
     return path..close();
   }
 
+  static Path _buildSovereign() {
+    final path = Path();
+    const steps = 140;
+    for (var i = 0; i <= steps; i++) {
+      final angle = i * 2.0 * math.pi / steps;
+      final radius = 23.2 + 1.3 * math.cos(20.0 * angle);
+      final x = 26.0 + radius * math.cos(angle);
+      final y = 30.0 + radius * math.sin(angle);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    return path..close();
+  }
+
   static Path _buildRosette() {
     final path = Path();
     for (var i = 0; i <= 96; i++) {
@@ -828,6 +847,7 @@ class _TrophyBadgePainter extends CustomPainter {
         shape != TrophyShape.star &&
         shape != TrophyShape.gem &&
         shape != TrophyShape.celestial &&
+        shape != TrophyShape.sovereign &&
         shape != TrophyShape.ketupat) {
       canvas.drawPath(
         _echoOf(outline),
@@ -912,6 +932,10 @@ class _TrophyBadgePainter extends CustomPainter {
 
     if (shape == TrophyShape.ketupat) {
       _paintKetupat(canvas, outline);
+    }
+
+    if (shape == TrophyShape.sovereign) {
+      _paintSovereign(canvas, outline);
     }
 
     if (shape == TrophyShape.celestial) {
@@ -1237,6 +1261,134 @@ class _TrophyBadgePainter extends CustomPainter {
 
     if (achieved) {
       _drawSparkle(canvas, const Offset(22.0, 19.0), 1.8);
+    }
+  }
+
+  /// Koin emas murni ber-bezel bergelombang halus (fluted bezel) dengan cincin
+  /// relief bertingkat dan untaian daun laurel emas di sekeliling mahkota tengah.
+  void _paintSovereign(Canvas canvas, Path outline) {
+    const coinCenter = Offset(26.0, 30.0);
+    const innerRadius = 18.6;
+    final innerRect = Rect.fromCircle(center: coinCenter, radius: innerRadius);
+
+    canvas.drawCircle(
+      coinCenter,
+      19.5,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..color = achieved
+            ? const Color(0xFF6B3404).withValues(alpha: 0.48)
+            : line,
+    );
+
+    if (achieved) {
+      canvas.drawCircle(
+        coinCenter,
+        innerRadius,
+        Paint()
+          ..shader = const RadialGradient(
+            center: Alignment(-0.32, -0.36),
+            radius: 1.15,
+            colors: [
+              Color(0xFFFFF9E0),
+              Color(0xFFF7C852),
+              Color(0xFFD97706),
+              Color(0xFF92400E),
+            ],
+            stops: [0.0, 0.36, 0.76, 1.0],
+          ).createShader(innerRect),
+      );
+    }
+
+    canvas.drawCircle(
+      coinCenter,
+      innerRadius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.25
+        ..shader = rim.createShader(_bounds),
+    );
+
+    final wreathColor = achieved
+        ? const Color(0xFFFFFBEB).withValues(alpha: 0.88)
+        : line;
+    final wreathShadow = achieved
+        ? const Color(0xFF6B3404).withValues(alpha: 0.42)
+        : Colors.transparent;
+
+    for (final side in const [-1.0, 1.0]) {
+      final stem = Path();
+      const stemSteps = 20;
+      for (var i = 0; i <= stemSteps; i++) {
+        final t = i / stemSteps;
+        final a = math.pi / 2.0 + side * (0.18 + t * 2.15);
+        final px = coinCenter.dx + 14.3 * math.cos(a);
+        final py = coinCenter.dy + 14.3 * math.sin(a);
+        if (i == 0) {
+          stem.moveTo(px, py);
+        } else {
+          stem.lineTo(px, py);
+        }
+      }
+      if (achieved) {
+        canvas.drawPath(
+          stem.shift(const Offset(0.0, 0.5)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.85
+            ..strokeCap = StrokeCap.round
+            ..color = wreathShadow,
+        );
+      }
+      canvas.drawPath(
+        stem,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.85
+          ..strokeCap = StrokeCap.round
+          ..color = wreathColor,
+      );
+
+      for (var k = 0; k < 5; k++) {
+        final t = 0.14 + k * 0.18;
+        final a = math.pi / 2.0 + side * (0.18 + t * 2.15);
+        final bx = coinCenter.dx + 14.3 * math.cos(a);
+        final by = coinCenter.dy + 14.3 * math.sin(a);
+        final tangent = a + side * (math.pi / 2.0) - side * 0.35;
+        final tx = bx + 3.1 * math.cos(tangent);
+        final ty = by + 3.1 * math.sin(tangent);
+        final cx1 = bx + 1.8 * math.cos(tangent - side * 0.55);
+        final cy1 = by + 1.8 * math.sin(tangent - side * 0.55);
+        final cx2 = bx + 1.8 * math.cos(tangent + side * 0.55);
+        final cy2 = by + 1.8 * math.sin(tangent + side * 0.55);
+        final leaf = Path()
+          ..moveTo(bx, by)
+          ..quadraticBezierTo(cx1, cy1, tx, ty)
+          ..quadraticBezierTo(cx2, cy2, bx, by)
+          ..close();
+        if (achieved) {
+          canvas.drawPath(
+            leaf.shift(const Offset(0.0, 0.45)),
+            Paint()..color = wreathShadow,
+          );
+        }
+        canvas.drawPath(leaf, Paint()..color = wreathColor);
+      }
+    }
+
+    final clasp = Path()
+      ..moveTo(26.0, 43.0)
+      ..lineTo(27.5, 44.5)
+      ..lineTo(26.0, 46.0)
+      ..lineTo(24.5, 44.5)
+      ..close();
+    canvas.drawPath(clasp, Paint()..color = wreathColor);
+
+    if (achieved) {
+      _drawSparkle(canvas, const Offset(26.0, 14.6), 2.2);
+      _drawSparkle(canvas, const Offset(39.8, 15.8), 2.3);
+      _drawSparkle(canvas, const Offset(12.2, 42.6), 1.7);
     }
   }
 

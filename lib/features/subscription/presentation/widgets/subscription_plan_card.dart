@@ -1,194 +1,303 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/theme.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/subscription_plan.dart';
 import '../cubit/entitlement_cubit.dart';
-import 'plan_benefit_row.dart';
 import 'plan_price_placeholder.dart';
 
-/// Kartu paket Pro di dalam carousel.
-///
-/// Design Read (`docs/design-system.md` §5 + §11):
-/// - Kartu putih flat di atas `paper`, radius 20, border `edgeSoft`, shadow
-///   timbul — mengikuti kartu elevated lainnya.
-/// - Benefit ditampilkan sebagai list ber-divider, bukan kotak ikon (§11.1).
-/// - Aksen hijau minimal: hanya chip "Paling hemat". CTA memakai `dark` (hitam).
-/// - Ikon benefit `muted`, masing-masing berbeda sesuai fiturnya.
+/// Kartu paket Pro bergaya editorial bersih tanpa kotak bertumpuk:
+/// kartu aktif memakai permukaan gradasi gelap halus dan tombol putih tegas
+/// (`QfButtonVariant.light`), sedangkan kartu samping meredup tenang dengan
+/// tombol sekunder netral.
 class SubscriptionPlanCard extends StatelessWidget {
   final SubscriptionPlan plan;
+  final bool isSelected;
+  final VoidCallback? onCardTap;
 
-  const SubscriptionPlanCard({super.key, required this.plan});
+  const SubscriptionPlanCard({
+    super.key,
+    required this.plan,
+    this.isSelected = true,
+    this.onCardTap,
+  });
 
-  /// Membangun kartu satu paket langganan.
-  ///
-  /// Susunannya dari atas ke bawah: nama paket dari server beserta penanda
-  /// unggulan, harga sebagai fokus kartu (dibungkus `Wrap` agar periode turun
-  /// baris sendiri di layar sempit ketimbang terpotong, dengan harga normal
-  /// dicoret untuk menonjolkan penghematan tahunan), daftar fitur sebagai list
-  /// ber-divider, lalu CTA hitam di dasar kartu.
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final highlighted = plan.highlighted;
     final price = planPricePlaceholder(plan);
     final strikePrice = planStrikePricePlaceholder(plan);
     final period = planPeriodLabel(plan);
     final isYearly = plan.isYearly;
-    final buttonLabel = isYearly ? 'Langganan Tahunan' : 'Langganan Bulanan';
+    final buttonLabel = isYearly ? 'Mulai Tahunan' : 'Mulai Bulanan';
 
-    return DecoratedBox(
-      decoration: planCardDecoration(context),
-      child: Padding(
-        padding: kPlanCardPadding,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    plan.displayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: typo.label.copyWith(
-                      fontSize: 12.0,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.1,
-                      color: colors.muted,
-                    ),
-                  ),
-                ),
-                if (highlighted) _HighlightChip(),
-              ],
-            ),
-            const SizedBox(height: 14.0),
+    final borderColor = isSelected
+        ? (isDark ? Colors.white.withValues(alpha: 0.22) : colors.ink)
+        : colors.edgeSoft;
 
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: 6.0,
-              runSpacing: 2.0,
+    final decoration = BoxDecoration(
+      color: isDark && isSelected ? null : colors.surface,
+      gradient: isDark && isSelected
+          ? LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [colors.planSurfaceStart, colors.planSurfaceEnd],
+            )
+          : null,
+      borderRadius: BorderRadius.circular(22.0),
+      border: Border.all(color: borderColor, width: isSelected ? 1.2 : 1.0),
+    );
+
+    final ctaVariant = isDark
+        ? (isSelected ? QfButtonVariant.light : QfButtonVariant.secondary)
+        : (isSelected ? QfButtonVariant.dark : QfButtonVariant.secondary);
+
+    return AnimatedContainer(
+      duration: QurafyTheme.motionFast,
+      curve: Curves.easeOut,
+      decoration: decoration,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onCardTap,
+          borderRadius: BorderRadius.circular(22.0),
+          child: Padding(
+            padding: const EdgeInsets.all(22.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  price ?? '-',
-                  style: typo.heading.copyWith(
-                    fontSize: 30.0,
-                    fontWeight: FontWeight.w800,
-                    color: colors.ink,
-                    letterSpacing: -1.0,
-                    height: 1.0,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 3.0),
-                  child: Text(
-                    '/ $period',
-                    style: typo.body.copyWith(
-                      fontSize: 13.0,
-                      color: colors.muted,
-                    ),
-                  ),
-                ),
-                if (strikePrice != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 3.0),
-                    child: Text(
-                      strikePrice,
-                      style: typo.body.copyWith(
-                        fontSize: 13.0,
-                        color: colors.faint,
-                        decoration: TextDecoration.lineThrough,
-                        decorationColor: colors.faint,
-                        decorationThickness: 1.2,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        plan.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: typo.label.copyWith(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.15,
+                          color: isSelected ? colors.ink : colors.muted,
+                        ),
                       ),
                     ),
+                    if (highlighted) ...[
+                      const SizedBox(width: 8.0),
+                      _MinimalSavingsBadge(emphasized: isSelected),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 16.0),
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  spacing: 4.0,
+                  runSpacing: 2.0,
+                  children: [
+                    Text(
+                      price ?? '-',
+                      style: typo.heading.copyWith(
+                        fontSize: 28.0,
+                        fontWeight: FontWeight.w700,
+                        color: colors.ink,
+                        letterSpacing: -0.9,
+                        height: 1.0,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2.5),
+                      child: Text(
+                        '/$period',
+                        style: typo.body.copyWith(
+                          fontSize: 13.0,
+                          color: colors.muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6.0),
+                Wrap(
+                  spacing: 6.0,
+                  runSpacing: 2.0,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (strikePrice != null)
+                      Text(
+                        strikePrice,
+                        style: typo.caption.copyWith(
+                          fontSize: 12.0,
+                          color: colors.faint,
+                          decoration: TextDecoration.lineThrough,
+                          decorationColor: colors.faint,
+                        ),
+                      ),
+                    Text(
+                      isYearly ? 'Hemat 43%' : 'Fleksibel bulanan',
+                      style: typo.caption.copyWith(
+                        fontSize: 12.0,
+                        color: colors.muted,
+                      ),
+                    ),
+                    Text(
+                      '·',
+                      style: typo.caption.copyWith(
+                        fontSize: 12.0,
+                        color: colors.faint,
+                      ),
+                    ),
+                    Text(
+                      kPlanPricePlaceholderNotice,
+                      style: typo.caption.copyWith(
+                        fontSize: 11.5,
+                        color: colors.faint,
+                      ),
+                    ),
+                  ],
+                ),
+                if (plan.featureItems.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 18.0),
+                    child: Divider(
+                      height: 1.0,
+                      thickness: 1.0,
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : colors.edgeSoft,
+                    ),
                   ),
+                  _CleanFeatureColumn(
+                    items: plan.featureItems,
+                    checkHighlighted: isSelected,
+                  ),
+                ],
+                const SizedBox(height: 22.0),
+                QfButton(
+                  onPressed: () => _onSubscribeTap(context),
+                  variant: ctaVariant,
+                  size: QfButtonSize.lg,
+                  expand: true,
+                  label: buttonLabel,
+                ),
               ],
             ),
-            const SizedBox(height: 6.0),
-
-            Text(
-              _savingsCopy(plan),
-              style: typo.caption.copyWith(
-                fontSize: 11.5,
-                color: colors.faint,
-                height: 1.35,
-              ),
-            ),
-            const SizedBox(height: 4.0),
-            Text(
-              kPlanPricePlaceholderNotice,
-              style: typo.caption.copyWith(fontSize: 10.5, color: colors.faint),
-            ),
-
-            const SizedBox(height: 16.0),
-
-            PlanBenefitList(
-              items: plan.featureItems,
-              featureKeys: plan.features,
-            ),
-
-            const SizedBox(height: 20.0),
-
-            QfButton(
-              onPressed: () => _onSubscribeTap(context),
-              variant: QfButtonVariant.dark,
-              size: QfButtonSize.lg,
-              expand: true,
-              label: buttonLabel,
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  String _savingsCopy(SubscriptionPlan plan) {
-    if (plan.isYearly) {
-      return 'Hemat Rp149.000 dibanding langganan bulanan';
-    }
-    return 'Hemat Rp10.000 dari harga normal · berhenti kapan saja';
-  }
-
-  /// Belum ada alur pembelian, jadi ketukan ini tidak menjual apa pun.
-  ///
-  /// Yang dikerjakan hanya sinkronisasi paksa: status yang diaktifkan di luar
-  /// aplikasi (admin grant, pembelian lewat toko) langsung terlihat tanpa
-  /// menunggu TTL cache habis.
   void _onSubscribeTap(BuildContext context) {
     context.read<EntitlementCubit>().refreshNow();
     QfSnackBar.success(
       context,
-      'Pembelian akan segera tersedia. Status diperbarui.',
+      'Pembelian ${plan.displayName} segera tersedia. Status diperbarui.',
     );
   }
 }
 
-/// Chip "Paling hemat": aksen hijau lembut di kartu unggulan.
-class _HighlightChip extends StatelessWidget {
+/// Daftar fitur bersih langsung di atas permukaan kartu tanpa bingkai dalam tambahan.
+class _CleanFeatureColumn extends StatelessWidget {
+  final List<PlanFeatureItem> items;
+  final bool checkHighlighted;
+
+  const _CleanFeatureColumn({
+    required this.items,
+    required this.checkHighlighted,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(height: 12.0),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2.0),
+                child: Icon(
+                  LucideIcons.check,
+                  size: 15.0,
+                  color: checkHighlighted ? colors.accent : colors.muted,
+                ),
+              ),
+              const SizedBox(width: 11.0),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      items[i].title,
+                      style: typo.body.copyWith(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: colors.ink,
+                        height: 1.3,
+                      ),
+                    ),
+                    if (items[i].subtitle != null) ...[
+                      const SizedBox(height: 2.0),
+                      Text(
+                        items[i].subtitle!,
+                        style: typo.caption.copyWith(
+                          fontSize: 12.0,
+                          color: colors.muted,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Pil penanda "Paling hemat" minimalis tanpa efek neon berlebihan.
+class _MinimalSavingsBadge extends StatelessWidget {
+  final bool emphasized;
+
+  const _MinimalSavingsBadge({required this.emphasized});
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
+      padding: const EdgeInsets.symmetric(horizontal: 9.0, vertical: 3.5),
       decoration: BoxDecoration(
-        color: colors.accentSoft,
+        color: emphasized ? colors.accentSoft : colors.edgeSoft,
         borderRadius: BorderRadius.circular(999.0),
       ),
       child: Text(
         'Paling hemat',
         style: typo.caption.copyWith(
-          fontSize: 10.0,
-          fontWeight: FontWeight.w700,
-          color: colors.accent,
-          letterSpacing: -0.1,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+          color: emphasized ? colors.accent : colors.muted,
+          height: 1.1,
         ),
       ),
     );

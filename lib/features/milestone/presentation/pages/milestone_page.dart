@@ -163,6 +163,7 @@ class _MilestoneShelfList extends StatelessWidget {
                 'Penjaga Malam' => 'Sepertiga malam',
                 'Ramadan 2027' => 'Aktif di Ramadan',
                 'Pendukung Qurafy' => 'Dukung Qurafy',
+                'Anggota Pro' => 'Langganan Pro perdana',
                 _ => 'Terkunci',
               };
             },

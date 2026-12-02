@@ -52,24 +52,32 @@ class ProfileCard extends StatelessWidget {
               children: [
                 _ProfileAvatar(name: name, photo: photo),
                 const SizedBox(width: 16),
-                // User Details
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Nama pemilik akun. Bobot hanya w500: hierarki di sini
-                      // dibawa ukuran (16 vs caption email), bukan ketebalan —
-                      // `bold` membuat dua baris ini berebut perhatian.
-                      Text(
-                        name,
-                        style: typography.body.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: colors.ink,
-                          fontSize: 16,
-                          letterSpacing: -0.2,
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: typography.body.copyWith(
+                                fontWeight: FontWeight.w500,
+                                color: colors.ink,
+                                fontSize: 16.0,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                          ),
+                          if (isPro) ...[
+                            const SizedBox(width: 6.0),
+                            const QfProMedalBadge(size: 16.0),
+                          ],
+                        ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 2.0),
                       Text(
                         email,
                         style: typography.caption.copyWith(color: colors.muted),

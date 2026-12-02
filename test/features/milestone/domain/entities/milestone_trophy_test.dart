@@ -73,7 +73,7 @@ void main() {
     });
   });
 
-  test('semua 44 lencana punya kode stabil dan unik', () {
+  test('semua 45 lencana punya kode stabil dan unik', () {
     final all = [
       ...kJuzTrophies,
       ...kActivityTrophies,
@@ -83,7 +83,7 @@ void main() {
     ];
     final codes = all.map((t) => t.code).toList();
 
-    expect(all.length, 44);
+    expect(all.length, 45);
     expect(codes, everyElement(isNotNull));
     expect(codes.toSet().length, all.length);
     expect(kJuzTrophies.last.code, 'juz_30');
@@ -99,8 +99,21 @@ void main() {
         'night_guard',
         'ramadan_presence_2027',
         'supporter_qurafy',
+        'first_pro_member',
       ]),
     );
+  });
+
+  test('koleksi langka memuat lencana eksklusif Anggota Pro berbentuk sovereign emas', () {
+    final proMember = kSpecialTrophies.firstWhere(
+      (t) => t.code == 'first_pro_member',
+    );
+
+    expect(proMember.isSpecial, isTrue);
+    expect(proMember.title, 'Anggota Pro');
+    expect(proMember.tier, TrophyTier.legendary);
+    expect(proMember.shape, TrophyShape.sovereign);
+    expect(proMember.description, isNotEmpty);
   });
 
   test('koleksi langka memuat lencana Pendukung Qurafy berbentuk permata', () {

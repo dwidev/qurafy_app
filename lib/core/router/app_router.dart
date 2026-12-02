@@ -707,7 +707,11 @@ class AppRouter {
       ),
       GoRoute(
         path: subscriptionPlansPath,
-        builder: (context, state) => const SubscriptionPlansPage(),
+        parentNavigatorKey: navigatorKey,
+        pageBuilder: (context, state) => buildProPromotionPage(
+          pageKey: state.pageKey,
+          child: const SubscriptionPlansPage(),
+        ),
       ),
       GoRoute(
         path: manageSubscriptionPath,

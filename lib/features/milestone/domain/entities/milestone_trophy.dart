@@ -20,6 +20,9 @@ enum TrophyShape {
 
   /// Anyaman ketupat: lencana koleksi Ramadan.
   ketupat,
+
+  /// Lambang perisai bermahkota emas 24K dengan dial oniks dalam khusus Anggota Pro.
+  sovereign,
 }
 
 /// Tingkat kelangkaan trofi.
@@ -511,9 +514,20 @@ const List<MilestoneTrophy> kSpecialTrophies = [
     description: 'Lencana apresiasi bagi pembaca yang ikut mendukung keberlanjutan Qurafy bebas iklan.',
     isSpecial: true,
   ),
+  MilestoneTrophy(
+    target: 1,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.sovereign,
+    icon: LucideIcons.crown,
+    label: 'Pro',
+    title: 'Anggota Pro',
+    code: 'first_pro_member',
+    description: 'Lencana kehormatan eksklusif saat pertama kali bergabung menjadi anggota Qurafy Pro.',
+    isSpecial: true,
+  ),
 ];
 
-/// Seluruh 44 lencana, urut keluarga seperti di layar Pencapaian.
+/// Seluruh 45 lencana, urut keluarga seperti di layar Pencapaian.
 const List<MilestoneTrophy> kAllTrophies = [
   ...kJuzTrophies,
   ...kActivityTrophies,

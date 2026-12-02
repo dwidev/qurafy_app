@@ -1,24 +1,36 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
+import '../../../../core/design_system/theme.dart';
+import '../../../../core/design_system/trophy_palette.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/cards/qf_plan_surface.dart';
+import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/qf_pro_badge.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
+import '../../../legal/presentation/pages/legal_page.dart';
 import '../../domain/entities/entitlement.dart';
 import '../../domain/entities/subscription_plan.dart';
 import '../cubit/entitlement_cubit.dart';
 import '../cubit/entitlement_state.dart';
 import '../cubit/subscription_plans_cubit.dart';
 import '../cubit/subscription_plans_state.dart';
-import '../widgets/free_plan_card.dart';
 import '../widgets/plan_feature_icons.dart';
-import '../widgets/subscription_plan_card.dart';
+import '../widgets/plan_price_placeholder.dart';
 
+/// Halaman penuh bertema gelap dengan transisi muncul dari bawah ke atas,
+/// menampilkan pratinjau lencana eksklusif `Anggota Pro`, daftar fitur Pro
+/// tunggal tanpa duplikasi, pemilih paket berdampingan, dan satu tombol CTA
+/// putih tegas di dasar layar.
 class SubscriptionPlansPage extends StatefulWidget {
   const SubscriptionPlansPage({super.key});
 
@@ -28,6 +40,7 @@ class SubscriptionPlansPage extends StatefulWidget {
 
 class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
   late final SubscriptionPlansCubit _plansCubit;
+  String? _selectedPlanId;
 
   @override
   void initState() {
@@ -42,84 +55,505 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
     super.dispose();
   }
 
+  void _dismiss(BuildContext context) {
+    Navigator.of(context).maybePop();
+  }
+
+  void _selectPlan(String planId) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _selectedPlanId = planId;
+    });
+  }
+
+  List<SubscriptionPlan> _orderedPaidPlans(List<SubscriptionPlan> plans) {
+    final paid = plans.where((plan) => !plan.isFree).toList()
+      ..sort((a, b) {
+        if (a.highlighted == b.highlighted) {
+          return a.sortOrder.compareTo(b.sortOrder);
+        }
+        return a.highlighted ? -1 : 1;
+      });
+    return paid;
+  }
+
+  SubscriptionPlan? _resolveSelectedPlan(List<SubscriptionPlan> paidPlans) {
+    if (paidPlans.isEmpty) return null;
+    if (_selectedPlanId != null) {
+      final matched = paidPlans
+          .where((plan) => plan.id == _selectedPlanId)
+          .firstOrNull;
+      if (matched != null) return matched;
+    }
+    return paidPlans.where((plan) => plan.highlighted).firstOrNull ??
+        paidPlans.where((plan) => plan.isYearly).firstOrNull ??
+        paidPlans.first;
+  }
+
+  void _onSubscribeTap(BuildContext innerContext, SubscriptionPlan plan) {
+    HapticFeedback.lightImpact();
+    innerContext.read<EntitlementCubit>().refreshNow();
+    QfSnackBar.success(
+      innerContext,
+      'Pembelian ${plan.displayName} segera tersedia. Status diperbarui.',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    return Theme(
+      data: QurafyTheme.dark,
+      child: Builder(
+        builder: (darkContext) {
+          final colors = darkContext.colors;
 
-    return Scaffold(
-      backgroundColor: colors.paper,
-      body: SafeArea(
-        bottom: false,
-        child: BlocBuilder<EntitlementCubit, EntitlementState>(
-          builder: (context, state) {
-            if (state.isPro) {
+          return BlocBuilder<EntitlementCubit, EntitlementState>(
+            builder: (context, entitlementState) {
               return BlocBuilder<
                 SubscriptionPlansCubit,
                 SubscriptionPlansState
               >(
                 bloc: _plansCubit,
                 builder: (context, plansState) {
-                  final proPlan = plansState is SubscriptionPlansLoaded
-                      ? plansState.plans
-                            .where((plan) => !plan.isFree)
-                            .firstOrNull
-                      : null;
-                  return _ProStatusView(
-                    entitlement: state.entitlementOrNull ?? Entitlement.free,
-                    featureItems: proPlan?.featureItems ?? const [],
-                    featureKeys: proPlan?.features ?? const [],
+                  final paidPlans = plansState is SubscriptionPlansLoaded
+                      ? _orderedPaidPlans(plansState.plans)
+                      : const <SubscriptionPlan>[];
+                  final selectedPlan = _resolveSelectedPlan(paidPlans);
+
+                  return Scaffold(
+                    backgroundColor: colors.paper,
+                    body: Column(
+                      children: [
+                        Expanded(
+                          child: CustomScrollView(
+                            physics: const BouncingScrollPhysics(
+                              parent: AlwaysScrollableScrollPhysics(),
+                            ),
+                            slivers: [
+                              _PlansParallaxSliverAppBar(
+                                onClose: () => _dismiss(darkContext),
+                              ),
+                              SliverToBoxAdapter(
+                                child: SafeArea(
+                                  top: false,
+                                  bottom:
+                                      selectedPlan == null ||
+                                      entitlementState.isPro,
+                                  child: Center(
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 480.0,
+                                      ),
+                                      child: entitlementState.isPro
+                                          ? _ProStatusView(
+                                              entitlement:
+                                                  entitlementState
+                                                      .entitlementOrNull ??
+                                                  Entitlement.free,
+                                              featureItems:
+                                                  selectedPlan?.featureItems ??
+                                                  const [],
+                                              featureKeys:
+                                                  selectedPlan?.features ??
+                                                  const [],
+                                            )
+                                          : _PlansBodySwitch(
+                                              state: plansState,
+                                              paidPlans: paidPlans,
+                                              selectedPlan: selectedPlan,
+                                              onSelectPlan: _selectPlan,
+                                              onRetry: _plansCubit.load,
+                                            ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (!entitlementState.isPro && selectedPlan != null)
+                          Builder(
+                            builder: (scaffoldContext) =>
+                                _StickyPlanCheckoutBar(
+                                  selectedPlan: selectedPlan,
+                                  onSubscribeTap: () => _onSubscribeTap(
+                                    scaffoldContext,
+                                    selectedPlan,
+                                  ),
+                                ),
+                          ),
+                      ],
+                    ),
                   );
                 },
               );
-            }
+            },
+          );
+        },
+      ),
+    );
+  }
+}
 
-            return _CatalogBody(plansCubit: _plansCubit);
-          },
+/// `SliverAppBar` penuh ber-efek parallax dengan foto pembaca (`hero-showing-mobile.jpg`).
+class _PlansParallaxSliverAppBar extends StatelessWidget {
+  final VoidCallback onClose;
+
+  const _PlansParallaxSliverAppBar({required this.onClose});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+    final topInset = MediaQuery.paddingOf(context).top;
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final textScale = MediaQuery.textScalerOf(context).scale(14.0) / 14.0;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+
+    final collapsedToolbarHeight = 64.0 * textScale.clamp(1.0, 1.35);
+    final extraCopyRoom = ((textScale - 1.0).clamp(0.0, 1.2)) * 115.0;
+    final expandedContentHeight =
+        (screenHeight * 0.42).clamp(295.0, 370.0) + extraCopyRoom;
+    final maxExtent = topInset + expandedContentHeight;
+    final minExtent = topInset + collapsedToolbarHeight;
+
+    return SliverAppBar(
+      pinned: true,
+      stretch: !disableAnimations,
+      automaticallyImplyLeading: false,
+      backgroundColor: colors.paper,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0.0,
+      scrolledUnderElevation: 0.0,
+      toolbarHeight: collapsedToolbarHeight,
+      collapsedHeight: collapsedToolbarHeight,
+      expandedHeight: expandedContentHeight,
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: QurafySpacing.space2),
+          child: _PlansCloseButton(onPressed: onClose),
+        ),
+      ],
+      flexibleSpace: LayoutBuilder(
+        builder: (context, constraints) {
+          final currentHeight = constraints.biggest.height;
+          final delta = (maxExtent - minExtent).clamp(1.0, double.infinity);
+          final expandRatio = ((currentHeight - minExtent) / delta).clamp(
+            0.0,
+            1.0,
+          );
+          final collapseRatio = 1.0 - expandRatio;
+          final expandedLeadOpacity = ((expandRatio - 0.30) / 0.70).clamp(
+            0.0,
+            1.0,
+          );
+          final collapsedBarOpacity = ((collapseRatio - 0.62) / 0.38).clamp(
+            0.0,
+            1.0,
+          );
+          final borderOpacity = ((collapseRatio - 0.85) / 0.15).clamp(0.0, 1.0);
+
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              FlexibleSpaceBar(
+                collapseMode: disableAnimations
+                    ? CollapseMode.pin
+                    : CollapseMode.parallax,
+                stretchModes: disableAnimations
+                    ? const <StretchMode>[]
+                    : const <StretchMode>[StretchMode.zoomBackground],
+                background: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 68.0 + extraCopyRoom),
+                      child: Image.asset(
+                        'assets/images/hero-showing-mobile.jpg',
+                        fit: BoxFit.cover,
+                        alignment: const Alignment(0.0, -0.82),
+                        semanticLabel: 'Pembaca memperlihatkan jadwal khatam dan konsistensi harian di Qurafy',
+                      ),
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            colors.paper.withValues(alpha: 0.26),
+                            Colors.transparent,
+                            colors.paper.withValues(alpha: 0.88),
+                            colors.paper,
+                          ],
+                          stops: const [0.0, 0.30, 0.65, 0.82],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (collapseRatio > 0.0)
+                IgnorePointer(
+                  child: ColoredBox(
+                    color: colors.paper.withValues(alpha: collapseRatio * 0.94),
+                  ),
+                ),
+              if (expandedLeadOpacity > 0.0)
+                Positioned(
+                  left: QurafySpacing.space5,
+                  right: QurafySpacing.space5,
+                  bottom: QurafySpacing.space3,
+                  child: IgnorePointer(
+                    ignoring: expandedLeadOpacity < 0.2,
+                    child: Opacity(
+                      opacity: expandedLeadOpacity,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 480.0),
+                          child: const _ExpandedPlansHeroCopy(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (collapsedBarOpacity > 0.0)
+                Positioned(
+                  top: topInset,
+                  left: QurafySpacing.space5,
+                  right: 64.0,
+                  height: collapsedToolbarHeight,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: collapsedBarOpacity,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420.0),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const _ProBrandRow(
+                                logoSize: 16.0,
+                                fontSize: 14.0,
+                                badgeSize: 8.5,
+                              ),
+                              const SizedBox(height: 2.0),
+                              Text(
+                                'Ritme khatam lebih tenang & terjaga',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: typo.label.copyWith(
+                                  fontSize: 12.0,
+                                  fontWeight: FontWeight.w500,
+                                  color: colors.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (borderOpacity > 0.0)
+                Positioned(
+                  left: 0.0,
+                  right: 0.0,
+                  bottom: 0.0,
+                  child: IgnorePointer(
+                    child: ColoredBox(
+                      color: colors.edgeSoft.withValues(alpha: borderOpacity),
+                      child: const SizedBox(height: 1.0),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Baris identitas merek Qurafy Pro dengan logo `assets/logo.png` dan wordmark.
+class _ProBrandRow extends StatelessWidget {
+  final double logoSize;
+  final double fontSize;
+  final double badgeSize;
+
+  const _ProBrandRow({
+    required this.logoSize,
+    required this.fontSize,
+    required this.badgeSize,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Image.asset(
+          'assets/logo.png',
+          width: logoSize,
+          height: logoSize,
+          filterQuality: FilterQuality.medium,
+          cacheWidth: (logoSize * 3.0).round(),
+        ),
+        const SizedBox(width: 7.0),
+        QfQurafyProWordmark(
+          fontSize: fontSize,
+          textColor: colors.ink,
+          badgeSize: badgeSize,
+        ),
+      ],
+    );
+  }
+}
+
+/// Pengantar editorial di puncak foto hero.
+class _ExpandedPlansHeroCopy extends StatelessWidget {
+  const _ExpandedPlansHeroCopy();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _ProBrandRow(logoSize: 20.0, fontSize: 16.0, badgeSize: 9.5),
+        const SizedBox(height: QurafySpacing.space2 + 2.0),
+        Text(
+          'Ritme khatam lebih tenang & terjaga',
+          style: typo.heading.copyWith(
+            fontSize: 23.0,
+            fontWeight: FontWeight.w700,
+            color: colors.ink,
+            height: 1.22,
+            letterSpacing: -0.35,
+          ),
+        ),
+        const SizedBox(height: QurafySpacing.space2),
+        Text(
+          'Ruang kelola tilawah lengkap tanpa mengubah bacaan mushaf harian yang tetap gratis.',
+          style: typo.body.copyWith(
+            fontSize: 13.5,
+            color: colors.muted,
+            height: 1.45,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Tombol tutup bundar ringkas (visual 32dp, area sentuh penuh 48x48dp).
+class _PlansCloseButton extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const _PlansCloseButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Semantics(
+      button: true,
+      label: 'Tutup halaman pilihan paket',
+      child: Tooltip(
+        message: 'Tutup',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: SizedBox(
+            width: 48.0,
+            height: 48.0,
+            child: Center(
+              child: Material(
+                color: colors.paper.withValues(alpha: 0.62),
+                shape: CircleBorder(
+                  side: BorderSide(
+                    color: colors.faint.withValues(alpha: 0.65),
+                    width: 1.0,
+                  ),
+                ),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onPressed,
+                  child: SizedBox(
+                    width: 32.0,
+                    height: 32.0,
+                    child: Icon(LucideIcons.x, size: 15.0, color: colors.body),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// Pembungkus katalog: memuat daftar paket dari server lalu menyerahkannya ke
-/// katalog. Loading, kosong, dan gagal ditangani terpisah supaya pengguna tahu
-/// bedanya "belum ada paket" dan "gagal memuat".
-class _CatalogBody extends StatelessWidget {
-  final SubscriptionPlansCubit plansCubit;
+/// Pengalih tampilan state katalog (memuat, kosong, gagal, atau siap tampil).
+class _PlansBodySwitch extends StatelessWidget {
+  final SubscriptionPlansState state;
+  final List<SubscriptionPlan> paidPlans;
+  final SubscriptionPlan? selectedPlan;
+  final ValueChanged<String> onSelectPlan;
+  final VoidCallback onRetry;
 
-  const _CatalogBody({required this.plansCubit});
+  const _PlansBodySwitch({
+    required this.state,
+    required this.paidPlans,
+    required this.selectedPlan,
+    required this.onSelectPlan,
+    required this.onRetry,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<SubscriptionPlansCubit, SubscriptionPlansState>(
-      bloc: plansCubit,
-      builder: (context, state) {
-        return switch (state) {
-          SubscriptionPlansLoaded(:final plans) when plans.isNotEmpty =>
-            _CatalogView(plans: plans),
-          SubscriptionPlansLoaded() => _CatalogMessageView(
-            title: 'Katalog belum tersedia',
-            message: 'Belum ada paket yang bisa ditampilkan saat ini.',
-            onRetry: plansCubit.load,
-          ),
-          SubscriptionPlansError(:final message) => _CatalogMessageView(
-            title: 'Gagal memuat paket',
-            message: message,
-            onRetry: plansCubit.load,
-          ),
-          _ => const Center(
-            child: Padding(
-              padding: EdgeInsets.all(QurafySpacing.space6),
-              child: CircularProgressIndicator(strokeWidth: 2.0),
-            ),
-          ),
-        };
-      },
-    );
+    return switch (state) {
+      SubscriptionPlansLoaded()
+          when paidPlans.isNotEmpty && selectedPlan != null =>
+        _UnifiedPlansContent(
+          allPlans: (state as SubscriptionPlansLoaded).plans,
+          paidPlans: paidPlans,
+          selectedPlan: selectedPlan!,
+          onSelectPlan: onSelectPlan,
+        ),
+      SubscriptionPlansLoaded() => Padding(
+        padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space8),
+        child: _CatalogMessageView(
+          title: 'Katalog belum tersedia',
+          message: 'Belum ada paket yang bisa ditampilkan saat ini.',
+          onRetry: onRetry,
+        ),
+      ),
+      SubscriptionPlansError(:final message) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space8),
+        child: _CatalogMessageView(
+          title: 'Gagal memuat paket',
+          message: message,
+          onRetry: onRetry,
+        ),
+      ),
+      _ => const Padding(
+        padding: EdgeInsets.symmetric(vertical: QurafySpacing.space8),
+        child: Center(child: CircularProgressIndicator(strokeWidth: 2.0)),
+      ),
+    };
   }
 }
 
-/// Layar status katalog (kosong / gagal) dengan tombol coba lagi.
+/// Pesan status kosong atau gagal beserta tombol coba lagi.
 class _CatalogMessageView extends StatelessWidget {
   final String title;
   final String message;
@@ -136,263 +570,217 @@ class _CatalogMessageView extends StatelessWidget {
     final colors = context.colors;
     final typo = context.typography;
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(LucideIcons.packageX, size: 32.0, color: colors.muted),
-            const SizedBox(height: QurafySpacing.space3),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: typo.heading.copyWith(
-                fontSize: 17.0,
-                fontWeight: FontWeight.w700,
-                color: colors.ink,
-              ),
-            ),
-            const SizedBox(height: QurafySpacing.space2),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: typo.body.copyWith(
-                fontSize: 13.5,
-                color: colors.muted,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: QurafySpacing.space5),
-            QfButton(
-              onPressed: onRetry,
-              variant: QfButtonVariant.secondary,
-              size: QfButtonSize.md,
-              label: 'Coba lagi',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Katalog langganan untuk pengguna Free.
-///
-/// Tampilan carousel horizontal: pengguna membandingkan kartu Pro (Tahunan/Bulanan)
-/// dan kartu Gratis berdampingan.
-///
-/// Desain modern & clean:
-/// - Kartu tidak memiliki scroll internal (seluruh konten tampil utuh).
-/// - Seluruh halaman yang menggulir vertikal dengan `SingleChildScrollView`.
-/// - Tombol hitam elegan `QfButtonVariant.dark` di dasar setiap kartu Pro.
-/// - Status bar netral di dasar kartu Gratis.
-class _CatalogView extends StatefulWidget {
-  /// Paket dari server, sudah terurut menurut `sortOrder`.
-  final List<SubscriptionPlan> plans;
-
-  const _CatalogView({required this.plans});
-
-  @override
-  State<_CatalogView> createState() => _CatalogViewState();
-}
-
-class _CatalogViewState extends State<_CatalogView> {
-  late final PageController _pageController;
-  late int _currentPage;
-
-  /// Tinggi carousel, diukur dari kartu tertinggi (fitur terbanyak). `null`
-  /// sebelum pengukuran selesai — carousel dirender `SizedBox.shrink()` dulu
-  /// supaya tak ada frame awal yang overflow.
-  double? _carouselHeight;
-
-  /// Probe untuk mengukur tinggi alami kartu tertinggi.
-  final GlobalKey _probeKey = GlobalKey();
-
-  /// Urutan kartu di carousel: Gratis paling kiri, lalu paket berbayar dengan
-  /// unggulan (tahunan) lebih dulu, disusul bulanan.
-  List<SubscriptionPlan> get _orderedPlans {
-    final free = widget.plans.where((plan) => plan.isFree).toList();
-    final paid = widget.plans.where((plan) => !plan.isFree).toList()
-      ..sort((a, b) {
-        if (a.highlighted == b.highlighted) {
-          return a.sortOrder.compareTo(b.sortOrder);
-        }
-        return a.highlighted ? -1 : 1;
-      });
-    return [...free, ...paid];
-  }
-
-  /// Menentukan kartu yang aktif pertama kali.
-  ///
-  /// Pilihannya adalah paket unggulan (tahunan), bukan Gratis, supaya pengguna
-  /// langsung melihat penawaran terbaik. Bila server tidak menandai paket mana
-  /// pun sebagai unggulan, paket tahunan dipakai; bila itu pun tidak ada,
-  /// daftar dimulai dari kartu pertama.
-  @override
-  void initState() {
-    super.initState();
-    final plans = _orderedPlans;
-    var initial = plans.indexWhere((plan) => plan.highlighted);
-    if (initial < 0) {
-      initial = plans.indexWhere((plan) => plan.isYearly);
-    }
-    if (initial < 0) initial = 0;
-    _currentPage = initial;
-    _pageController = PageController(
-      viewportFraction: 0.85,
-      initialPage: initial,
-    );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measureHeight());
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
-
-  /// Membaca tinggi alami kartu tertinggi dan memperbarui tinggi carousel.
-  void _measureHeight() {
-    final ctx = _probeKey.currentContext;
-    if (ctx == null || !mounted) return;
-    final box = ctx.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) return;
-    final height = box.size.height;
-    if ((_carouselHeight ?? 0) != height) {
-      setState(() => _carouselHeight = height);
-    }
-  }
-
-  /// Membangun lembar katalog langganan.
-  ///
-  /// Susunannya dari atas ke bawah: bilah tutup, header editorial yang ringkas,
-  /// probe tersembunyi, carousel kartu, lalu indikator titik. Dua bagian punya
-  /// alasan yang tidak terbaca dari kodenya:
-  ///
-  /// Probe diukur di luar aliran visual (`Align`, bukan `Expanded`) karena
-  /// tujuannya mengukur tinggi alami kartu tertinggi. Lebarnya harus sama
-  /// persis dengan satu halaman `PageView` (0.85 × lebar layar) agar angka yang
-  /// terukur benar-benar tinggi kartu, bukan tinggi hasil peregangan kolom.
-  ///
-  /// Carousel memakai `PageView` karena kartu aktif harus nge-snap ke tengah
-  /// dengan kartu kiri dan kanan mengintip; tiap kartu setinggi kontennya
-  /// sendiri lalu diposisikan di tengah vertikal.
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typo = context.typography;
-
-    final plans = _orderedPlans;
-    final safeIndex = _currentPage.clamp(0, plans.length - 1);
-    final pageWidth = MediaQuery.sizeOf(context).width * 0.85;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measureHeight());
-
-    return SingleChildScrollView(
-      padding: EdgeInsets.only(
-        bottom: QurafySpacing.space6 + MediaQuery.of(context).padding.bottom,
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space6),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _CloseBar(onClose: () => context.pop()),
-
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: QurafySpacing.space5,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const QfQurafyProWordmark(fontSize: 17.0, badgeSize: 9.0),
-                const SizedBox(height: 12.0),
-                Text(
-                  'Jangan biarkan sibuk\nmemutus khatammu',
-                  style: typo.heading.copyWith(
-                    fontSize: 27.0,
-                    fontWeight: FontWeight.w800,
-                    color: colors.ink,
-                    height: 1.15,
-                    letterSpacing: -0.8,
-                  ),
-                ),
-                const SizedBox(height: 8.0),
-                Text(
-                  'Bersama Al-Qur\'an, sedikit demi sedikit hingga khatam.',
-                  style: typo.body.copyWith(
-                    fontSize: 13.5,
-                    color: colors.muted,
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: QurafySpacing.space5),
-
-          Align(
-            alignment: Alignment.topLeft,
-            child: _MeasureProbe(
-              probeKey: _probeKey,
-              plans: plans,
-              width: pageWidth,
-            ),
-          ),
+          Icon(LucideIcons.packageX, size: 28.0, color: colors.muted),
           const SizedBox(height: QurafySpacing.space3),
-          _PlanCarousel(
-            plans: plans,
-            controller: _pageController,
-            currentIndex: _currentPage,
-            height: _carouselHeight,
-            onPageChanged: (index) => setState(() => _currentPage = index),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: typo.heading.copyWith(
+              fontSize: 16.5,
+              fontWeight: FontWeight.w600,
+              color: colors.ink,
+            ),
           ),
-          const SizedBox(height: QurafySpacing.space3),
-          _PlanDots(count: plans.length, currentIndex: safeIndex),
-          const SizedBox(height: QurafySpacing.space5),
-          const _TrustNote(),
+          const SizedBox(height: QurafySpacing.space2),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: typo.body.copyWith(
+              fontSize: 13.0,
+              color: colors.muted,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space4),
+          QfButton(
+            onPressed: onRetry,
+            variant: QfButtonVariant.secondary,
+            size: QfButtonSize.md,
+            label: 'Coba lagi',
+          ),
         ],
       ),
     );
   }
 }
 
-/// Probe pengukur tinggi: merender seluruh kartu dalam satu `Row` (lebar sama
-/// dengan halaman PageView) lalu membaca tinggi kartu tertinggi — tanpa cat
-/// (opacity 0) dan tanpa memakan ruang vertikal.
-class _MeasureProbe extends StatelessWidget {
-  final GlobalKey probeKey;
-  final List<SubscriptionPlan> plans;
-  final double width;
+/// Konten terpadu Opsi 1: banner lencana eksklusif `Anggota Pro` beranimasi 3D,
+/// daftar fitur Pro tunggal tanpa duplikasi, dan kartu pemilih paket berdampingan.
+class _UnifiedPlansContent extends StatelessWidget {
+  final List<SubscriptionPlan> allPlans;
+  final List<SubscriptionPlan> paidPlans;
+  final SubscriptionPlan selectedPlan;
+  final ValueChanged<String> onSelectPlan;
 
-  const _MeasureProbe({
-    required this.probeKey,
-    required this.plans,
-    required this.width,
+  const _UnifiedPlansContent({
+    required this.allPlans,
+    required this.paidPlans,
+    required this.selectedPlan,
+    required this.onSelectPlan,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 0.0,
-      width: width,
-      child: OverflowBox(
-        maxHeight: double.infinity,
-        alignment: Alignment.topLeft,
-        child: Offstage(
-          offstage: true,
-          child: IntrinsicHeight(
-            key: probeKey,
+    final freePlan = allPlans.where((plan) => plan.isFree).firstOrNull;
+    final featureSource = selectedPlan.featureItems.isNotEmpty
+        ? selectedPlan
+        : (paidPlans
+                  .where((plan) => plan.featureItems.isNotEmpty)
+                  .firstOrNull ??
+              selectedPlan);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        QurafySpacing.space5,
+        QurafySpacing.space3,
+        QurafySpacing.space5,
+        QurafySpacing.space6,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _ExclusiveProTrophyBanner(),
+          const SizedBox(height: QurafySpacing.space6),
+          const QfSectionLabel('Pilih siklus langganan'),
+          const SizedBox(height: QurafySpacing.space3),
+          _SideBySidePlanSelector(
+            paidPlans: paidPlans,
+            selectedPlanId: selectedPlan.id,
+            onSelectPlan: onSelectPlan,
+          ),
+          if (featureSource.featureItems.isNotEmpty) ...[
+            const SizedBox(height: QurafySpacing.space6),
+            const QfSectionLabel('Termasuk dalam Qurafy Pro'),
+            const SizedBox(height: QurafySpacing.space3),
+            _UnifiedProFeaturesCard(
+              items: featureSource.featureItems,
+              featureKeys: featureSource.features,
+            ),
+          ],
+          if (freePlan != null) ...[
+            const SizedBox(height: QurafySpacing.space4),
+            _FreeBaselineStrip(planName: freePlan.displayName),
+          ],
+          const SizedBox(height: QurafySpacing.space5),
+          const _PlansLegalFooter(),
+        ],
+      ),
+    );
+  }
+}
+
+/// Kartu `QfPlanSurface` tunggal yang menampilkan lencana perisai bermahkota
+/// emas 24K `Anggota Pro` (`TrophyShape.sovereign`) saat pertama kali berlangganan.
+class _ExclusiveProTrophyBanner extends StatefulWidget {
+  const _ExclusiveProTrophyBanner();
+
+  @override
+  State<_ExclusiveProTrophyBanner> createState() =>
+      _ExclusiveProTrophyBannerState();
+}
+
+class _ExclusiveProTrophyBannerState extends State<_ExclusiveProTrophyBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _revealController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1250),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _revealController.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _revealController.value = 1.0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _revealController.dispose();
+    super.dispose();
+  }
+
+  void _replaySpin() {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    HapticFeedback.selectionClick();
+    _revealController.forward(from: 0.14);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final typo = context.typography;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+    return QfPlanSurface(
+      padding: EdgeInsets.zero,
+      radius: 18.0,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18.0),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _replaySpin,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 18.0,
+              vertical: 17.0,
+            ),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                for (final plan in plans)
-                  SizedBox(
-                    width: width,
-                    child: plan.isFree
-                        ? FreePlanCard(plan: plan)
-                        : SubscriptionPlanCard(plan: plan),
+                AnimatedBuilder(
+                  animation: _revealController,
+                  builder: (context, _) {
+                    final raw = reduceMotion ? 1.0 : _revealController.value;
+                    final progress = ((raw - 0.14) / 0.86).clamp(0.0, 1.0);
+                    return _SpinningSovereignProMedal(progress: progress);
+                  },
+                ),
+                const SizedBox(width: 15.0),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Wrap(
+                        spacing: 7.0,
+                        runSpacing: 4.0,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'Anggota Pro',
+                            style: typo.body.copyWith(
+                              fontSize: 15.0,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                          const _GoldGradientExclusiveBadge(),
+                        ],
+                      ),
+                      const SizedBox(height: 4.0),
+                      Text(
+                        'Mendapatkan koleksi lencana langka khusus saat pertama kali bergabung ke Qurafy Pro.',
+                        style: typo.caption.copyWith(
+                          fontSize: 12.0,
+                          color: Colors.white.withValues(alpha: 0.68),
+                          height: 1.38,
+                        ),
+                      ),
+                    ],
                   ),
+                ),
               ],
             ),
           ),
@@ -402,197 +790,700 @@ class _MeasureProbe extends StatelessWidget {
   }
 }
 
-/// Carousel kartu langganan (PageView).
-///
-/// Kartu aktif nge-snap ke tengah dengan kartu di sisi kiri/kanan mengintip
-/// (`viewportFraction: 0.85`). Tiap kartu setinggi kontennya (`mainAxisSize:
-/// min`) dan diposisikan di tengah vertikal — kartu pendek tidak melar ke
-/// bawah. Tinggi PageView mengikuti kartu tertinggi ([height]).
-class _PlanCarousel extends StatelessWidget {
-  final List<SubscriptionPlan> plans;
-  final PageController controller;
-  final int currentIndex;
-
-  /// Tinggi PageView; `null` sebelum terukur → render kosong dulu.
-  final double? height;
-  final ValueChanged<int> onPageChanged;
-
-  const _PlanCarousel({
-    required this.plans,
-    required this.controller,
-    required this.currentIndex,
-    required this.height,
-    required this.onPageChanged,
-  });
+/// Badge kecil "EKSKLUSIF" bergradasi emas metalik tegas dengan tepi berkilau.
+class _GoldGradientExclusiveBadge extends StatelessWidget {
+  const _GoldGradientExclusiveBadge();
 
   @override
   Widget build(BuildContext context) {
-    final resolvedHeight = height;
-    if (plans.isEmpty || resolvedHeight == null) {
-      return const SizedBox.shrink();
-    }
+    final typo = context.typography;
 
-    return SizedBox(
-      height: resolvedHeight + 20,
-      child: PageView.builder(
-        controller: controller,
-        onPageChanged: onPageChanged,
-        padEnds: true,
-        itemCount: plans.length,
-        itemBuilder: (context, index) {
-          final isActive = index == currentIndex;
-
-          return AnimatedBuilder(
-            animation: controller,
-            builder: (context, child) {
-              double scale = 1.0;
-              if (controller.position.haveDimensions) {
-                final page = controller.page ?? currentIndex.toDouble();
-                final diff = (page - index).abs().clamp(0.0, 1.0);
-                scale = 1.0 - (diff * 0.05);
-              } else {
-                scale = isActive ? 1.0 : 0.95;
-              }
-
-              return Container(
-                padding: EdgeInsets.only(bottom: 20),
-                child: Center(
-                  child: Transform.scale(
-                    scale: scale,
-                    alignment: Alignment.center,
-                    child: Opacity(
-                      opacity: isActive ? 1.0 : 0.55,
-                      child: child,
-                    ),
-                  ),
-                ),
-              );
-            },
-            child: plans[index].isFree
-                ? FreePlanCard(plan: plans[index])
-                : SubscriptionPlanCard(plan: plans[index]),
-          );
-        },
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.5),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF3C4), Color(0xFFF7C852), Color(0xFFD97706)],
+          stops: [0.0, 0.48, 1.0],
+        ),
+        borderRadius: BorderRadius.circular(6.0),
+        border: Border.all(
+          color: TrophyPalette.legendaryRim.withValues(alpha: 0.65),
+          width: 0.8,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x52F59E0B),
+            blurRadius: 6.0,
+            offset: Offset(0.0, 1.5),
+          ),
+        ],
+      ),
+      child: Text(
+        'EKSKLUSIF',
+        style: typo.label.copyWith(
+          fontSize: 9.5,
+          fontWeight: FontWeight.w800,
+          color: const Color(0xFF1F1102),
+          letterSpacing: 0.5,
+          height: 1.05,
+        ),
       ),
     );
   }
 }
 
-/// Indikator posisi slide carousel: pil aktif memanjang, lingkaran pasif.
-class _PlanDots extends StatelessWidget {
-  final int count;
-  final int currentIndex;
+/// Medali koin emas bergelombang halus (`sovereign`) yang berputar 3D satu
+/// putaran penuh pada sumbu Y dan memantulkan sapuan kilau cahaya.
+class _SpinningSovereignProMedal extends StatelessWidget {
+  final double progress;
 
-  const _PlanDots({required this.count, required this.currentIndex});
+  const _SpinningSovereignProMedal({required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    final spin = Curves.easeOutCubic.transform(
+      (progress / 0.72).clamp(0.0, 1.0),
+    );
+    final scale =
+        0.72 +
+        0.28 * Curves.easeOutBack.transform((progress / 0.62).clamp(0.0, 1.0));
+    final shine = ((progress - 0.54) / 0.46).clamp(0.0, 1.0);
+
+    Widget medal = const QfProMedalBadge(size: 54.0);
+    if (shine > 0.0 && shine < 1.0) {
+      medal = ShaderMask(
+        blendMode: BlendMode.srcATop,
+        shaderCallback: (bounds) => LinearGradient(
+          begin: Alignment(-1.6 + shine * 3.2, -1.0),
+          end: Alignment(-0.6 + shine * 3.2, 1.0),
+          colors: [
+            Colors.white.withValues(alpha: 0.0),
+            Colors.white.withValues(alpha: 0.62 * (1.0 - shine)),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+          stops: const [0.0, 0.5, 1.0],
+        ).createShader(bounds),
+        child: medal,
+      );
+    }
+
+    return SizedBox(
+      width: 54.0,
+      height: 58.0,
+      child: Transform.scale(
+        scale: scale,
+        child: Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.0016)
+            ..rotateY(2.0 * math.pi * spin),
+          child: medal,
+        ),
+      ),
+    );
+  }
+}
+
+/// Kartu tunggal berisi seluruh manfaat Qurafy Pro yang dikirim server.
+class _UnifiedProFeaturesCard extends StatelessWidget {
+  final List<PlanFeatureItem> items;
+  final List<String> featureKeys;
+
+  const _UnifiedProFeaturesCard({
+    required this.items,
+    required this.featureKeys,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+
+    return QfSurfaceCard(
+      radius: 18.0,
+      padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 6.0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0)
+              Divider(height: 1.0, thickness: 1.0, color: colors.edgeSoft),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 13.0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1.5),
+                    child: Icon(
+                      PlanFeatureIcons.forItem(
+                        items[i],
+                        featureKeys: featureKeys,
+                      ),
+                      size: 16.5,
+                      color: colors.muted,
+                    ),
+                  ),
+                  const SizedBox(width: 13.0),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          items[i].title,
+                          style: typo.body.copyWith(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                            color: colors.ink,
+                            height: 1.32,
+                          ),
+                        ),
+                        if (items[i].subtitle != null) ...[
+                          const SizedBox(height: 2.0),
+                          Text(
+                            items[i].subtitle!,
+                            style: typo.caption.copyWith(
+                              fontSize: 12.0,
+                              color: colors.muted,
+                              height: 1.38,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Pemilih siklus paket berdampingan (2 kolom di layar normal, menumpuk rapi
+/// pada layar ekstra sempit atau teks besar).
+class _SideBySidePlanSelector extends StatelessWidget {
+  final List<SubscriptionPlan> paidPlans;
+  final String selectedPlanId;
+  final ValueChanged<String> onSelectPlan;
+
+  const _SideBySidePlanSelector({
+    required this.paidPlans,
+    required this.selectedPlanId,
+    required this.onSelectPlan,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(14.0) / 14.0;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 12.0;
+        final stackVertically =
+            paidPlans.length == 1 ||
+            constraints.maxWidth < 330.0 ||
+            textScale > 1.35;
+
+        if (stackVertically) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < paidPlans.length; i++) ...[
+                if (i > 0) const SizedBox(height: gap),
+                _PlanChoiceTile(
+                  plan: paidPlans[i],
+                  selected: paidPlans[i].id == selectedPlanId,
+                  onTap: () => onSelectPlan(paidPlans[i].id),
+                ),
+              ],
+            ],
+          );
+        }
+
+        final rows = <Widget>[];
+        for (var i = 0; i < paidPlans.length; i += 2) {
+          if (i > 0) rows.add(const SizedBox(height: gap));
+          final first = paidPlans[i];
+          final second = i + 1 < paidPlans.length ? paidPlans[i + 1] : null;
+          rows.add(
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _PlanChoiceTile(
+                      plan: first,
+                      selected: first.id == selectedPlanId,
+                      onTap: () => onSelectPlan(first.id),
+                    ),
+                  ),
+                  if (second != null) ...[
+                    const SizedBox(width: gap),
+                    Expanded(
+                      child: _PlanChoiceTile(
+                        plan: second,
+                        selected: second.id == selectedPlanId,
+                        onTap: () => onSelectPlan(second.id),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: rows,
+        );
+      },
+    );
+  }
+}
+
+/// Kartu pilihan siklus paket: tepi putih halus & indikator centang putih saat
+/// dipilih, netral tenang saat tidak dipilih.
+class _PlanChoiceTile extends StatelessWidget {
+  final SubscriptionPlan plan;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _PlanChoiceTile({
+    required this.plan,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+
+    final isBestValue = plan.highlighted || plan.isYearly;
+    final price = planPricePlaceholder(plan) ?? '-';
+    final strikePrice = planStrikePricePlaceholder(plan);
+    final period = planPeriodLabel(plan);
+    final bgColor = selected
+        ? Color.alphaBlend(Colors.white.withValues(alpha: 0.04), colors.surface)
+        : colors.surface;
+    final borderColor = selected
+        ? Colors.white.withValues(alpha: 0.72)
+        : colors.edgeSoft;
+
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: '${plan.displayName}, $price per $period',
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 10.0),
+            child: AnimatedContainer(
+              duration: QurafyTheme.motionFast,
+              curve: Curves.easeOut,
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: BorderRadius.circular(18.0),
+                border: Border.all(
+                  color: borderColor,
+                  width: selected ? 1.4 : 1.0,
+                ),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18.0),
+                  onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16.0, 18.0, 16.0, 16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                plan.displayName,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: typo.label.copyWith(
+                                  fontSize: 13.0,
+                                  fontWeight: selected
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: selected ? colors.ink : colors.body,
+                                  height: 1.25,
+                                  letterSpacing: -0.1,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8.0),
+                            _PlanCheckCircle(selected: selected),
+                          ],
+                        ),
+                        const SizedBox(height: 14.0),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 3.0,
+                              runSpacing: 2.0,
+                              crossAxisAlignment: WrapCrossAlignment.end,
+                              children: [
+                                Text(
+                                  price,
+                                  style: typo.heading.copyWith(
+                                    fontSize: 20.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.ink,
+                                    letterSpacing: -0.6,
+                                    height: 1.05,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 1.5),
+                                  child: Text(
+                                    '/$period',
+                                    style: typo.caption.copyWith(
+                                      fontSize: 11.5,
+                                      color: colors.muted,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 5.0),
+                            Wrap(
+                              spacing: 6.0,
+                              runSpacing: 2.0,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (strikePrice != null)
+                                  Text(
+                                    strikePrice,
+                                    style: typo.caption.copyWith(
+                                      fontSize: 11.5,
+                                      color: colors.faint,
+                                      decoration: TextDecoration.lineThrough,
+                                      decorationColor: colors.faint,
+                                    ),
+                                  ),
+                                Text(
+                                  plan.isYearly
+                                      ? 'Tagihan 12 bulan'
+                                      : 'Fleksibel bulanan',
+                                  style: typo.caption.copyWith(
+                                    fontSize: 11.5,
+                                    color: colors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (isBestValue)
+            Positioned(
+              top: 0.0,
+              left: 14.0,
+              child: _BestValueEdgePill(active: selected),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lencana kecil "Hemat 43%" di tepi atas kartu tahunan.
+class _BestValueEdgePill extends StatelessWidget {
+  final bool active;
+
+  const _BestValueEdgePill({required this.active});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+
+    return AnimatedContainer(
+      duration: QurafyTheme.motionFast,
+      curve: Curves.easeOut,
+      padding: const EdgeInsets.symmetric(horizontal: 9.0, vertical: 3.0),
+      decoration: BoxDecoration(
+        color: active
+            ? Color.alphaBlend(colors.accentSoft, colors.surface)
+            : colors.edgeSoft,
+        borderRadius: BorderRadius.circular(999.0),
+        border: Border.all(
+          color: active ? colors.accent.withValues(alpha: 0.45) : colors.edge,
+          width: 1.0,
+        ),
+      ),
+      child: Text(
+        'Hemat 43%',
+        style: typo.caption.copyWith(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+          color: active ? colors.accent : colors.muted,
+          height: 1.1,
+        ),
+      ),
+    );
+  }
+}
+
+/// Lingkaran centang putih bersih untuk menandai kartu paket yang sedang aktif.
+class _PlanCheckCircle extends StatelessWidget {
+  final bool selected;
+
+  const _PlanCheckCircle({required this.selected});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    if (count <= 1) return const SizedBox.shrink();
+    return AnimatedContainer(
+      duration: QurafyTheme.motionFast,
+      curve: Curves.easeOut,
+      width: 20.0,
+      height: 20.0,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: selected ? Colors.white : Colors.transparent,
+        border: Border.all(
+          color: selected ? Colors.white : colors.faint,
+          width: 1.3,
+        ),
+      ),
+      child: selected
+          ? const Icon(LucideIcons.check, size: 12.0, color: Color(0xFF0A0A0A))
+          : null,
+    );
+  }
+}
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 0; i < count; i++)
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            margin: const EdgeInsets.symmetric(horizontal: 3.0),
-            width: i == currentIndex ? 20.0 : 5.0,
-            height: 5.0,
-            decoration: BoxDecoration(
-              color: i == currentIndex ? colors.ink : colors.edge,
-              borderRadius: BorderRadius.circular(999.0),
+/// Baris tenang yang menegaskan paket dasar Gratis tetap aktif tanpa biaya.
+class _FreeBaselineStrip extends StatelessWidget {
+  final String planName;
+
+  const _FreeBaselineStrip({required this.planName});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 11.0),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(14.0),
+        border: Border.all(color: colors.edgeSoft, width: 1.0),
+      ),
+      child: Row(
+        children: [
+          Icon(LucideIcons.check, size: 14.5, color: colors.muted),
+          const SizedBox(width: 10.0),
+          Expanded(
+            child: Text(
+              'Paket $planName saat ini tetap gratis untuk mushaf, terjemahan, & 1 rencana khatam.',
+              style: typo.caption.copyWith(
+                fontSize: 12.0,
+                color: colors.muted,
+                height: 1.38,
+              ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Keterangan harga contoh dan tautan dokumen legal di dasar konten.
+class _PlansLegalFooter extends StatelessWidget {
+  const _PlansLegalFooter();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+
+    return Column(
+      children: [
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 4.0,
+          children: [
+            Text(
+              'Menampilkan',
+              style: typo.caption.copyWith(fontSize: 11.5, color: colors.faint),
+            ),
+            Text(
+              kPlanPricePlaceholderNotice,
+              style: typo.caption.copyWith(fontSize: 11.5, color: colors.faint),
+            ),
+            Text(
+              'sampai harga toko aktif.',
+              style: typo.caption.copyWith(fontSize: 11.5, color: colors.faint),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2.0),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 4.0,
+          children: [
+            _FooterLegalButton(
+              label: 'Syarat & Ketentuan',
+              onTap: () => GoRouter.maybeOf(context)?.push(LegalPage.termsPath),
+            ),
+            Text(
+              '·',
+              style: typo.caption.copyWith(fontSize: 12.0, color: colors.faint),
+            ),
+            _FooterLegalButton(
+              label: 'Kebijakan Privasi',
+              onTap: () =>
+                  GoRouter.maybeOf(context)?.push(LegalPage.privacyPath),
+            ),
+          ],
+        ),
       ],
     );
   }
 }
 
-/// Bar tutup di pojok kanan atas. Halaman ini dibuka dari mana saja, jadi
-/// tombol tutup harus selalu ada tanpa memakan ruang AppBar.
-class _CloseBar extends StatelessWidget {
-  final VoidCallback onClose;
+/// Tombol tautan dokumen legal ringkas dengan area sentuh minimum >= 44dp.
+class _FooterLegalButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
 
-  const _CloseBar({required this.onClose});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        QurafySpacing.space5,
-        QurafySpacing.space2,
-        QurafySpacing.space3,
-        0,
-      ),
-      child: Row(
-        children: [
-          Text(
-            'Langganan',
-            style: context.typography.label.copyWith(
-              fontSize: 13.0,
-              fontWeight: FontWeight.w600,
-              color: colors.muted,
-            ),
-          ),
-          const Spacer(),
-          IconButton(
-            onPressed: onClose,
-            icon: Icon(LucideIcons.x, size: 20.0, color: colors.muted),
-            tooltip: 'Tutup',
-            visualDensity: VisualDensity.compact,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Catatan kepercayaan di bawah katalog. Tanpa tautan "pulihkan": pemulihan
-/// pembelian akan ditangani otomatis oleh lapisan IAP saat terpasang, jadi
-/// tidak perlu tombol yang belum berfungsi.
-class _TrustNote extends StatelessWidget {
-  const _TrustNote();
+  const _FooterLegalButton({required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space5),
-      child: Column(
-        children: [
-          Icon(LucideIcons.shieldCheck, size: 15.0, color: colors.faint),
-          const SizedBox(height: 6.0),
-          Text(
-            'Pembayaran diproses oleh Google Play atau App Store. '
-            'Bisa berhenti kapan saja.',
-            textAlign: TextAlign.center,
-            style: typo.caption.copyWith(
-              fontSize: 11.0,
-              color: colors.faint,
-              height: 1.45,
-            ),
-          ),
-        ],
+    return TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: colors.muted,
+        minimumSize: const Size(48.0, 44.0),
+        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 6.0),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      child: Text(
+        label,
+        style: typo.caption.copyWith(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w500,
+          color: colors.muted,
+          decoration: TextDecoration.underline,
+          decorationColor: colors.faint,
+        ),
       ),
     );
   }
 }
 
+/// Bilah bawah *sticky* dengan satu tombol CTA putih solid (`QfButtonVariant.light`)
+/// yang mengikuti siklus paket yang sedang dipilih.
+class _StickyPlanCheckoutBar extends StatelessWidget {
+  final SubscriptionPlan selectedPlan;
+  final VoidCallback onSubscribeTap;
+
+  const _StickyPlanCheckoutBar({
+    required this.selectedPlan,
+    required this.onSubscribeTap,
+  });
+
+  String _ctaLabel() {
+    final price = planPricePlaceholder(selectedPlan);
+    final cycle = selectedPlan.isYearly ? 'Tahunan' : 'Bulanan';
+    if (price != null) {
+      return 'Langganan $cycle · $price';
+    }
+    return 'Mulai ${selectedPlan.displayName}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        QurafySpacing.space5,
+        QurafySpacing.space3,
+        QurafySpacing.space5,
+        QurafySpacing.space3,
+      ),
+      decoration: BoxDecoration(
+        color: colors.paper,
+        border: Border(top: BorderSide(color: colors.edgeSoft, width: 1.0)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                QfButton(
+                  label: _ctaLabel(),
+                  onPressed: onSubscribeTap,
+                  variant: QfButtonVariant.light,
+                  size: QfButtonSize.lg,
+                  expand: true,
+                ),
+                const SizedBox(height: 8.0),
+                Text(
+                  'Bisa berhenti kapan saja lewat Google Play / App Store',
+                  textAlign: TextAlign.center,
+                  style: typo.caption.copyWith(
+                    fontSize: 11.5,
+                    color: colors.muted,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tampilan ringkasan paket apabila pengguna yang membuka halaman sudah berstatus Pro.
 class _ProStatusView extends StatelessWidget {
   final Entitlement entitlement;
-
-  /// Teks benefit dari katalog server (`featureItems`). Kosong berarti katalog
-  /// belum termuat; daftar benefit lalu tidak ditampilkan.
   final List<PlanFeatureItem> featureItems;
-
-  /// Feature key paket Pro, dipakai lebih dulu saat menentukan ikon.
   final List<String> featureKeys;
 
   const _ProStatusView({
@@ -601,11 +1492,6 @@ class _ProStatusView extends StatelessWidget {
     this.featureKeys = const [],
   });
 
-  /// Membangun tampilan status Pro yang sedang aktif.
-  ///
-  /// Header-nya sengaja memakai wordmark dan susunan yang sama dengan paywall
-  /// (`docs/roadmap.md` §11, R-31) supaya identitas di layar paywall dan layar
-  /// status terbaca sebagai satu tempat, bukan dua halaman berbeda.
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -615,57 +1501,19 @@ class _ProStatusView extends StatelessWidget {
         ? 'Aktif hingga ${_formatDate(entitlement.expiresAt!)}'
         : 'Anggota Pendiri · akses selamanya';
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(QurafySpacing.space4),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        QurafySpacing.space5,
+        QurafySpacing.space4,
+        QurafySpacing.space5,
+        QurafySpacing.space8,
+      ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const QfQurafyProWordmark(fontSize: 16.0, badgeSize: 9.5),
-              const SizedBox(width: 8.0),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6.0,
-                  vertical: 2.0,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.accentSoft,
-                  borderRadius: BorderRadius.circular(4.0),
-                ),
-                child: Text(
-                  'Aktif',
-                  style: typo.caption.copyWith(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w600,
-                    color: colors.accent,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          Text(
-            'Paketmu aktif',
-            style: typo.heading.copyWith(
-              fontSize: 22.0,
-              fontWeight: FontWeight.w700,
-              color: colors.ink,
-              letterSpacing: -0.4,
-            ),
-          ),
-          const SizedBox(height: 6.0),
-          Text(
-            'Semua fitur Pro sudah terbuka di akunmu.',
-            style: typo.body.copyWith(
-              fontSize: 13.5,
-              color: colors.muted,
-              height: 1.45,
-            ),
-          ),
-          const SizedBox(height: QurafySpacing.space6),
           QfSurfaceCard(
-            padding: const EdgeInsets.all(QurafySpacing.space4),
+            padding: const EdgeInsets.all(QurafySpacing.space5),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -684,16 +1532,16 @@ class _ProStatusView extends StatelessWidget {
                         color: colors.accent,
                       ),
                     ),
-                    const SizedBox(width: QurafySpacing.space3),
+                    const SizedBox(width: 12.0),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Ringkasan paket',
+                            'Paket Qurafy Pro aktif',
                             style: typo.label.copyWith(
-                              fontSize: 13.0,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 14.0,
+                              fontWeight: FontWeight.w600,
                               color: colors.ink,
                             ),
                           ),
@@ -711,45 +1559,34 @@ class _ProStatusView extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: QurafySpacing.space4),
-                if (featureItems.isNotEmpty)
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12.0),
-                      border: Border.all(color: colors.edgeSoft, width: 1.0),
-                    ),
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < featureItems.length; i++) ...[
-                          if (i > 0)
-                            Divider(height: 1.0, color: colors.edgeSoft),
-                          _ProBenefitRow(
-                            icon: PlanFeatureIcons.forItem(
-                              featureItems[i],
-                              featureKeys: featureKeys,
-                            ),
-                            title: featureItems[i].title,
-                            subtitle: featureItems[i].subtitle,
-                          ),
-                        ],
-                      ],
+                if (featureItems.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16.0),
+                    child: Divider(
+                      height: 1.0,
+                      thickness: 1.0,
+                      color: Colors.white.withValues(alpha: 0.08),
                     ),
                   ),
+                  Column(
+                    children: [
+                      for (var i = 0; i < featureItems.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 12.0),
+                        _ProBenefitRow(
+                          icon: PlanFeatureIcons.forItem(
+                            featureItems[i],
+                            featureKeys: featureKeys,
+                          ),
+                          title: featureItems[i].title,
+                          subtitle: featureItems[i].subtitle,
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: QurafySpacing.space4),
-          Text(
-            'Diproses oleh Google Play / App Store.\n'
-            'Teks mushaf, terjemahan, & audio qari tetap gratis.',
-            textAlign: TextAlign.center,
-            style: typo.caption.copyWith(
-              fontSize: 11.0,
-              color: colors.faint,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: QurafySpacing.space4),
         ],
       ),
     );
@@ -789,43 +1626,41 @@ class _ProBenefitRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: QurafySpacing.space4,
-        vertical: 12.0,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 16.0, color: colors.muted),
-          const SizedBox(width: 12.0),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2.0),
+          child: Icon(icon, size: 15.5, color: colors.muted),
+        ),
+        const SizedBox(width: 12.0),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: typo.label.copyWith(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                  color: colors.ink,
+                ),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 1.5),
                 Text(
-                  title,
-                  style: typo.label.copyWith(
-                    fontSize: 13.0,
-                    fontWeight: FontWeight.w600,
-                    color: colors.ink,
+                  subtitle!,
+                  style: typo.caption.copyWith(
+                    fontSize: 12.0,
+                    color: colors.muted,
                   ),
                 ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 1.5),
-                  Text(
-                    subtitle!,
-                    style: typo.caption.copyWith(
-                      fontSize: 11.0,
-                      color: colors.faint,
-                    ),
-                  ),
-                ],
               ],
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

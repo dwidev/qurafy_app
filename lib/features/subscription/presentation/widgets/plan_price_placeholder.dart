@@ -18,8 +18,8 @@ const Map<BillingPeriod, String> kPlanPricePlaceholders = {
 /// Tahunan: ekuivalen harga bulanan × 12 bulan. Bulanan: harga standar tanpa
 /// promo, supaya kedua paket berbayar sama-sama tampak mendapat potongan.
 const Map<BillingPeriod, String> kPlanStrikePricePlaceholders = {
-  BillingPeriod.monthly: 'Rp39.000',
-  BillingPeriod.yearly: 'Rp348.000',
+  BillingPeriod.monthly: 'Rp59.000',
+  BillingPeriod.yearly: 'Rp349.000',
 };
 
 /// Harga coret untuk ditampilkan (mis. harga bulanan × 12), atau `null` bila
