@@ -339,7 +339,7 @@ void main() {
   );
 
   testWidgets(
-    'aksen hijau berpindah mengikuti kartu paket mana pun yang sedang dipilih',
+    'sorotan tepi putih berpindah mengikuti kartu paket mana pun yang sedang dipilih',
     (tester) async {
       await tester.pumpWidget(buildTestWidget());
       await tester.pump();

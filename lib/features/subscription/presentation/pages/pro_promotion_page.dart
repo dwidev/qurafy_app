@@ -446,10 +446,29 @@ class _FullParallaxSliverAppBar extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              QfQurafyProWordmark(
-                                fontSize: 14.0,
-                                textColor: colors.ink,
-                                badgeSize: 8.5,
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Image.asset(
+                                    'assets/logo.png',
+                                    width: 16.0,
+                                    height: 16.0,
+                                    filterQuality: FilterQuality.medium,
+                                    cacheWidth: 48,
+                                  ),
+                                  const SizedBox(width: 7.0),
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: QfQurafyProWordmark(
+                                        fontSize: 14.0,
+                                        textColor: colors.ink,
+                                        badgeSize: 8.5,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 2.0),
                               Text(
@@ -502,10 +521,29 @@ class _ExpandedHeroCopy extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        QfQurafyProWordmark(
-          fontSize: 16.0,
-          textColor: colors.ink,
-          badgeSize: 10.0,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/logo.png',
+              width: 20.0,
+              height: 20.0,
+              filterQuality: FilterQuality.medium,
+              cacheWidth: 60,
+            ),
+            const SizedBox(width: 7.0),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: QfQurafyProWordmark(
+                  fontSize: 16.0,
+                  textColor: colors.ink,
+                  badgeSize: 10.0,
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: QurafySpacing.space2 + 2.0),
         Text(
@@ -628,7 +666,7 @@ class _ProNineGridSection extends StatelessWidget {
                           VerticalDivider(
                             width: 1.0,
                             thickness: 1.0,
-                            color: colors.edge,
+                            color: colors.edgeSoft,
                           ),
                         Expanded(
                           child: c < slice.length
@@ -642,7 +680,7 @@ class _ProNineGridSection extends StatelessWidget {
               );
               if (i + columns < _kProNineFeatures.length) {
                 rows.add(
-                  Divider(height: 1.0, thickness: 1.0, color: colors.edge),
+                  Divider(height: 1.0, thickness: 1.0, color: colors.edgeSoft),
                 );
               }
             }
@@ -651,8 +689,8 @@ class _ProNineGridSection extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 color: colors.surface,
-                borderRadius: BorderRadius.circular(16.0),
-                border: Border.all(color: colors.edge, width: 1.0),
+                borderRadius: BorderRadius.circular(18.0),
+                border: Border.all(color: colors.edgeSoft, width: 1.0),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -783,8 +821,8 @@ class _ModernReviewCard extends StatelessWidget {
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: colors.edge, width: 1.0),
+        borderRadius: BorderRadius.circular(18.0),
+        border: Border.all(color: colors.edgeSoft, width: 1.0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1096,10 +1134,10 @@ class _CleanPlanPickerSection extends StatelessWidget {
   }
 }
 
-/// Kartu pilihan paket bergaya editorial modern untuk susunan kiri-kanan:
-/// aksen hijau lembut pada garis tepi, indikator centang, dan lencana `Lebih hemat`
-/// hanya menyala saat kartu tersebut sedang dipilih (`selected == true`).
-/// Kartu yang tidak dipilih kembali sepenuhnya netral (`surface` + `edge`).
+/// Kartu pilihan paket bergaya editorial gelap senada `SubscriptionPlansPage`:
+/// garis tepi putih bersih dan lingkaran centang putih hanya menyala saat kartu
+/// tersebut sedang dipilih (`selected == true`), sedangkan kartu lainnya kembali
+/// tenang (`surface` + `edgeSoft`).
 class _ModernPlanOptionCard extends StatelessWidget {
   final SubscriptionPlan plan;
   final bool selected;
@@ -1135,10 +1173,10 @@ class _ModernPlanOptionCard extends StatelessWidget {
     final cadence = _cadenceCaption(plan);
 
     final borderColor = selected
-        ? colors.accent.withValues(alpha: 0.58)
-        : colors.edge;
+        ? Colors.white.withValues(alpha: 0.72)
+        : colors.edgeSoft;
     final bgColor = selected
-        ? Color.alphaBlend(colors.accentFaint, colors.surface)
+        ? Color.alphaBlend(Colors.white.withValues(alpha: 0.04), colors.surface)
         : colors.surface;
 
     return Semantics(
@@ -1156,16 +1194,16 @@ class _ModernPlanOptionCard extends StatelessWidget {
               curve: Curves.easeOut,
               decoration: BoxDecoration(
                 color: bgColor,
-                borderRadius: BorderRadius.circular(16.0),
+                borderRadius: BorderRadius.circular(18.0),
                 border: Border.all(
                   color: borderColor,
-                  width: selected ? 1.5 : 1.0,
+                  width: selected ? 1.4 : 1.0,
                 ),
               ),
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(16.0),
+                  borderRadius: BorderRadius.circular(18.0),
                   onTap: onTap,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16.0, 18.0, 16.0, 16.0),
@@ -1184,9 +1222,9 @@ class _ModernPlanOptionCard extends StatelessWidget {
                                 style: typo.label.copyWith(
                                   fontSize: 14.0,
                                   fontWeight: selected
-                                      ? FontWeight.w700
-                                      : FontWeight.w600,
-                                  color: colors.ink,
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: selected ? colors.ink : colors.body,
                                   letterSpacing: -0.1,
                                 ),
                               ),
@@ -1207,11 +1245,14 @@ class _ModernPlanOptionCard extends StatelessWidget {
                                 Text(
                                   price,
                                   style: typo.heading.copyWith(
-                                    fontSize: 20.0,
+                                    fontSize: 20.5,
                                     fontWeight: FontWeight.w700,
                                     color: colors.ink,
                                     letterSpacing: -0.6,
                                     height: 1.05,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                                 Padding(
@@ -1237,9 +1278,9 @@ class _ModernPlanOptionCard extends StatelessWidget {
                                     strikePrice,
                                     style: typo.caption.copyWith(
                                       fontSize: 11.5,
-                                      color: colors.muted,
+                                      color: colors.faint,
                                       decoration: TextDecoration.lineThrough,
-                                      decorationColor: colors.muted,
+                                      decorationColor: colors.faint,
                                     ),
                                   ),
                                 Text(
@@ -1273,10 +1314,7 @@ class _ModernPlanOptionCard extends StatelessWidget {
   }
 }
 
-/// Lencana "Lebih hemat" di garis tepi atas kartu tahunan: berwarna hijau lembut
-/// hanya saat kartu tahunan sedang dipilih, dan beralih netral (`edgeSoft` +
-/// teks `body`) saat pengguna memilih paket lainnya agar aksen hijau tidak
-/// pernah terpecah di dua kartu sekaligus.
+/// Lencana "Lebih hemat" di garis tepi atas kartu tahunan.
 class _SavingsEdgePill extends StatelessWidget {
   final bool highlightedWithAccent;
 
@@ -1291,9 +1329,9 @@ class _SavingsEdgePill extends StatelessWidget {
         ? Color.alphaBlend(colors.accentSoft, colors.surface)
         : colors.edgeSoft;
     final borderColor = highlightedWithAccent
-        ? colors.accent.withValues(alpha: 0.50)
+        ? colors.accent.withValues(alpha: 0.45)
         : colors.edge;
-    final textColor = highlightedWithAccent ? colors.accent : colors.body;
+    final textColor = highlightedWithAccent ? colors.accent : colors.muted;
 
     return AnimatedContainer(
       duration: QurafyTheme.motionFast,
@@ -1318,8 +1356,8 @@ class _SavingsEdgePill extends StatelessWidget {
   }
 }
 
-/// Indikator bulat status pilihan paket: lingkaran hijau `accent` dengan centang
-/// saat kartu dipilih (`selected == true`), atau cincin netral saat tidak dipilih.
+/// Indikator bulat putih bersih untuk menandai kartu paket yang sedang aktif,
+/// selaras dengan tema `SubscriptionPlansPage`.
 class _PlanSelectionBadge extends StatelessWidget {
   final bool selected;
 
@@ -1337,14 +1375,14 @@ class _PlanSelectionBadge extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: selected ? colors.accent : Colors.transparent,
+        color: selected ? Colors.white : Colors.transparent,
         border: Border.all(
-          color: selected ? colors.accent : colors.faint,
-          width: 1.4,
+          color: selected ? Colors.white : colors.faint,
+          width: 1.3,
         ),
       ),
       child: selected
-          ? Icon(LucideIcons.check, size: 12.0, color: colors.onAccent)
+          ? const Icon(LucideIcons.check, size: 12.0, color: Color(0xFF0A0A0A))
           : null,
     );
   }
@@ -1579,7 +1617,7 @@ class _BottomActionDock extends StatelessWidget {
                 QfButton(
                   label: 'Mulai Gratis',
                   onPressed: onPrimaryTap,
-                  variant: QfButtonVariant.primary,
+                  variant: QfButtonVariant.light,
                   size: QfButtonSize.lg,
                   expand: true,
                 ),
