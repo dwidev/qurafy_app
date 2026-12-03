@@ -31,6 +31,7 @@ import '../../features/khatam_group/presentation/pages/detail/khatam_group_manag
 import '../../features/khatam_group/presentation/pages/detail/khatam_group_privacy_page.dart';
 import '../../features/khatam_group/presentation/pages/detail/khatam_group_rotation_board_page.dart';
 import '../../features/khatam_group/presentation/pages/detail/khatam_group_settings_page.dart';
+import '../../features/notification/presentation/pages/notification_info_page.dart';
 import '../../features/notification/presentation/pages/notification_page.dart';
 import '../../features/notification/presentation/pages/notification_settings_page.dart';
 import '../../features/onboarding/presentation/pages/location_permission_page.dart';
@@ -99,6 +100,7 @@ class AppRouter {
   static const String guestQuranPath = '/quran';
   static const String notificationPath = '/notifications';
   static const String notificationSettingsPath = '/settings/notifications';
+  static const String notificationInfoPath = NotificationInfoPage.path;
   static const String analyticsPath = '/analytics';
   static const String weeklyRecapPath = '/recaps/weekly';
   static const String shareCardPath = '/share-card';
@@ -239,6 +241,10 @@ class AppRouter {
       GoRoute(
         path: notificationSettingsPath,
         builder: (context, state) => const NotificationSettingsPage(),
+      ),
+      GoRoute(
+        path: NotificationInfoPage.path,
+        builder: (context, state) => const NotificationInfoPage(),
       ),
       GoRoute(
         path: LegalPage.privacyPath,
