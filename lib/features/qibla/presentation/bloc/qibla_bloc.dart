@@ -81,6 +81,12 @@ class QiblaBloc extends Bloc<QiblaEvent, QiblaState> {
       },
       onError: (Object error) {
         if (isClosed) return;
+        if (error is PlatformException && error.code == 'COMPASS_UNAVAILABLE') {
+          add(
+            const QiblaSensorFailed('', kind: QiblaErrorKind.sensorUnavailable),
+          );
+          return;
+        }
         final message = error is PlatformException ? error.message : null;
         add(
           message != null

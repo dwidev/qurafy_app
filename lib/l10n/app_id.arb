@@ -2358,5 +2358,6 @@
   "habitReminderBodyProductivity": "Selesaikan yang ini. Habis itu kamu bebas.",
   "habitReminderBodyCooking": "Masak yang simpel aja. Nggak usah ribet.",
   "habitReminderBodyLanguage": "Hafal satu kata, yuk. Sedikit juga nambah.",
-  "playerChannelName": "Pemutaran murottal"
+  "playerChannelName": "Pemutaran murottal",
+  "errorGeneric": "Terjadi kesalahan. Coba lagi."
 }

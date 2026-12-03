@@ -108,7 +108,7 @@ class FocusLockService {
     if (!_isIos) {
       throw PlatformException(
         code: 'PICKER_UNAVAILABLE',
-        message: 'Pemilihan aplikasi hanya tersedia di iOS.',
+        message: 'App selection is only available on iOS.',
       );
     }
 
@@ -219,6 +219,6 @@ class FocusLockService {
   /// saklar rilis.
   PlatformException _unsupportedException() => PlatformException(
     code: 'UNSUPPORTED_OS',
-    message: 'Kunci aplikasi lain belum tersedia di perangkat ini.',
+    message: 'App locking is not available on this device.',
   );
 }

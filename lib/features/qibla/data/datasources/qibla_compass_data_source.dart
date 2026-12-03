@@ -21,7 +21,7 @@ class QiblaCompassDataSourceImpl implements QiblaCompassDataSource {
     if (hasSensors == false || events == null) {
       throw PlatformException(
         code: 'COMPASS_UNAVAILABLE',
-        message: 'Perangkat ini tidak punya sensor kompas.',
+        message: 'This device has no compass sensor.',
       );
     }
 

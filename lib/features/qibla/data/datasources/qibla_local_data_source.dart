@@ -22,8 +22,8 @@ class QiblaLocalDataSourceImpl implements QiblaLocalDataSource {
       throw PlatformException(
         code: 'LOCATION_UNAVAILABLE',
         message:
-            'Lokasi tidak tersedia. Aktifkan GPS dan izin lokasi untuk '
-            'menghitung arah kiblat.',
+            'Location is unavailable. Turn on GPS and allow location access '
+            'to calculate the Qibla direction.',
       );
     }
 
