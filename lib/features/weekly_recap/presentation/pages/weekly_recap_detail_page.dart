@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/utils/reading_duration.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
@@ -147,7 +148,11 @@ class _WeeklyRecapDetailViewState extends State<_WeeklyRecapDetailView> {
                 );
               }
               return _ErrorView(
-                message: state.message,
+                message: localizedFailureMessage(
+                  context,
+                  code: state.code,
+                  message: state.message,
+                ),
                 onRetry: () =>
                     context.read<WeeklyRecapCubit>().load(weekStart: weekStart),
               );

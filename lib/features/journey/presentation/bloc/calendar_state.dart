@@ -58,11 +58,12 @@ class CalendarDayLoaded extends CalendarState {
 
 class CalendarFailure extends CalendarState {
   final String message;
+  final String? code;
 
-  const CalendarFailure(this.message);
+  const CalendarFailure(this.message, {this.code});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, code];
 }
 
 /// Server sudah mengonfirmasi perubahan satu habit.
@@ -87,15 +88,17 @@ class CalendarHabitToggled extends CalendarState {
 /// Perubahan habit ditolak server/jaringan.
 class CalendarHabitToggleFailed extends CalendarState {
   final String message;
+  final String? code;
   final String habitId;
   final DateTime date;
 
   const CalendarHabitToggleFailed({
     required this.message,
+    this.code,
     required this.habitId,
     required this.date,
   });
 
   @override
-  List<Object?> get props => [message, habitId, date];
+  List<Object?> get props => [message, code, habitId, date];
 }

@@ -101,9 +101,10 @@ class PrayerTimeLoaded extends PrayerTimeState {
 
 class PrayerTimeError extends PrayerTimeState {
   final String message;
+  final String? code;
 
-  const PrayerTimeError(this.message);
+  const PrayerTimeError(this.message, {this.code});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, code];
 }

@@ -36,7 +36,7 @@ class CalendarBloc extends Bloc<CalendarEvent, CalendarState> {
     );
 
     result.fold(
-      (failure) => emit(CalendarFailure(failure.message)),
+      (failure) => emit(CalendarFailure(failure.message, code: failure.code)),
       (data) => emit(CalendarMonthLoaded(data: data)),
     );
   }
@@ -52,7 +52,7 @@ class CalendarBloc extends Bloc<CalendarEvent, CalendarState> {
     );
 
     result.fold(
-      (failure) => emit(CalendarFailure(failure.message)),
+      (failure) => emit(CalendarFailure(failure.message, code: failure.code)),
       (data) => emit(CalendarWeekLoaded(data: data)),
     );
   }
@@ -66,7 +66,7 @@ class CalendarBloc extends Bloc<CalendarEvent, CalendarState> {
     final result = await _getDay(GetCalendarDayParams(event.date));
 
     result.fold(
-      (failure) => emit(CalendarFailure(failure.message)),
+      (failure) => emit(CalendarFailure(failure.message, code: failure.code)),
       (data) => emit(CalendarDayLoaded(data: data)),
     );
   }
@@ -87,6 +87,7 @@ class CalendarBloc extends Bloc<CalendarEvent, CalendarState> {
       (failure) => emit(
         CalendarHabitToggleFailed(
           message: failure.message,
+          code: failure.code,
           habitId: event.habitId,
           date: event.date,
         ),

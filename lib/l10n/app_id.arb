@@ -2359,5 +2359,7 @@
   "habitReminderBodyCooking": "Masak yang simpel aja. Nggak usah ribet.",
   "habitReminderBodyLanguage": "Hafal satu kata, yuk. Sedikit juga nambah.",
   "playerChannelName": "Pemutaran murottal",
+  "errorNetwork": "Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.",
+  "errorStorage": "Gagal membaca data tersimpan. Coba lagi.",
   "errorGeneric": "Terjadi kesalahan. Coba lagi."
 }

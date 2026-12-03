@@ -5545,5 +5545,7 @@
   "habitReminderBodyCooking": "Cook something simple. No need to fuss.",
   "habitReminderBodyLanguage": "Learn one word. A little still adds up.",
   "playerChannelName": "Murottal playback",
+  "errorNetwork": "No internet connection. Check your network and try again.",
+  "errorStorage": "Couldn't read saved data. Try again.",
   "errorGeneric": "Something went wrong. Try again."
 }

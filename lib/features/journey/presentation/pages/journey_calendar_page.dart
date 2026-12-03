@@ -9,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
 import '../../domain/entities/calendar_month.dart';
 import '../bloc/calendar_bloc.dart';
@@ -387,7 +388,17 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
           _clearPendingHabit(state.date, state.habitId);
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(state.message)));
+            ..showSnackBar(
+              SnackBar(
+                content: Text(
+                  localizedFailureMessage(
+                    context,
+                    code: state.code,
+                    message: state.message,
+                  ),
+                ),
+              ),
+            );
         }
       },
       child: PopScope(

@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
@@ -60,7 +61,14 @@ class _HabitTrackerView extends StatelessWidget {
           child: BlocConsumer<HabitTrackerBloc, HabitTrackerState>(
             listener: (context, state) {
               if (state is HabitTrackerLoaded && state.errorMessage != null) {
-                QfSnackBar.error(context, state.errorMessage!);
+                QfSnackBar.error(
+                  context,
+                  localizedFailureMessage(
+                    context,
+                    code: state.errorCode,
+                    message: state.errorMessage,
+                  ),
+                );
                 context.read<HabitTrackerBloc>().add(
                   const ClearHabitErrorEvent(),
                 );
@@ -73,7 +81,11 @@ class _HabitTrackerView extends StatelessWidget {
               }
               if (state is HabitTrackerFailure) {
                 return _FailureBody(
-                  message: state.message,
+                  message: localizedFailureMessage(
+                    context,
+                    code: state.code,
+                    message: state.message,
+                  ),
                   onRetry: () => context.read<HabitTrackerBloc>().add(
                     const LoadHabitsEvent(),
                   ),

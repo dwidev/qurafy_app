@@ -112,9 +112,11 @@ class SavedVersesLoaded extends SavedVersesState {
 
 class SavedVersesError extends SavedVersesState {
   final String message;
+  final String? code;
 
   const SavedVersesError(
     this.message, {
+    this.code,
     super.currentSurahFavorites,
     super.currentSurahBookmarks,
     super.favoritesBySurah,
@@ -124,6 +126,7 @@ class SavedVersesError extends SavedVersesState {
   @override
   List<Object?> get props => [
     message,
+    code,
     currentSurahFavorites,
     currentSurahBookmarks,
     favoritesBySurah,

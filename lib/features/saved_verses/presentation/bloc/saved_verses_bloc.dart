@@ -59,6 +59,7 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
       (failure) => emit(
         SavedVersesError(
           failure.message,
+          code: failure.code,
           currentSurahFavorites: state.currentSurahFavorites,
           currentSurahBookmarks: state.currentSurahBookmarks,
         ),
@@ -451,6 +452,7 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
       (failure) => emit(
         SavedVersesError(
           failure.message,
+          code: failure.code,
           currentSurahFavorites: state.currentSurahFavorites,
           currentSurahBookmarks: state.currentSurahBookmarks,
         ),
@@ -477,6 +479,7 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
       (failure) => emit(
         SavedVersesError(
           failure.message,
+          code: failure.code,
           currentSurahFavorites: state.currentSurahFavorites,
           currentSurahBookmarks: state.currentSurahBookmarks,
         ),
