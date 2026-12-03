@@ -18,6 +18,7 @@ import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 import 'package:qurafy_app/core/widgets/qf_send_hour_conflict_sheet.dart';
 import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
 
+import 'notification_info_page.dart';
 import '../bloc/notification_preferences_bloc.dart';
 import '../bloc/notification_preferences_event.dart';
 import '../bloc/notification_preferences_state.dart';
@@ -87,6 +88,13 @@ class _ReminderSettingsView extends StatelessWidget {
             fontSize: 18.0,
           ),
         ),
+        actions: [
+          IconButton(
+            icon: Icon(LucideIcons.info, color: colors.ink, size: 20),
+            tooltip: context.l10n.notifInfoTitle,
+            onPressed: () => context.push(NotificationInfoPage.path),
+          ),
+        ],
       ),
       body: MultiBlocListener(
         listeners: [
