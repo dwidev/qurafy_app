@@ -324,10 +324,14 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
         switch (state) {
           case MyGroupLoaded(:final group):
             Navigator.of(context).pop(group);
-          case MyGroupFailure(:final message):
+          case MyGroupFailure(:final message, :final code):
             setState(() {
               _isSubmitting = false;
-              _submitError = message;
+              _submitError = localizedKhatamGroupError(
+                context.l10n,
+                code,
+                message,
+              );
             });
           default:
             break;
@@ -588,7 +592,13 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                           vertical: QurafySpacing.space3,
                         ),
                         child: Text(
-                          searchState.error ?? l10n.khatamGroupSearchFailed,
+                          (searchState.error?.trim().isNotEmpty ?? false)
+                              ? localizedKhatamGroupError(
+                                  l10n,
+                                  searchState.errorCode,
+                                  searchState.error,
+                                )
+                              : l10n.khatamGroupSearchFailed,
                           style: typography.caption.copyWith(
                             color: colors.muted,
                             fontSize: 12.5,

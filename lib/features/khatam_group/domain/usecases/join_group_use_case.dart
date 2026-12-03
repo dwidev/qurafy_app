@@ -10,12 +10,14 @@ class JoinGroupUseCase extends UseCase<JoinGroupResult, JoinGroupParams> {
 
   const JoinGroupUseCase(this._repository);
 
+  /// Menolak kode kosong di klien. Pesan sengaja kosong: presentation
+  /// memetakan [ServerException.code] ke copy sesuai bahasa aktif.
   @override
   Future<JoinGroupResult> processCall(JoinGroupParams params) {
     final code = params.code.trim();
     if (code.isEmpty) {
       throw const ServerException(
-        message: 'Masukkan kode undangan grup.',
+        message: '',
         code: 'INVITE_CODE_NOT_FOUND',
         statusCode: 404,
       );

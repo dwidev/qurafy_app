@@ -11,11 +11,11 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
-import '../../../../l10n/generated/app_localizations.dart';
 
 import '../../domain/entities/group_invite_code.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../bloc/my_group/my_group_bloc.dart';
+import '../l10n/khatam_group_labels.dart';
 
 /// Hasil dari [ScanQrPage].
 sealed class ScanQrOutcome {
@@ -169,12 +169,12 @@ class _ScanQrPageState extends State<ScanQrPage>
         switch (state) {
           case MyGroupLoaded(:final group):
             Navigator.of(context).pop(ScanQrJoined(group));
-          case MyGroupFailure(:final message):
+          case MyGroupFailure(:final message, :final code):
             // Gagal gabung (kode kedaluwarsa, grup penuh, dst.): tampilkan dan
             // buka lagi pemindaian supaya user bisa mencoba QR lain.
             setState(() {
               _isJoining = false;
-              _error = message;
+              _error = localizedKhatamGroupError(context.l10n, code, message);
               _errorIsQrMismatch = false;
             });
             _resumeScanning();

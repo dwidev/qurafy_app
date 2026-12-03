@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/widgets/reader/qf_verse_reader_shell.dart';
@@ -16,6 +17,7 @@ import '../bloc/group_reading_session/group_reading_session_bloc.dart';
 import '../bloc/group_reading_session/group_reading_session_state.dart';
 import '../reader/group_reader_save_policy.dart';
 import '../reader/group_relay_slot_verse_source.dart';
+import '../l10n/khatam_group_labels.dart';
 
 /// Host page for a Khatam Bareng (group/relay) reading session.
 ///
@@ -140,7 +142,14 @@ class _GroupReaderPageState extends State<GroupReaderPage> {
           if (state is GroupReadingSessionSaved) {
             if (context.mounted) context.pop();
           } else if (state is GroupReadingSessionError) {
-            QfSnackBar.error(context, state.message);
+            QfSnackBar.error(
+              context,
+              localizedKhatamGroupError(
+                context.l10n,
+                state.code,
+                state.message,
+              ),
+            );
           }
         },
         child: QfVerseReaderShell.create(

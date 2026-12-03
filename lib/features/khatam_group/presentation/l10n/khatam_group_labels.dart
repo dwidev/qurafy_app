@@ -24,6 +24,37 @@ abstract final class KhatamGroupMessage {
   static const groupFull = 'khatamGroup:groupFull';
   static const alreadyInActiveGroup = 'khatamGroup:alreadyInActiveGroup';
   static const invitationNotFound = 'khatamGroup:invitationNotFound';
+  static const networkError = 'khatamGroup:networkError';
+  static const errorGeneric = 'khatamGroup:errorGeneric';
+}
+
+/// Menerjemahkan galat grup yang membawa kode stabil.
+///
+/// Galat dari API sudah tiba dengan [message] terlokalisasi, jadi pesan tak
+/// kosong dipertahankan. Validasi klien hanya membawa [code] (pesan kosong) dan
+/// jatuh ke [AppLocalizations.errorGeneric] bila kodenya tak dikenal.
+String localizedKhatamGroupError(
+  AppLocalizations l10n,
+  String? code,
+  String? message,
+) {
+  if (code == 'NETWORK_ERROR') return l10n.khatamGroupErrorNetwork;
+  if (code == 'CACHE_ERROR' ||
+      code == 'VALIDATION_ERROR' ||
+      code == 'UNEXPECTED_ERROR') {
+    return l10n.errorGeneric;
+  }
+  final text = message?.trim() ?? '';
+  if (text.isNotEmpty) return text;
+  return switch (code) {
+    'GROUP_NAME_REQUIRED' => l10n.khatamGroupNameRequired,
+    'GROUP_TARGET_DATE_INVALID' => l10n.khatamGroupErrorTargetDate,
+    'GROUP_RANGE_INVALID' => l10n.khatamGroupErrorRangeInvalid,
+    'INVITE_CODE_NOT_FOUND' => l10n.khatamGroupErrorCodeRequired,
+    'GROUP_NOT_FOUND' => l10n.khatamGroupErrorGroupNotFound,
+    'GROUP_SESSION_TOO_SHORT' => l10n.khatamSaveMinOneMinute,
+    _ => l10n.errorGeneric,
+  };
 }
 
 /// Terjemahan kode pesan BLoC; kode asing (mis. pesan galat server) diteruskan
@@ -48,6 +79,10 @@ String localizedKhatamGroupMessage(AppLocalizations l10n, String message) {
       return l10n.khatamGroupMessageAlreadyInActiveGroup;
     case KhatamGroupMessage.invitationNotFound:
       return l10n.khatamGroupMessageInvitationNotFound;
+    case KhatamGroupMessage.networkError:
+      return l10n.khatamGroupErrorNetwork;
+    case KhatamGroupMessage.errorGeneric:
+      return l10n.errorGeneric;
     default:
       return message;
   }

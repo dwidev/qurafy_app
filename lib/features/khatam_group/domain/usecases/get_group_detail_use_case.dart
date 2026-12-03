@@ -10,11 +10,13 @@ class GetGroupDetailUseCase extends UseCase<GroupDetail, String> {
 
   const GetGroupDetailUseCase(this._repository);
 
+  /// Menolak id kosong di klien. Pesan sengaja kosong: presentation memetakan
+  /// [ServerException.code] ke copy sesuai bahasa aktif.
   @override
   Future<GroupDetail> processCall(String groupId) {
     if (groupId.trim().isEmpty) {
       throw const ServerException(
-        message: 'Grup tidak ditemukan.',
+        message: '',
         code: 'GROUP_NOT_FOUND',
         statusCode: 404,
       );

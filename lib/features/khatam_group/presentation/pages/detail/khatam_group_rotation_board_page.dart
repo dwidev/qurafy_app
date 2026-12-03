@@ -127,12 +127,17 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
       listenWhen: (previous, current) =>
           previous.isRegenerating && !current.isRegenerating,
       listener: (context, state) {
-        final message = state.error ?? state.message;
+        final message = state.error != null
+            ? localizedKhatamGroupError(
+                context.l10n,
+                state.errorCode,
+                state.error,
+              )
+            : state.message == null
+            ? null
+            : localizedKhatamGroupMessage(context.l10n, state.message!);
         if (message == null || message.isEmpty) return;
-        QfSnackBar.show(
-          context,
-          localizedKhatamGroupMessage(context.l10n, message),
-        );
+        QfSnackBar.show(context, message);
       },
       child: Scaffold(
         backgroundColor: colors.paper,

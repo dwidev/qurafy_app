@@ -11,18 +11,20 @@ class CreateGroupUseCase extends UseCase<KhatamGroup, CreateGroupParams> {
 
   const CreateGroupUseCase(this._repository);
 
+  /// Menolak input klien sebelum request. Pesan sengaja kosong: presentation
+  /// memetakan [ServerException.code] ke copy sesuai bahasa aktif.
   @override
   Future<KhatamGroup> processCall(CreateGroupParams params) {
     if (params.name.trim().isEmpty) {
       throw const ServerException(
-        message: 'Nama grup tidak boleh kosong.',
+        message: '',
         code: 'GROUP_NAME_REQUIRED',
         statusCode: 422,
       );
     }
     if (params.targetDate.trim().isEmpty) {
       throw const ServerException(
-        message: 'Tanggal target harus diisi.',
+        message: '',
         code: 'GROUP_TARGET_DATE_INVALID',
         statusCode: 422,
       );
@@ -33,7 +35,7 @@ class CreateGroupUseCase extends UseCase<KhatamGroup, CreateGroupParams> {
         (startJuz != null && (startJuz < 1 || startJuz > 29)) ||
         (startSurah != null && (startSurah < 1 || startSurah > 78))) {
       throw const ServerException(
-        message: 'Rentang bacaan tidak valid.',
+        message: '',
         code: 'GROUP_RANGE_INVALID',
         statusCode: 422,
       );
