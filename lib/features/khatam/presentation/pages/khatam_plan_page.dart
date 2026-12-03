@@ -617,70 +617,6 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                   ],
                 ),
                 actions: [
-                  // Filter dulu ada di bottom sheet; sekarang satu menu dropdown
-                  // di app bar, dengan mekanisme dan gaya yang sama seperti menu
-                  // aksi rencana di sebelah kanan. Tanpa rencana aktif tidak ada
-                  // yang bisa disaring.
-                  if (hasActivePlan)
-                    PopupMenuButton<String>(
-                      onSelected: _selectFilter,
-                      tooltip: l10n.khatamFilterLabel,
-                      offset: const Offset(0, 6),
-                      constraints: const BoxConstraints(minWidth: 232.0),
-                      icon: Icon(
-                        LucideIcons.listFilter,
-                        color: activeFilter != ScheduleFilter.all
-                            ? colors.accent
-                            : colors.body,
-                        size: QurafySpacing.space4,
-                      ),
-                      itemBuilder: (context) => [
-                        PopupMenuItem<String>(
-                          enabled: false,
-                          height: 34.0,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: QurafySpacing.space4,
-                          ),
-                          child: Text(
-                            l10n.khatamFilterSheetTitle,
-                            style: context.typography.caption.copyWith(
-                              color: context.colors.faint,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.8,
-                            ),
-                          ),
-                        ),
-                        if (isTodayOptionAvailable)
-                          _filterItem(
-                            value: ScheduleFilter.today,
-                            icon: LucideIcons.calendarDays,
-                            label: l10n.khatamFilterToday,
-                            isSelected: activeFilter == ScheduleFilter.today,
-                          ),
-                        _filterItem(
-                          value: ScheduleFilter.all,
-                          icon: LucideIcons.layoutList,
-                          label: l10n.khatamFilterAllSchedules,
-                          count: totalCount,
-                          isSelected: activeFilter == ScheduleFilter.all,
-                        ),
-                        _filterItem(
-                          value: ScheduleFilter.upcoming,
-                          icon: LucideIcons.circle,
-                          label: l10n.khatamFilterRemainingTargets,
-                          count: upcomingCount,
-                          isSelected: activeFilter == ScheduleFilter.upcoming,
-                        ),
-                        _filterItem(
-                          value: ScheduleFilter.completed,
-                          icon: LucideIcons.checkCircle2,
-                          label: l10n.khatamFilterCompletedTargets,
-                          count: completedCount,
-                          isSelected: activeFilter == ScheduleFilter.completed,
-                        ),
-                      ],
-                    ),
                   IconButton(
                     onPressed: () =>
                         context.push(AppRouter.journeyCalendarPath),
@@ -914,6 +850,77 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                           const ClearTodayFilterEvent(),
                                         );
                                       },
+                                      filterAction: PopupMenuButton<String>(
+                                        onSelected: _selectFilter,
+                                        tooltip: l10n.khatamFilterLabel,
+                                        offset: const Offset(0, 6),
+                                        constraints: const BoxConstraints(
+                                          minWidth: 232.0,
+                                        ),
+                                        itemBuilder: (context) => [
+                                          PopupMenuItem<String>(
+                                            enabled: false,
+                                            height: 34.0,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: QurafySpacing.space4,
+                                            ),
+                                            child: Text(
+                                              l10n.khatamFilterSheetTitle,
+                                              style: context.typography.caption
+                                                  .copyWith(
+                                                    color: context.colors.faint,
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    letterSpacing: 0.8,
+                                                  ),
+                                            ),
+                                          ),
+                                          if (isTodayOptionAvailable)
+                                            _filterItem(
+                                              value: ScheduleFilter.today,
+                                              icon: LucideIcons.calendarDays,
+                                              label: l10n.khatamFilterToday,
+                                              isSelected:
+                                                  activeFilter ==
+                                                  ScheduleFilter.today,
+                                            ),
+                                          _filterItem(
+                                            value: ScheduleFilter.all,
+                                            icon: LucideIcons.layoutList,
+                                            label:
+                                                l10n.khatamFilterAllSchedules,
+                                            count: totalCount,
+                                            isSelected:
+                                                activeFilter ==
+                                                ScheduleFilter.all,
+                                          ),
+                                          _filterItem(
+                                            value: ScheduleFilter.upcoming,
+                                            icon: LucideIcons.circle,
+                                            label: l10n
+                                                .khatamFilterRemainingTargets,
+                                            count: upcomingCount,
+                                            isSelected:
+                                                activeFilter ==
+                                                ScheduleFilter.upcoming,
+                                          ),
+                                          _filterItem(
+                                            value: ScheduleFilter.completed,
+                                            icon: LucideIcons.checkCircle2,
+                                            label: l10n
+                                                .khatamFilterCompletedTargets,
+                                            count: completedCount,
+                                            isSelected:
+                                                activeFilter ==
+                                                ScheduleFilter.completed,
+                                          ),
+                                        ],
+                                        child: _FilterTrigger(
+                                          isActive:
+                                              activeFilter !=
+                                              ScheduleFilter.all,
+                                        ),
+                                      ),
                                     ),
                                     const SizedBox(height: 12),
 
@@ -1002,8 +1009,55 @@ enum _PlanAction { editTarget, pause, cancelTarget }
 ///
 /// [isDestructive] menyalakan warna merah untuk aksi merusak (mis. batalkan
 /// target), memakai token `danger` agar konsisten di light & dark.
-/// Satu pilihan filter di menu app bar. Pilihan aktif ditandai centang di
-/// kanan, bukan latar hijau, supaya menunya tetap tenang.
+/// Pemicu menu filter di baris header timeline.
+///
+/// Netral di kedua keadaan; penanda "sedang menyaring" cukup lewat ikon, bukan
+/// warna hijau.
+class _FilterTrigger extends StatelessWidget {
+  final bool isActive;
+
+  const _FilterTrigger({required this.isActive});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.edgeSoft,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: isActive ? colors.edge : Colors.transparent,
+          width: 1,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            LucideIcons.listFilter,
+            size: 14,
+            color: isActive ? colors.ink : colors.body,
+          ),
+          const SizedBox(width: 5),
+          Text(
+            context.l10n.khatamFilterLabel,
+            style: typography.caption.copyWith(
+              color: isActive ? colors.ink : colors.body,
+              fontWeight: isActive ? FontWeight.bold : FontWeight.w600,
+              fontSize: 11.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Satu pilihan filter di menu header timeline. Pilihan aktif ditandai centang
+/// di kanan, bukan latar hijau, supaya menunya tetap tenang.
 class _FilterMenuItem extends StatelessWidget {
   final IconData icon;
   final String label;

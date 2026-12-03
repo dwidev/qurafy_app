@@ -8,11 +8,16 @@ class PlanTimelineHeader extends StatelessWidget {
   final String activeFilter;
   final String activeFilterLabel;
   final VoidCallback onClearFilter;
+
+  /// Pemicu menu filter (dropdown) yang diletakkan sejajar header section.
+  final Widget? filterAction;
+
   const PlanTimelineHeader({
     super.key,
     required this.activeFilter,
     required this.activeFilterLabel,
     required this.onClearFilter,
+    this.filterAction,
   });
 
   @override
@@ -51,6 +56,7 @@ class PlanTimelineHeader extends StatelessWidget {
             ],
           ),
         ),
+        if (filterAction != null) ...[const SizedBox(width: 8), filterAction!],
       ],
     );
   }
@@ -81,30 +87,27 @@ class _ActiveFilterChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(8, 2, 6, 2),
         decoration: BoxDecoration(
-          color: colors.accent.withValues(alpha: 0.12),
+          color: colors.surface,
           borderRadius: BorderRadius.circular(100),
-          border: Border.all(
-            color: colors.accent.withValues(alpha: 0.3),
-            width: 1.0,
-          ),
+          border: Border.all(color: colors.edge, width: 1.0),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (withIcon) ...[
-              Icon(LucideIcons.calendarDays, size: 11.0, color: colors.accent),
+              Icon(LucideIcons.calendarDays, size: 11.0, color: colors.muted),
               const SizedBox(width: 4),
             ],
             Text(
               label,
               style: typography.caption.copyWith(
-                color: colors.accent,
+                color: colors.ink,
                 fontSize: 10.5,
                 fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(width: 4),
-            Icon(LucideIcons.x, size: 11.0, color: colors.accent),
+            Icon(LucideIcons.x, size: 11.0, color: colors.muted),
           ],
         ),
       ),
