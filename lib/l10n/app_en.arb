@@ -1293,7 +1293,6 @@
   "khatamStatDays": "Days",
   "khatamStatProgress": "Progress",
   "khatamStatStreak": "Plan streak",
-  "khatamStatStreakHint": "Counted from days that follow the plan schedule. Back to 0 when a plan is restarted.",
   "khatamStatusCompleted": "Completed",
   "khatamStatusMissed": "Missed",
   "khatamStatusToday": "Today",

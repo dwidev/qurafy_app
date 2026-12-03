@@ -239,7 +239,6 @@ class PlanTimelineList extends StatelessWidget {
           : null,
       padding: EdgeInsets.zero,
       child: _SwipeShareSurface(
-        surfaceColor: cardSurface,
         enabled: isCompleted && onShareSchedule != null,
         onShare: () => onShareSchedule!(schedule),
         child: Padding(
@@ -759,13 +758,11 @@ class _RevealableTitleState extends State<_RevealableTitle> {
 /// halaman kartu bagikan.
 class _SwipeShareSurface extends StatefulWidget {
   final Widget child;
-  final Color surfaceColor;
   final bool enabled;
   final VoidCallback onShare;
 
   const _SwipeShareSurface({
     required this.child,
-    required this.surfaceColor,
     required this.enabled,
     required this.onShare,
   });
@@ -888,7 +885,10 @@ class _SwipeShareSurfaceState extends State<_SwipeShareSurface>
             onTap: _togglePanel,
             onHorizontalDragUpdate: _onDragUpdate,
             onHorizontalDragEnd: _onDragEnd,
-            child: ColoredBox(color: widget.surfaceColor, child: widget.child),
+            // Kartu sudah punya latar sendiri yang membulat dan opaque. Latar
+            // tambahan di sini akan tampil sebagai kotak di luar sudut kartu,
+            // sehingga sudutnya terlihat terpotong.
+            child: widget.child,
           ),
         ),
       ],
