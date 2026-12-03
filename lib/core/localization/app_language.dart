@@ -27,4 +27,19 @@ enum AppLanguage {
     }
     return defaultLanguage;
   }
+
+  /// Kode yang dikirim ke dan diterima dari backend (`id` atau `en`).
+  String get serverCode => code;
+
+  /// Bahasa dari nilai backend.
+  ///
+  /// Backend memakai `id` sebagai bawaan, jadi nilai kosong atau tidak dikenal
+  /// jatuh ke `id` — bukan ke [defaultLanguage] yang dipakai saat pengguna
+  /// belum pernah memilih apa pun di perangkat.
+  static AppLanguage fromServerCode(String? code) {
+    for (final language in values) {
+      if (language.code == code) return language;
+    }
+    return AppLanguage.id;
+  }
 }

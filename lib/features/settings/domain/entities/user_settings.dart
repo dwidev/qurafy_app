@@ -18,6 +18,12 @@ class UserSettings extends Equatable {
   /// `malam`. Hanya berlaku di mode baca per halaman.
   final String mushafTheme;
 
+  /// Bahasa antarmuka pilihan user (`id`/`en`) yang tersimpan di backend.
+  ///
+  /// `null` berarti backend belum mengirim field ini (mis. versi lama), jadi
+  /// pemanggil tidak boleh menganggapnya sebagai pilihan pengguna.
+  final String? language;
+
   const UserSettings({
     this.userId = '',
     this.theme = 'light',
@@ -29,6 +35,7 @@ class UserSettings extends Equatable {
     this.showTransliteration = false,
     this.showTajweed = false,
     this.mushafTheme = 'classic',
+    this.language,
   });
 
   UserSettings copyWith({
@@ -42,6 +49,7 @@ class UserSettings extends Equatable {
     bool? showTransliteration,
     bool? showTajweed,
     String? mushafTheme,
+    String? language,
   }) {
     return UserSettings(
       userId: userId ?? this.userId,
@@ -54,6 +62,7 @@ class UserSettings extends Equatable {
       showTransliteration: showTransliteration ?? this.showTransliteration,
       showTajweed: showTajweed ?? this.showTajweed,
       mushafTheme: mushafTheme ?? this.mushafTheme,
+      language: language ?? this.language,
     );
   }
 
@@ -69,5 +78,6 @@ class UserSettings extends Equatable {
     showTransliteration,
     showTajweed,
     mushafTheme,
+    language,
   ];
 }

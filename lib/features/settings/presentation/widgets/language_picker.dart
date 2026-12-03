@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,11 +7,37 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/localization/app_language.dart';
 import '../../../../core/localization/locale_cubit.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
+import '../bloc/settings_bloc.dart';
+import '../bloc/settings_event.dart';
+import '../bloc/settings_state.dart';
 
 /// Pemilih bahasa antarmuka: action sheet di iOS, bottom sheet di Android,
 /// mengikuti pola pemilih tema. Opsi ditulis dalam nama aslinya
 /// ([AppLanguage.nativeName]) supaya pengguna yang salah pilih tetap bisa
 /// mengenali bahasanya sendiri untuk kembali.
+/// Simpan pilihan bahasa lalu samakan dengan backend.
+///
+/// Lokal ditulis lebih dulu supaya bahasa langsung berlaku; backend menyusul
+/// lewat PATCH settings yang sudah ada. Tamu tidak punya settings di server,
+/// jadi perubahannya hanya tinggal di state sesi (persist: false).
+void _applyLanguage(
+  BuildContext context,
+  LocaleCubit cubit,
+  AppLanguage language,
+) {
+  unawaited(cubit.setLanguage(language));
+
+  final settingsBloc = context.read<SettingsBloc>();
+  final state = settingsBloc.state;
+  if (state is! SettingsLoaded) return;
+
+  final isGuest = context.read<AuthBloc>().state is! Authenticated;
+  final settings = state.settings.copyWith(language: language.serverCode);
+  settingsBloc.add(UpdateSettingsEvent(settings, persist: !isGuest));
+}
+
 void showLanguagePicker(BuildContext context) {
   final cubit = context.read<LocaleCubit>();
   final current = cubit.state;
@@ -25,7 +53,7 @@ void showLanguagePicker(BuildContext context) {
             CupertinoActionSheetAction(
               onPressed: () {
                 Navigator.of(dialogContext).pop();
-                cubit.setLanguage(language);
+                _applyLanguage(context, cubit, language);
               },
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -92,7 +120,7 @@ void showLanguagePicker(BuildContext context) {
                     : null,
                 onTap: () {
                   Navigator.of(sheetContext).pop();
-                  cubit.setLanguage(language);
+                  _applyLanguage(context, cubit, language);
                 },
               ),
           ],
