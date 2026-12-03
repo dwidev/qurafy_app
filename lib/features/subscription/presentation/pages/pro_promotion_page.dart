@@ -64,6 +64,33 @@ const List<ProAppReviewItem> kPlaceholderAppReviews = [
   ),
 ];
 
+List<ProAppReviewItem> _localizedPlaceholderReviews(BuildContext context) {
+  final l10n = context.l10n;
+  return [
+    ProAppReviewItem(
+      quote: l10n.subReview1Quote,
+      authorLabel: 'Fahmi Dwi',
+      roleLabel: l10n.subReview1Role,
+      initials: 'FD',
+      rating: 5,
+    ),
+    ProAppReviewItem(
+      quote: l10n.subReview2Quote,
+      authorLabel: 'Ahmad Fauzan',
+      roleLabel: l10n.subReview2Role,
+      initials: 'AF',
+      rating: 5,
+    ),
+    ProAppReviewItem(
+      quote: l10n.subReview3Quote,
+      authorLabel: 'Nabila Rahma',
+      roleLabel: l10n.subReview3Role,
+      initials: 'NR',
+      rating: 5,
+    ),
+  ];
+}
+
 /// Satu entri ringkas pada kisi 3x3 kemampuan Qurafy Pro.
 ///
 /// Dirujuk langsung dari daftar kemampuan resmi paket Pro (`docs/api-contract.md`
@@ -76,20 +103,35 @@ class _ProGridFeature {
   const _ProGridFeature({required this.icon, required this.label});
 }
 
-/// Sembilan kemampuan resmi Qurafy Pro dalam susunan 3x3 (`docs/api-contract.md` §9.1.1):
-/// jeda, grup, analitik, rekap, pengingat, kustom jam, ekspor, kartu share, dan
-/// audio latar. Ikon dipilih langsung berdasar fungsi nyata fitur (R-04).
-const List<_ProGridFeature> _kProNineFeatures = [
-  _ProGridFeature(icon: LucideIcons.infinity, label: 'Jeda tanpa batas'),
-  _ProGridFeature(icon: LucideIcons.users, label: 'Khatam Bareng'),
-  _ProGridFeature(icon: LucideIcons.chartColumn, label: 'Analitik bacaan'),
-  _ProGridFeature(icon: LucideIcons.calendarRange, label: 'Rekap mingguan'),
-  _ProGridFeature(icon: LucideIcons.bellRing, label: 'Pengingat cerdas'),
-  _ProGridFeature(icon: LucideIcons.clock, label: 'Kustom jam'),
-  _ProGridFeature(icon: LucideIcons.download, label: 'Ekspor arsip CSV'),
-  _ProGridFeature(icon: LucideIcons.image, label: 'Gaya kartu share'),
-  _ProGridFeature(icon: LucideIcons.headphones, label: 'Audio latar'),
-];
+List<_ProGridFeature> _localizedProNineFeatures(BuildContext context) {
+  final l10n = context.l10n;
+  return [
+    _ProGridFeature(
+      icon: LucideIcons.infinity,
+      label: l10n.subGridUnlimitedPause,
+    ),
+    _ProGridFeature(icon: LucideIcons.users, label: l10n.subGridGroupKhatam),
+    _ProGridFeature(
+      icon: LucideIcons.chartColumn,
+      label: l10n.subGridAnalytics,
+    ),
+    _ProGridFeature(
+      icon: LucideIcons.calendarRange,
+      label: l10n.subGridWeeklyRecap,
+    ),
+    _ProGridFeature(
+      icon: LucideIcons.bellRing,
+      label: l10n.subGridSmartReminders,
+    ),
+    _ProGridFeature(icon: LucideIcons.clock, label: l10n.subGridCustomHour),
+    _ProGridFeature(icon: LucideIcons.download, label: l10n.subGridCsvExport),
+    _ProGridFeature(icon: LucideIcons.image, label: l10n.subGridShareStyles),
+    _ProGridFeature(
+      icon: LucideIcons.headphones,
+      label: l10n.subGridBackgroundAudio,
+    ),
+  ];
+}
 
 /// Layar pengantar Qurafy PRO yang tampil setelah login dan izin lokasi.
 ///
@@ -173,7 +215,7 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
       final planLabel = plan?.displayName ?? 'Qurafy Pro';
       QfSnackBar.success(
         innerContext,
-        'Uji coba $planLabel akan segera tersedia. Status langganan diperbarui.',
+        innerContext.l10n.subTrialSoon(planLabel),
       );
       return;
     }
@@ -247,7 +289,15 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
                                       height: QurafySpacing.space8,
                                     ),
                                     _ReaderReviewsSection(
-                                      reviews: widget.reviews,
+                                      reviews:
+                                          identical(
+                                            widget.reviews,
+                                            kPlaceholderAppReviews,
+                                          )
+                                          ? _localizedPlaceholderReviews(
+                                              darkContext,
+                                            )
+                                          : widget.reviews,
                                     ),
                                   ],
                                   Padding(
@@ -384,7 +434,7 @@ class _FullParallaxSliverAppBar extends StatelessWidget {
                         'assets/images/group-arab-mobile.jpg',
                         fit: BoxFit.cover,
                         alignment: const Alignment(0.0, -0.35),
-                        semanticLabel: 'Sekelompok pembaca berdiskusi melihat jadwal bacaan di ponsel',
+                        semanticLabel: context.l10n.subPromoHeroSemantics,
                       ),
                     ),
                     DecoratedBox(
@@ -472,7 +522,7 @@ class _FullParallaxSliverAppBar extends StatelessWidget {
                               ),
                               const SizedBox(height: 2.0),
                               Text(
-                                'Jaga ritme khatam sendiri maupun bersama grup',
+                                context.l10n.subPromoHeadline,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: typo.label.copyWith(
@@ -547,7 +597,7 @@ class _ExpandedHeroCopy extends StatelessWidget {
         ),
         const SizedBox(height: QurafySpacing.space2 + 2.0),
         Text(
-          'Jaga ritme khatam sendiri maupun bersama grup',
+          context.l10n.subPromoHeadline,
           style: typo.heading.copyWith(
             fontSize: 23.0,
             fontWeight: FontWeight.w700,
@@ -558,7 +608,7 @@ class _ExpandedHeroCopy extends StatelessWidget {
         ),
         const SizedBox(height: QurafySpacing.space2),
         Text(
-          'Buka ruang kelola tilawah lengkap tanpa mengubah bacaan mushaf dan jadwal harian yang tetap gratis.',
+          context.l10n.subPromoSubheadline,
           style: typo.body.copyWith(
             fontSize: 13.5,
             color: colors.muted,
@@ -583,9 +633,9 @@ class _CloseIconButton extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: 'Tutup halaman pengantar Pro',
+      label: context.l10n.subPromoCloseSemantics,
       child: Tooltip(
-        message: 'Nanti saja',
+        message: context.l10n.subPromoLaterTooltip,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onPressed,
@@ -628,13 +678,14 @@ class _ProNineGridSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
+    final features = _localizedProNineFeatures(context);
     final textScale = MediaQuery.textScalerOf(context).scale(14.0) / 14.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Yang terbuka di paket Pro',
+          context.l10n.subPromoGridHeading,
           style: typo.heading.copyWith(
             fontSize: 15.0,
             fontWeight: FontWeight.w600,
@@ -654,8 +705,8 @@ class _ProNineGridSection extends StatelessWidget {
             }
 
             final rows = <Widget>[];
-            for (var i = 0; i < _kProNineFeatures.length; i += columns) {
-              final slice = _kProNineFeatures.skip(i).take(columns).toList();
+            for (var i = 0; i < features.length; i += columns) {
+              final slice = features.skip(i).take(columns).toList();
               rows.add(
                 IntrinsicHeight(
                   child: Row(
@@ -678,7 +729,7 @@ class _ProNineGridSection extends StatelessWidget {
                   ),
                 ),
               );
-              if (i + columns < _kProNineFeatures.length) {
+              if (i + columns < features.length) {
                 rows.add(
                   Divider(height: 1.0, thickness: 1.0, color: colors.edgeSoft),
                 );
@@ -766,7 +817,7 @@ class _ReaderReviewsSection extends StatelessWidget {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Cerita pembaca Qurafy',
+                  context.l10n.subPromoReviewsHeading,
                   style: typo.heading.copyWith(
                     fontSize: 15.0,
                     fontWeight: FontWeight.w600,
@@ -835,7 +886,7 @@ class _ModernReviewCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Semantics(
-                    label: 'Penilaian ${item.rating} dari 5 bintang',
+                    label: context.l10n.subReviewRatingSemantics(item.rating),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: List.generate(5, (index) {
@@ -955,7 +1006,7 @@ class _SupportMissionCard extends StatelessWidget {
               const SizedBox(width: QurafySpacing.space2),
               Expanded(
                 child: Text(
-                  'Support Qurafy',
+                  context.l10n.subSupportMissionTitle,
                   style: typo.fontVoice.copyWith(
                     fontSize: 16.0,
                     fontWeight: FontWeight.w600,
@@ -967,7 +1018,7 @@ class _SupportMissionCard extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space2),
           Text(
-            'Dengan berlangganan Qurafy PRO, kamu ikut menjaga teks mushaf, terjemahan, dan jadwal bacaan tetap gratis serta terus membangun Qurafy untuk semua muslim.',
+            context.l10n.subSupportMissionBody,
             style: typo.body.copyWith(
               fontSize: 13.0,
               color: colors.muted,
@@ -1000,12 +1051,13 @@ class _CleanPlanPickerSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
+    final l10n = context.l10n;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Pilih paket Pro',
+          l10n.subPromoPickerTitle,
           style: typo.heading.copyWith(
             fontSize: 16.0,
             fontWeight: FontWeight.w600,
@@ -1015,7 +1067,7 @@ class _CleanPlanPickerSection extends StatelessWidget {
         ),
         const SizedBox(height: 4.0),
         Text(
-          'Bebas berhenti kapan saja lewat toko aplikasi.',
+          l10n.subPromoPickerSubtitle,
           style: typo.caption.copyWith(
             fontSize: 12.5,
             color: colors.muted,
@@ -1030,12 +1082,12 @@ class _CleanPlanPickerSection extends StatelessWidget {
           ),
           SubscriptionPlansError(:final message) => _CatalogStatusBox(
             icon: LucideIcons.circleAlert,
-            title: 'Paket belum dapat dimuat',
+            title: l10n.subPromoPlansLoadFailed,
             subtitle: message,
-            actionLabel: 'Muat ulang',
+            actionLabel: l10n.subReload,
             onAction: context.read<SubscriptionPlansCubit>().load,
           ),
-          _ => const _LoadingStatusBox(message: 'Memuat pilihan paket...'),
+          _ => _LoadingStatusBox(message: l10n.subPromoLoadingPlans),
         },
         const SizedBox(height: QurafySpacing.space3),
         const _PlanLegalFooter(),
@@ -1056,11 +1108,12 @@ class _CleanPlanPickerSection extends StatelessWidget {
       });
 
     if (paid.isEmpty) {
+      final l10n = context.l10n;
       return _CatalogStatusBox(
         icon: LucideIcons.packageOpen,
-        title: 'Belum ada paket berbayar yang tersedia',
-        subtitle: 'Katalog langganan sedang diperbarui di server. Kamu tetap bisa masuk ke beranda dan membaca seperti biasa.',
-        actionLabel: 'Muat ulang',
+        title: l10n.subPromoNoPaidTitle,
+        subtitle: l10n.subPromoNoPaidSubtitle,
+        actionLabel: l10n.subReload,
         onAction: context.read<SubscriptionPlansCubit>().load,
       );
     }
@@ -1149,28 +1202,33 @@ class _ModernPlanOptionCard extends StatelessWidget {
     required this.onTap,
   });
 
-  String _shortTitle(SubscriptionPlan plan) {
-    if (plan.isYearly) return 'Tahunan';
-    if (plan.billingPeriod == BillingPeriod.monthly) return 'Bulanan';
+  String _shortTitle(BuildContext context, SubscriptionPlan plan) {
+    final l10n = context.l10n;
+    if (plan.isYearly) return l10n.subCycleYearly;
+    if (plan.billingPeriod == BillingPeriod.monthly) {
+      return l10n.subCycleMonthly;
+    }
     return plan.displayName;
   }
 
-  String _cadenceCaption(SubscriptionPlan plan) {
-    if (plan.isYearly) return 'Tagihan 12 bulan';
-    return 'Tagihan tiap bulan';
+  String _cadenceCaption(BuildContext context, SubscriptionPlan plan) {
+    final l10n = context.l10n;
+    if (plan.isYearly) return l10n.subBilling12Months;
+    return l10n.subBillingMonthlyEach;
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
+    final l10n = context.l10n;
 
     final isBestValue = plan.highlighted || plan.isYearly;
-    final shortTitle = _shortTitle(plan);
+    final shortTitle = _shortTitle(context, plan);
     final price = planPricePlaceholder(plan) ?? '-';
     final strikePrice = planStrikePricePlaceholder(plan);
-    final period = planPeriodLabel(plan);
-    final cadence = _cadenceCaption(plan);
+    final period = localizedPlanPeriodLabel(context, plan);
+    final cadence = _cadenceCaption(context, plan);
 
     final borderColor = selected
         ? Colors.white.withValues(alpha: 0.72)
@@ -1182,8 +1240,9 @@ class _ModernPlanOptionCard extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      label:
-          '${plan.displayName}${isBestValue ? ", Lebih hemat" : ""}, $price per $period',
+      label: isBestValue
+          ? l10n.subPlanSemanticsBestValue(plan.displayName, price, period)
+          : l10n.subPlanSemantics(plan.displayName, price, period),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -1343,7 +1402,7 @@ class _SavingsEdgePill extends StatelessWidget {
         border: Border.all(color: borderColor, width: 1.0),
       ),
       child: Text(
-        'Lebih hemat',
+        context.l10n.subBestValuePill,
         style: typo.caption.copyWith(
           fontSize: 10.5,
           fontWeight: FontWeight.w600,
@@ -1397,11 +1456,12 @@ class _PlanLegalFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
+    final l10n = context.l10n;
 
     return Column(
       children: [
         Text(
-          'Menampilkan $kPlanPricePlaceholderNotice sampai harga toko aktif.',
+          l10n.subShowingNoticeLine(l10n.subPriceNotice),
           textAlign: TextAlign.center,
           style: typo.caption.copyWith(
             fontSize: 11.5,
@@ -1416,7 +1476,7 @@ class _PlanLegalFooter extends StatelessWidget {
           spacing: 4.0,
           children: [
             _LegalLinkButton(
-              label: 'Syarat & Ketentuan',
+              label: l10n.subTermsLink,
               onTap: () => context.push(LegalPage.termsPath),
             ),
             Text(
@@ -1424,7 +1484,7 @@ class _PlanLegalFooter extends StatelessWidget {
               style: typo.caption.copyWith(fontSize: 12.0, color: colors.faint),
             ),
             _LegalLinkButton(
-              label: 'Kebijakan Privasi',
+              label: l10n.subPrivacyLink,
               onTap: () => context.push(LegalPage.privacyPath),
             ),
           ],
@@ -1593,6 +1653,7 @@ class _BottomActionDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
+    final l10n = context.l10n;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(
@@ -1615,7 +1676,7 @@ class _BottomActionDock extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 QfButton(
-                  label: 'Mulai Gratis',
+                  label: l10n.subStartFreeCta,
                   onPressed: onPrimaryTap,
                   variant: QfButtonVariant.light,
                   size: QfButtonSize.lg,
@@ -1630,7 +1691,7 @@ class _BottomActionDock extends StatelessWidget {
                     tapTargetSize: MaterialTapTargetSize.padded,
                   ),
                   child: Text(
-                    'Masuk ke Beranda',
+                    l10n.subGoToHomeCta,
                     style: typo.label.copyWith(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w500,
@@ -1640,7 +1701,7 @@ class _BottomActionDock extends StatelessWidget {
                 ),
                 const SizedBox(height: 2.0),
                 Text(
-                  'Teks mushaf, terjemahan, dan audio qari tetap gratis',
+                  l10n.subMushafStaysFree,
                   textAlign: TextAlign.center,
                   style: typo.caption.copyWith(
                     fontSize: 11.5,

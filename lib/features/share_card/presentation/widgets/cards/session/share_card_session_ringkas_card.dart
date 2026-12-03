@@ -72,9 +72,11 @@ class ShareCardSessionRingkasCard extends StatelessWidget {
                 color: v.ink,
               ),
               const SizedBox(width: 6.0),
-              ShareCardSessionHeadlineUnit(
-                label: v.primary.label,
-                color: v.muted,
+              Flexible(
+                child: ShareCardSessionHeadlineUnit(
+                  label: v.primary.label,
+                  color: v.muted,
+                ),
               ),
             ],
           ),

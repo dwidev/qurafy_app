@@ -19,16 +19,18 @@ class ReminderShiftNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final effectiveTime = settings.effectiveSendTime.isNotEmpty
         ? settings.effectiveSendTime
         : ReminderTime.formatSendHour(settings.sendHour);
 
     final text = settings.shifted
-        ? 'Pengingat dikirim sekitar $effectiveTime, disesuaikan dari jam '
-              '${ReminderTime.formatSendHour(settings.sendHour)} agar tidak '
-              'masuk jam tenang.'
-        : 'Pengingat dikirim sekitar $effectiveTime.';
+        ? l10n.reminderShiftedNotice(
+            effectiveTime,
+            ReminderTime.formatSendHour(settings.sendHour),
+          )
+        : l10n.reminderSendTimeNotice(effectiveTime);
 
     return Padding(
       padding: const EdgeInsets.symmetric(

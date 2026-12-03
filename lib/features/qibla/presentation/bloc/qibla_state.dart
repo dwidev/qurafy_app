@@ -36,11 +36,15 @@ class QiblaLoaded extends QiblaState {
   List<Object?> get props => [direction, heading];
 }
 
+/// Jenis kegagalan sensor agar pesan galat bawaan bisa dilokalkan di UI.
+enum QiblaErrorKind { custom, sensorTimeout, sensorUnavailable }
+
 class QiblaError extends QiblaState {
   final String message;
+  final QiblaErrorKind kind;
 
-  const QiblaError(this.message);
+  const QiblaError(this.message, {this.kind = QiblaErrorKind.custom});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, kind];
 }

@@ -79,7 +79,7 @@ class QfSendHourConflictSheet extends StatelessWidget {
             ),
             const SizedBox(height: QurafySpacing.space4),
             Text(
-              'Jam itu tidak bisa dipakai',
+              context.l10n.coreSendHourConflictTitle,
               style: typography.heading.copyWith(
                 fontWeight: FontWeight.bold,
                 color: colors.ink,
@@ -94,7 +94,7 @@ class QfSendHourConflictSheet extends StatelessWidget {
             if (options.isNotEmpty) ...[
               const SizedBox(height: QurafySpacing.space4),
               Text(
-                'Pilih salah satu waktu ini:',
+                context.l10n.coreSendHourConflictSubtitle,
                 style: typography.caption.copyWith(color: colors.faint),
               ),
               const SizedBox(height: QurafySpacing.space2),

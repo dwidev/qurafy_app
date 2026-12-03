@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
@@ -37,40 +38,6 @@ class SubscriptionHistoryEntry {
   });
 }
 
-/// Data contoh riwayat langganan multi-periode untuk pratinjau tampilan sebelum
-/// endpoint riwayat transaksi disambungkan.
-const List<SubscriptionHistoryEntry> kSampleSubscriptionHistory = [
-  SubscriptionHistoryEntry(
-    title: 'Qurafy Pro Tahunan',
-    dateLabel: '1 Des 2026',
-    sourceLabel: 'Google Play',
-    statusLabel: 'Aktif',
-    amountLabel: 'Rp199.000',
-    isActive: true,
-  ),
-  SubscriptionHistoryEntry(
-    title: 'Qurafy Pro Bulanan',
-    dateLabel: '1 Nov 2026',
-    sourceLabel: 'Google Play',
-    statusLabel: 'Selesai',
-    amountLabel: 'Rp29.000',
-  ),
-  SubscriptionHistoryEntry(
-    title: 'Qurafy Pro Bulanan',
-    dateLabel: '1 Okt 2026',
-    sourceLabel: 'Google Play',
-    statusLabel: 'Selesai',
-    amountLabel: 'Rp29.000',
-  ),
-  SubscriptionHistoryEntry(
-    title: 'Voucher Akses Ramadan (30 Hari)',
-    dateLabel: '10 Mar 2026',
-    sourceLabel: 'Kode akses',
-    statusLabel: 'Selesai',
-    amountLabel: 'Rp0',
-  ),
-];
-
 /// Layar "Kelola Langganan" bergaya editorial minimalis yang tenang.
 ///
 /// Design Read: account subscription management screen for Quran readers, in
@@ -90,12 +57,9 @@ const List<SubscriptionHistoryEntry> kSampleSubscriptionHistory = [
 ///   satu paragraf tenang tanpa ilustrasi/lingkaran ikon kosong saat belum ada
 ///   transaksi (R-27).
 class ManageSubscriptionPage extends StatefulWidget {
-  final List<SubscriptionHistoryEntry> historyEntries;
+  final List<SubscriptionHistoryEntry>? historyEntries;
 
-  const ManageSubscriptionPage({
-    super.key,
-    this.historyEntries = kSampleSubscriptionHistory,
-  });
+  const ManageSubscriptionPage({super.key, this.historyEntries});
 
   @override
   State<ManageSubscriptionPage> createState() => _ManageSubscriptionPageState();
@@ -124,16 +88,11 @@ class _ManageSubscriptionPageState extends State<ManageSubscriptionPage> {
       return;
     }
 
+    final l10n = context.l10n;
     if (nextState.isPro) {
-      QfSnackBar.success(
-        context,
-        'Langganan Qurafy Pro berhasil disinkronkan.',
-      );
+      QfSnackBar.success(context, l10n.subSyncSuccess);
     } else {
-      QfSnackBar.show(
-        context,
-        'Status diperbarui. Belum ada langganan Pro aktif di akun ini.',
-      );
+      QfSnackBar.show(context, l10n.subSyncNoPro);
     }
   }
 
@@ -143,16 +102,14 @@ class _ManageSubscriptionPageState extends State<ManageSubscriptionPage> {
 
     await _handleRestorePurchases();
     if (!mounted) return;
-    QfSnackBar.show(
-      context,
-      'Penukaran kode "$submittedCode" di aplikasi segera hadir. Status akun diperiksa ulang.',
-    );
+    QfSnackBar.show(context, context.l10n.subRedeemComingSoon(submittedCode));
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
+    final l10n = context.l10n;
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -163,11 +120,11 @@ class _ManageSubscriptionPageState extends State<ManageSubscriptionPage> {
         centerTitle: false,
         leading: IconButton(
           icon: Icon(LucideIcons.arrowLeft, color: colors.ink, size: 20.0),
-          tooltip: 'Kembali',
+          tooltip: l10n.subBack,
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Kelola Langganan',
+          l10n.subManageTitle,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: typo.heading.copyWith(
@@ -208,7 +165,7 @@ class _ManageSubscriptionPageState extends State<ManageSubscriptionPage> {
                           ),
                         ],
                         const SizedBox(height: QurafySpacing.space6 + 4.0),
-                        const QfSectionLabel('Pengelolaan'),
+                        QfSectionLabel(l10n.subSectionManagement),
                         const SizedBox(height: QurafySpacing.space2),
                         _EditorialActionsCard(
                           isRestoring: _isRestoring,
@@ -216,7 +173,7 @@ class _ManageSubscriptionPageState extends State<ManageSubscriptionPage> {
                           onRestorePurchasesTap: _handleRestorePurchases,
                         ),
                         const SizedBox(height: QurafySpacing.space6 + 4.0),
-                        const QfSectionLabel('Riwayat langganan'),
+                        QfSectionLabel(l10n.subSectionHistory),
                         const SizedBox(height: QurafySpacing.space2),
                         _EditorialHistorySection(
                           entries: widget.historyEntries,
@@ -250,6 +207,7 @@ class _EditorialStatusSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
+    final l10n = context.l10n;
 
     if (state is EntitlementLoading) {
       return QfSurfaceCard(
@@ -267,7 +225,7 @@ class _EditorialStatusSection extends StatelessWidget {
             const SizedBox(width: QurafySpacing.space3),
             Expanded(
               child: Text(
-                'Memeriksa status langganan...',
+                l10n.subCheckingStatus,
                 style: typo.body.copyWith(fontSize: 13.5, color: colors.muted),
               ),
             ),
@@ -284,7 +242,7 @@ class _EditorialStatusSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Status belum dapat dimuat',
+              l10n.subStatusLoadFailed,
               style: typo.body.copyWith(
                 fontSize: 15.0,
                 fontWeight: FontWeight.w600,
@@ -302,7 +260,7 @@ class _EditorialStatusSection extends StatelessWidget {
             ),
             const SizedBox(height: QurafySpacing.space3),
             QfButton(
-              label: 'Muat ulang',
+              label: l10n.subReload,
               onPressed: onRetry,
               variant: QfButtonVariant.secondary,
               size: QfButtonSize.sm,
@@ -324,14 +282,16 @@ class _EditorialStatusSection extends StatelessWidget {
         entitlement.status == SubscriptionStatus.expired ||
         entitlement.status == SubscriptionStatus.refunded;
     final statusWord = switch (entitlement.status) {
-      SubscriptionStatus.expired => 'Berakhir',
-      SubscriptionStatus.refunded => 'Dikembalikan',
-      _ => 'Aktif',
+      SubscriptionStatus.expired => l10n.subStatusExpired,
+      SubscriptionStatus.refunded => l10n.subStatusRefunded,
+      _ => l10n.subStatusActive,
     };
 
     final summaryLine = isPastSub && entitlement.expiresAt != null
-        ? 'Masa aktif Pro berakhir pada ${_formatIndoDate(entitlement.expiresAt!.toLocal())}.'
-        : 'Teks mushaf, terjemahan, audio qari, dan satu rencana khatam aktif.';
+        ? l10n.subExpiredOn(
+            _formatLocalizedDate(context, entitlement.expiresAt!.toLocal()),
+          )
+        : l10n.subFreeSummary;
 
     return QfSurfaceCard(
       padding: const EdgeInsets.all(20.0),
@@ -345,7 +305,7 @@ class _EditorialStatusSection extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                'Paket saat ini',
+                l10n.subCurrentPlanLabel,
                 style: typo.caption.copyWith(
                   fontSize: 12.0,
                   color: colors.muted,
@@ -356,7 +316,7 @@ class _EditorialStatusSection extends StatelessWidget {
           ),
           const SizedBox(height: 6.0),
           Text(
-            'Gratis',
+            l10n.subFreePlanName,
             style: typo.heading.copyWith(
               fontSize: 22.0,
               fontWeight: FontWeight.w600,
@@ -377,7 +337,7 @@ class _EditorialStatusSection extends StatelessWidget {
           if (state is EntitlementStale) ...[
             const SizedBox(height: 8.0),
             Text(
-              'Menampilkan data tersimpan terakhir saat perangkat offline.',
+              l10n.subOfflineCachedNotice,
               style: typo.caption.copyWith(
                 fontSize: 11.5,
                 color: colors.faint,
@@ -390,22 +350,9 @@ class _EditorialStatusSection extends StatelessWidget {
     );
   }
 
-  static String _formatIndoDate(DateTime dt) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agt',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des',
-    ];
-    return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
+  static String _formatLocalizedDate(BuildContext context, DateTime dt) {
+    final locale = Localizations.localeOf(context).toString();
+    return DateFormat.yMMMd(locale).format(dt);
   }
 }
 
@@ -423,19 +370,23 @@ class _ActiveProStatusSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final typo = context.typography;
+    final l10n = context.l10n;
     final expiry = entitlement.expiresAt;
     final statusWord = entitlement.status == SubscriptionStatus.grace
-        ? 'Masa tenggang'
-        : 'Aktif';
+        ? l10n.subStatusGrace
+        : l10n.subStatusActive;
 
     final String cycleText;
     if (expiry == null) {
-      cycleText = 'Anggota Pendiri · akses penuh tanpa batas waktu';
+      cycleText = l10n.subFoundingMemberForever;
     } else {
-      final dateStr = _EditorialStatusSection._formatIndoDate(expiry.toLocal());
+      final dateStr = _EditorialStatusSection._formatLocalizedDate(
+        context,
+        expiry.toLocal(),
+      );
       cycleText = entitlement.cancelAtPeriodEnd
-          ? 'Berakhir pada $dateStr · tidak diperpanjang'
-          : 'Diperpanjang otomatis pada $dateStr';
+          ? l10n.subExpiresNoRenew(dateStr)
+          : l10n.subAutoRenewsOn(dateStr);
     }
 
     return QfPlanSurface(
@@ -468,7 +419,7 @@ class _ActiveProStatusSurface extends StatelessWidget {
           ),
           const SizedBox(height: 14.0),
           Text(
-            'Seluruh fitur pendamping tilawah terbuka di akunmu.',
+            l10n.subProFeaturesUnlocked,
             style: typo.body.copyWith(
               fontSize: 13.5,
               color: Colors.white.withValues(alpha: 0.86),
@@ -489,7 +440,7 @@ class _ActiveProStatusSurface extends StatelessWidget {
           if (isStale) ...[
             const SizedBox(height: 6.0),
             Text(
-              'Menampilkan status tersimpan terakhir saat offline.',
+              l10n.subOfflineStatusNotice,
               style: typo.caption.copyWith(
                 fontSize: 11.5,
                 color: Colors.white.withValues(alpha: 0.52),
@@ -577,7 +528,7 @@ class _EditorialUnlockProCard extends StatelessWidget {
           ),
           const SizedBox(height: 12.0),
           Text(
-            'Ritme khatam yang fleksibel, sendiri maupun bersama grup',
+            context.l10n.subUnlockTitle,
             style: typo.heading.copyWith(
               fontSize: 18.0,
               fontWeight: FontWeight.w600,
@@ -588,7 +539,7 @@ class _EditorialUnlockProCard extends StatelessWidget {
           ),
           const SizedBox(height: 6.0),
           Text(
-            'Jeda rencana tanpa kuota, kelola Khatam Bareng, analitik penuh, dan audio latar.',
+            context.l10n.subUnlockSubtitle,
             style: typo.body.copyWith(
               fontSize: 13.0,
               color: Colors.white.withValues(alpha: 0.70),
@@ -597,7 +548,7 @@ class _EditorialUnlockProCard extends StatelessWidget {
           ),
           const SizedBox(height: 18.0),
           QfButton(
-            label: 'Buka Qurafy Pro',
+            label: context.l10n.subUnlockCta,
             onPressed: onOpenProTap,
             variant: QfButtonVariant.light,
             size: QfButtonSize.lg,
@@ -627,14 +578,15 @@ class _EditorialActionsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = context.l10n;
 
     return QfSurfaceCard(
       child: Column(
         children: [
           _IconActionRow(
             icon: LucideIcons.ticket,
-            title: 'Tukarkan kode',
-            subtitle: 'Gunakan kode voucher atau akses khusus',
+            title: l10n.subRedeemTitle,
+            subtitle: l10n.subRedeemSubtitle,
             trailing: Icon(
               LucideIcons.chevronRight,
               size: 17.0,
@@ -651,10 +603,10 @@ class _EditorialActionsCard extends StatelessWidget {
           ),
           _IconActionRow(
             icon: LucideIcons.rotateCcw,
-            title: 'Pulihkan pembelian',
+            title: l10n.subRestoreTitle,
             subtitle: isRestoring
-                ? 'Menyinkronkan dari server...'
-                : 'Periksa ulang langganan yang sudah dibeli',
+                ? l10n.subRestoreSyncing
+                : l10n.subRestoreSubtitle,
             trailing: isRestoring
                 ? SizedBox(
                     width: 16.0,
@@ -750,7 +702,7 @@ class _IconActionRow extends StatelessWidget {
 /// Bagian riwayat langganan bergaya daftar bersih tanpa kotak ikon di setiap
 /// baris dan tanpa empty-state bergaya template ilustrasi.
 class _EditorialHistorySection extends StatelessWidget {
-  final List<SubscriptionHistoryEntry> entries;
+  final List<SubscriptionHistoryEntry>? entries;
   final Entitlement? entitlement;
 
   const _EditorialHistorySection({
@@ -758,22 +710,67 @@ class _EditorialHistorySection extends StatelessWidget {
     required this.entitlement,
   });
 
-  List<SubscriptionHistoryEntry> _resolvedEntries() {
-    if (entries.isNotEmpty) return entries;
+  List<SubscriptionHistoryEntry> _sampleEntries(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
+    return [
+      SubscriptionHistoryEntry(
+        title: l10n.subSampleYearlyTitle,
+        dateLabel: DateFormat.yMMMd(locale).format(DateTime(2026, 12, 1)),
+        sourceLabel: 'Google Play',
+        statusLabel: l10n.subStatusActive,
+        amountLabel: 'Rp199.000',
+        isActive: true,
+      ),
+      SubscriptionHistoryEntry(
+        title: l10n.subSampleMonthlyTitle,
+        dateLabel: DateFormat.yMMMd(locale).format(DateTime(2026, 11, 1)),
+        sourceLabel: 'Google Play',
+        statusLabel: l10n.subStatusCompleted,
+        amountLabel: 'Rp29.000',
+      ),
+      SubscriptionHistoryEntry(
+        title: l10n.subSampleMonthlyTitle,
+        dateLabel: DateFormat.yMMMd(locale).format(DateTime(2026, 10, 1)),
+        sourceLabel: 'Google Play',
+        statusLabel: l10n.subStatusCompleted,
+        amountLabel: 'Rp29.000',
+      ),
+      SubscriptionHistoryEntry(
+        title: l10n.subSampleVoucherTitle,
+        dateLabel: DateFormat.yMMMd(locale).format(DateTime(2026, 3, 10)),
+        sourceLabel: l10n.subSampleAccessCode,
+        statusLabel: l10n.subStatusCompleted,
+        amountLabel: 'Rp0',
+      ),
+    ];
+  }
 
+  List<SubscriptionHistoryEntry> _resolvedEntries(BuildContext context) {
+    if (entries == null) return _sampleEntries(context);
+    if (entries!.isNotEmpty) return entries!;
+
+    final l10n = context.l10n;
     final current = entitlement;
     if (current != null && current.tier == SubscriptionTier.pro) {
       final isActive = current.isPro;
       final expiry = current.expiresAt;
       final dateLabel = expiry != null
-          ? 'Hingga ${_EditorialStatusSection._formatIndoDate(expiry.toLocal())}'
-          : 'Tanpa batas waktu';
+          ? l10n.subHistoryUntil(
+              _EditorialStatusSection._formatLocalizedDate(
+                context,
+                expiry.toLocal(),
+              ),
+            )
+          : l10n.subHistoryNoExpiry;
       return [
         SubscriptionHistoryEntry(
           title: 'Qurafy Pro',
           dateLabel: dateLabel,
-          sourceLabel: expiry != null ? 'Langganan akun' : 'Anggota Pendiri',
-          statusLabel: isActive ? 'Aktif' : 'Berakhir',
+          sourceLabel: expiry != null
+              ? l10n.subHistoryAccountSub
+              : l10n.subHistoryFoundingMember,
+          statusLabel: isActive ? l10n.subStatusActive : l10n.subStatusExpired,
           isActive: isActive,
         ),
       ];
@@ -786,7 +783,8 @@ class _EditorialHistorySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
-    final items = _resolvedEntries();
+    final l10n = context.l10n;
+    final items = _resolvedEntries(context);
 
     if (items.isEmpty) {
       return QfSurfaceCard(
@@ -798,7 +796,7 @@ class _EditorialHistorySection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Belum ada catatan transaksi',
+              l10n.subHistoryEmptyTitle,
               style: typo.body.copyWith(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w500,
@@ -807,7 +805,7 @@ class _EditorialHistorySection extends StatelessWidget {
             ),
             const SizedBox(height: 4.0),
             Text(
-              'Pembelian melalui Google Play, App Store, atau penukaran kode akan tercatat otomatis di sini.',
+              l10n.subHistoryEmptyBody,
               style: typo.caption.copyWith(
                 fontSize: 12.5,
                 color: colors.muted,
@@ -946,7 +944,7 @@ class _RedeemCodeBottomSheetState extends State<_RedeemCodeBottomSheet> {
     final trimmed = _codeController.text.trim().toUpperCase();
     if (trimmed.isEmpty) {
       setState(() {
-        _errorText = 'Masukkan kode akses terlebih dahulu.';
+        _errorText = context.l10n.subRedeemEnterCodeError;
       });
       return;
     }
@@ -957,6 +955,7 @@ class _RedeemCodeBottomSheetState extends State<_RedeemCodeBottomSheet> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
+    final l10n = context.l10n;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
@@ -992,7 +991,7 @@ class _RedeemCodeBottomSheetState extends State<_RedeemCodeBottomSheet> {
                 ),
                 const SizedBox(height: QurafySpacing.space5),
                 Text(
-                  'Tukarkan kode',
+                  l10n.subRedeemTitle,
                   style: typo.heading.copyWith(
                     fontSize: 19.0,
                     fontWeight: FontWeight.w600,
@@ -1002,7 +1001,7 @@ class _RedeemCodeBottomSheetState extends State<_RedeemCodeBottomSheet> {
                 ),
                 const SizedBox(height: 6.0),
                 Text(
-                  'Masukkan kode voucher atau akses khusus Qurafy Pro.',
+                  l10n.subRedeemSheetBody,
                   style: typo.body.copyWith(
                     fontSize: 13.5,
                     color: colors.muted,
@@ -1013,7 +1012,7 @@ class _RedeemCodeBottomSheetState extends State<_RedeemCodeBottomSheet> {
                 QfTextField(
                   controller: _codeController,
                   autofocus: true,
-                  hint: 'Kode akses',
+                  hint: l10n.subRedeemInputHint,
                   textCapitalization: TextCapitalization.characters,
                   textInputAction: TextInputAction.done,
                   disableSuggestions: true,
@@ -1039,7 +1038,7 @@ class _RedeemCodeBottomSheetState extends State<_RedeemCodeBottomSheet> {
                 ],
                 const SizedBox(height: QurafySpacing.space5),
                 QfButton(
-                  label: 'Gunakan kode',
+                  label: l10n.subRedeemSubmitCta,
                   onPressed: _submit,
                   variant: QfButtonVariant.dark,
                   size: QfButtonSize.lg,
@@ -1062,11 +1061,12 @@ class _MinimalLegalFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
+    final l10n = context.l10n;
 
     return Column(
       children: [
         Text(
-          'Perpanjangan otomatis dapat diatur kapan saja lewat menu Langganan di Google Play atau App Store.',
+          l10n.subLegalAutoRenew,
           textAlign: TextAlign.center,
           style: typo.caption.copyWith(
             fontSize: 11.5,
@@ -1092,7 +1092,7 @@ class _MinimalLegalFooter extends StatelessWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: Text(
-                'Syarat & Ketentuan',
+                l10n.subTermsLink,
                 style: typo.caption.copyWith(
                   fontSize: 11.5,
                   color: colors.muted,
@@ -1117,7 +1117,7 @@ class _MinimalLegalFooter extends StatelessWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: Text(
-                'Kebijakan Privasi',
+                l10n.subPrivacyLink,
                 style: typo.caption.copyWith(
                   fontSize: 11.5,
                   color: colors.muted,

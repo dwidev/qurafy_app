@@ -25,16 +25,16 @@ class ReaderContentToggles extends StatelessWidget {
       children: [
         ReaderToggleItem(
           icon: LucideIcons.languages,
-          title: 'Terjemahan',
-          subtitle: 'Terjemahan Kemenag dalam bahasa Indonesia',
+          title: context.l10n.settingsTranslationTitle,
+          subtitle: context.l10n.settingsTranslationSubtitle,
           value: showTranslation,
           onChanged: onTranslationChanged,
         ),
         Divider(height: 1.0, color: colors.edgeSoft.withValues(alpha: 0.85)),
         ReaderToggleItem(
           icon: LucideIcons.type,
-          title: 'Transliterasi',
-          subtitle: 'Bantuan pelafalan dalam huruf Latin',
+          title: context.l10n.settingsTransliterationTitle,
+          subtitle: context.l10n.settingsTransliterationSubtitle,
           value: showTransliteration,
           onChanged: onTransliterationChanged,
         ),
@@ -102,7 +102,7 @@ class ReaderToggleItem extends StatelessWidget {
             IconButton(
               icon: Icon(LucideIcons.info, size: 18.0, color: colors.accent),
               onPressed: onInfoPressed,
-              tooltip: 'Panduan warna tajwid',
+              tooltip: context.l10n.settingsTajweedGuideTooltip,
               visualDensity: VisualDensity.compact,
             ),
           Switch.adaptive(

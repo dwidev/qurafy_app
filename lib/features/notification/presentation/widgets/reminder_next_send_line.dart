@@ -1,3 +1,7 @@
+import 'package:flutter/material.dart';
+import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+
 import '../../../reminders/domain/entities/reminder_kind.dart';
 import '../../../reminders/domain/entities/reminder_kind_state.dart';
 import 'reminder_time.dart';
@@ -7,27 +11,31 @@ import 'reminder_time.dart';
 /// `nextSendAt` boleh kosong meski jenisnya menyala: artinya tidak ada rencana
 /// aktif, jadi pengingatnya sedang menunggu. Itu bukan kesalahan, dan tidak
 /// ditampilkan sebagai kesalahan.
-String reminderNextSendLine(ReminderKindState state) {
-  if (!state.isActive) return _kindDescription(state);
+String reminderNextSendLine(BuildContext context, ReminderKindState state) {
+  final l10n = context.l10n;
+  if (!state.isActive) return _kindDescription(l10n, state);
 
-  final formatted = ReminderTime.formatNextSendAt(state.nextSendAt);
+  final locale = Localizations.localeOf(context).toString();
+  final formatted = ReminderTime.formatNextSendAt(
+    state.nextSendAt,
+    locale: locale,
+  );
   if (formatted == null) {
-    return 'Tidak ada rencana berjalan. Pengingat akan berjalan lagi saat '
-        'kamu memulai rencana baru.';
+    return l10n.reminderNoActivePlan;
   }
 
-  return 'Berikutnya: $formatted';
+  return l10n.reminderNextSendAt(formatted);
 }
 
-String _kindDescription(ReminderKindState state) {
+String _kindDescription(AppLocalizations l10n, ReminderKindState state) {
   switch (state.kind) {
     case ReminderKind.daily:
-      return 'Setiap hari, kecuali kamu sudah membaca hari itu';
+      return l10n.reminderDailyDesc;
     case ReminderKind.weekend:
-      return 'Hari Jumat, menjelang akhir pekan';
+      return l10n.reminderWeekendDesc;
     case ReminderKind.behind:
-      return 'Saat ada hari lampau yang belum dibaca';
+      return l10n.reminderBehindDesc;
     case ReminderKind.resume:
-      return 'Dikirim sekali saat jeda berakhir';
+      return l10n.reminderResumeDesc;
   }
 }

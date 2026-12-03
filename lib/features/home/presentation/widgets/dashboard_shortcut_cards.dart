@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -314,21 +315,6 @@ class _CalendarCardContent extends StatelessWidget {
 
   const _CalendarCardContent({required this.date});
 
-  static const List<String> _monthNames = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-  ];
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -351,7 +337,7 @@ class _CalendarCardContent extends StatelessWidget {
           textBaseline: TextBaseline.alphabetic,
           children: [
             Text(
-              'Jadwal',
+              context.l10n.homeCardScheduleTitle,
               style: typo.caption.copyWith(
                 fontSize: 11.0,
                 fontWeight: FontWeight.w500,
@@ -363,7 +349,8 @@ class _CalendarCardContent extends StatelessWidget {
             const SizedBox(width: 6.0),
             Flexible(
               child: Text(
-                _monthNames[date.month - 1],
+                DateFormat.MMMM(Localizations.localeOf(context).toString())
+                    .format(date),
                 style: typo.body.copyWith(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
@@ -704,7 +691,7 @@ class _HabitCardContent extends StatelessWidget {
         ),
 
         Text(
-          '$percent% hari ini',
+          context.l10n.homeHabitPercentToday(percent),
           style: typo.body.copyWith(
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
@@ -758,7 +745,7 @@ class _HabitHeaderLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 1.0),
       child: Text(
-        'Habit',
+        context.l10n.homeCardHabitTitle,
         style: typo.caption.copyWith(
           fontSize: 11.0,
           fontWeight: FontWeight.w500,
@@ -843,7 +830,9 @@ class _HabitCardFooter extends StatelessWidget {
               children: [
                 Flexible(
                   child: Text(
-                    hidden > 0 ? '+$hidden lainnya' : 'Lihat semua',
+                    hidden > 0
+                        ? context.l10n.homeHabitMoreCount(hidden)
+                        : context.l10n.homeHabitSeeAll,
                     style: typo.caption.copyWith(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w600,
@@ -973,7 +962,7 @@ class _HabitEmptyState extends StatelessWidget {
               // 13.5 / 11.5 / 12 dengan hierarki tetap: judul paling tegas,
               // keterangan paling tenang.
               Text(
-                'Belum ada kebiasaan',
+                context.l10n.homeHabitEmptyTitle,
                 textAlign: TextAlign.center,
                 style: typo.body.copyWith(
                   fontSize: 13.5,
@@ -986,7 +975,7 @@ class _HabitEmptyState extends StatelessWidget {
               ),
               const SizedBox(height: 3.0),
               Text(
-                'Yuk, mulai hari ini.',
+                context.l10n.homeHabitEmptySubtitle,
                 textAlign: TextAlign.center,
                 style: typo.caption.copyWith(
                   fontSize: 11.5,
@@ -1013,7 +1002,7 @@ class _HabitEmptyState extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            'Tambah kebiasaan',
+                            context.l10n.homeHabitAddCta,
                             style: typo.caption.copyWith(
                               fontSize: 12.0,
                               height: 1.2,
@@ -1150,41 +1139,6 @@ class _CalendarCardExpansionView extends StatefulWidget {
 class _CalendarCardExpansionViewState
     extends State<_CalendarCardExpansionView> {
   late int _selectedDay = widget.date.day;
-
-  static const List<String> _dayNames = [
-    'Senin',
-    'Selasa',
-    'Rabu',
-    'Kamis',
-    'Jumat',
-    'Sabtu',
-    'Minggu',
-  ];
-
-  static const List<String> _monthNames = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-  ];
-
-  static const List<String> _gridDayHeaders = [
-    'Min',
-    'Sen',
-    'Sel',
-    'Rab',
-    'Kam',
-    'Jum',
-    'Sab',
-  ];
 
   @override
   void initState() {
@@ -1460,8 +1414,11 @@ class _CalendarCardExpansionViewState
       widget.date.month,
       _selectedDay,
     );
-    final dayName = _dayNames[selectedDate.weekday - 1];
-    final monthName = _monthNames[widget.date.month - 1];
+    final locale = Localizations.localeOf(context).toString();
+    final dayName = DateFormat.EEEE(locale).format(selectedDate);
+    final monthName = DateFormat.MMMM(
+      Localizations.localeOf(context).toString(),
+    ).format(widget.date);
 
     return Row(
       children: [
@@ -1498,7 +1455,7 @@ class _CalendarCardExpansionViewState
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 32.0, minHeight: 32.0),
           visualDensity: VisualDensity.compact,
-          tooltip: 'Tutup',
+          tooltip: context.l10n.commonClose,
         ),
       ],
     );
@@ -1514,7 +1471,9 @@ class _CalendarCardExpansionViewState
     final key = _dateKey(_selectedDate);
     final schedules = _planSchedulesForDay(day).map(_toScheduleItem).toList();
     final isTodaySelected = _selectedDay == widget.date.day;
-    final monthName = _monthNames[widget.date.month - 1];
+    final monthName = DateFormat.MMMM(
+      Localizations.localeOf(context).toString(),
+    ).format(widget.date);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1525,8 +1484,11 @@ class _CalendarCardExpansionViewState
           children: [
             Text(
               isTodaySelected
-                  ? 'Jadwal Hari Ini'
-                  : 'Jadwal $_selectedDay $monthName',
+                  ? context.l10n.homeCalendarTodaySchedule
+                  : context.l10n.homeCalendarDateSchedule(
+                      _selectedDay,
+                      monthName,
+                    ),
               style: typo.caption.copyWith(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w500,
@@ -1535,7 +1497,7 @@ class _CalendarCardExpansionViewState
               ),
             ),
             Text(
-              '${schedules.length} target',
+              context.l10n.homeCalendarTargetCount(schedules.length),
               style: typo.caption.copyWith(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w400,
@@ -1590,7 +1552,7 @@ class _CalendarCardExpansionViewState
           ),
           const SizedBox(width: 8.0),
           Text(
-            'Memuat jadwal…',
+            context.l10n.homeCalendarLoading,
             style: typo.caption.copyWith(fontSize: 11.5, color: colors.muted),
           ),
         ],
@@ -1598,7 +1560,7 @@ class _CalendarCardExpansionViewState
     }
 
     return Text(
-      error ?? 'Tidak ada jadwal tilawah.',
+      error ?? context.l10n.homeCalendarEmpty,
       style: typo.caption.copyWith(fontSize: 11.5, color: colors.muted),
     );
   }
@@ -1611,7 +1573,9 @@ class _CalendarCardExpansionViewState
     ].where((text) => text.isNotEmpty).join(' — ');
 
     return _CalendarDayScheduleItem(
-      category: isGroup ? 'Grup Khatam' : 'Personal',
+      category: isGroup
+          ? context.l10n.homeCalendarCategoryGroup
+          : context.l10n.homeCalendarCategoryPersonal,
       title: schedule.title,
       pageRange: details,
       duration: schedule.estimatedReading,
@@ -1740,7 +1704,8 @@ class _CalendarCardExpansionViewState
               Expanded(
                 child: Center(
                   child: Text(
-                    _gridDayHeaders[i],
+                    DateFormat.E(Localizations.localeOf(context).toString())
+                        .format(DateTime(2024, 1, 7 + i)),
                     style: typo.caption.copyWith(
                       fontSize: 11.0,
                       fontWeight: FontWeight.w400,
@@ -1896,7 +1861,7 @@ class _CalendarCardExpansionViewState
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              'Buka Kalender Penuh',
+              context.l10n.homeCalendarOpenFull,
               style: typo.caption.copyWith(
                 fontSize: 12.0,
                 fontWeight: FontWeight.w500,
@@ -2278,7 +2243,7 @@ class _HabitCardExpansionViewState extends State<_HabitCardExpansionView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Aksi Cepat Habit',
+                context.l10n.homeHabitQuickActionTitle,
                 style: typo.body.copyWith(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
@@ -2289,7 +2254,11 @@ class _HabitCardExpansionViewState extends State<_HabitCardExpansionView> {
               ),
               const SizedBox(height: 1.0),
               Text(
-                '$doneCount dari $total selesai ($percent%)',
+                context.l10n.homeHabitCompletedSummary(
+                  doneCount,
+                  total,
+                  percent,
+                ),
                 style: typo.caption.copyWith(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w500,
@@ -2306,7 +2275,7 @@ class _HabitCardExpansionViewState extends State<_HabitCardExpansionView> {
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 32.0, minHeight: 32.0),
           visualDensity: VisualDensity.compact,
-          tooltip: 'Tutup',
+          tooltip: context.l10n.commonClose,
         ),
       ],
     );
@@ -2333,7 +2302,7 @@ class _HabitCardExpansionViewState extends State<_HabitCardExpansionView> {
                 children: [
                   Flexible(
                     child: Text(
-                      'Buka Habit Tracker',
+                      context.l10n.homeHabitOpenTracker,
                       style: typo.caption.copyWith(
                         fontSize: 12.0,
                         fontWeight: FontWeight.w600,
@@ -2366,7 +2335,7 @@ class _HabitCardExpansionViewState extends State<_HabitCardExpansionView> {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           child: Text(
-            'Selesai',
+            context.l10n.homeHabitDoneBadge,
             style: typo.caption.copyWith(
               fontSize: 12.0,
               fontWeight: FontWeight.w600,

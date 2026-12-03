@@ -111,7 +111,7 @@ class QuickReadingCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Khatam Quran personal',
+              context.l10n.homePersonalKhatamLabel,
               style: typography.caption.copyWith(
                 fontWeight: FontWeight.w600,
                 color: colors.accent,
@@ -132,7 +132,7 @@ class QuickReadingCard extends StatelessWidget {
           // ── 1. Progres Rencana Khatam (bila ada data rencana) ────────────
           if (isLoading) ...[
             Text(
-              'Khatam Quran personal',
+              context.l10n.homePersonalKhatamLabel,
               style: typography.caption.copyWith(
                 fontWeight: FontWeight.w600,
                 color: colors.accent,
@@ -154,12 +154,12 @@ class QuickReadingCard extends StatelessWidget {
           if (isLoading) ...[
             const QfShimmer(child: _ReadingInfoSkeleton()),
           ] else ...[
-            _buildReadingInfo(typography, colors),
+            _buildReadingInfo(context, typography, colors),
             ..._buildStateNote(context, colors, typography),
             const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerRight,
-              child: _buildAction(colors),
+              child: _buildAction(context, colors),
             ),
           ],
         ],
@@ -169,12 +169,13 @@ class QuickReadingCard extends StatelessWidget {
 
   bool get _isMuted => isLocked || isUpcoming || isPaused;
 
-  String get _tag {
+  String _tag(BuildContext context) {
     if (tagText != null) return tagText!;
-    if (isLocked) return 'Perlu penyesuaian';
-    if (isPaused) return 'Sedang dijeda';
-    if (isUpcoming) return 'Jadwal hari esok';
-    return 'Target hari ini';
+    final l10n = context.l10n;
+    if (isLocked) return l10n.homeScheduleNeedsAdjustment;
+    if (isPaused) return l10n.homeSchedulePaused;
+    if (isUpcoming) return l10n.homeStatusTomorrowSchedule;
+    return l10n.homeStatusTodayTarget;
   }
 
   // ── Progres Rencana Khatam: Judul tegas & bilah progres jelas ─────────────
@@ -194,7 +195,7 @@ class QuickReadingCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Khatam Quran personal',
+            context.l10n.homePersonalKhatamLabel,
             style: typography.caption.copyWith(
               fontWeight: FontWeight.w600,
               color: colors.accent,
@@ -209,7 +210,7 @@ class QuickReadingCard extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        planTitle ?? 'Target Khatam',
+                        planTitle ?? context.l10n.homeDefaultPlanTitle,
                         style: typography.body.copyWith(
                           fontWeight: FontWeight.w600,
                           color: colors.ink,
@@ -252,21 +253,21 @@ class QuickReadingCard extends StatelessWidget {
             Row(
               children: [
                 _buildMicroStat(
-                  'Streak',
-                  streak ?? '0 Hari',
+                  context.l10n.homeStatStreak,
+                  streak ?? context.l10n.homeDaysCount(0),
                   colors,
                   typography,
                 ),
                 Container(width: 1, height: 14, color: colors.edgeSoft),
                 _buildMicroStat(
-                  'Sisa target',
-                  sisaHari ?? '30 Hari',
+                  context.l10n.homeStatRemaining,
+                  sisaHari ?? context.l10n.homeDaysCount(30),
                   colors,
                   typography,
                 ),
                 Container(width: 1, height: 14, color: colors.edgeSoft),
                 _buildMicroStat(
-                  'Target selesai',
+                  context.l10n.homeStatTargetDate,
                   targetKhatam ?? '',
                   colors,
                   typography,
@@ -319,7 +320,11 @@ class QuickReadingCard extends StatelessWidget {
   }
 
   // ── Bacaan Hari Ini: Ayat & metadata terpadu dalam satu baris ringkas ─────
-  Widget _buildReadingInfo(QurafyTypography typography, QurafyColors colors) {
+  Widget _buildReadingInfo(
+    BuildContext context,
+    QurafyTypography typography,
+    QurafyColors colors,
+  ) {
     final hasJuz = juzText != null && juzText!.isNotEmpty;
     final hasPage = pageText != null && pageText!.isNotEmpty;
     final hasTime = timeText != null && timeText!.isNotEmpty;
@@ -363,7 +368,7 @@ class QuickReadingCard extends StatelessWidget {
           runSpacing: 3,
           children: [
             Text(
-              _tag,
+              _tag(context),
               style: typography.caption.copyWith(
                 color: _isMuted ? colors.muted : colors.accent,
                 fontSize: 11.5,
@@ -384,7 +389,7 @@ class QuickReadingCard extends StatelessWidget {
             if (hasPage) ...[
               _buildBullet(colors),
               Text(
-                'Hal $pageText',
+                context.l10n.homePageShort(pageText!),
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 11.5,
@@ -428,9 +433,7 @@ class QuickReadingCard extends StatelessWidget {
         const SizedBox(height: 12),
         _StateSurface(
           icon: LucideIcons.lock,
-          text:
-              'Ada jadwal tilawah yang terlewat. Sesuaikan jadwal agar target '
-              'khatam tetap tercapai.',
+          text: context.l10n.homeMissedScheduleNotice,
           colors: colors,
           typography: typography,
         ),
@@ -441,9 +444,7 @@ class QuickReadingCard extends StatelessWidget {
         const SizedBox(height: 12),
         _StateSurface(
           icon: LucideIcons.pause,
-          text:
-              'Perjalananmu dijeda. Bacaan tetap boleh kapan saja, dan tidak ada '
-              'yang hilang.',
+          text: context.l10n.homePausedNotice,
           colors: colors,
           typography: typography,
         ),
@@ -476,8 +477,15 @@ class QuickReadingCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       lastReadDescription != null
-                          ? 'Sesi aktif: $sessionCount kali ($totalSessionMinutes mnt) • Terakhir: $lastReadDescription'
-                          : 'Sesi aktif: $sessionCount kali ($totalSessionMinutes mnt)',
+                          ? context.l10n.homeActiveSessionsWithLast(
+                              sessionCount,
+                              totalSessionMinutes,
+                              lastReadDescription!,
+                            )
+                          : context.l10n.homeActiveSessions(
+                              sessionCount,
+                              totalSessionMinutes,
+                            ),
                       style: typography.caption.copyWith(
                         color: colors.body,
                         fontSize: 11.0,
@@ -499,18 +507,18 @@ class QuickReadingCard extends StatelessWidget {
   }
 
   // ── Aksi: tombol utama atau strip tenang ──────────────────────────────────
-  Widget _buildAction(QurafyColors colors) {
+  Widget _buildAction(BuildContext context, QurafyColors colors) {
     if (isLocked) {
       return _PrimaryButton(
         icon: LucideIcons.refreshCw,
-        label: 'Sesuaikan Jadwal',
+        label: context.l10n.homeAdjustScheduleCta,
         onPressed: onRecoveryTap,
       );
     }
     if (isPaused) {
       return _PrimaryButton(
         icon: LucideIcons.circlePause,
-        label: 'Lihat Jeda',
+        label: context.l10n.homeViewPauseCta,
         onPressed: onPausedTap,
         backgroundColor: colors.paper,
         foregroundColor: colors.ink,
@@ -520,7 +528,7 @@ class QuickReadingCard extends StatelessWidget {
     if (isCompleted) {
       return _QuietStrip(
         icon: LucideIcons.checkCircle2,
-        title: 'Jadwal Hari Ini Selesai',
+        title: context.l10n.homeTodayScheduleDone,
         iconColor: colors.accent,
         backgroundColor: colors.accentSoft,
         borderColor: colors.accent.withValues(alpha: 0.25),
@@ -530,7 +538,7 @@ class QuickReadingCard extends StatelessWidget {
     if (isUpcoming) {
       return _QuietStrip(
         icon: LucideIcons.calendarClock,
-        title: 'Jadwal Bacaan Hari Esok',
+        title: context.l10n.homeTomorrowScheduleTitle,
         iconColor: colors.muted,
         backgroundColor: colors.edgeSoft,
         borderColor: colors.edge,
@@ -540,7 +548,9 @@ class QuickReadingCard extends StatelessWidget {
 
     return _PrimaryButton(
       icon: LucideIcons.bookOpen,
-      label: sessionCount > 0 ? 'Lanjutkan Membaca' : 'Mulai Membaca',
+      label: sessionCount > 0
+          ? context.l10n.homeContinueReading
+          : context.l10n.homeStartReading,
       onPressed: onTap,
     );
   }

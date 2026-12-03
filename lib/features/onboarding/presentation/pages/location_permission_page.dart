@@ -125,7 +125,9 @@ class _LocationPermissionView extends StatelessWidget {
                     // Satu-satunya elemen tegas di layar — dan bukan hijau.
                     // `dark` sudah jadi pola CTA utama aplikasi ini.
                     QfButton(
-                      label: ready.isProcessing ? 'Memproses…' : 'Lanjutkan',
+                      label: ready.isProcessing
+                          ? context.l10n.commonProcessing
+                          : context.l10n.commonContinue,
                       onPressed: ready.isProcessing ? null : cubit.allow,
                       variant: QfButtonVariant.dark,
                       size: QfButtonSize.lg,
@@ -202,7 +204,7 @@ class _Headline extends StatelessWidget {
     return Column(
       children: [
         Text(
-          'Aktifkan lokasi',
+          context.l10n.locationTitle,
           textAlign: TextAlign.center,
           style: typography.heading.copyWith(
             color: colors.ink,
@@ -214,8 +216,7 @@ class _Headline extends StatelessWidget {
         ),
         const SizedBox(height: 6.0),
         Text(
-          'Supaya jadwal sholat dan pengingat bacaan tepat di tempatmu, '
-          'Qurafy perlu tahu zona waktumu.',
+          context.l10n.locationSubtitle,
           textAlign: TextAlign.center,
           style: typography.body.copyWith(
             color: colors.muted,
@@ -237,33 +238,25 @@ class _Headline extends StatelessWidget {
 class _DataCard extends StatelessWidget {
   const _DataCard();
 
-  static const _items = <(IconData, String, String)>[
-    (
-      LucideIcons.clock,
-      'Zona waktu',
-      'Dipakai untuk jadwal sholat dan pengingat bacaan.',
-    ),
-    (
-      LucideIcons.mapPinOff,
-      'Titik lokasi',
-      'Tidak dibaca, jadi posisimu tidak dilacak.',
-    ),
-    (
-      LucideIcons.database,
-      'Data yang disimpan',
-      'Hanya zona waktu — tanpa alamat atau kota.',
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = context.l10n;
+    final items = <(IconData, String, String)>[
+      (
+        LucideIcons.clock,
+        l10n.locationTimezoneTitle,
+        l10n.locationTimezoneBody,
+      ),
+      (LucideIcons.mapPinOff, l10n.locationPointTitle, l10n.locationPointBody),
+      (LucideIcons.database, l10n.locationStoredTitle, l10n.locationStoredBody),
+    ];
 
     return QfSurfaceCard(
       padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space2),
       child: Column(
         children: [
-          for (var i = 0; i < _items.length; i++) ...[
+          for (var i = 0; i < items.length; i++) ...[
             if (i > 0)
               Divider(
                 height: 1,
@@ -278,9 +271,9 @@ class _DataCard extends StatelessWidget {
                 vertical: QurafySpacing.space3,
               ),
               child: _DataRow(
-                icon: _items[i].$1,
-                title: _items[i].$2,
-                subtitle: _items[i].$3,
+                icon: items[i].$1,
+                title: items[i].$2,
+                subtitle: items[i].$3,
               ),
             ),
           ],
@@ -374,7 +367,7 @@ class _Footnote extends StatelessWidget {
         spacing: QurafySpacing.space2,
         runSpacing: QurafySpacing.space1,
         children: [
-          Text('Zona waktu: $timezone', style: style),
+          Text(context.l10n.locationTimezoneValue(timezone), style: style),
           Text('·', style: style.copyWith(color: colors.faint)),
           // Target ketuk tetap 48pt meski teksnya kecil: label terlihat
           // sekunder, tapi jangan sampai sulit ditekan.
@@ -389,7 +382,7 @@ class _Footnote extends StatelessWidget {
               foregroundColor: colors.muted,
             ),
             child: Text(
-              'Kebijakan privasi',
+              context.l10n.locationPrivacyTitle,
               style: style.copyWith(
                 decoration: TextDecoration.underline,
                 decorationColor: colors.faint,
@@ -424,21 +417,19 @@ class _PrivacySheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Kebijakan privasi',
+              context.l10n.locationPrivacyTitle,
               // Role `heading` dengan bobot bawaan — dulu ditimpa 18/w700,
               // bobot yang tidak dipakai role mana pun di aplikasi ini.
               style: typography.heading.copyWith(color: colors.ink),
             ),
             const SizedBox(height: QurafySpacing.space3),
             Text(
-              'Lokasi hanya dipakai untuk menentukan zona waktu dan jadwal '
-              'sholat. Kami tidak menyimpan riwayat posisimu dan tidak '
-              'membagikan data lokasi ke pihak ketiga.',
+              context.l10n.locationPrivacyBody,
               style: typography.body.copyWith(color: colors.body, height: 1.5),
             ),
             const SizedBox(height: QurafySpacing.space5),
             QfButton(
-              label: 'Mengerti',
+              label: context.l10n.commonUnderstood,
               onPressed: () => Navigator.of(context).pop(),
               variant: QfButtonVariant.secondary,
               size: QfButtonSize.lg,

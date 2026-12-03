@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
@@ -345,6 +346,10 @@ Future<void> _pumpCreatePlan(
 
   await tester.pumpWidget(
     MaterialApp(
+      locale: const Locale('id'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+
       theme: theme ?? QurafyTheme.light,
       builder: (context, child) => Listener(
         onPointerDown: (_) {

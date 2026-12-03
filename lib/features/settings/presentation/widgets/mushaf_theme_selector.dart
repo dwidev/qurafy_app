@@ -85,16 +85,34 @@ class _MushafThemeTile extends StatelessWidget {
     required this.onTap,
   });
 
+  String _localizedThemeLabel(BuildContext context, MushafTheme theme) {
+    final l10n = context.l10n;
+    return switch (theme.id) {
+      'classic' => l10n.settingsMushafThemeClassic,
+      'zaitun' => l10n.settingsMushafThemeOlive,
+      'krem' => l10n.settingsMushafThemeCream,
+      'gading' => l10n.settingsMushafThemeIvory,
+      'sutra' => l10n.settingsMushafThemeSilk,
+      'zamrud' => l10n.settingsMushafThemeEmerald,
+      'marun' => l10n.settingsMushafThemeMaroon,
+      'nila' => l10n.settingsMushafThemeIndigo,
+      _ => theme.label,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final themeLabel = _localizedThemeLabel(context, theme);
 
     return Semantics(
       button: true,
       enabled: !locked,
       selected: selected,
-      label: locked ? 'Tema ${theme.label}, khusus Pro' : 'Tema ${theme.label}',
+      label: locked
+          ? context.l10n.settingsMushafThemeProSemantic(themeLabel)
+          : context.l10n.settingsMushafThemeSemantic(themeLabel),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -164,7 +182,7 @@ class _MushafThemeTile extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      theme.label,
+                      themeLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: typography.caption.copyWith(

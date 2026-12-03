@@ -54,6 +54,7 @@ class KhatamPlanLoaded extends KhatamPlanState {
   final ResumeResult? resumeResult;
   final bool isActionInProgress;
   final String? actionError;
+  final String? actionErrorCode;
 
   const KhatamPlanLoaded({
     required this.plan,
@@ -69,6 +70,7 @@ class KhatamPlanLoaded extends KhatamPlanState {
     this.resumeResult,
     this.isActionInProgress = false,
     this.actionError,
+    this.actionErrorCode,
   });
 
   /// Chip "Hari ini" sedang menyala.
@@ -93,6 +95,7 @@ class KhatamPlanLoaded extends KhatamPlanState {
     ResumeResult? resumeResult,
     bool? isActionInProgress,
     String? actionError,
+    String? actionErrorCode,
     bool clearActionFeedback = false,
   }) {
     return KhatamPlanLoaded(
@@ -116,6 +119,9 @@ class KhatamPlanLoaded extends KhatamPlanState {
       actionError: clearActionFeedback
           ? null
           : (actionError ?? this.actionError),
+      actionErrorCode: clearActionFeedback
+          ? null
+          : (actionErrorCode ?? this.actionErrorCode),
     );
   }
 
@@ -134,6 +140,7 @@ class KhatamPlanLoaded extends KhatamPlanState {
     resumeResult,
     isActionInProgress,
     actionError,
+    actionErrorCode,
   ];
 }
 

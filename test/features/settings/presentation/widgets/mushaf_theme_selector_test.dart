@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/design_system/mushaf_theme.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/mushaf_theme_selector.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
+  locale: const Locale('id'),
+
+  supportedLocales: AppLocalizations.supportedLocales,
+
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
   theme: QurafyTheme.light,
   home: Scaffold(
     body: SizedBox(width: 360, child: SingleChildScrollView(child: child)),
@@ -28,7 +34,8 @@ void main() {
     );
 
     for (final theme in mushafThemes) {
-      expect(find.text(theme.label), findsOneWidget);
+      final expectedLabel = theme.id == 'classic' ? 'Klasik' : theme.label;
+      expect(find.text(expectedLabel), findsOneWidget);
     }
     expect(find.text('PRO'), findsNothing);
 

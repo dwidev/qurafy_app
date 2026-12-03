@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
@@ -109,7 +110,7 @@ class _WeeklyRecapDetailViewState extends State<_WeeklyRecapDetailView> {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Rekap Mingguan',
+          context.l10n.recapPageTitle,
           style: typography.heading.copyWith(
             fontWeight: FontWeight.bold,
             color: colors.ink,
@@ -182,7 +183,7 @@ class _WeeklyRecapDetailViewState extends State<_WeeklyRecapDetailView> {
                     }),
                   ),
                   const SizedBox(height: QurafySpacing.space5),
-                  const QfSectionLabel('Rincian harian'),
+                  QfSectionLabel(context.l10n.recapDailyBreakdownTitle),
                   const SizedBox(height: QurafySpacing.space2),
                   for (final day in recap.dailyBreakdown) ...[
                     _DayCard(day: day),
@@ -234,10 +235,12 @@ class _RecapHeroCard extends StatelessWidget {
   /// Angka dasarnya `totalReading.minutes` — sudah dibulatkan server. Klien
   /// hanya membagi dengan jumlah hari aktif; ia tidak mengonversi detik
   /// menjadi menit sendiri. `—` bila tak ada hari aktif.
-  String get _averagePerActiveDay {
+  String _averagePerActiveDay(BuildContext context) {
     final active = _activeDays;
     if (active == 0) return '—';
-    return '${(recap.totalReading.minutes / active).round()} mnt';
+    return context.l10n.recapMinutesAvg(
+      (recap.totalReading.minutes / active).round(),
+    );
   }
 
   /// Persentase hari yang targetnya tercapai, dari hari **yang punya bacaan**.
@@ -249,22 +252,38 @@ class _RecapHeroCard extends StatelessWidget {
     return '${(recap.targetMetDays / active * 100).round()}%';
   }
 
-  List<AnalyticsMetric> get _metrics => [
-    AnalyticsMetric(label: 'Halaman dibaca', value: '${recap.totalPagesRead}'),
-    AnalyticsMetric(label: 'Hari aktif', value: '$_activeDays dari 7'),
-    AnalyticsMetric(label: 'Target tercapai', value: '${recap.targetMetDays}'),
-    AnalyticsMetric(label: 'Rata-rata / hari', value: _averagePerActiveDay),
-    AnalyticsMetric(label: 'Rasio target', value: _targetRate),
-    AnalyticsMetric(
-      label: 'Hari terlewat',
-      value: '${recap.missedDays + recap.pausedDays}',
-    ),
-  ];
+  List<AnalyticsMetric> _metrics(BuildContext context) {
+    final l10n = context.l10n;
+    return [
+      AnalyticsMetric(
+        label: l10n.recapMetricPagesRead,
+        value: '${recap.totalPagesRead}',
+      ),
+      AnalyticsMetric(
+        label: l10n.recapMetricActiveDays,
+        value: l10n.recapActiveDaysValue(_activeDays),
+      ),
+      AnalyticsMetric(
+        label: l10n.recapMetricTargetsMet,
+        value: '${recap.targetMetDays}',
+      ),
+      AnalyticsMetric(
+        label: l10n.recapMetricAvgPerDay,
+        value: _averagePerActiveDay(context),
+      ),
+      AnalyticsMetric(label: l10n.recapMetricTargetRate, value: _targetRate),
+      AnalyticsMetric(
+        label: l10n.recapMetricMissedDays,
+        value: '${recap.missedDays + recap.pausedDays}',
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return AnalyticsSectionCard(
       child: Column(
@@ -288,7 +307,7 @@ class _RecapHeroCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               QfChip(
-                label: '$_activeDays/7 hari',
+                label: l10n.recapActiveDaysChip(_activeDays),
                 // Hijau hanya bila ketujuh hari terisi — satu-satunya keadaan
                 // yang layak disorot; selebihnya netral seperti Statistik.
                 variant: _activeDays >= 7
@@ -331,7 +350,7 @@ class _RecapHeroCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 6.0),
                 child: Text(
-                  'menit baca',
+                  l10n.recapMinutesReadUnit,
                   style: typography.body.copyWith(
                     fontSize: 15.0,
                     color: colors.muted,
@@ -342,7 +361,7 @@ class _RecapHeroCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Total waktu tilawah pekan lalu',
+            l10n.recapHeroSubtitle,
             style: typography.body.copyWith(
               fontSize: 13.0,
               height: 1.5,
@@ -368,7 +387,7 @@ class _RecapHeroCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _WeekSegment(
-                      label: 'Pribadi',
+                      label: l10n.recapPersonalLabel,
                       duration: recap.totalPersonalReading,
                       pages: recap.totalPersonalPages,
                     ),
@@ -380,7 +399,7 @@ class _RecapHeroCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: _WeekSegment(
-                      label: 'Grup',
+                      label: l10n.recapGroupLabel,
                       duration: recap.totalGroupReading,
                       pages: recap.totalGroupPages,
                     ),
@@ -437,7 +456,7 @@ class _RecapHeroCard extends StatelessWidget {
 
           // ── Grid metrik ───────────────────────────────────────────────
           const AnalyticsCardRule(),
-          AnalyticsMetricGrid(metrics: _metrics),
+          AnalyticsMetricGrid(metrics: _metrics(context)),
           const AnalyticsCardRule(verticalPadding: 0),
         ],
       ),
@@ -543,21 +562,7 @@ class _DayChartDetail extends StatelessWidget {
   /// Dihitung dari string, bukan `DateTime.parse` yang menerima zona waktu:
   /// nilai `date` di kontrak adalah tanggal kalender, dan mem-parse-nya sebagai
   /// UTC bisa menggeser hari saat dikonversi ke lokal.
-  String get _dateLabel {
-    const months = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
-    ];
+  String _dateLabel(BuildContext context) {
     final parts = day.date.split('-');
     if (parts.length != 3) return day.dayName;
     final year = int.tryParse(parts[0]);
@@ -570,13 +575,16 @@ class _DayChartDetail extends StatelessWidget {
         month > 12) {
       return day.dayName;
     }
-    return '${day.dayName}, $dayOfMonth ${months[month - 1]} $year';
+    final locale = Localizations.localeOf(context).toString();
+    return DateFormat.yMMMMEEEEd(locale)
+        .format(DateTime(year, month, dayOfMonth));
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     // `hasReading` diturunkan dari entri `schedules[]` hari itu. Server sudah
     // menerapkan ambang 60 detik per scope (contract §8.3), jadi entri yang
@@ -610,7 +618,7 @@ class _DayChartDetail extends StatelessWidget {
             const SizedBox(width: 6.0),
             Expanded(
               child: Text(
-                _dateLabel,
+                _dateLabel(context),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: typography.caption.copyWith(
@@ -642,7 +650,7 @@ class _DayChartDetail extends StatelessWidget {
               children: [
                 Expanded(
                   child: _DaySegment(
-                    label: 'Pribadi',
+                    label: l10n.recapPersonalLabel,
                     minutes: day.durationMinutes,
                     pages: day.pagesRead,
                     emphasized: day.durationMinutes >= day.groupMinutes,
@@ -655,7 +663,7 @@ class _DayChartDetail extends StatelessWidget {
                 ),
                 Expanded(
                   child: _DaySegment(
-                    label: 'Grup',
+                    label: l10n.recapGroupLabel,
                     minutes: day.groupMinutes,
                     pages: day.groupPagesRead,
                     emphasized: day.groupMinutes > day.durationMinutes,
@@ -681,7 +689,7 @@ class _DayChartDetail extends StatelessWidget {
               ),
               const SizedBox(width: 3.0),
               Text(
-                'menit',
+                l10n.recapMinutesUnit,
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 10.5,
@@ -701,7 +709,7 @@ class _DayChartDetail extends StatelessWidget {
               const SizedBox(width: 3.0),
               Expanded(
                 child: Text(
-                  'halaman',
+                  l10n.recapPagesUnit,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 10.5,
@@ -710,7 +718,7 @@ class _DayChartDetail extends StatelessWidget {
               ),
               if (totalSessionCount > 1)
                 Text(
-                  '$totalSessionCount sesi',
+                  l10n.recapSessionsCount(totalSessionCount),
                   style: typography.caption.copyWith(
                     color: colors.faint,
                     fontSize: 10.5,
@@ -782,15 +790,16 @@ class _DayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     // Angka ringkas di header adalah **total hari**, bukan personal saja:
     // hari yang hanya dibaca lewat Khatam Bareng akan tampil "0 menit ·
     // 0 halaman" padahal ada bacaannya.
     final meta = [
-      '${day.totalMinutes} menit',
-      '${day.totalPages} halaman',
+      l10n.recapMinutesCount(day.totalMinutes),
+      l10n.recapPagesCount(day.totalPages),
       if (day.status == WeeklyDayStatus.completed && !day.isTargetMet)
-        'di bawah target',
+        l10n.recapBelowTarget,
     ].join(' · ');
 
     return QfSurfaceCard(
@@ -915,7 +924,9 @@ class _ScheduleBlock extends StatelessWidget {
               const SizedBox(width: 6.0),
               Expanded(
                 child: Text(
-                  planName.isNotEmpty ? planName : 'Khatam Bareng',
+                  planName.isNotEmpty
+                      ? planName
+                      : context.l10n.recapGroupKhatamFallback,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
@@ -949,9 +960,9 @@ class _ScheduleBlock extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           [
-            '${schedule.duration.minutes} menit',
-            '${schedule.pagesRead} halaman',
-            if (sessionCount > 1) '$sessionCount sesi',
+            context.l10n.recapMinutesCount(schedule.duration.minutes),
+            context.l10n.recapPagesCount(schedule.pagesRead),
+            if (sessionCount > 1) context.l10n.recapSessionsCount(sessionCount),
           ].join(' · '),
           style: typography.caption.copyWith(
             color: colors.faint,
@@ -1098,7 +1109,7 @@ class _WeekSegment extends StatelessWidget {
             ),
             const SizedBox(width: 3.0),
             Text(
-              'mnt',
+              context.l10n.recapMinutesShortUnit,
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 10.5,
@@ -1108,7 +1119,9 @@ class _WeekSegment extends StatelessWidget {
         ),
         const SizedBox(height: 2.0),
         Text(
-          pages > 0 ? '$pages halaman' : 'tanpa bacaan',
+          pages > 0
+              ? context.l10n.recapPagesCount(pages)
+              : context.l10n.recapNoReading,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: typography.caption.copyWith(
@@ -1182,7 +1195,7 @@ class _DaySegment extends StatelessWidget {
             ),
             const SizedBox(width: 3.0),
             Text(
-              'mnt',
+              context.l10n.recapMinutesShortUnit,
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 10.5,
@@ -1192,7 +1205,9 @@ class _DaySegment extends StatelessWidget {
         ),
         const SizedBox(height: 2.0),
         Text(
-          pages > 0 ? '$pages halaman' : 'tanpa bacaan',
+          pages > 0
+              ? context.l10n.recapPagesCount(pages)
+              : context.l10n.recapNoReading,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: typography.caption.copyWith(
@@ -1246,19 +1261,22 @@ class _StatusTag extends StatelessWidget {
     // `Semantics` memberi nama status untuk pembaca layar: ikon tanpa teks
     // tidak akan terbaca apa pun tanpa ini.
     return Semantics(
-      label: _semanticLabel,
+      label: _semanticLabel(context),
       child: Icon(icon, size: _size, color: color),
     );
   }
 
-  String get _semanticLabel => switch (status) {
-    WeeklyDayStatus.completed => 'Selesai',
-    WeeklyDayStatus.incomplete => 'Belum tuntas',
-    WeeklyDayStatus.today => 'Hari ini',
-    WeeklyDayStatus.paused => 'Dijeda',
-    WeeklyDayStatus.missed => 'Terlewat',
-    WeeklyDayStatus.upcoming => 'Mendatang',
-  };
+  String _semanticLabel(BuildContext context) {
+    final l10n = context.l10n;
+    return switch (status) {
+      WeeklyDayStatus.completed => l10n.recapStatusCompleted,
+      WeeklyDayStatus.incomplete => l10n.recapStatusIncomplete,
+      WeeklyDayStatus.today => l10n.recapStatusToday,
+      WeeklyDayStatus.paused => l10n.recapStatusPaused,
+      WeeklyDayStatus.missed => l10n.recapStatusMissed,
+      WeeklyDayStatus.upcoming => l10n.recapStatusUpcoming,
+    };
+  }
 }
 
 /// Penanda kecil bahwa sebuah blok jadwal berasal dari **Khatam Bareng**.
@@ -1279,7 +1297,7 @@ class _ScopeTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(4.0),
       ),
       child: Text(
-        'Grup',
+        context.l10n.recapGroupLabel,
         style: typography.caption.copyWith(
           color: colors.body,
           fontSize: 9.5,
@@ -1330,7 +1348,7 @@ class _SessionSectionState extends State<_SessionSection> {
                 const SizedBox(width: 6.0),
                 Expanded(
                   child: Text(
-                    '${sessions.length} sesi baca',
+                    context.l10n.recapReadingSessionsCount(sessions.length),
                     style: typography.caption.copyWith(
                       color: colors.muted,
                       fontSize: 11.0,
@@ -1422,7 +1440,7 @@ class _SessionRow extends StatelessWidget {
           ),
           const SizedBox(width: 8.0),
           Text(
-            '${session.durationMinutes} mnt',
+            context.l10n.recapMinutesShortCount(session.durationMinutes),
             style: typography.caption.copyWith(
               color: colors.muted,
               fontWeight: FontWeight.w600,
@@ -1518,7 +1536,7 @@ class _ReflectionRow extends StatelessWidget {
               Icon(LucideIcons.penLine, size: 11.0, color: colors.faint),
               const SizedBox(width: 5.0),
               Text(
-                'Catatan Refleksi',
+                context.l10n.recapReflectionNotesTitle,
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 10.0,
@@ -1578,7 +1596,7 @@ class _ProRequiredView extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space4),
           Text(
-            'Fitur Pro',
+            context.l10n.recapProTitle,
             style: typography.heading.copyWith(
               fontWeight: FontWeight.bold,
               color: colors.ink,
@@ -1587,14 +1605,13 @@ class _ProRequiredView extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space2),
           Text(
-            'Rekap mingguan adalah fitur Qurafy Pro. Upgrade untuk melihat '
-            'riwayat bacaan harian dan statistik pekan.',
+            context.l10n.recapProBody,
             style: typography.body.copyWith(color: colors.muted, height: 1.5),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: QurafySpacing.space5),
           QfButton(
-            label: 'Lihat Paket Pro',
+            label: context.l10n.recapProCta,
             variant: QfButtonVariant.primary,
             size: QfButtonSize.lg,
             expand: true,
@@ -1602,7 +1619,7 @@ class _ProRequiredView extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space3),
           Text(
-            'Teks mushaf, terjemahan, dan audio qari tetap gratis',
+            context.l10n.recapProFooter,
             style: typography.caption.copyWith(color: colors.faint),
             textAlign: TextAlign.center,
           ),
@@ -1639,7 +1656,7 @@ class _ErrorView extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space4),
           Text(
-            'Gagal memuat',
+            context.l10n.commonLoadFailed,
             style: typography.heading.copyWith(
               fontWeight: FontWeight.bold,
               color: colors.ink,
@@ -1654,7 +1671,7 @@ class _ErrorView extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space5),
           QfButton(
-            label: 'Coba Lagi',
+            label: context.l10n.commonRetry,
             icon: LucideIcons.refreshCw,
             onPressed: onRetry,
           ),
@@ -1693,7 +1710,7 @@ class _EmptyWeekView extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space4),
           Text(
-            'Belum ada bacaan',
+            context.l10n.recapEmptyTitle,
             style: typography.body.copyWith(
               color: colors.ink,
               fontWeight: FontWeight.w600,
@@ -1710,8 +1727,7 @@ class _EmptyWeekView extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space2),
           Text(
-            'Rekap mingguan akan terisi otomatis setelah kamu menyelesaikan '
-            'jadwal baca.',
+            context.l10n.recapEmptyBody,
             style: typography.caption.copyWith(
               color: colors.muted,
               height: 1.5,

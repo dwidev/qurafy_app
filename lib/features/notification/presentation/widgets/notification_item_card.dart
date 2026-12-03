@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import '../../domain/entities/notification_category.dart';
 import '../../domain/entities/notification_item.dart';
@@ -97,7 +98,7 @@ class NotificationItemCard extends StatelessWidget {
   /// Tanpa itu, hitungan jamnya meleset sebesar offset zona waktu dan label
   /// seperti "20:00 WIB kemarin" akan muncul untuk pemberitahuan yang baru
   /// saja tiba — sekaligus bertentangan dengan kelompok tanggal di atasnya.
-  String _formatTimeAgo(DateTime dt) {
+  String _formatTimeAgo(AppLocalizations l10n, DateTime dt) {
     final local = dt.toLocal();
     final now = DateTime.now();
     final diff = now.difference(local);
@@ -110,12 +111,12 @@ class NotificationItemCard extends StatelessWidget {
     final daysAgo = today.difference(day).inDays;
 
     if (daysAgo <= 0) {
-      if (diff.inMinutes < 1) return 'Baru saja';
-      if (diff.inMinutes < 60) return '${diff.inMinutes} mnt lalu';
-      return '${diff.inHours} jam lalu';
+      if (diff.inMinutes < 1) return l10n.notifTimeJustNow;
+      if (diff.inMinutes < 60) return l10n.notifTimeMinutesAgo(diff.inMinutes);
+      return l10n.notifTimeHoursAgo(diff.inHours);
     }
-    if (daysAgo == 1) return 'Kemarin';
-    if (daysAgo < 7) return '$daysAgo hari lalu';
+    if (daysAgo == 1) return l10n.notifBucketYesterday;
+    if (daysAgo < 7) return l10n.notifTimeDaysAgo(daysAgo);
     return '${local.day}/${local.month}/${local.year}';
   }
 
@@ -124,14 +125,14 @@ class NotificationItemCard extends StatelessWidget {
   /// Kata kerjanya menyebut apa yang akan terjadi, bukan "Selengkapnya" yang
   /// tidak menjanjikan apa-apa: pengguna tahu ke mana ia akan dibawa sebelum
   /// menekan.
-  String _actionLabel(NotificationTarget target) {
+  String _actionLabel(AppLocalizations l10n, NotificationTarget target) {
     switch (target) {
       case KhatamPlanTarget():
-        return 'Lihat Rencana';
+        return l10n.notifActionViewPlan;
       case QuranVerseTarget():
-        return 'Baca Ayat';
+        return l10n.notifActionReadVerse;
       case WeeklyRecapTarget():
-        return 'Lihat Rekap';
+        return l10n.notifActionViewRecap;
     }
   }
 
@@ -139,6 +140,7 @@ class NotificationItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     final isRead = item.isRead;
     final target = item.target;
 
@@ -247,13 +249,13 @@ class NotificationItemCard extends StatelessWidget {
                       if (isExpanded && target != null) ...[
                         const SizedBox(height: QurafySpacing.space2),
                         _ActionButton(
-                          label: _actionLabel(target),
+                          label: _actionLabel(l10n, target),
                           onPressed: onAction,
                         ),
                       ],
 
                       const SizedBox(height: QurafySpacing.space3),
-                      _MetaRow(time: _formatTimeAgo(item.createdAt)),
+                      _MetaRow(time: _formatTimeAgo(l10n, item.createdAt)),
                     ],
                   ),
                 ),

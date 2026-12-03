@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
@@ -111,6 +112,10 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+
         theme: QurafyTheme.light,
         home: BlocProvider<EntitlementCubit>.value(
           value: entitlementCubit,
@@ -143,6 +148,10 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+
           theme: QurafyTheme.light,
           home: BlocProvider<EntitlementCubit>.value(
             value: entitlementCubit,
@@ -181,6 +190,10 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+
           theme: QurafyTheme.light,
           home: BlocProvider<EntitlementCubit>.value(
             value: entitlementCubit,
@@ -226,6 +239,10 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+
           theme: QurafyTheme.light,
           home: BlocProvider<EntitlementCubit>.value(
             value: entitlementCubit,
@@ -248,6 +265,10 @@ void main() {
     final entitlementCubit = getIt<EntitlementCubit>()..start();
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+
         theme: QurafyTheme.light,
         home: BlocProvider<EntitlementCubit>.value(
           value: entitlementCubit,

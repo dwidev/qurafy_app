@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/data/quran_data.dart';
 import '../../../../core/di/injection.dart';
+import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/router/app_router.dart';
@@ -206,14 +207,14 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
       _todayScheduleBloc = getIt<TodayScheduleBloc>();
       _completionPolicy = KhatamReaderCompletionPolicy(
         bloc: _todayScheduleBloc,
-        planTitle: widget.planTitle ?? 'Target Khatam',
+        planTitle: widget.planTitle,
         scheduleId: '',
       );
     } else {
       _todayScheduleBloc = getIt<TodayScheduleBloc>();
       _completionPolicy = KhatamReaderCompletionPolicy(
         bloc: _todayScheduleBloc,
-        planTitle: widget.planTitle ?? 'Target Khatam',
+        planTitle: widget.planTitle,
         scheduleId: widget.scheduleId ?? '',
         onFeelingSelected: (emoji) => _selectedFeelingEmoji = emoji,
         onSubmittingStarted: () {
@@ -297,7 +298,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
       setState(() => _isTimerRunning = false);
       QfMiniToast.show(
         context,
-        'Timer dijeda selama audio diputar.',
+        context.l10n.khatamTimerPausedAudio,
         icon: LucideIcons.pause,
       );
       return;
@@ -308,7 +309,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     _startSessionTimer();
     QfMiniToast.show(
       context,
-      'Timer berjalan kembali.',
+      context.l10n.khatamTimerResumed,
       icon: LucideIcons.play,
       accent: true,
     );
@@ -329,7 +330,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
       setState(() => _isTimerRunning = false);
       QfMiniToast.show(
         context,
-        'Timer dijeda selama membuka preferensi.',
+        context.l10n.khatamTimerPausedPrefs,
         icon: LucideIcons.pause,
       );
     }
@@ -342,7 +343,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
       _startSessionTimer();
       QfMiniToast.show(
         context,
-        'Timer berjalan kembali.',
+        context.l10n.khatamTimerResumed,
         icon: LucideIcons.play,
         accent: true,
       );
@@ -390,20 +391,29 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   /// Konfirmasi keluar bergaya native (CupertinoActionSheet di iOS, dialog
   /// Material di Android) — sama seperti sesi physical timer.
   Future<bool?> _showExitConfirmDialog() {
+    final l10n = context.l10n;
     final targetLabel = widget.isGroupSession
-        ? 'Target porsi'
-        : 'Target hari ini';
-    final ownerLabel = widget.isGroupSession ? 'Giliran ini' : 'plan ini';
+        ? l10n.khatamExitTargetPortion
+        : l10n.khatamExitTodayTarget;
+    final ownerLabel = widget.isGroupSession
+        ? l10n.khatamExitOwnerGroup
+        : l10n.khatamExitOwnerPlan;
+    final targetTitle =
+        widget.targetTitle ??
+        widget.planTitle ??
+        l10n.khatamPageNumber(_activePage);
 
     return QfNativeConfirmDialog.show(
       context: context,
-      title: 'Keluar Sesi?',
-      message:
-          '$targetLabel: ${widget.targetTitle ?? widget.planTitle ?? 'Halaman $_activePage'}.\n\n'
-          'Waktu baca ${_formatTimer(_secondsElapsed)} akan dihentikan dan '
-          'posisi bacaan $ownerLabel tidak tersimpan.',
-      confirmLabel: 'Keluar',
-      cancelLabel: 'Batal',
+      title: l10n.khatamExitSessionTitle,
+      message: l10n.khatamExitSessionMessage(
+        targetLabel,
+        targetTitle,
+        _formatTimer(_secondsElapsed),
+        ownerLabel,
+      ),
+      confirmLabel: l10n.khatamExitConfirm,
+      cancelLabel: l10n.commonCancel,
       isDestructive: true,
     );
   }
@@ -524,7 +534,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
             verseLabel: '$ayahNumber',
             arabicText: ayahText ?? '',
             translation: translation ?? '',
-            positionLabel: 'Juz $juzNumber',
+            positionLabel: context.l10n.khatamJuzNumber(juzNumber),
           ),
         );
       case null:
@@ -616,7 +626,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     if (_secondsElapsed < ReadingSessionController.minSessionSeconds) {
       QfMiniToast.show(
         context,
-        'Simpan sesi butuh minimal 1 menit membaca.',
+        context.l10n.khatamSaveMinOneMinute,
         icon: LucideIcons.clock,
       );
       return;
@@ -658,7 +668,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     if (_secondsElapsed < ReadingSessionController.minSessionSeconds) {
       QfMiniToast.show(
         context,
-        'Selesaikan sesi butuh minimal 1 menit membaca.',
+        context.l10n.khatamCompleteMinOneMinute,
         icon: LucideIcons.clock,
       );
       return;
@@ -747,7 +757,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
                 if (!context.mounted) return;
                 QfMiniToast.show(
                   context,
-                  'Sesi tersimpan',
+                  context.l10n.khatamSessionSaved,
                   icon: LucideIcons.check,
                   accent: true,
                 );
@@ -825,8 +835,8 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
               variant: QfButtonVariant.dark,
               size: QfButtonSize.md,
               label: widget.isGroupSession
-                  ? 'Selesaikan sesi'
-                  : 'Selesaikan jadwal',
+                  ? context.l10n.khatamCompleteSessionCta
+                  : context.l10n.khatamCompleteScheduleCta,
               icon: LucideIcons.check,
               onPressed: () => _startCompletion(context),
             ),

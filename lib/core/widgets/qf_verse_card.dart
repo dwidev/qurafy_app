@@ -343,7 +343,10 @@ class _QfVerseCardState extends State<QfVerseCard> {
       wordPosition: word.position,
       arabicText: word.textForFont(widget.arabicFontFamily),
       translation: word.translation,
-      contextLabel: 'QS ${widget.verseNumber} • Kata ${word.position}',
+      contextLabel: context.l10n.coreWordTooltipContext(
+        widget.verseNumber,
+        word.position,
+      ),
       fontFamilyKey: widget.arabicFontFamily,
       isPlaying: isWordActive,
       onPlayAudio: widget.onPlayWordPressed != null
@@ -409,7 +412,7 @@ class _QfVerseCardState extends State<QfVerseCard> {
                       ),
                     if (widget.onTafsirPressed != null)
                       IconButton(
-                        tooltip: 'Tafsir',
+                        tooltip: context.l10n.coreTafsirLabel,
                         icon: Icon(
                           LucideIcons.bookOpen,
                           size: 20,
@@ -419,7 +422,7 @@ class _QfVerseCardState extends State<QfVerseCard> {
                       ),
                     if (widget.onSharePressed != null)
                       IconButton(
-                        tooltip: 'Bagikan',
+                        tooltip: context.l10n.coreShareLabel,
                         icon: Icon(
                           LucideIcons.share2,
                           size: 19,
@@ -594,7 +597,9 @@ class _ExpandableTranslation extends StatelessWidget {
                   size: 16,
                 ),
                 label: Text(
-                  isExpanded ? 'Sembunyikan' : 'Selengkapnya',
+                  isExpanded
+                      ? context.l10n.coreShowLess
+                      : context.l10n.coreReadMore,
                   style: style.copyWith(
                     fontSize: 13.0,
                     color: colors.accent,

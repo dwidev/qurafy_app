@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/design_system/tajweed_colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/settings/domain/entities/user_settings.dart';
@@ -7,6 +8,9 @@ import 'package:qurafy_app/features/settings/presentation/widgets/reader_preview
 
 Widget _wrap(UserSettings settings) {
   return MaterialApp(
+    locale: const Locale('id'),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
     theme: QurafyTheme.light,
     home: Scaffold(
       body: ReaderPreviewCard(settings: settings, reciterName: 'Alafasy'),
@@ -70,6 +74,10 @@ void main() {
   testWidgets('menampilkan tipe/gaya qari jika tersedia', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+
         theme: QurafyTheme.light,
         home: const Scaffold(
           body: ReaderPreviewCard(

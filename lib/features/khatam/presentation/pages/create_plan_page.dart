@@ -242,7 +242,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
   /// aturan [KhatamPlanTemplate] tanpa langsung men-submit form.
   void _applyTemplate(KhatamPlanTemplate template) {
     setState(() {
-      _nameController.text = template.suggestedName;
+      _nameController.text = template.localizedSuggestedName(context);
       _showNameError = false;
       _targetDays = template.durationDays;
       _targetDate = targetDateForDays(_startDate, template.durationDays);
@@ -280,6 +280,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
   Future<void> _showConflictDialog() {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return showDialog<void>(
       context: context,
@@ -290,21 +291,21 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
           side: BorderSide(color: colors.edge, width: 1),
         ),
         title: Text(
-          'Rencana Khatam Masih Aktif',
+          l10n.khatamConflictTitle,
           style: typography.heading.copyWith(
             fontWeight: FontWeight.bold,
             color: colors.ink,
           ),
         ),
         content: Text(
-          'Anda masih memiliki rencana khatam yang sedang berjalan. Selesaikan atau batalkan rencana aktif tersebut terlebih dahulu sebelum membuat rencana baru.',
+          l10n.khatamConflictMessage,
           style: typography.body.copyWith(color: colors.muted),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: Text(
-              'Mengerti',
+              l10n.commonUnderstood,
               style: typography.body.copyWith(
                 color: colors.accent,
                 fontWeight: FontWeight.bold,
@@ -393,6 +394,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final totalDays = _targetDays <= 0 ? 1 : _targetDays;
     final summary = KhatamPlanCalculator.calculateSummary(
@@ -411,7 +413,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             _isSubmitting = false;
             QfLoadingDialog.hide(context);
             Navigator.of(context).pop(true);
-            QfSnackBar.success(context, 'Target khatam baru berhasil dibuat.');
+            QfSnackBar.success(context, l10n.khatamCreateSuccess);
           }
         } else if (state is KhatamPlanError) {
           if (_isSubmitting) {
@@ -446,7 +448,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
           ),
           titleSpacing: 0,
           title: Text(
-            'Rencana Baru',
+            l10n.khatamCreateTitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: typography.heading.copyWith(
@@ -466,11 +468,8 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             QurafySpacing.space8,
           ),
           children: [
-            // Judul + satu kalimat pengantar — tanpa blok hero: form tenang.
             Text(
-              'Tentukan langkah khatammu',
-              // Hierarki judul dibentuk ukuran (22) + warna `ink`; bobot cukup
-              // w600 seperti judul halaman form Habit Baru.
+              l10n.khatamCreateHeadline,
               style: typography.heading.copyWith(
                 color: colors.ink,
                 fontSize: 22.0,
@@ -481,8 +480,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             ),
             const SizedBox(height: 6.0),
             Text(
-              'Pilih nama, rentang tanggal, dan titik awal bacaan. Porsi harian '
-              'dihitung otomatis untukmu.',
+              l10n.khatamCreateSubtitle,
               style: typography.body.copyWith(
                 color: colors.muted,
                 fontSize: 13.5,
@@ -501,9 +499,8 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
 
             const SizedBox(height: QurafySpacing.space4),
 
-            // ── Kartu 1: Detail rencana ──────────────────────────────────
             QfFormCard(
-              title: 'Detail rencana',
+              title: l10n.khatamCreateDetailsSection,
               children: [
                 QfTextField(
                   controller: _nameController,
@@ -521,7 +518,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                       setState(() {});
                     }
                   },
-                  hint: 'Nama rencana, mis. Khatam Ramadan 1447',
+                  hint: l10n.khatamCreateNameHint,
                 ),
                 if (_showNameError) ...[
                   const SizedBox(height: QurafySpacing.space2),
@@ -535,7 +532,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                       const SizedBox(width: 6.0),
                       Expanded(
                         child: Text(
-                          'Nama rencana harus diisi.',
+                          l10n.khatamCreateNameRequired,
                           style: typography.caption.copyWith(
                             color: colors.danger,
                             fontSize: 12.0,
@@ -549,13 +546,12 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
 
                 const QfCardDivider(),
 
-                // Rentang tanggal — mulai & selesai berdampingan.
                 Row(
                   children: [
                     Expanded(
                       child: QfDateField(
-                        label: 'Mulai membaca',
-                        value: formatLongDate(_startDate),
+                        label: l10n.khatamCreateStartDateLabel,
+                        value: formatLocalizedLongDate(context, _startDate),
                         isToday: _isDateToday(_startDate),
                         onTap: _pickStartDate,
                       ),
@@ -563,9 +559,9 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                     const SizedBox(width: QurafySpacing.space3),
                     Expanded(
                       child: QfDateField(
-                        label: 'Target selesai',
-                        value: formatLongDate(_targetDate),
-                        trailing: '$_targetDays hari',
+                        label: l10n.khatamCreateTargetDateLabel,
+                        value: formatLocalizedLongDate(context, _targetDate),
+                        trailing: l10n.khatamDaysCount(_targetDays),
                         onTap: _pickTargetDate,
                       ),
                     ),
@@ -573,21 +569,19 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                 ),
                 const SizedBox(height: QurafySpacing.space3),
 
-                // Pill durasi mengisi tanggal target secara instan — bagian
-                // dari blok tanggal, bukan blok ringkasan.
                 Wrap(
                   spacing: QurafySpacing.space2,
                   runSpacing: QurafySpacing.space2,
                   children: [
                     ...planDurationPresets.map(
                       (daysNum) => QfPill(
-                        label: '$daysNum hari',
+                        label: l10n.khatamDaysCount(daysNum),
                         isSelected: _selectedPresetDays == daysNum,
                         onTap: () => _selectPresetDays(daysNum),
                       ),
                     ),
                     QfPill(
-                      label: 'Atur sendiri',
+                      label: l10n.khatamCreateCustomDuration,
                       isSelected: _selectedPresetDays == null,
                       onTap: _pickTargetDate,
                     ),
@@ -598,26 +592,28 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
 
             const SizedBox(height: QurafySpacing.space4),
 
-            // ── Kartu 2: Titik awal bacaan ───────────────────────────────
             QfFormCard(
-              title: 'Titik awal bacaan',
+              title: l10n.khatamCreateStartPointSection,
               children: [
-                // Tab bar pil — seragam dengan layar Buat Khatam Bareng.
                 QfSegmentedTabs(
-                  labels: const ['Juz', 'Surah:Ayat', 'Halaman'],
+                  labels: [
+                    l10n.khatamStartModeJuz,
+                    l10n.khatamStartModeSurahVerse,
+                    l10n.khatamStartModePage,
+                  ],
                   selectedIndex: _startMode.index,
                   onChanged: (index) =>
                       setState(() => _startMode = StartMode.values[index]),
                 ),
                 const SizedBox(height: QurafySpacing.space3),
 
-                // Isi menyesuaikan bentuk terpilih — langsung terlihat.
                 if (_startMode == StartMode.juz) ...[
                   _RangeHint(
                     icon: LucideIcons.bookOpen,
-                    text:
-                        'Mulai dari Juz $_selectedJuz '
-                        '(Hal. ${KhatamPlanCalculator.getJuzStartPage(_selectedJuz)}).',
+                    text: l10n.khatamCreateStartJuzHint(
+                      _selectedJuz,
+                      KhatamPlanCalculator.getJuzStartPage(_selectedJuz),
+                    ),
                   ),
                   const SizedBox(height: QurafySpacing.space3),
                   SizedBox(
@@ -643,16 +639,18 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                   QfSurahInlinePicker(
                     selected: _currentSurah,
                     onSelected: (surah) => _selectSurah(surah.number),
-                    subtitle:
-                        '${_currentSurah.translation} • '
-                        '${_currentSurah.totalVerses} ayat',
+                    subtitle: l10n.khatamCreateSurahSubtitle(
+                      _currentSurah.translation,
+                      _currentSurah.totalVerses,
+                    ),
                   ),
                   const SizedBox(height: QurafySpacing.space3),
                   QfStepperRow(
-                    label: 'Ayat ke-',
-                    helper:
-                        'Maksimal ${_currentSurah.totalVerses} ayat untuk '
-                        'Surah ${_currentSurah.name}',
+                    label: l10n.khatamCreateVerseLabel,
+                    helper: l10n.khatamCreateVerseHelper(
+                      _currentSurah.totalVerses,
+                      _currentSurah.name,
+                    ),
                     controller: _verseController,
                     canDecrement: _selectedVerse > 1,
                     canIncrement: _selectedVerse < _currentSurah.totalVerses,
@@ -663,17 +661,18 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                 ] else if (_startMode == StartMode.halaman) ...[
                   _RangeHint(
                     icon: LucideIcons.fileText,
-                    text:
-                        'Halaman $_selectedPage dari '
-                        '${KhatamPlanCalculator.defaultTotalPages} '
-                        '(Juz ${KhatamPlanCalculator.getJuzForPage(_selectedPage)}).',
+                    text: l10n.khatamCreateStartPageHint(
+                      _selectedPage,
+                      KhatamPlanCalculator.defaultTotalPages,
+                      KhatamPlanCalculator.getJuzForPage(_selectedPage),
+                    ),
                   ),
                   const SizedBox(height: QurafySpacing.space3),
                   QfStepperRow(
-                    label: 'Nomor halaman',
-                    helper:
-                        'Rentang 1–${KhatamPlanCalculator.defaultTotalPages} '
-                        'halaman.',
+                    label: l10n.khatamCreatePageLabel,
+                    helper: l10n.khatamCreatePageHelper(
+                      KhatamPlanCalculator.defaultTotalPages,
+                    ),
                     controller: _pageController,
                     canDecrement: _selectedPage > 1,
                     canIncrement:
@@ -688,50 +687,53 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
 
             const SizedBox(height: QurafySpacing.space4),
 
-            // ── Kartu 3: Ringkasan ───────────────────────────────────────
             QfFormCard(
-              title: 'Ringkasan',
+              title: l10n.khatamCreateSummarySection,
               children: [
                 _SummaryRow(
-                  label: 'Nama plan',
+                  label: l10n.khatamCreateSummaryPlanName,
                   value: _nameController.text.trim().isEmpty
-                      ? 'Belum diisi'
+                      ? l10n.khatamCreateSummaryNotSet
                       : _nameController.text.trim(),
                 ),
                 const SizedBox(height: QurafySpacing.space3),
                 _SummaryRow(
-                  label: 'Rentang',
+                  label: l10n.khatamCreateSummaryRange,
                   value:
-                      '${formatShortDate(_startDate)} → '
-                      '${formatShortDate(_targetDate)}',
+                      '${formatLocalizedShortDate(context, _startDate)} → '
+                      '${formatLocalizedShortDate(context, _targetDate)}',
                 ),
                 const SizedBox(height: QurafySpacing.space3),
-                _SummaryRow(label: 'Durasi', value: '$totalDays hari'),
+                _SummaryRow(
+                  label: l10n.khatamCreateSummaryDuration,
+                  value: l10n.khatamDaysCount(totalDays),
+                ),
                 const SizedBox(height: QurafySpacing.space3),
                 _SummaryRow(
-                  label: 'Per hari',
-                  value:
-                      '~${summary.pagesPerDay > 0 ? summary.pagesPerDay.ceil() : 1} hal',
+                  label: l10n.khatamCreateSummaryPerDay,
+                  value: l10n.khatamApproxPagesShort(
+                    summary.pagesPerDay > 0 ? summary.pagesPerDay.ceil() : 1,
+                  ),
                 ),
                 const QfCardDivider(),
                 Row(
                   children: [
                     Expanded(
                       child: _SummaryMetric(
-                        label: 'HALAMAN',
+                        label: l10n.khatamMetricPagesUpper,
                         value: '${KhatamPlanCalculator.defaultTotalPages}',
                       ),
                     ),
                     Expanded(
                       child: _SummaryMetric(
-                        label: 'JUZ AWAL',
+                        label: l10n.khatamMetricStartJuzUpper,
                         value: '$_selectedJuz',
                       ),
                     ),
                     Expanded(
                       child: _SummaryMetric(
-                        label: 'DURASI',
-                        value: '$totalDays hari',
+                        label: l10n.khatamMetricDurationUpper,
+                        value: l10n.khatamDaysCount(totalDays),
                       ),
                     ),
                   ],
@@ -744,7 +746,9 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
               onPressed: _isSubmitting ? null : _handleSubmitPlan,
               variant: QfButtonVariant.dark,
               size: QfButtonSize.lg,
-              label: _isSubmitting ? 'Menyimpan…' : 'Buat Rencana Khatam',
+              label: _isSubmitting
+                  ? l10n.khatamSaving
+                  : l10n.khatamCreateSubmitCta,
               expand: true,
             ),
           ],
@@ -932,8 +936,10 @@ class _PlanTemplateStrip extends StatelessWidget {
     required this.onPick,
   });
 
-  bool _matches(KhatamPlanTemplate template) {
-    return currentName.trim() == template.suggestedName &&
+  bool _matches(BuildContext context, KhatamPlanTemplate template) {
+    final trimmed = currentName.trim();
+    return (trimmed == template.localizedSuggestedName(context) ||
+            trimmed == template.suggestedName) &&
         selectedDurationDays == template.durationDays &&
         startMode == StartMode.juz &&
         selectedJuz == 1;
@@ -949,7 +955,7 @@ class _PlanTemplateStrip extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'Mulai dari template',
+          context.l10n.khatamStartFromTemplate,
           style: typography.caption.copyWith(
             color: colors.muted,
             fontSize: 12.5,
@@ -967,7 +973,7 @@ class _PlanTemplateStrip extends StatelessWidget {
                 if (i > 0) const SizedBox(width: QurafySpacing.space2),
                 _PlanTemplateTile(
                   template: KhatamPlanTemplate.all[i],
-                  isSelected: _matches(KhatamPlanTemplate.all[i]),
+                  isSelected: _matches(context, KhatamPlanTemplate.all[i]),
                   onTap: () => onPick(KhatamPlanTemplate.all[i]),
                 ),
               ],
@@ -999,11 +1005,13 @@ class _PlanTemplateTile extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
+    final titleText = template.localizedTitle(context);
+    final subtitleText = template.localizedSubtitle(context);
 
     return Semantics(
       button: true,
       selected: isSelected,
-      label: '${template.title}, ${template.subtitle}',
+      label: '$titleText, $subtitleText',
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(12.0),
@@ -1053,7 +1061,7 @@ class _PlanTemplateTile extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          template.title,
+                          titleText,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: typography.body.copyWith(
@@ -1070,7 +1078,7 @@ class _PlanTemplateTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2.0),
                     Text(
-                      template.subtitle,
+                      subtitleText,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: typography.caption.copyWith(

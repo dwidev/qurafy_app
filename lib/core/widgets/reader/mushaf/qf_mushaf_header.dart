@@ -88,7 +88,7 @@ class QfMushafHeader extends StatelessWidget {
                     size: 22,
                   ),
                   onPressed: onBackPressed,
-                  tooltip: 'Kembali',
+                  tooltip: context.l10n.coreBackTooltip,
                   visualDensity: VisualDensity.compact,
                 ),
                 const SizedBox(width: QurafySpacing.space1),
@@ -122,7 +122,11 @@ class QfMushafHeader extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '$surahName  •  Juz $juzNumber  •  Hal $pageNumber',
+                          context.l10n.coreMushafTargetSubtitle(
+                            surahName,
+                            juzNumber,
+                            pageNumber,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: typography.caption.copyWith(
@@ -162,7 +166,10 @@ class QfMushafHeader extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Juz $juzNumber  •  Halaman $pageNumber',
+                          context.l10n.coreMushafPageSubtitle(
+                            juzNumber,
+                            pageNumber,
+                          ),
                           style: typography.caption.copyWith(
                             color: colors.muted,
                             fontSize: 11.5,
@@ -227,7 +234,8 @@ class QfMushafHeader extends StatelessWidget {
                                         size: 20.0,
                                       ),
                                       onPressed: onTajweedInfoPressed,
-                                      tooltip: 'Panduan warna tajwid',
+                                      tooltip:
+                                          context.l10n.coreTajweedGuideTooltip,
                                       visualDensity: VisualDensity.compact,
                                     ),
                                   ),
@@ -245,7 +253,7 @@ class QfMushafHeader extends StatelessWidget {
                       size: 20.0,
                     ),
                     onPressed: onPreferencesPressed,
-                    tooltip: 'Preferensi bacaan',
+                    tooltip: context.l10n.settingsReaderPreferences,
                     visualDensity: VisualDensity.compact,
                   ),
                 if (timerText != null && onToggleTimer != null)

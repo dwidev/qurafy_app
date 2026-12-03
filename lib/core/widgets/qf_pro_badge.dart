@@ -142,7 +142,7 @@ class QfProMedalBadge extends StatelessWidget {
     final iconSize = detailed ? size * 0.325 : size * 0.44;
 
     return Semantics(
-      label: 'Lencana Anggota Pro',
+      label: context.l10n.coreProMedalSemantics,
       child: SizedBox(
         width: size,
         height: height,

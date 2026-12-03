@@ -56,10 +56,9 @@ class QariPickerSheet extends StatelessWidget {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const PlayerSheetHeader(
-                    title: 'Pilih qari',
-                    subtitle:
-                        'Seluruh antrean diputar dengan qari yang dipilih.',
+                  PlayerSheetHeader(
+                    title: context.l10n.playerSelectReciter,
+                    subtitle: context.l10n.playerSelectReciterSubtitle,
                   ),
                   const SizedBox(height: 16.0),
                   Expanded(
@@ -74,9 +73,9 @@ class QariPickerSheet extends StatelessWidget {
                         if (!selected) {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Qari ini belum punya audio full-surah.',
+                                  context.l10n.playerReciterNoFullSurah,
                                 ),
                               ),
                             );

@@ -55,7 +55,7 @@ class QfSectionLabel extends StatelessWidget {
               if (onInfo != null) ...[
                 const SizedBox(width: 4.0),
                 Semantics(
-                  label: 'Penjelasan $text',
+                  label: context.l10n.coreSectionInfoSemantic(text),
                   button: true,
                   child: InkWell(
                     onTap: onInfo,

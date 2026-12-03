@@ -159,7 +159,7 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                   const SizedBox(height: QurafySpacing.space1),
                                   Text(
-                                    'Rencanakan bacaanmu, sampai khatam.',
+                                    context.l10n.loginTagline,
                                     textAlign: TextAlign.center,
                                     style: typography.fontVoice.copyWith(
                                       color: colors.body.withValues(alpha: 0.8),
@@ -180,7 +180,7 @@ class _LoginPageState extends State<LoginPage> {
                           child: Column(
                             children: [
                               _AuthButton(
-                                label: 'Lanjutkan dengan Google',
+                                label: context.l10n.loginContinueGoogle,
                                 isGoogle: true,
                                 onPressed: () {
                                   context.read<AuthBloc>().add(
@@ -190,12 +190,12 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                               const SizedBox(height: QurafySpacing.space3),
                               _AuthButton(
-                                label: 'Lanjutkan dengan Apple',
+                                label: context.l10n.loginContinueApple,
                                 isGoogle: false,
                                 onPressed: () {
                                   QfSnackBar.show(
                                     context,
-                                    'Apple Sign In segera hadir',
+                                    context.l10n.loginAppleComingSoon,
                                   );
                                 },
                               ),
@@ -217,7 +217,7 @@ class _LoginPageState extends State<LoginPage> {
                                       MaterialTapTargetSize.shrinkWrap,
                                 ),
                                 child: Text(
-                                  'Baca Al-Qur\'an tanpa login',
+                                  context.l10n.loginGuestQuran,
                                   style: typography.caption.copyWith(
                                     color: colors.accent,
                                     fontWeight: FontWeight.w600,
@@ -227,29 +227,31 @@ class _LoginPageState extends State<LoginPage> {
                               const SizedBox(height: QurafySpacing.space6),
                               Text.rich(
                                 TextSpan(
-                                  text: 'Dengan melanjutkan, kamu menyetujui ',
+                                  text: context.l10n.loginTermsPrefix,
                                   style: typography.caption.copyWith(
                                     color: colors.muted,
                                   ),
                                   children: [
                                     TextSpan(
-                                      text: 'Ketentuan Layanan',
+                                      text: context.l10n.loginTermsLink,
                                       style: TextStyle(
                                         color: colors.body,
                                         decoration: TextDecoration.underline,
                                       ),
                                       recognizer: _tosRecognizer,
                                     ),
-                                    const TextSpan(text: ' dan '),
+                                    TextSpan(text: context.l10n.loginTermsAnd),
                                     TextSpan(
-                                      text: 'Kebijakan Privasi',
+                                      text: context.l10n.loginPrivacyLink,
                                       style: TextStyle(
                                         color: colors.body,
                                         decoration: TextDecoration.underline,
                                       ),
                                       recognizer: _privacyRecognizer,
                                     ),
-                                    const TextSpan(text: ' kami.'),
+                                    TextSpan(
+                                      text: context.l10n.loginTermsSuffix,
+                                    ),
                                   ],
                                 ),
                                 textAlign: TextAlign.center,

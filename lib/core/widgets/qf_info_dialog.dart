@@ -22,7 +22,7 @@ class QfInfoDialog {
     required String title,
     IconData? icon,
     required List<QfInfoSection> sections,
-    String closeLabel = 'Tutup',
+    String? closeLabel,
   }) {
     return showDialog<void>(
       context: context,
@@ -85,7 +85,7 @@ class QfInfoDialog {
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: Text(
-                closeLabel,
+                closeLabel ?? dialogContext.l10n.commonClose,
                 style: dialogTypography.label.copyWith(
                   color: dialogColors.ink,
                   fontWeight: FontWeight.w600,

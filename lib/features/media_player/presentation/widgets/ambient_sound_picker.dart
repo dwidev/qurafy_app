@@ -2,8 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import '../../domain/entities/ambient_sound.dart';
+
+/// Label terlokalisasi per jenis suara latar.
+String ambientSoundLabel(AppLocalizations l10n, AmbientSound sound) {
+  return switch (sound) {
+    AmbientSound.none => l10n.playerAmbientOff,
+    AmbientSound.rain => l10n.playerAmbientRain,
+    AmbientSound.wind => l10n.playerAmbientWind,
+    AmbientSound.ocean => l10n.playerAmbientOcean,
+    AmbientSound.fire => l10n.playerAmbientFire,
+    AmbientSound.forest => l10n.playerAmbientForest,
+    AmbientSound.night => l10n.playerAmbientNight,
+  };
+}
 
 /// Ikon per jenis suara latar.
 IconData ambientSoundIcon(AmbientSound sound) {
@@ -120,7 +134,9 @@ class _AmbientTile extends StatelessWidget {
             ),
             const SizedBox(height: 6.0),
             Text(
-              isLoading ? 'Memuat...' : sound.label,
+              isLoading
+                  ? context.l10n.playerLoading
+                  : ambientSoundLabel(context.l10n, sound),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,

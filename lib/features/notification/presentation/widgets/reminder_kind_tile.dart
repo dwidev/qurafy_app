@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/nav/qf_settings_tile.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import '../../../reminders/domain/entities/reminder_kind.dart';
 import '../../../reminders/domain/entities/reminder_kind_state.dart';
@@ -26,13 +27,14 @@ class ReminderKindTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = context.l10n;
     final lockediInTier = !state.availableInTier;
 
     return QfSettingsTile(
-      title: _titleFor(state),
+      title: _titleFor(l10n, state),
       subtitle: lockediInTier
-          ? 'Tersedia di Qurafy Pro'
-          : reminderNextSendLine(state),
+          ? l10n.reminderAvailableInPro
+          : reminderNextSendLine(context, state),
       trailing: lockediInTier
           ? const QfProBadge(size: 9.5)
           : Switch.adaptive(
@@ -44,16 +46,16 @@ class ReminderKindTile extends StatelessWidget {
     );
   }
 
-  String _titleFor(ReminderKindState state) {
+  String _titleFor(AppLocalizations l10n, ReminderKindState state) {
     switch (state.kind) {
       case ReminderKind.daily:
-        return 'Pengingat harian';
+        return l10n.reminderDailyTitle;
       case ReminderKind.weekend:
-        return 'Jelang akhir pekan';
+        return l10n.reminderWeekendTitle;
       case ReminderKind.behind:
-        return 'Ketika tertinggal';
+        return l10n.reminderBehindTitle;
       case ReminderKind.resume:
-        return 'Saat jeda berakhir';
+        return l10n.reminderResumeTitle;
     }
   }
 }

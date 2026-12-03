@@ -1,3 +1,6 @@
+import 'package:flutter/widgets.dart';
+
+import '../../../../core/extensions/context_extension.dart';
 import '../../domain/entities/subscription_plan.dart';
 
 /// Harga **sementara** sampai IAP terpasang.
@@ -43,6 +46,16 @@ String planPeriodLabel(SubscriptionPlan plan) => switch (plan.billingPeriod) {
   BillingPeriod.yearly => 'tahun',
   BillingPeriod.none => 'selamanya',
 };
+
+/// Label periode terlokalisasi untuk teks pendamping harga.
+String localizedPlanPeriodLabel(BuildContext context, SubscriptionPlan plan) {
+  final l10n = context.l10n;
+  return switch (plan.billingPeriod) {
+    BillingPeriod.monthly => l10n.subPeriodMonth,
+    BillingPeriod.yearly => l10n.subPeriodYear,
+    BillingPeriod.none => l10n.subPeriodForever,
+  };
+}
 
 /// Penanda bahwa harga masih contoh, bukan harga final dari toko.
 const String kPlanPricePlaceholderNotice = 'harga contoh';

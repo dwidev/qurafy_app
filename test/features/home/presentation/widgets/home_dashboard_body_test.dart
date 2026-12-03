@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/home/presentation/widgets/home_dashboard_body.dart';
 import 'package:qurafy_app/features/home/presentation/widgets/khatam_group_progress_card.dart';
@@ -28,6 +29,9 @@ void main() {
   }) async {
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         theme: QurafyTheme.light,
         home: Scaffold(
           body: HomeDashboardBody(
@@ -151,6 +155,9 @@ void main() {
       // dua kali (kartu progress + kartu analitik), dan itu membingungkan.
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           theme: QurafyTheme.light,
           home: Scaffold(
             body: HomeDashboardBody(

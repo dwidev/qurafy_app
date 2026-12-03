@@ -40,32 +40,33 @@ class DashboardShortcutMenu extends StatelessWidget {
 
   const DashboardShortcutMenu({super.key, required this.onTap});
 
-  static const List<DashboardShortcutItem> items = [
-    DashboardShortcutItem(
-      label: 'Murottal',
-      icon: LucideIcons.headphones,
-      route: AppRouter.mediaPlayerPath,
-      showsReciterAvatar: true,
-    ),
-    DashboardShortcutItem(
-      label: 'Tersimpan',
-      icon: LucideIcons.bookmark,
-      route: AppRouter.bookmarksPath,
-    ),
-    DashboardShortcutItem(
-      label: 'Zikir',
-      icon: LucideIcons.circleDot,
-      route: AppRouter.zikirCounterPath,
-    ),
-    DashboardShortcutItem(
-      label: 'Hafalan',
-      icon: LucideIcons.bookOpen,
-      route: AppRouter.hifzPath,
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final items = <DashboardShortcutItem>[
+      DashboardShortcutItem(
+        label: l10n.homeShortcutMurottal,
+        icon: LucideIcons.headphones,
+        route: AppRouter.mediaPlayerPath,
+        showsReciterAvatar: true,
+      ),
+      DashboardShortcutItem(
+        label: l10n.homeShortcutSaved,
+        icon: LucideIcons.bookmark,
+        route: AppRouter.bookmarksPath,
+      ),
+      DashboardShortcutItem(
+        label: l10n.homeShortcutZikir,
+        icon: LucideIcons.circleDot,
+        route: AppRouter.zikirCounterPath,
+      ),
+      DashboardShortcutItem(
+        label: l10n.homeShortcutHifz,
+        icon: LucideIcons.bookOpen,
+        route: AppRouter.hifzPath,
+      ),
+    ];
+
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,

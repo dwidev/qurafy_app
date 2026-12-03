@@ -29,15 +29,16 @@ class DailyReminderSwitchCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         QfSettingsTile(
-          title: 'Pengingat harian',
+          title: l10n.reminderDailyTitle,
           subtitle: isActive
-              ? 'Setiap hari, kecuali sudah membaca'
-              : 'Sedang padam',
+              ? l10n.reminderDailyActiveSubtitle
+              : l10n.reminderDailyOffSubtitle,
           trailing: Switch.adaptive(
             value: isActive,
             activeTrackColor: colors.accent,
@@ -59,8 +60,7 @@ class DailyReminderSwitchCard extends StatelessWidget {
               QurafySpacing.space3,
             ),
             child: Text(
-              'Izin notifikasi sedang mati di pengaturan sistem, jadi '
-              'pengingat tidak bisa tiba. Buka pengaturan untuk menyalakannya.',
+              l10n.reminderPermissionDeniedHint,
               style: typography.caption.copyWith(
                 color: colors.faint,
                 height: 1.5,

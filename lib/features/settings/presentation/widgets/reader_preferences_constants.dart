@@ -1,3 +1,7 @@
+import 'package:flutter/widgets.dart';
+
+import '../../../../core/extensions/context_extension.dart';
+
 class ReaderPreferencesConstants {
   static const List<Map<String, String>> availableFonts = [
     {
@@ -29,10 +33,33 @@ class ReaderPreferencesConstants {
     return 'IndoPak';
   }
 
-  static String getFontSizeLabel(double size) {
-    if (size <= 30.0) return 'Kecil';
-    if (size <= 38.0) return 'Sedang';
-    if (size <= 46.0) return 'Besar';
-    return 'Ekstra Besar';
+  static String getLocalizedFontTitle(BuildContext context, String key) {
+    final l10n = context.l10n;
+    return switch (key) {
+      'indopak' => l10n.settingsFontIndopakTitle,
+      'uthmanic' => l10n.settingsFontUthmanicTitle,
+      'scheherazade' => l10n.settingsFontScheherazadeTitle,
+      'amiri' => l10n.settingsFontAmiriTitle,
+      _ => l10n.settingsFontIndopakTitle,
+    };
+  }
+
+  static String getLocalizedFontSubtitle(BuildContext context, String key) {
+    final l10n = context.l10n;
+    return switch (key) {
+      'indopak' => l10n.settingsFontIndopakSubtitle,
+      'uthmanic' => l10n.settingsFontUthmanicSubtitle,
+      'scheherazade' => l10n.settingsFontScheherazadeSubtitle,
+      'amiri' => l10n.settingsFontAmiriSubtitle,
+      _ => l10n.settingsFontIndopakSubtitle,
+    };
+  }
+
+  static String getFontSizeLabel(BuildContext context, double size) {
+    final l10n = context.l10n;
+    if (size <= 30.0) return l10n.settingsFontSizeSmall;
+    if (size <= 38.0) return l10n.settingsFontSizeMedium;
+    if (size <= 46.0) return l10n.settingsFontSizeLarge;
+    return l10n.settingsFontSizeExtraLarge;
   }
 }

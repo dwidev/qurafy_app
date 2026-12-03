@@ -52,7 +52,7 @@ Future<void> showTrophyCarousel(
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: false,
-    barrierLabel: 'Pencapaian',
+    barrierLabel: context.l10n.milestoneTitle,
     barrierColor: Colors.black.withValues(alpha: 0.78),
     transitionDuration: const Duration(milliseconds: 320),
     pageBuilder: (_, _, _) => _TrophyReveal(
@@ -149,7 +149,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
     });
     QfMiniToast.show(
       context,
-      'Geser kanan atau kiri untuk mengganti background',
+      context.l10n.milestoneSwipeBackdropHint,
       icon: LucideIcons.moveHorizontal,
     );
   }
@@ -320,7 +320,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
       if (mounted) {
         QfMiniToast.show(
           context,
-          'Kartu tersimpan di Galeri',
+          context.l10n.milestoneCardSaved,
           icon: LucideIcons.circleCheck,
           accent: true,
         );
@@ -329,7 +329,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
       if (mounted) {
         QfMiniToast.show(
           context,
-          'Gagal menyimpan kartu',
+          context.l10n.milestoneCardSaveFailed,
           icon: LucideIcons.circleAlert,
         );
       }
@@ -348,7 +348,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
       if (mounted) {
         QfMiniToast.show(
           context,
-          'Gagal membagikan kartu',
+          context.l10n.milestoneCardShareFailed,
           icon: LucideIcons.circleAlert,
         );
       }
@@ -363,7 +363,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
     if (mounted) {
       QfMiniToast.show(
         context,
-        'Teks pencapaian disalin',
+        context.l10n.milestoneTextCopied,
         icon: LucideIcons.copy,
         accent: true,
       );
@@ -578,7 +578,9 @@ class _TrophyRevealState extends State<_TrophyReveal>
                                                     MainAxisAlignment.center,
                                                 children: [
                                                   _OverlayAction(
-                                                    label: 'Tutup',
+                                                    label: context
+                                                        .l10n
+                                                        .commonClose,
                                                     onTap: () =>
                                                         Navigator.of(context)
                                                             .maybePop(),
@@ -593,7 +595,9 @@ class _TrophyRevealState extends State<_TrophyReveal>
                                                           ),
                                                     ),
                                                     _OverlayAction(
-                                                      label: 'Bagikan',
+                                                      label: context
+                                                          .l10n
+                                                          .milestoneShare,
                                                       icon: LucideIcons.share2,
                                                       emphasized: true,
                                                       onTap: () {
@@ -637,8 +641,13 @@ class _TrophyRevealState extends State<_TrophyReveal>
                                       morph: morph,
                                       cardWidth: cardWidth,
                                       label: _backdrop.isPhoto
-                                          ? 'Opasitas foto · ${_backdrop.label}'
-                                          : 'Kekuatan gradasi · ${_backdrop.label}',
+                                          ? context.l10n.milestonePhotoOpacity(
+                                              _backdrop.label,
+                                            )
+                                          : context.l10n
+                                                .milestoneGradientStrength(
+                                                  _backdrop.label,
+                                                ),
                                       valueLabel:
                                           '${(_backdropOpacity * 100).round()}%',
                                       value: _backdropOpacity,

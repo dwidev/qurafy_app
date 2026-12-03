@@ -54,19 +54,14 @@ class QiblaBloc extends Bloc<QiblaEvent, QiblaState> {
 
   void _onSensorFailed(QiblaSensorFailed event, Emitter<QiblaState> emit) {
     _stopCompass();
-    emit(QiblaError(event.message));
+    emit(QiblaError(event.message, kind: event.kind));
   }
 
   void _startCompass() {
     _filter.reset();
     _firstSampleTimer = Timer(_firstSampleTimeout, () {
       if (isClosed) return;
-      add(
-        const QiblaSensorFailed(
-          'Sensor kompas tidak merespons. Perangkat ini mungkin tidak '
-          'punya kompas.',
-        ),
-      );
+      add(const QiblaSensorFailed('', kind: QiblaErrorKind.sensorTimeout));
     });
 
     _headingSubscription = _watchCompassHeading().listen(
@@ -80,9 +75,12 @@ class QiblaBloc extends Bloc<QiblaEvent, QiblaState> {
         if (isClosed) return;
         final message = error is PlatformException ? error.message : null;
         add(
-          QiblaSensorFailed(
-            message ?? 'Sensor kompas tidak tersedia di perangkat ini.',
-          ),
+          message != null
+              ? QiblaSensorFailed(message)
+              : const QiblaSensorFailed(
+                  '',
+                  kind: QiblaErrorKind.sensorUnavailable,
+                ),
         );
       },
     );

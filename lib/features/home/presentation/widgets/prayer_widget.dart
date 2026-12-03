@@ -212,7 +212,7 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
 
         final schedule = state.schedule;
         final active = state.activePrayer;
-        final previewInfo = state.previewInfo;
+        final previewInfo = state.localizedPreviewInfo(context.l10n);
         final locationName = schedule.locationName;
         final isDarkBg =
             active == PrayerType.subuh || active == PrayerType.isya;
@@ -245,9 +245,11 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
         }
         final greetingName = (userName != null && userName.isNotEmpty)
             ? userName
-            : 'Sahabat';
+            : context.l10n.homeGreetingFriend;
         final collapsedGreeting = showGreeting
-            ? 'Assalamu\'alaikum, ${isNameLoading ? '…' : greetingName}'
+            ? context.l10n.homeGreetingWithName(
+                isNameLoading ? '…' : greetingName,
+              )
             : null;
         final collapsedGreetingOpacity = ((progress - 0.25) / 0.45).clamp(
           0.0,

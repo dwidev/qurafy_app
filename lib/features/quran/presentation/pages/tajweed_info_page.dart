@@ -5,6 +5,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_form_card.dart';
 import '../../../../core/widgets/reader/qf_tajweed_text.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../domain/utils/tajweed_parser.dart';
 
 /// Panduan warna tajwid, disusun per keluarga hukum bacaan.
@@ -17,163 +18,139 @@ class TajweedInfoPage extends StatelessWidget {
 
   const TajweedInfoPage({super.key});
 
-  static const List<_TajweedSection> _sections = [
+  List<_TajweedSection> _buildSections(AppLocalizations l10n) => [
     _TajweedSection(
-      title: 'Nun sukun dan tanwin',
-      note:
-          'Hukum berlaku saat nun sukun atau tanwin bertemu huruf berikutnya.',
+      title: l10n.quranTajweedSectionNunSukunTitle,
+      note: l10n.quranTajweedSectionNunSukunNote,
       rules: [
         _TajweedRuleInfo(
-          name: 'Idgham bighunnah',
+          name: l10n.quranTajweedRuleIdghamBighunnahName,
           rule: TajweedRule.idghamBighunnah,
-          description:
-              'Bertemu ya, nun, mim, atau wau. Dilebur dengan dengung '
-              'sekitar dua harakat.',
+          description: l10n.quranTajweedRuleIdghamBighunnahDesc,
           example: 'مَ<rule class=idgham_ghunnah>ن يَ</rule>عْمَلْ',
         ),
         _TajweedRuleInfo(
-          name: 'Idgham bilaghunnah',
+          name: l10n.quranTajweedRuleIdghamBilaghunnahName,
           rule: TajweedRule.idghamBilaghunnah,
-          description: 'Bertemu lam atau ra. Dilebur tanpa dengung.',
+          description: l10n.quranTajweedRuleIdghamBilaghunnahDesc,
           example: 'مِ<rule class=idgham_wo_ghunnah>ن رَّ</rule>بِّهِمْ',
         ),
         _TajweedRuleInfo(
-          name: 'Iqlab',
+          name: l10n.quranTajweedRuleIqlabName,
           rule: TajweedRule.iqlab,
-          description:
-              'Bertemu ba. Bunyi nun berubah menjadi mim dan dibaca '
-              'dengan dengung.',
+          description: l10n.quranTajweedRuleIqlabDesc,
           example: 'مِ<rule class=iqlab>نْ بَ</rule>عْدِ',
         ),
         _TajweedRuleInfo(
-          name: 'Ikhfa',
+          name: l10n.quranTajweedRuleIkhfaName,
           rule: TajweedRule.ikhfa,
-          description:
-              'Bertemu salah satu huruf ikhfa. Dibaca samar dengan '
-              'dengung.',
+          description: l10n.quranTajweedRuleIkhfaDesc,
           example: 'مِ<rule class=ikhafa>ن قَ</rule>بْلِ',
         ),
       ],
     ),
     _TajweedSection(
-      title: 'Mim sukun',
-      note: 'Hukum berlaku saat mim sukun bertemu huruf berikutnya.',
+      title: l10n.quranTajweedSectionMimSukunTitle,
+      note: l10n.quranTajweedSectionMimSukunNote,
       rules: [
         _TajweedRuleInfo(
-          name: 'Idgham mimi',
+          name: l10n.quranTajweedRuleIdghamMimiName,
           rule: TajweedRule.idghamBighunnah,
-          description: 'Bertemu mim. Dilebur dengan dengung.',
+          description: l10n.quranTajweedRuleIdghamMimiDesc,
           example: 'لَهُ<rule class=idgham_shafawi>م مّ</rule>َا',
         ),
         _TajweedRuleInfo(
-          name: 'Ikhfa syafawi',
+          name: l10n.quranTajweedRuleIkhfaSyafawiName,
           rule: TajweedRule.ikhfa,
-          description: 'Bertemu ba. Dibaca samar dengan dengung.',
+          description: l10n.quranTajweedRuleIkhfaSyafawiDesc,
           example: 'تَرْمِيهِ<rule class=ikhafa_shafawi>م ب</rule>ِحِجَارَةٍ',
         ),
       ],
     ),
     _TajweedSection(
-      title: 'Ghunnah',
+      title: l10n.quranTajweedSectionGhunnahTitle,
       rules: [
         _TajweedRuleInfo(
-          name: 'Ghunnah musyaddadah',
+          name: l10n.quranTajweedRuleGhunnahName,
           rule: TajweedRule.ghunnah,
-          description:
-              'Nun atau mim bertasydid. Dengung ditahan sekitar dua '
-              'harakat.',
+          description: l10n.quranTajweedRuleGhunnahDesc,
           example: 'إِ<rule class=ghunnah>نَّ</rule> ٱللَّهَ',
         ),
       ],
     ),
     _TajweedSection(
-      title: 'Mad',
-      note:
-          'Panjang bacaan dihitung dalam harakat. Warna berbeda menandai '
-          'jenis mad yang berbeda.',
+      title: l10n.quranTajweedSectionMadTitle,
+      note: l10n.quranTajweedSectionMadNote,
       rules: [
         _TajweedRuleInfo(
-          name: 'Mad thabi\'i',
+          name: l10n.quranTajweedRuleMadTabiiName,
           rule: TajweedRule.madd,
-          description:
-              'Dua harakat. Huruf mad tidak bertemu hamzah atau sukun.',
+          description: l10n.quranTajweedRuleMadTabiiDesc,
           example: 'قَ<rule class=madda_normal>ا</rule>لَ',
         ),
         _TajweedRuleInfo(
-          name: 'Mad wajib muttasil',
+          name: l10n.quranTajweedRuleMadWajibName,
           rule: TajweedRule.maddWajib,
-          description:
-              'Empat sampai lima harakat. Huruf mad bertemu hamzah '
-              'dalam satu kata.',
+          description: l10n.quranTajweedRuleMadWajibDesc,
           example: 'جَ<rule class=madda_obligatory>آ</rule>ءَ',
         ),
         _TajweedRuleInfo(
-          name: 'Mad jaiz munfasil',
+          name: l10n.quranTajweedRuleMadJaizName,
           rule: TajweedRule.madd,
-          description:
-              'Dua sampai lima harakat. Huruf mad bertemu hamzah di '
-              'kata berikutnya.',
+          description: l10n.quranTajweedRuleMadJaizDesc,
           example: 'هَ<rule class=madda_permissible>ا</rule> أَنتُمْ',
         ),
         _TajweedRuleInfo(
-          name: 'Mad lazim',
+          name: l10n.quranTajweedRuleMadLazimName,
           rule: TajweedRule.maddLazim,
-          description:
-              'Enam harakat. Diikuti sukun atau tasydid dalam satu kata.',
+          description: l10n.quranTajweedRuleMadLazimDesc,
           example: 'وَلَا ٱلضَّ<rule class=madda_necessary>آ</rule>لِّينَ',
         ),
         _TajweedRuleInfo(
-          name: 'Mad silah',
+          name: l10n.quranTajweedRuleMadSilahName,
           rule: TajweedRule.madd,
-          description:
-              'Dua harakat saat ha dhamir disambung dengan kata '
-              'berikutnya.',
+          description: l10n.quranTajweedRuleMadSilahDesc,
           example: 'رَبِّهِ<rule class=madda_permissible>ۦ</rule>',
         ),
       ],
     ),
     _TajweedSection(
-      title: 'Qalqalah',
-      note: 'Huruf qaf, tha, ba, jim, dan dal dibaca memantul.',
+      title: l10n.quranTajweedSectionQalqalahTitle,
+      note: l10n.quranTajweedSectionQalqalahNote,
       rules: [
         _TajweedRuleInfo(
-          name: 'Qalqalah sughra',
+          name: l10n.quranTajweedRuleQalqalahSughraName,
           rule: TajweedRule.qalqalah,
-          description: 'Huruf qalqalah bersukun asli. Pantulan ringan.',
+          description: l10n.quranTajweedRuleQalqalahSughraDesc,
           example: 'يَ<rule class=qalaqah>قْ</rule>طَعُونَ',
         ),
         _TajweedRuleInfo(
-          name: 'Qalqalah kubra',
+          name: l10n.quranTajweedRuleQalqalahKubraName,
           rule: TajweedRule.qalqalah,
-          description:
-              'Huruf qalqalah di akhir kata saat waqaf. Pantulan '
-              'lebih kuat.',
+          description: l10n.quranTajweedRuleQalqalahKubraDesc,
           example: 'أَحَ<rule class=qalaqah>د</rule>',
         ),
       ],
     ),
     _TajweedSection(
-      title: 'Huruf yang tidak dibaca',
+      title: l10n.quranTajweedSectionSilentTitle,
       rules: [
         _TajweedRuleInfo(
-          name: 'Ham wasl',
+          name: l10n.quranTajweedRuleHamWaslName,
           rule: TajweedRule.silent,
-          description:
-              'Alif penghubung. Dibaca saat memulai, gugur saat '
-              'disambung.',
+          description: l10n.quranTajweedRuleHamWaslDesc,
           example: '<rule class=ham_wasl>ٱ</rule>لْحَمْدُ لِلَّهِ',
         ),
         _TajweedRuleInfo(
-          name: 'Lam syamsiyah',
+          name: l10n.quranTajweedRuleLamSyamsiyahName,
           rule: TajweedRule.silent,
-          description:
-              'Lam tidak dilafalkan, huruf setelahnya dibaca bertasydid.',
+          description: l10n.quranTajweedRuleLamSyamsiyahDesc,
           example: 'وَ<rule class=laam_shamsiyah>ل</rule>شَّمْسِ',
         ),
         _TajweedRuleInfo(
-          name: 'Huruf diam',
+          name: l10n.quranTajweedRuleSilentLetterName,
           rule: TajweedRule.silent,
-          description: 'Ditulis, tetapi tidak dilafalkan.',
+          description: l10n.quranTajweedRuleSilentLetterDesc,
           example: 'ٱلصَّلَ<rule class=slnt>و</rule>ٰةَ وَٱلزَّكَ<rule class=slnt>و</rule>ٰةَ',
         ),
       ],
@@ -184,6 +161,8 @@ class TajweedInfoPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
+    final sections = _buildSections(l10n);
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -195,11 +174,11 @@ class TajweedInfoPage extends StatelessWidget {
         leading: IconButton(
           icon: Icon(LucideIcons.arrowLeft, color: colors.ink),
           onPressed: () => Navigator.of(context).pop(),
-          tooltip: 'Kembali',
+          tooltip: l10n.quranTajweedBackTooltip,
         ),
         titleSpacing: 0,
         title: Text(
-          'Panduan tajwid',
+          l10n.quranTajweedAppBarTitle,
           style: typography.heading.copyWith(
             fontWeight: FontWeight.w500,
             fontSize: 18.0,
@@ -216,7 +195,7 @@ class TajweedInfoPage extends StatelessWidget {
         ),
         children: [
           Text(
-            'Warna tajwid',
+            l10n.quranTajweedHeading,
             style: typography.heading.copyWith(
               color: colors.ink,
               fontSize: 22.0,
@@ -227,8 +206,7 @@ class TajweedInfoPage extends StatelessWidget {
           ),
           const SizedBox(height: 6.0),
           Text(
-            'Warna menandai hukum bacaan pada teks ayat. Satu warna bisa '
-            'dipakai beberapa hukum, seperti pada kode warna mushaf.',
+            l10n.quranTajweedIntro,
             style: typography.body.copyWith(
               color: colors.muted,
               fontSize: 13.5,
@@ -237,7 +215,7 @@ class TajweedInfoPage extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space5),
           QfFormCard(
-            title: 'Dalil tartil',
+            title: l10n.quranTajweedDalilTitle,
             children: [
               Text(
                 'وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا',
@@ -251,7 +229,7 @@ class TajweedInfoPage extends StatelessWidget {
               ),
               const SizedBox(height: 4.0),
               Text(
-                'Dan bacalah Al-Qur\'an dengan tartil.',
+                l10n.quranTajweedDalilTranslation,
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 12.5,
@@ -260,7 +238,7 @@ class TajweedInfoPage extends StatelessWidget {
               ),
               const SizedBox(height: 2.0),
               Text(
-                'QS. Al-Muzzammil: 4',
+                l10n.quranTajweedDalilRef,
                 style: typography.caption.copyWith(
                   color: colors.faint,
                   fontSize: 11.5,
@@ -268,8 +246,7 @@ class TajweedInfoPage extends StatelessWidget {
               ),
               const QfCardDivider(),
               Text(
-                'Penjelasan ini ringkas. Untuk bacaan yang benar, tetap '
-                'belajar tajwid dengan guru atau kitab tajwid.',
+                l10n.quranTajweedDisclaimerLearn,
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 12.5,
@@ -278,7 +255,7 @@ class TajweedInfoPage extends StatelessWidget {
               ),
               const SizedBox(height: 6.0),
               Text(
-                'Sistem bisa salah. Hubungi tim jika menemukan kesalahan.',
+                l10n.quranTajweedDisclaimerReport,
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 12.5,
@@ -288,7 +265,7 @@ class TajweedInfoPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: QurafySpacing.space4),
-          for (final section in _sections) ...[
+          for (final section in sections) ...[
             _SectionCard(section: section),
             const SizedBox(height: QurafySpacing.space4),
           ],

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../features/saved_verses/presentation/bloc/saved_verses_bloc.dart';
 import '../../../../features/saved_verses/presentation/bloc/saved_verses_event.dart';
 import '../../../../features/saved_verses/presentation/widgets/add_bookmark_note_sheet.dart';
+import '../../../extensions/context_extension.dart';
 import '../../qf_snack_bar.dart';
 
 /// Aksi simpan dan favorit untuk satu ayat dari lembar mushaf.
@@ -44,7 +45,7 @@ extension MushafAyahSaveActions on BuildContext {
           verseNumber: verseNumber,
         ),
       );
-      QfSnackBar.success(this, 'Bookmark berhasil dihapus');
+      QfSnackBar.success(this, l10n.coreBookmarkRemoved);
       return;
     }
 
@@ -61,7 +62,7 @@ extension MushafAyahSaveActions on BuildContext {
             note: note,
           ),
         );
-        QfSnackBar.success(this, 'Bookmark berhasil disimpan');
+        QfSnackBar.success(this, l10n.coreBookmarkSaved);
       },
     );
   }

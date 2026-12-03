@@ -23,7 +23,7 @@ class QfComingSoonBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
       ),
       child: Text(
-        'Segera hadir',
+        context.l10n.coreComingSoon,
         maxLines: 1,
         softWrap: false,
         overflow: TextOverflow.ellipsis,

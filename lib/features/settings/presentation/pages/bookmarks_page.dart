@@ -88,7 +88,7 @@ class _BookmarksPageViewState extends State<_BookmarksPageView> {
 
   void _deleteVerse(BuildContext blocContext, SavedVerse item) {
     blocContext.read<SavedVersesBloc>().add(DeleteSavedVerseEvent(item.id));
-    QfSnackBar.success(context, 'Ayat berhasil dihapus dari simpanan.');
+    QfSnackBar.success(context, context.l10n.settingsSavedVerseRemoved);
   }
 
   @override
@@ -107,7 +107,7 @@ class _BookmarksPageViewState extends State<_BookmarksPageView> {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Simpanan Ayat',
+          context.l10n.settingsSavedVersesTitle,
           style: typography.heading.copyWith(
             fontWeight: FontWeight.bold,
             color: colors.ink,
@@ -146,7 +146,7 @@ class _BookmarksPageViewState extends State<_BookmarksPageView> {
                     QfButton(
                       variant: QfButtonVariant.dark,
                       size: QfButtonSize.md,
-                      label: 'Coba Lagi',
+                      label: context.l10n.commonRetry,
                       onPressed: () {
                         context.read<SavedVersesBloc>().add(
                           const LoadSavedVersesEvent(forceRefresh: true),
@@ -183,8 +183,8 @@ class _BookmarksPageViewState extends State<_BookmarksPageView> {
                 ),
                 child: QfSegmentedTabs(
                   labels: [
-                    'Favorit (${favorites.length})',
-                    'Bookmark (${bookmarks.length})',
+                    context.l10n.settingsFavoritesTab(favorites.length),
+                    context.l10n.settingsBookmarksTab(bookmarks.length),
                   ],
                   icons: const [LucideIcons.heart, LucideIcons.bookmarkCheck],
                   selectedIndex: _selectedTabIndex,
@@ -221,8 +221,8 @@ class _BookmarksPageViewState extends State<_BookmarksPageView> {
                               const SizedBox(height: 16),
                               Text(
                                 _selectedTabIndex == 0
-                                    ? 'Belum ada ayat favorit'
-                                    : 'Belum ada bookmark ayat',
+                                    ? context.l10n.settingsNoFavoritesTitle
+                                    : context.l10n.settingsNoBookmarksTitle,
                                 style: typography.body.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: colors.ink,
@@ -232,8 +232,8 @@ class _BookmarksPageViewState extends State<_BookmarksPageView> {
                               const SizedBox(height: 6),
                               Text(
                                 _selectedTabIndex == 0
-                                    ? 'Ketuk ikon love pada ayat di pembaca Al-Qur\'an untuk menandai ayat favorit Anda.'
-                                    : 'Tandai ayat dengan bookmark dan tambahkan catatan tadabbur pribadi.',
+                                    ? context.l10n.settingsNoFavoritesSubtitle
+                                    : context.l10n.settingsNoBookmarksSubtitle,
                                 style: typography.caption.copyWith(
                                   color: colors.muted,
                                   fontSize: 12.5,

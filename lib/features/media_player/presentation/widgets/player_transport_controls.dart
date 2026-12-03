@@ -43,6 +43,7 @@ class PlayerTransportControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     final repeatActive = repeatMode != PlayerRepeatMode.off;
 
     return Row(
@@ -50,8 +51,8 @@ class PlayerTransportControls extends StatelessWidget {
       children: [
         _Pressable(
           tooltip: repeatMode == PlayerRepeatMode.one
-              ? 'Ulangi satu surah'
-              : 'Ulangi antrean',
+              ? l10n.playerRepeatOneTooltip
+              : l10n.playerRepeatQueueTooltip,
           onTap: onRepeat,
           child: Padding(
             padding: const EdgeInsets.all(10.0),
@@ -65,7 +66,7 @@ class PlayerTransportControls extends StatelessWidget {
           ),
         ),
         _Pressable(
-          tooltip: 'Surah sebelumnya',
+          tooltip: l10n.playerPreviousTooltip,
           onTap: onPrevious,
           child: Padding(
             padding: const EdgeInsets.all(10.0),
@@ -74,7 +75,9 @@ class PlayerTransportControls extends StatelessWidget {
         ),
         _Pressable(
           isPrimary: true,
-          semanticLabel: isPlaying ? 'Jeda murottal' : 'Putar murottal',
+          semanticLabel: isPlaying
+              ? l10n.playerPauseSemantic
+              : l10n.playerPlaySemantic,
           onTap: onPlayPause,
           child: Container(
             width: 64.0,
@@ -107,7 +110,7 @@ class PlayerTransportControls extends StatelessWidget {
           ),
         ),
         _Pressable(
-          tooltip: 'Surah berikutnya',
+          tooltip: l10n.playerNextTooltip,
           onTap: onNext,
           child: Padding(
             padding: const EdgeInsets.all(10.0),
@@ -115,7 +118,7 @@ class PlayerTransportControls extends StatelessWidget {
           ),
         ),
         _Pressable(
-          tooltip: 'Kecepatan putar',
+          tooltip: l10n.playerPlaybackSpeed,
           onTap: onSpeedTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(

@@ -100,7 +100,7 @@ class AudioMurottalSection extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Qari murottal',
+                        context.l10n.settingsMurottalReciter,
                         style: typography.body.copyWith(
                           fontWeight: FontWeight.w500,
                           color: colors.ink,

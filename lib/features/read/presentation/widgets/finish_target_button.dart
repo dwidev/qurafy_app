@@ -43,7 +43,7 @@ class FinishTargetButton extends StatelessWidget {
 
           // Heading Title
           Text(
-            'Sudah selesai membaca hari ini?',
+            context.l10n.readFinishTitle,
             style: typography.heading.copyWith(
               fontWeight: FontWeight.bold,
               color: colors.ink,
@@ -55,8 +55,7 @@ class FinishTargetButton extends StatelessWidget {
 
           // Description
           Text(
-            'Tandai target ayat ini selesai untuk memperbarui progres '
-            'Khatam Planner-mu.',
+            context.l10n.readFinishSubtitle,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 12,
@@ -74,7 +73,7 @@ class FinishTargetButton extends StatelessWidget {
             size: QfButtonSize.lg,
             pill: true,
             expand: true,
-            label: isLoading ? null : 'Tandai selesai',
+            label: isLoading ? null : context.l10n.readFinishButton,
             child: isLoading
                 ? const SizedBox(
                     width: 18,

@@ -77,7 +77,7 @@ class _ReminderSettingsView extends StatelessWidget {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Pemberitahuan',
+          context.l10n.notifTitle,
           style: typography.heading.copyWith(
             fontWeight: FontWeight.bold,
             color: colors.ink,
@@ -207,7 +207,7 @@ class _ErrorView extends StatelessWidget {
             QfButton(
               variant: QfButtonVariant.dark,
               size: QfButtonSize.md,
-              label: 'Coba Lagi',
+              label: context.l10n.commonRetry,
               onPressed: () => context.read<ReminderSettingsBloc>().add(
                 const RemindersLoadRequested(),
               ),
@@ -228,6 +228,7 @@ class _LoadedView extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = state.settings;
     final bloc = context.read<ReminderSettingsBloc>();
+    final l10n = context.l10n;
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -248,7 +249,7 @@ class _LoadedView extends StatelessWidget {
             if (!settings.offerAvailable)
               const _OfferUnavailableCard()
             else ...[
-              const ReminderSectionHeader(title: 'Pengingat khatam'),
+              ReminderSectionHeader(title: l10n.notifSectionKhatamReminders),
               ReminderSectionCard(
                 dividerIndent: QfSettingsTile.horizontalPadding,
                 children: [
@@ -283,12 +284,12 @@ class _LoadedView extends StatelessWidget {
               const SizedBox(height: QurafySpacing.space5),
 
               // SEKSI 3: GROUP
-              const ReminderSectionHeader(title: 'Khatam bareng'),
+              ReminderSectionHeader(title: l10n.notifSectionGroupKhatam),
               ReminderSectionCard(children: [_groupNotificationTile(context)]),
               const SizedBox(height: QurafySpacing.space5),
 
               // SEKSI 4: JAM TENANG (GLOBAL)
-              const ReminderSectionHeader(title: 'Jam tenang'),
+              ReminderSectionHeader(title: l10n.notifSectionQuietHours),
               ReminderSectionCard(
                 dividerIndent: QfSettingsTile.horizontalPadding,
                 children: [
@@ -318,6 +319,7 @@ class _LoadedView extends StatelessWidget {
   /// ajakan.
   Widget _tierBanner(BuildContext context, ReminderSettings settings) {
     final typography = context.typography;
+    final l10n = context.l10n;
     final isPro = settings.tier == ReminderTier.pro;
 
     return Padding(
@@ -343,7 +345,7 @@ class _LoadedView extends StatelessWidget {
                 ),
                 if (isPro)
                   Text(
-                    'Aktif',
+                    l10n.notifProActiveBadge,
                     style: typography.caption.copyWith(
                       fontSize: 12.0,
                       fontWeight: FontWeight.w600,
@@ -354,10 +356,7 @@ class _LoadedView extends StatelessWidget {
             ),
             const SizedBox(height: QurafySpacing.space2),
             Text(
-              isPro
-                  ? 'Semua fitur pengingat aktif tanpa batas.'
-                  : 'Pengingat fleksibel, jam kirim custom, dan kabar '
-                        'tertinggal — tanpa batas.',
+              isPro ? l10n.notifProActiveDesc : l10n.notifProUpgradeDesc,
               style: typography.body.copyWith(
                 color: Colors.white.withValues(alpha: 0.78),
                 fontSize: 13.5,
@@ -371,7 +370,7 @@ class _LoadedView extends StatelessWidget {
                 variant: QfButtonVariant.light,
                 size: QfButtonSize.sm,
                 pill: true,
-                label: 'Jadi Pro',
+                label: l10n.notifUpgradeToPro,
                 icon: LucideIcons.crown,
               ),
             ],
@@ -383,6 +382,8 @@ class _LoadedView extends StatelessWidget {
 
   /// Seksi pengaturan mutiara ayat harian dan kabar pencapaian.
   Widget _systemNotificationsSection(BuildContext context) {
+    final l10n = context.l10n;
+
     return BlocBuilder<
       NotificationPreferencesBloc,
       NotificationPreferencesState
@@ -398,20 +399,20 @@ class _LoadedView extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const ReminderSectionHeader(title: 'Mutiara ayat & pencapaian'),
+            ReminderSectionHeader(title: l10n.notifSectionWisdomAchievements),
             ReminderSectionCard(
               dividerIndent: QfSettingsTile.horizontalPadding,
               children: [
                 NotificationSwitchTile(
-                  title: 'Mutiara ayat harian',
-                  subtitle: 'Satu ayat pilihan setiap hari',
+                  title: l10n.notifHikmahTitle,
+                  subtitle: l10n.notifHikmahSubtitle,
                   value: pref.hikmahEnabled,
                   onChanged: (val) => notifBloc.add(HikmahEnabledToggled(val)),
                 ),
                 if (pref.hikmahEnabled) HikmahShiftNotice(preferences: pref),
                 NotificationSwitchTile(
-                  title: 'Kabar pencapaian',
-                  subtitle: 'Jadwal tuntas, rentetan hari, dan khatam',
+                  title: l10n.notifAchievementsTitle,
+                  subtitle: l10n.notifAchievementsSubtitle,
                   value: pref.pencapaianEnabled,
                   onChanged: (val) =>
                       notifBloc.add(PencapaianEnabledToggled(val)),
@@ -443,6 +444,8 @@ class _LoadedView extends StatelessWidget {
   /// (`NotificationPreferencesBloc`), tetapi ditampilkan di dalam section
   /// "Pengingat Khatam" karena ia bagian dari ekosistem Khatam Bareng.
   Widget _groupNotificationTile(BuildContext context) {
+    final l10n = context.l10n;
+
     return BlocBuilder<
       NotificationPreferencesBloc,
       NotificationPreferencesState
@@ -456,8 +459,8 @@ class _LoadedView extends StatelessWidget {
         final notifBloc = context.read<NotificationPreferencesBloc>();
 
         return NotificationSwitchTile(
-          title: 'Kabar kelompok',
-          subtitle: 'Aktivitas Khatam Bareng yang kamu ikuti',
+          title: l10n.notifGroupTitle,
+          subtitle: l10n.notifGroupSubtitle,
           value: pref.groupEnabled,
           onChanged: (val) => notifBloc.add(GroupEnabledToggled(val)),
         );
@@ -474,6 +477,7 @@ class _OfferUnavailableCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Padding(
       padding: const EdgeInsets.only(top: QurafySpacing.space1),
@@ -487,7 +491,7 @@ class _OfferUnavailableCard extends StatelessWidget {
                 Icon(LucideIcons.bellOff, size: 20, color: colors.muted),
                 const SizedBox(height: QurafySpacing.space3),
                 Text(
-                  'Pengingat menyala setelah ada rencana',
+                  l10n.notifNoPlanTitle,
                   style: typography.body.copyWith(
                     fontWeight: FontWeight.bold,
                     color: colors.ink,
@@ -495,9 +499,7 @@ class _OfferUnavailableCard extends StatelessWidget {
                 ),
                 const SizedBox(height: QurafySpacing.space2),
                 Text(
-                  'Pengingat mengingatkan pada bacaan harian rencana khatam. '
-                  'Mulai satu rencana lebih dulu, lalu atur jadwalnya di '
-                  'sini.',
+                  l10n.notifNoPlanBody,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     height: 1.5,

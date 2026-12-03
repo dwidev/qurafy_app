@@ -6,6 +6,13 @@ import '../../../../quran/domain/entities/reciter.dart';
 
 enum MediaCatalogStatus { initial, loading, ready, error }
 
+/// Kode error terlokalisasi untuk kegagalan katalog pemutar.
+enum MediaCatalogErrorCode {
+  recitersUnavailable,
+  noFullSurahReciter,
+  reciterHasNoTracks,
+}
+
 /// Data katalog pemutar: daftar qari dan antrean track dari API.
 ///
 /// Cubit ini tidak menyentuh audio sama sekali — pemutaran ada di
@@ -13,6 +20,7 @@ enum MediaCatalogStatus { initial, loading, ready, error }
 class MediaCatalogState extends Equatable {
   final MediaCatalogStatus status;
   final String? errorMessage;
+  final MediaCatalogErrorCode? errorCode;
   final List<Reciter> reciters;
   final List<PlayerTrack> queue;
   final Reciter? selectedReciter;
@@ -31,6 +39,7 @@ class MediaCatalogState extends Equatable {
   const MediaCatalogState({
     this.status = MediaCatalogStatus.initial,
     this.errorMessage,
+    this.errorCode,
     this.reciters = const [],
     this.queue = const [],
     this.selectedReciter,
@@ -42,6 +51,7 @@ class MediaCatalogState extends Equatable {
   MediaCatalogState copyWith({
     MediaCatalogStatus? status,
     String? errorMessage,
+    MediaCatalogErrorCode? Function()? errorCode,
     List<Reciter>? reciters,
     List<PlayerTrack>? queue,
     Reciter? selectedReciter,
@@ -52,6 +62,7 @@ class MediaCatalogState extends Equatable {
     return MediaCatalogState(
       status: status ?? this.status,
       errorMessage: errorMessage ?? this.errorMessage,
+      errorCode: errorCode != null ? errorCode() : this.errorCode,
       reciters: reciters ?? this.reciters,
       queue: queue ?? this.queue,
       selectedReciter: selectedReciter ?? this.selectedReciter,
@@ -69,6 +80,7 @@ class MediaCatalogState extends Equatable {
   List<Object?> get props => [
     status,
     errorMessage,
+    errorCode,
     reciters,
     queue,
     selectedReciter,

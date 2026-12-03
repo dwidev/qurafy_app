@@ -70,7 +70,10 @@ class SavedVerseCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                'Hal ${verse.pageNumber} • Juz ${verse.juzNumber}',
+                context.l10n.savedVersePosition(
+                  verse.pageNumber,
+                  verse.juzNumber,
+                ),
                 style: typography.caption.copyWith(
                   color: colors.faint,
                   fontSize: 11.5,

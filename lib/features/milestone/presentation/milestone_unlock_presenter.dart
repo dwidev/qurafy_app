@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'package:qurafy_app/core/extensions/context_extension.dart';
+
 import '../domain/entities/milestone_overlay.dart';
 import '../domain/entities/milestone_trophy.dart';
 import 'widgets/trophy_reveal_dialog.dart';
@@ -30,7 +32,7 @@ abstract final class MilestoneUnlockPresenter {
       context,
       trophies: trophies,
       achieved: true,
-      caption: 'Tercapai',
+      caption: context.l10n.milestoneAchieved,
     );
   }
 }

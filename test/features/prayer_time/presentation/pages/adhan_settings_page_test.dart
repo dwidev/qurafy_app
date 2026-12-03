@@ -8,6 +8,7 @@ import 'package:qurafy_app/features/prayer_time/presentation/bloc/adhan_bloc.dar
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/adhan_event.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/adhan_state.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/pages/adhan_settings_page.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 class MockAdhanBloc extends Mock implements AdhanBloc {}
 
@@ -18,6 +19,9 @@ void main() {
 
   Widget wrap(AdhanBloc bloc, {bool dark = false}) {
     return MaterialApp(
+      locale: const Locale('id'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: dark ? QurafyTheme.dark : QurafyTheme.light,
       home: BlocProvider<AdhanBloc>.value(
         value: bloc,
@@ -80,7 +84,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Mati, tidak ada notifikasi'), findsOneWidget);
+    expect(find.text('Mati'), findsOneWidget);
     expect(find.text('Cara berbunyi'), findsNothing);
     expect(tester.takeException(), isNull);
   });

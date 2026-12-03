@@ -1,0 +1,2635 @@
+{
+  "@@locale": "en",
+  "commonCancel": "Cancel",
+  "commonClose": "Close",
+  "settingsTitle": "Settings",
+  "settingsGuestName": "Qurafy user",
+  "settingsGuestEmail": "Not signed in",
+  "settingsSectionActivity": "Activity",
+  "settingsAnalytics": "Statistics & analysis",
+  "settingsJourneyCalendar": "Journey calendar",
+  "settingsNotifications": "Notifications & reminders",
+  "settingsAdhanSound": "Adhan sound",
+  "settingsSectionReading": "Reading preferences",
+  "settingsReaderPreferences": "Reading preferences",
+  "settingsTheme": "Theme",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsThemeSystem": "System",
+  "settingsThemePickerTitle": "Choose theme",
+  "settingsThemePickerMessage": "Adjust the look of the Qurafy app.",
+  "settingsThemeOptionLight": "Light",
+  "settingsThemeOptionDark": "Dark",
+  "settingsThemeOptionSystem": "Follow system",
+  "settingsLanguage": "Language",
+  "settingsLanguagePickerTitle": "Choose language",
+  "settingsSectionTools": "Tools",
+  "settingsQibla": "Qibla direction",
+  "settingsZakat": "Zakat calculator",
+  "settingsTasbih": "Digital tasbih",
+  "settingsSectionOther": "Other",
+  "settingsManageSubscription": "Manage subscription",
+  "settingsPrivacyPolicy": "Privacy policy",
+  "settingsTerms": "Terms & conditions",
+  "settingsAppVersion": "App version",
+  "settingsSectionSupport": "Support",
+  "settingsSupportQurafy": "Support Qurafy",
+  "settingsLogoutTitle": "Sign out",
+  "settingsLogoutMessage": "Are you sure you want to sign out? You'll need to sign in again to access your khatam target.",
+  "settingsLogoutConfirm": "Sign out",
+  "commonContinue": "Continue",
+  "commonProcessing": "Processing…",
+  "commonUnderstood": "Got it",
+  "splashTagline": "A Muslim journey app, one day at a time.",
+  "splashPreparing": "Preparing the mushaf...",
+  "loginTagline": "Plan your reading, all the way to khatam.",
+  "loginContinueGoogle": "Continue with Google",
+  "loginContinueApple": "Continue with Apple",
+  "loginAppleComingSoon": "Apple Sign In is coming soon",
+  "loginGuestQuran": "Read the Qur'an without signing in",
+  "loginTermsPrefix": "By continuing, you agree to our ",
+  "loginTermsLink": "Terms of Service",
+  "loginTermsAnd": " and ",
+  "loginPrivacyLink": "Privacy Policy",
+  "loginTermsSuffix": ".",
+  "locationTitle": "Turn on location",
+  "locationSubtitle": "So prayer times and reading reminders match where you are, Qurafy needs to know your time zone.",
+  "locationTimezoneTitle": "Time zone",
+  "locationTimezoneBody": "Used for prayer times and reading reminders.",
+  "locationPointTitle": "Exact location",
+  "locationPointBody": "Never read, so your position isn't tracked.",
+  "locationStoredTitle": "Stored data",
+  "locationStoredBody": "Only your time zone — no address or city.",
+  "locationTimezoneValue": "Time zone: {timezone}",
+  "locationPrivacyTitle": "Privacy policy",
+  "locationPrivacyBody": "Location is only used to determine your time zone and prayer times. We don't store your location history and never share location data with third parties.",
+  "@locationTimezoneValue": {
+    "placeholders": {
+      "timezone": {
+        "type": "String"
+      }
+    }
+  },
+  "commonLoadFailed": "Failed to load data",
+  "commonRetry": "Try again",
+  "navHome": "Home",
+  "navRead": "Read",
+  "navPlan": "Plan",
+  "navGroup": "Group",
+  "navAccount": "Account",
+  "prayerFajr": "Fajr",
+  "prayerSunrise": "Sunrise",
+  "prayerDhuhr": "Dhuhr",
+  "prayerAsr": "Asr",
+  "prayerMaghrib": "Maghrib",
+  "prayerCountdownTo": "{remaining} until {prayerName}",
+  "@prayerCountdownTo": {
+    "placeholders": {
+      "remaining": { "type": "String" },
+      "prayerName": { "type": "String" }
+    }
+  },
+  "prayerIsha": "Isha",
+  "homeEnableLocation": "Enable your location",
+  "homeGreetingAssalamualaikum": "Assalamu'alaikum,",
+  "homeGreetingAssalamualaikumWithSpace": "Assalamu'alaikum, ",
+  "homeGreetingFriend": "Friend",
+  "homeGreetingWithName": "Assalamu'alaikum, {name}",
+  "homeShortcutMurottal": "Murottal",
+  "homeShortcutSaved": "Saved",
+  "homeShortcutZikir": "Dhikr",
+  "homeShortcutHifz": "Hifz",
+  "homeAnalyticsTitle": "Reading statistics & analysis",
+  "homeAnalyticsSubtitle": "Track your reading rhythm & consistency",
+  "homeEmptyTitle": "Start your\nkhatam journey",
+  "homeEmptySubtitle": "Set your target, and Qurafy will build\na daily reading schedule to completion.",
+  "homeCreatePlanCta": "Create Khatam Plan",
+  "homeOrExploreSurah": "or browse surahs freely",
+  "homeNoPersonalPlanTitle": "No personal plan yet",
+  "homeNoPersonalPlanSubtitle": "Build your own reading schedule, separate from the group.",
+  "homeSchedulePausedUntil": "Paused • Until {date}",
+  "homeSchedulePaused": "Paused",
+  "homeScheduleNeedsAdjustment": "Needs adjustment",
+  "homeScheduleTomorrowDay": "Tomorrow's schedule • Day {day}",
+  "homeScheduleDay": "Day {day}",
+  "homeDaysCount": "{count, plural, =1{1 day} other{{count} days}}",
+  "homeJuzNumber": "Juz {juz}",
+  "homeEstimatedMinutesDefault": "~15 min",
+  "homeLastReadPosition": "Page {page} ({surah}: {verse})",
+  "homeAyahLabel": "Ayah",
+  "homeGroupKhatamLabel": "Group Khatam",
+  "homeGroupMembersCount": "{count, plural, =1{1 member} other{{count} members}}",
+  "homeGroupTargetDate": "Target {date}",
+  "homeGroupCompletedLabel": "completed",
+  "homeGroupWaitingHost": "{count, plural, =1{Waiting for host to start • 1 member ready} other{Waiting for host to start • {count} members ready}}",
+  "homeGroupYouAreHost": "You're the host of this group",
+  "homePersonalKhatamLabel": "Personal Khatam",
+  "homeStatusTomorrowSchedule": "Tomorrow's schedule",
+  "homeStatusTodayTarget": "Today's target",
+  "homeDefaultPlanTitle": "Khatam Target",
+  "homeStatStreak": "Streak",
+  "homeStatRemaining": "Remaining",
+  "homeStatTargetDate": "Target date",
+  "homePageShort": "Pg {page}",
+  "homeMissedScheduleNotice": "You have missed reading schedules. Adjust your schedule to stay on track for khatam.",
+  "homePausedNotice": "Your journey is paused. You can still read anytime, and nothing is lost.",
+  "homeActiveSessions": "Active sessions: {count} ({minutes} min)",
+  "homeActiveSessionsWithLast": "Active sessions: {count} ({minutes} min) • Last: {last}",
+  "homeAdjustScheduleCta": "Adjust Schedule",
+  "homeViewPauseCta": "View Pause",
+  "homeTodayScheduleDone": "Today's Schedule Completed",
+  "homeTomorrowScheduleTitle": "Tomorrow's Reading Schedule",
+  "homeContinueReading": "Continue Reading",
+  "homeStartReading": "Start Reading",
+  "homeCardScheduleTitle": "Schedule",
+  "homeHabitPercentToday": "{percent}% today",
+  "homeCardHabitTitle": "Habit",
+  "homeHabitMoreCount": "+{count} more",
+  "homeHabitSeeAll": "See all",
+  "homeHabitEmptyTitle": "No habits yet",
+  "homeHabitEmptySubtitle": "Let's start today.",
+  "homeHabitAddCta": "Add habit",
+  "homeCalendarTodaySchedule": "Today's Schedule",
+  "homeCalendarDateSchedule": "Schedule {day} {month}",
+  "homeCalendarTargetCount": "{count, plural, =1{1 target} other{{count} targets}}",
+  "homeCalendarLoading": "Loading schedule…",
+  "homeCalendarEmpty": "No reading schedule.",
+  "homeCalendarCategoryGroup": "Group Khatam",
+  "homeCalendarCategoryPersonal": "Personal",
+  "homeCalendarOpenFull": "Open Full Calendar",
+  "homeHabitQuickActionTitle": "Habit Quick Actions",
+  "homeHabitCompletedSummary": "{done} of {total} completed ({percent}%)",
+  "homeHabitOpenTracker": "Open Habit Tracker",
+  "homeHabitDoneBadge": "Done",
+  "@homeGreetingWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@homeSchedulePausedUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@homeScheduleTomorrowDay": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "@homeScheduleDay": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "@homeDaysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@homeJuzNumber": {
+    "placeholders": {
+      "juz": {
+        "type": "int"
+      }
+    }
+  },
+  "@homeLastReadPosition": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "surah": {
+        "type": "String"
+      },
+      "verse": {
+        "type": "int"
+      }
+    }
+  },
+  "@homeGroupMembersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@homeGroupTargetDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@homeGroupWaitingHost": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@homePageShort": {
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "@homeActiveSessions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@homeActiveSessionsWithLast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "@homeHabitPercentToday": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "@homeHabitMoreCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@homeCalendarDateSchedule": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "@homeCalendarTargetCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@homeHabitCompletedSummary": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "coreAdhanBannerSubtitle": "It's time to pray",
+  "coreAdhanBannerTitle": "Adhan {prayerName}",
+  "@coreAdhanBannerTitle": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String"
+      }
+    }
+  },
+  "coreAyahJuzMeta": "Ayah {ayah} · Juz {juz}",
+  "@coreAyahJuzMeta": {
+    "placeholders": {
+      "ayah": {
+        "type": "int"
+      },
+      "juz": {
+        "type": "int"
+      }
+    }
+  },
+  "coreBackTooltip": "Back",
+  "coreBookmarkRemoved": "Bookmark removed",
+  "coreBookmarkSaved": "Bookmark saved",
+  "coreChooseSurah": "Choose surah",
+  "coreCollapse": "Show less",
+  "coreComingSoon": "Coming soon",
+  "coreCompleteSchedule": "Complete schedule",
+  "coreConfirmLabel": "Confirm",
+  "coreContinueReading": "Continue reading",
+  "coreFavoriteLabel": "Favorite",
+  "coreFocusModeActiveBanner": "FOCUS MODE ACTIVE",
+  "coreFocusModeLabel": "Focus Mode",
+  "coreHeatmapCompletedPercent": "{percent}% completed",
+  "@coreHeatmapCompletedPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "coreHeatmapCompletedSummary": "{completed} of {total} days completed",
+  "@coreHeatmapCompletedSummary": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "coreHeatmapDayNumber": "Day {day}",
+  "@coreHeatmapDayNumber": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "coreHeatmapLegendCompleted": "Completed ({count})",
+  "@coreHeatmapLegendCompleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coreHeatmapLegendMissed": "Missed ({count})",
+  "@coreHeatmapLegendMissed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coreHeatmapStatusCompleted": "Completed",
+  "coreHeatmapStatusMissed": "Missed",
+  "coreHeatmapStatusPaused": "Paused",
+  "coreHeatmapStatusTodaySchedule": "Today's schedule",
+  "coreHeatmapStatusUpcoming": "Upcoming",
+  "coreJuzLabel": "Juz {juz}",
+  "@coreJuzLabel": {
+    "placeholders": {
+      "juz": {
+        "type": "int"
+      }
+    }
+  },
+  "coreMinutesShort": "{minutes} min",
+  "@coreMinutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "coreMonthShortApr": "Apr",
+  "coreMonthShortAug": "Aug",
+  "coreMonthShortDec": "Dec",
+  "coreMonthShortFeb": "Feb",
+  "coreMonthShortJan": "Jan",
+  "coreMonthShortJul": "Jul",
+  "coreMonthShortJun": "Jun",
+  "coreMonthShortMar": "Mar",
+  "coreMonthShortMay": "May",
+  "coreMonthShortNov": "Nov",
+  "coreMonthShortOct": "Oct",
+  "coreMonthShortSep": "Sep",
+  "coreMushafHintDoubleTapBody": "Double tap to jump straight\nto the line you want to read.",
+  "coreMushafHintDoubleTapTitle": "Focus a line",
+  "coreMushafHintPinchBody": "Pinch to zoom in on the ayah,\nso the text is easier to read.",
+  "coreMushafHintPinchTitle": "Zoom the page",
+  "coreMushafHintPreparing": "Preparing the guide…",
+  "coreMushafHintStartReading": "Start reading",
+  "coreMushafHintSwipeBody": "Swipe left or right to move\nto the next mushaf page.",
+  "coreMushafHintSwipeTitle": "Turn the page",
+  "coreMushafLoadFailed": "Failed to load: {message}",
+  "@coreMushafLoadFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "coreMushafPageSubtitle": "Juz {juz}  •  Page {page}",
+  "@coreMushafPageSubtitle": {
+    "placeholders": {
+      "juz": {
+        "type": "int"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "coreMushafTargetSubtitle": "{surah}  •  Juz {juz}  •  Page {page}",
+  "@coreMushafTargetSubtitle": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "juz": {
+        "type": "int"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "coreMushafTomorrowPortion": "Tomorrow's portion",
+  "coreNextTooltip": "Next",
+  "corePageRangeShort": "Page {start}–{end}",
+  "@corePageRangeShort": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "corePageShort": "Page {page}",
+  "@corePageShort": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "corePause": "Pause",
+  "corePaywallBody": "Unlock full analytics, unlimited schedule recovery, and custom ayah sharing.",
+  "corePaywallCta": "See plans",
+  "corePaywallHeadline": "A calmer, steadier khatam rhythm",
+  "corePeriodAllTime": "All time",
+  "corePeriodMonthly": "Monthly",
+  "corePeriodWeekly": "Weekly",
+  "corePeriodYearly": "Yearly",
+  "corePhysicalDayProgress": "Day {day}/{total}",
+  "@corePhysicalDayProgress": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "corePhysicalExitAndDisable": "Exit and turn off",
+  "corePhysicalExitConfirm": "Exit",
+  "corePhysicalExitFocusMessage": "{target}: {range}.\n\nLeaving now turns off the system lock and stops tracking your physical reading time.",
+  "@corePhysicalExitFocusMessage": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "corePhysicalExitFocusTitle": "Exit Focus Mode?",
+  "corePhysicalExitMessage": "{target}: {range}.\n\nLeaving now stops tracking your physical reading time.",
+  "@corePhysicalExitMessage": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "corePhysicalExitTitle": "Exit session?",
+  "corePhysicalFinishReading": "Finish reading",
+  "corePhysicalMetaDay": "DAY",
+  "corePhysicalMetaJuz": "JUZ",
+  "corePhysicalMetaPage": "PAGE",
+  "corePhysicalPortionTargetHeader": "PORTION TARGET",
+  "corePhysicalPortionTargetLabel": "Portion target",
+  "corePhysicalResumeBody": "A physical reading session is still running ({elapsed}). Resume from where it stopped?",
+  "@corePhysicalResumeBody": {
+    "placeholders": {
+      "elapsed": {
+        "type": "String"
+      }
+    }
+  },
+  "corePhysicalResumeTitle": "Resume the last session?",
+  "corePhysicalScheduleNotFound": "Today's reading schedule isn't available.",
+  "corePhysicalStartFresh": "Start fresh",
+  "corePhysicalTapToPause": "Tap to pause",
+  "corePhysicalTapToResume": "Tap to resume",
+  "corePhysicalTitle": "Physical Quran session",
+  "corePhysicalTodayTargetHeader": "TODAY'S TARGET",
+  "corePhysicalTodayTargetLabel": "Today's target",
+  "corePlay": "Play",
+  "corePreviousTooltip": "Previous",
+  "coreProMedalSemantics": "Pro member badge",
+  "coreReadMore": "Read more",
+  "coreReadingSessionDayTitle": "Day {day} • {title}",
+  "@coreReadingSessionDayTitle": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "coreReadingSessionsTitle": "Reading session history",
+  "coreSaveLabel": "Save",
+  "coreSaveSession": "Save session",
+  "coreSavedLabel": "Saved",
+  "coreSearchSurahHint": "Search surah (name or number)",
+  "coreSectionInfoSemantic": "About {text}",
+  "@coreSectionInfoSemantic": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "coreSendHourConflictSubtitle": "Pick one of these times:",
+  "coreSendHourConflictTitle": "That time isn't available",
+  "coreSessionCountBadge": "{count} sessions",
+  "@coreSessionCountBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coreSessionEmpty": "No reading sessions for this schedule yet.",
+  "coreSessionLastPositionSuffix": " (Last: {surah}: {verse})",
+  "@coreSessionLastPositionSuffix": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "verse": {
+        "type": "int"
+      }
+    }
+  },
+  "coreSessionLastReadLabel": "LAST READ",
+  "coreSessionListLabel": "SESSION LIST",
+  "coreSessionLoadFailed": "Couldn't load session history. Try again later.",
+  "coreSessionPositionLabel": "Page {page} ({surah}: {verse})",
+  "@coreSessionPositionLabel": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "surah": {
+        "type": "String"
+      },
+      "verse": {
+        "type": "int"
+      }
+    }
+  },
+  "coreSessionSummaryLabel": "{count} sessions logged • {minutes} min{last}",
+  "@coreSessionSummaryLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "coreSessionTotalMinutes": "{minutes} minutes",
+  "@coreSessionTotalMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "coreSessionTotalTimeLabel": "TOTAL TIME",
+  "coreShareLabel": "Share",
+  "coreShowLess": "Show less",
+  "coreStop": "Stop",
+  "coreStopMurottalTooltip": "Stop murottal",
+  "coreStreakDaysUnit": "{count} days",
+  "@coreStreakDaysUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coreSurahNotFound": "Surah not found.",
+  "coreSurahNumber": "Surah {surah}",
+  "@coreSurahNumber": {
+    "placeholders": {
+      "surah": {
+        "type": "int"
+      }
+    }
+  },
+  "coreSurahPickerDefaultSubtitle": "Starts at ayah 1 · {count} ayahs",
+  "@coreSurahPickerDefaultSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coreSurahRowSubtitle": "{translation} • {count} ayahs",
+  "@coreSurahRowSubtitle": {
+    "placeholders": {
+      "translation": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coreTafsirLabel": "Tafsir",
+  "coreTajweedGuideTooltip": "Tajweed color guide",
+  "coreTimerPausedAudio": "Timer paused while audio plays.",
+  "coreTimerPausedPreferences": "Timer paused while preferences are open.",
+  "coreTimerResumed": "Timer resumed.",
+  "coreTodayLabel": "Today",
+  "coreVerseCountLabel": "{count} ayahs",
+  "@coreVerseCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coreWeekdayInitialFri": "F",
+  "coreWeekdayInitialMon": "M",
+  "coreWeekdayInitialSat": "S",
+  "coreWeekdayInitialSun": "S",
+  "coreWeekdayInitialThu": "T",
+  "coreWeekdayInitialTue": "T",
+  "coreWeekdayInitialWed": "W",
+  "coreWordMeaningUnavailable": "Word meaning not available yet",
+  "coreWordTooltipContext": "QS {verse} • Word {position}",
+  "@coreWordTooltipContext": {
+    "placeholders": {
+      "verse": {
+        "type": "Object"
+      },
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "focusAllow": "Allow",
+  "focusAllowed": "Allowed",
+  "focusAndroidPermissionDenied": "App lock permission not granted",
+  "focusAndroidShieldActive": "Shield is active",
+  "focusAndroidShieldReady": "Ready to lock apps",
+  "focusAndroidVersionRequired": "Android version not supported",
+  "focusAppLockTitle": "App lock",
+  "focusCheckingDnd": "Checking Do Not Disturb status...",
+  "focusCheckingLock": "Checking app lock status...",
+  "focusDndActive": "Do Not Disturb is on",
+  "focusDndPermissionRequired": "Do Not Disturb permission not granted",
+  "focusDndReady": "Do Not Disturb is ready",
+  "focusDndTitle": "Do Not Disturb",
+  "focusIosAppsLocked": "{count} apps locked",
+  "@focusIosAppsLocked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "focusIosAppsReady": "{count} apps ready to lock",
+  "@focusIosAppsReady": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "focusIosNoAppsSelected": "No apps selected yet",
+  "focusIosPermissionDenied": "Screen Time permission not granted",
+  "focusIosSelectionInvalid": "App selection is invalid, choose again",
+  "focusIosVersionRequired": "iOS version not supported",
+  "focusOverlayPermissionRequired": "Overlay permission required",
+  "focusReselectApps": "Choose again",
+  "focusSelectApps": "Choose apps",
+  "habitCatCooking": "Cooking",
+  "habitCatCreativity": "Creativity",
+  "habitCatExercise": "Exercise",
+  "habitCatFamily": "Family",
+  "habitCatFinance": "Finances",
+  "habitCatFood": "Food",
+  "habitCatHealth": "Health",
+  "habitCatHobby": "Hobby",
+  "habitCatHousehold": "Household",
+  "habitCatHygiene": "Hygiene",
+  "habitCatLanguage": "Language",
+  "habitCatLearning": "Learning",
+  "habitCatMorning": "Morning",
+  "habitCatNight": "Night",
+  "habitCatOther": "Other",
+  "habitCatPrayer": "Prayer",
+  "habitCatProductivity": "Productivity",
+  "habitCatQuran": "Qur'an",
+  "habitCatReflection": "Reflection",
+  "habitCatSelfCare": "Self care",
+  "habitCatSleep": "Sleep",
+  "habitCatSocial": "Social",
+  "habitCatWork": "Work",
+  "habitCatWorship": "Worship",
+  "habitCatWriting": "Writing",
+  "habitSchedAfterFajr": "after Fajr",
+  "habitSchedAfterMaghrib": "after Maghrib",
+  "habitSchedAfternoon": "afternoon",
+  "habitSchedMorning": "morning",
+  "habitSchedNight": "night",
+  "habitSchedNoon": "midday",
+  "habitTplAnytime": "anytime",
+  "habitTplDhuhaTitle": "Dhuha prayer",
+  "habitTplDzikirSched": "morning & evening",
+  "habitTplDzikirTitle": "Morning & evening zikir",
+  "habitTplExerciseTitle": "30 minutes of exercise",
+  "habitTplQuranTitle": "Qur'an recitation",
+  "habitTplReadBookTitle": "Read a book",
+  "habitTplSedekahTitle": "Daily sedekah",
+  "habitTplSleepTitle": "Sleep before 10",
+  "habitTplTahajudSched": "last third of the night",
+  "habitTplTahajudTitle": "Tahajud prayer",
+  "habitTplWaterSched": "all day",
+  "habitTplWaterTitle": "Drink water",
+  "khatamAlhamdulillah": "Alhamdulillah",
+  "khatamApproxPagesPerDay": "≈ {pages} pages",
+  "@khatamApproxPagesPerDay": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamApproxPagesShort": "~{pages} pg",
+  "@khatamApproxPagesShort": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamArchiveAvgDaysLabel": "Average days",
+  "khatamArchiveAvgSession": "Average session",
+  "khatamArchiveCompletedCountLabel": "Khatam completed",
+  "khatamArchiveCsvShareError": "Couldn't open the CSV file to share.",
+  "khatamArchiveCsvShareSuccess": "CSV file shared.",
+  "khatamArchiveDetailLoadError": "Summary can't be shown yet",
+  "khatamArchiveDetailSubtitle": "A journey already finished.",
+  "khatamArchiveDetailTitle": "Khatam summary",
+  "khatamArchiveEmptySubtitle": "Your archive appears once you finish a Khatam journey.",
+  "khatamArchiveEmptyTitle": "No Khatam archive yet",
+  "khatamArchiveExportCsv": "Export all history as CSV",
+  "khatamArchiveListHeadline": "Journeys completed",
+  "khatamArchiveListSubtitle": "Every Khatam you have finished, kept in one place.",
+  "khatamArchiveLoadErrorTitle": "Archive can't be shown yet",
+  "khatamArchiveNextPageError": "Couldn't load more of the archive.",
+  "khatamArchiveNotFoundMessage": "This archive isn't available. Go back to the list to reload.",
+  "khatamArchiveNotFoundTitle": "Khatam archive not found",
+  "khatamArchivePagesReadLabel": "Pages read",
+  "khatamArchiveReadingDaysLabel": "Reading days",
+  "khatamArchiveReadingHoursLabel": "Reading hours",
+  "khatamArchiveRefreshError": "Couldn't refresh the archive.",
+  "khatamArchiveShareCsvTitle": "Share Khatam history",
+  "khatamArchiveShareError": "Couldn't share the summary.",
+  "khatamArchiveShareHeadline": "Khatam journey complete",
+  "khatamArchiveSharePagesRead": "{pages} pages read",
+  "@khatamArchiveSharePagesRead": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamArchiveShareReadingTime": "Reading time: {time}",
+  "@khatamArchiveShareReadingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamArchiveShareStartSurah": "{surah} as the starting point",
+  "@khatamArchiveShareStartSurah": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamArchiveShareSuccess": "Khatam summary shared.",
+  "khatamArchiveShareSummary": "Share summary",
+  "khatamArchiveStartPointLabel": "Starting point",
+  "khatamArchiveTitle": "Khatam Archive",
+  "khatamArchiveTotalsTitle": "Journey totals",
+  "khatamBack": "Back",
+  "khatamCancelPlanConfirm": "Cancel plan",
+  "khatamCancelPlanMessage": "The active plan will be cancelled. Your reading history stays saved.",
+  "khatamCancelPlanTitle": "Cancel Khatam plan?",
+  "khatamChange": "Change",
+  "khatamCompleteMinOneMinute": "Finishing a session needs at least 1 minute of reading.",
+  "khatamCompleteScheduleCta": "Finish schedule",
+  "khatamCompleteSessionCta": "Finish session",
+  "khatamCompletedBadge": "Khatam complete",
+  "khatamCompletedBannerDate": "Khatam on {date}",
+  "@khatamCompletedBannerDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamCompletedBannerPlanDays": "A {totalDays}-day plan",
+  "@khatamCompletedBannerPlanDays": {
+    "placeholders": {
+      "totalDays": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamCompletedBannerSubtitle": "{headline} · {daysDone} days",
+  "@khatamCompletedBannerSubtitle": {
+    "placeholders": {
+      "headline": {
+        "type": "String"
+      },
+      "daysDone": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamCompletedDaysProgress": "{completedDays} days done · {percent}%",
+  "@khatamCompletedDaysProgress": {
+    "placeholders": {
+      "completedDays": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamCompletionFooter": "Finished {date} · out of {totalDays} planned days",
+  "@khatamCompletionFooter": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "totalDays": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamCompletionSubtitle": "Alhamdulillah, your reading target was finished in {daysDone} days.",
+  "@khatamCompletionSubtitle": {
+    "placeholders": {
+      "daysDone": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamConflictMessage": "You still have a Khatam plan in progress. Finish or cancel that active plan before creating a new one.",
+  "khatamConflictTitle": "Khatam plan still active",
+  "khatamConsistencyTitleUpper": "READING CONSISTENCY",
+  "khatamCreateCustomDuration": "Set your own",
+  "khatamCreateDetailsSection": "Plan details",
+  "khatamCreateHeadline": "Set your Khatam pace",
+  "khatamCreateNameHint": "Plan name, e.g. Ramadan Khatam 1447",
+  "khatamCreateNameRequired": "Plan name is required.",
+  "khatamCreatePageHelper": "1–{totalPages} pages",
+  "@khatamCreatePageHelper": {
+    "placeholders": {
+      "totalPages": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamCreatePageLabel": "Page",
+  "khatamCreateStartDateLabel": "Start reading",
+  "khatamCreateStartJuzHint": "Juz {juz} starts on page {page}",
+  "@khatamCreateStartJuzHint": {
+    "placeholders": {
+      "juz": {
+        "type": "int"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamCreateStartPageHint": "Page {page} of {totalPages} · Juz {juz}",
+  "@khatamCreateStartPageHint": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "totalPages": {
+        "type": "int"
+      },
+      "juz": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamCreateStartPointSection": "Reading starting point",
+  "khatamCreateSubmitCta": "Create Khatam plan",
+  "khatamCreateSubtitle": "Set your pace and starting point. Your daily schedule is built for you.",
+  "khatamCreateSuccess": "New Khatam target created.",
+  "khatamCreateSummaryDuration": "Duration",
+  "khatamCreateSummaryNotSet": "Not set",
+  "khatamCreateSummaryPerDay": "Per day",
+  "khatamCreateSummaryPlanName": "Plan name",
+  "khatamCreateSummaryRange": "Range",
+  "khatamCreateSummarySection": "Summary",
+  "khatamCreateSurahSubtitle": "{translation} · {totalVerses} ayahs",
+  "@khatamCreateSurahSubtitle": {
+    "placeholders": {
+      "translation": {
+        "type": "String"
+      },
+      "totalVerses": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamCreateTargetDateLabel": "Finish by",
+  "khatamCreateTitle": "New plan",
+  "khatamCreateVerseHelper": "1–{totalVerses} ayahs in Surah {surah}",
+  "@khatamCreateVerseHelper": {
+    "placeholders": {
+      "totalVerses": {
+        "type": "int"
+      },
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamCreateVerseLabel": "Ayah",
+  "khatamDailyChartEmpty": "No reading activity to chart yet.",
+  "khatamDailyChartSubtitle": "Scroll the chart, tap a bar to see its session.",
+  "khatamDailyChartTitle": "Daily activity",
+  "khatamDailyChartTotalMeta": "min · {days} days",
+  "@khatamDailyChartTotalMeta": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamDailyDetailMeta": "{minutes} min · {sessions} sessions",
+  "@khatamDailyDetailMeta": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "sessions": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamDailyNoSessions": "No reading sessions recorded for today.",
+  "khatamDailyTargetLabel": "Daily target",
+  "khatamDayBadgeUpper": "DAY",
+  "khatamDaysCount": "{days} days",
+  "@khatamDaysCount": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamDefaultJourneyTitle": "Khatam Journey",
+  "khatamDefaultPlanTitle": "Khatam Plan",
+  "khatamDurationHoursMinutes": "{hours} hr {minutes} min",
+  "@khatamDurationHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamDurationHoursOnly": "{hours} hr",
+  "@khatamDurationHoursOnly": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamDurationMinutesOnly": "{minutes} min",
+  "@khatamDurationMinutesOnly": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamDurationNotRecorded": "duration not recorded",
+  "khatamE2eEncryptedNote": "End-to-end encrypted — only kept safely on your device",
+  "khatamEditTargetSubtitle": "Move your finish date and the daily schedule is rebuilt.",
+  "khatamExitConfirm": "Leave",
+  "khatamExitOwnerGroup": "group",
+  "khatamExitOwnerPlan": "plan",
+  "khatamExitSessionMessage": "Leave now? {targetLabel} {targetTitle} for this {ownerLabel} isn't finished, and your {timer} session will be lost.",
+  "@khatamExitSessionMessage": {
+    "placeholders": {
+      "targetLabel": {
+        "type": "String"
+      },
+      "targetTitle": {
+        "type": "String"
+      },
+      "timer": {
+        "type": "String"
+      },
+      "ownerLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamExitSessionTitle": "Leave session?",
+  "khatamExitTargetPortion": "Target portion",
+  "khatamExitTodayTarget": "Today's target",
+  "khatamFeelAfterReadBarrier": "FeelAfterRead",
+  "khatamFeelingCalm": "calm",
+  "khatamFeelingDevoted": "devoted",
+  "khatamFeelingGrateful": "grateful",
+  "khatamFeelingHappy": "happy",
+  "khatamFeelingInspired": "inspired",
+  "khatamFeelingMoved": "moved",
+  "khatamFeelingPeaceful": "peaceful",
+  "khatamFeelingReflective": "reflective",
+  "khatamFeelingRelieved": "relieved",
+  "khatamFilterAll": "All",
+  "khatamFilterCompleted": "Completed",
+  "khatamFilterEmptyAll": "No schedule in this journey yet.",
+  "khatamFilterEmptyCompleted": "No completed targets yet.",
+  "khatamFilterEmptyToday": "No schedule for today.",
+  "khatamFilterEmptyUpcoming": "Every target is done! Alhamdulillah.",
+  "khatamFilterToday": "Today",
+  "khatamFilterUpcoming": "Remaining",
+  "khatamFinishLabel": "Finish",
+  "khatamHeartFeels": "Feeling {feeling}",
+  "@khatamHeartFeels": {
+    "placeholders": {
+      "feeling": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamHeatmapSubtitle": "Scroll to see other months",
+  "khatamHeatmapTitle": "Your recitation trail",
+  "khatamHoursDecimal": "{hours} hr",
+  "@khatamHoursDecimal": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamHowDoYouFeel": "How do you feel?",
+  "khatamJuzNumber": "Juz {juz}",
+  "@khatamJuzNumber": {
+    "placeholders": {
+      "juz": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamLabelPages": "Pages",
+  "khatamLabelReadingTime": "Reading time",
+  "khatamLabelStartSurah": "Starting surah",
+  "khatamLessThanOneMin": "< 1 min",
+  "khatamMenuCancelPlan": "Cancel Khatam target",
+  "khatamMenuEditTarget": "Change finish target",
+  "khatamMenuPausePlan": "Pause plan",
+  "khatamMenuPlanActionsHeader": "PLAN ACTIONS",
+  "khatamMetricDurationUpper": "DURATION",
+  "khatamMetricPagesUpper": "PAGES",
+  "khatamMetricStartJuzUpper": "START JUZ",
+  "khatamMilestoneAchievedCaption": "Achieved",
+  "khatamMinutesShort": "{minutes} min",
+  "@khatamMinutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamNewDeadlineLabel": "New deadline",
+  "khatamNoCompletedDays": "No completed days yet",
+  "khatamNotRecorded": "Not recorded",
+  "khatamOpenArchiveSemantic": "Open archive {title}",
+  "@khatamOpenArchiveSemantic": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamPageNumber": "Page {page}",
+  "@khatamPageNumber": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamPageShort": "Pg. {page}",
+  "@khatamPageShort": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamPauseCountExceeded": "Pause limit reached for this plan.",
+  "khatamPauseDurationExceeded": "Pause duration exceeds the limit.",
+  "khatamPauseReasonFamily": "Family",
+  "khatamPauseReasonMenstruation": "Menstruation",
+  "khatamPauseReasonOther": "Other",
+  "khatamPauseReasonPostpartum": "Postpartum",
+  "khatamPauseReasonRest": "Rest",
+  "khatamPauseReasonSick": "Sick",
+  "khatamPauseReasonTravel": "Travel",
+  "khatamPauseReasonWork": "Work",
+  "khatamPauseTotalShiftExceeded": "Total schedule shift exceeds the limit.",
+  "khatamPickDate": "Pick a date",
+  "khatamPlannerTitle": "Khatam Planner",
+  "khatamPositionNotRecorded": "Position not recorded",
+  "khatamPrayerDhuha": "Dhuha",
+  "khatamPrayerNight": "Night",
+  "khatamQuranFallback": "Al-Qur'an",
+  "khatamRangeFrom": "From",
+  "khatamRangeTo": "To",
+  "khatamReaderModeBadge": "KHATAM MODE · READING TARGET",
+  "khatamReaderPercentCompleted": "{percent}% done",
+  "@khatamReaderPercentCompleted": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamReaderPreferencesTooltip": "Reading preferences",
+  "khatamReaderTajweedTooltip": "Tajweed color guide",
+  "khatamReaderTodayTargetUpper": "TODAY'S TARGET",
+  "khatamReaderVerseProgress": "Ayah {current} of {total}",
+  "@khatamReaderVerseProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamRecitationCompleted": "Recitation complete",
+  "khatamReflectionNoFeeling": "No feeling noted",
+  "khatamReflectionNotePrompt": "Anything you want to pour out, or a lesson from today's recitation?",
+  "khatamReflectionNoteTitle": "Reflection note",
+  "khatamReload": "Reload",
+  "khatamRestartCta": "Start Khatam again",
+  "khatamSaveAndFinishCta": "Save & finish",
+  "khatamSaveAndRegenerateCta": "Save & rebuild schedule",
+  "khatamSaveMinOneMinute": "Saving a session needs at least 1 minute of reading.",
+  "khatamSaveTimeout": "Session not saved yet. Please try again.",
+  "khatamSaving": "Saving…",
+  "khatamSessionCompletedLabel": "Session complete",
+  "khatamSessionEndNotRecorded": "→ not recorded",
+  "khatamSessionSaved": "Session saved",
+  "khatamSourceEstimated": "Estimated",
+  "khatamSourceManual": "Manual",
+  "khatamSourceNoAdjustments": "{source} · no adjustments",
+  "@khatamSourceNoAdjustments": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamSourceWithAdjustments": "{source} · {adjustments} adjustments",
+  "@khatamSourceWithAdjustments": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "adjustments": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamStartFromTemplate": "Start from a template",
+  "khatamStartModeJuz": "Juz",
+  "khatamStartModePage": "Page",
+  "khatamStartModeSurahVerse": "Surah:Ayah",
+  "khatamStartNewPlanCta": "Start a new plan",
+  "khatamStatDays": "Days",
+  "khatamStatProgress": "Progress",
+  "khatamStatStreak": "Streak",
+  "khatamStatusCompleted": "Completed",
+  "khatamStatusMissed": "Missed",
+  "khatamStatusToday": "Today",
+  "khatamStatusUpcoming": "Upcoming",
+  "khatamSurahNotRecorded": "Surah not recorded",
+  "khatamSurahNumber": "Surah {surah}",
+  "@khatamSurahNumber": {
+    "placeholders": {
+      "surah": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamSurahVerseNumber": "Surah {surah}:{verse}",
+  "@khatamSurahVerseNumber": {
+    "placeholders": {
+      "surah": {
+        "type": "int"
+      },
+      "verse": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamTadabburLabel": "Tadabbur",
+  "khatamTargetAdjustedCount": "Target adjusted {count}×",
+  "@khatamTargetAdjustedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamTemplate180SuggestedName": "Relaxed Half Year",
+  "khatamTemplate180Title": "Relaxed half year",
+  "khatamTemplate30SuggestedName": "Khatam in a Month",
+  "khatamTemplate30Title": "One month",
+  "khatamTemplate365SuggestedName": "Relaxed Year",
+  "khatamTemplate365Title": "Relaxed year",
+  "khatamTemplate45SuggestedName": "Khatam in a Month and a Half",
+  "khatamTemplate45Title": "A month and a half",
+  "khatamTemplate90SuggestedName": "Khatam in Three Months",
+  "khatamTemplate90Title": "Three months",
+  "khatamTemplateSubtitle": "{durationDays} days · about {pages} pages a day",
+  "@khatamTemplateSubtitle": {
+    "placeholders": {
+      "durationDays": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamTimerPausedAudio": "Timer paused while audio plays.",
+  "khatamTimerPausedPrefs": "Timer paused while preferences are open.",
+  "khatamTimerResumed": "Timer running again.",
+  "khatamTodayTargetCompletedDesc": "You've finished today's target.",
+  "khatamTooltipArchive": "Khatam archive",
+  "khatamTooltipJourneyCalendar": "Journey calendar",
+  "khatamTooltipPlanActions": "Plan actions",
+  "khatamUnitDays": "days",
+  "khatamViewAnalyticsCta": "View statistics",
+  "khatamWriteHereHint": "Write here…",
+  "legalBackTooltip": "Back",
+  "legalLoadFailedSubtitle": "Check your internet connection, then try again.",
+  "legalLoadFailedTitle": "Page failed to load",
+  "milestoneAchieved": "Achieved",
+  "milestoneActionCopyText": "Copy text",
+  "milestoneActionDone": "Done",
+  "milestoneActionEdit": "Edit",
+  "milestoneActionSave": "Save",
+  "milestoneBack": "Back",
+  "milestoneCardSaveFailed": "Couldn't save card",
+  "milestoneCardSaved": "Card saved to Gallery",
+  "milestoneCardShareFailed": "Couldn't share card",
+  "milestoneCategoryActivity": "Activity",
+  "milestoneCategoryJuz": "Juz",
+  "milestoneCategoryKhatam": "Khatam",
+  "milestoneCategorySpecial": "Rare collection",
+  "milestoneCategoryStreak": "Streak",
+  "milestoneInfoActivity": "Badges grow with every daily reading schedule you finish. The count is lifetime, across all khatam plans.",
+  "milestoneInfoJuz": "A juz counts as complete when all its pages are covered by finished schedules, possibly from several plans. Reading part of a page does not complete that juz.",
+  "milestoneInfoKhatam1": "The Khatam badge only unlocks when you finish a full 30-juz khatam from Al-Fatihah ayah 1 in one Qurafy plan.",
+  "milestoneInfoKhatam2": "A plan that starts mid-mushaf — for example juz 14 to 30 — does not count as a khatam, but finished juz still add to the Juz badge.",
+  "milestoneInfoSpecial": "Badges for special moments that don't use a number ladder. Once unlocked, they stay achieved forever.",
+  "milestoneInfoStreak": "A ladder of consecutive reading days from your personal reading. Group Khatam reading neither breaks nor adds to your personal streak.",
+  "milestoneLocked": "Locked",
+  "milestoneNotAchieved": "Not achieved yet",
+  "milestonePhotoOpacity": "Photo opacity · {name}",
+  "@milestonePhotoOpacity": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "milestonePreviewSubtitle": "Quiet reading, a trail worth keeping.",
+  "milestoneProgressOf": "{achieved} of {total}",
+  "@milestoneProgressOf": {
+    "placeholders": {
+      "achieved": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneRemainingToGo": "{count} {unit} to go",
+  "@milestoneRemainingToGo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "milestoneSchedulesRemaining": "{count} schedules to go",
+  "@milestoneSchedulesRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneSeeAll": "See all",
+  "milestoneSemanticsStatus": "{title}, {status}",
+  "@milestoneSemanticsStatus": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "milestoneShare": "Share",
+  "milestoneShareHeader": "ACHIEVEMENT",
+  "milestoneSpecialDawnGuardian": "Reading at dawn",
+  "milestoneSpecialKhatamRamadan": "Khatam in Ramadan",
+  "milestoneSpecialNightGuardian": "The last third of the night",
+  "milestoneSpecialPioneer": "Qurafy release year account",
+  "milestoneSpecialProMember": "First Pro subscription",
+  "milestoneSpecialRamadan": "Active in Ramadan",
+  "milestoneSpecialSupporter": "Supported Qurafy",
+  "milestoneSwipeBackdropHint": "Swipe left or right to change the background",
+  "milestoneTagCompleted": "Completed",
+  "milestoneTagJuz": "Juz",
+  "milestoneTagKhatam": "Khatam",
+  "milestoneTagRare": "Rare",
+  "milestoneTagSchedule": "Schedule",
+  "milestoneTagSpecial": "Special",
+  "milestoneTagStreak": "Streak",
+  "milestoneTagTarget": "Target",
+  "milestoneTextCopied": "Achievement text copied",
+  "milestoneTitle": "Achievements",
+  "milestoneUnitDays": "days",
+  "milestoneUnitJuz": "juz",
+  "milestoneUnitKhatam": "khatam",
+  "milestoneUnitSchedules": "schedules",
+  "notifAchievementsSubtitle": "Completed schedules, streaks, and khatam",
+  "notifAchievementsTitle": "Achievement news",
+  "notifActionReadVerse": "Read ayah",
+  "notifActionViewPlan": "View plan",
+  "notifActionViewRecap": "View recap",
+  "notifBucketToday": "Today",
+  "notifBucketYesterday": "Yesterday",
+  "notifCategoryAchievements": "Achievements",
+  "notifCategoryKhatam": "Khatam",
+  "notifCategoryWisdom": "Wisdom",
+  "notifEmptyCategorySubtitle": "Try another category or see all notifications.",
+  "notifEmptyCategoryTitle": "Nothing in this category",
+  "notifEmptySubtitle": "Reading reminders and khatam updates will show up here.",
+  "notifEmptyTitle": "No notifications yet",
+  "notifFilterAll": "All",
+  "notifGroupSubtitle": "Activity from Group Khatam you've joined",
+  "notifGroupTitle": "Group updates",
+  "notifHikmahSendTimeNotice": "Sent every day at {time}.",
+  "@notifHikmahSendTimeNotice": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notifHikmahShiftedNotice": "Moved to {time} because of quiet hours (usually {original}).",
+  "@notifHikmahShiftedNotice": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "original": {
+        "type": "String"
+      }
+    }
+  },
+  "notifHikmahSubtitle": "One chosen ayah every day",
+  "notifHikmahTitle": "Daily ayah wisdom",
+  "notifMarkAllRead": "Mark all as read",
+  "notifNoPlanBody": "Reminders turn on once you have an active Khatam Plan.",
+  "notifNoPlanTitle": "Reminders turn on once there's a plan",
+  "notifProActiveBadge": "Active",
+  "notifProActiveDesc": "All reminders and quiet hours are unlocked.",
+  "notifProUpgradeDesc": "Khatam reminders, miss recovery, and quiet hours come with Qurafy Pro.",
+  "notifSectionGroupKhatam": "Group Khatam",
+  "notifSectionKhatamReminders": "Khatam reminders",
+  "notifSectionQuietHours": "Quiet hours",
+  "notifSectionWisdomAchievements": "Ayah wisdom & achievements",
+  "notifSeeAll": "See all",
+  "notifTimeDaysAgo": "{days} days ago",
+  "@notifTimeDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "notifTimeHoursAgo": "{hours} hours ago",
+  "@notifTimeHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "notifTimeJustNow": "Just now",
+  "notifTimeMinutesAgo": "{minutes} min ago",
+  "@notifTimeMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "notifTitle": "Notifications",
+  "notifUpgradeToPro": "Go Pro",
+  "playerAmbientFire": "Fire",
+  "playerAmbientForest": "Forest",
+  "playerAmbientNight": "Night",
+  "playerAmbientOcean": "Ocean",
+  "playerAmbientOff": "Off",
+  "playerAmbientRain": "Rain",
+  "playerAmbientSemantic": "Background sound {soundLabel}",
+  "@playerAmbientSemantic": {
+    "placeholders": {
+      "soundLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "playerAmbientSound": "Background sound",
+  "playerAmbientWind": "Wind",
+  "playerAutoNextSubtitle": "Move to the next surah when the track ends.",
+  "playerAutoNextTitle": "Auto next",
+  "playerAyahCount": "{count} ayahs",
+  "@playerAyahCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerBackgroundAudioSubtitle": "Murottal keeps playing when you leave the app. Pro only.",
+  "playerBackgroundAudioTitle": "Background audio",
+  "playerCatalogNoFullSurahReciter": "This reciter has no full-surah audio yet.",
+  "playerCatalogReciterHasNoTracks": "This reciter has no tracks yet.",
+  "playerCatalogRecitersUnavailable": "Reciters are unavailable.",
+  "playerClearSearchTooltip": "Clear search",
+  "playerCloseTooltip": "Close player",
+  "playerDaysAgo": "{count} days ago",
+  "@playerDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerDaysAhead": "In {count} days",
+  "@playerDaysAhead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerDurationHours": "{hours} h",
+  "@playerDurationHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "playerDurationHoursMinutes": "{hours} h {minutes} min",
+  "@playerDurationHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "playerDurationMinutes": "{minutes} min",
+  "@playerDurationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "playerLoadFailed": "Could not load the player.",
+  "playerLoading": "Loading...",
+  "playerNextTooltip": "Next surah",
+  "playerPauseSemantic": "Pause murottal",
+  "playerPlaySemantic": "Play murottal",
+  "playerPlaybackLoadFailed": "Could not load the audio.",
+  "playerPlaybackPlayFailed": "Could not play the audio.",
+  "playerPlaybackSpeed": "Playback speed",
+  "playerPreparing": "Preparing murottal...",
+  "playerPreviousTooltip": "Previous surah",
+  "playerRecentlyPlayed": "Recently played",
+  "playerReciterNoFullSurah": "This reciter has no full-surah audio yet.",
+  "playerReciterUnavailable": "This reciter is no longer available.",
+  "playerRepeat": "Repeat",
+  "playerRepeatAll": "All",
+  "playerRepeatOff": "Off",
+  "playerRepeatOne": "One",
+  "playerRepeatOneTooltip": "Repeat one surah",
+  "playerRepeatQueueTooltip": "Repeat queue",
+  "playerSearchSurahHint": "Search surah...",
+  "playerSelectReciter": "Select reciter",
+  "playerSelectReciterSubtitle": "The whole queue plays with the selected reciter.",
+  "playerSelectSurah": "Select surah",
+  "playerSelectSurahSubtitle": "Tap a surah to play it right away.",
+  "playerSettingsSubtitle": "Adjust how murottal plays on this device.",
+  "playerSettingsTitle": "Playback settings",
+  "playerSettingsTooltip": "Player settings",
+  "playerSleepTimerCustom": "Custom",
+  "playerSleepTimerHours": "Off in {hours} h",
+  "@playerSleepTimerHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "playerSleepTimerHoursMinutes": "Off in {hours} h {minutes} min",
+  "@playerSleepTimerHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "playerSleepTimerMinutes": "Off in {minutes} min",
+  "@playerSleepTimerMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "playerSleepTimerTitle": "Sleep timer",
+  "playerSourceReciterTitle": "Murottal reciter",
+  "playerSourceSurahTitle": "Surah",
+  "playerStatusPlaying": "Playing",
+  "playerStatusReady": "Ready to play",
+  "playerSurahCount": "{count} surahs",
+  "@playerSurahCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerSurahNotFound": "Surah not found",
+  "playerToday": "Today",
+  "playerTomorrow": "Tomorrow",
+  "playerTracksStaleNotice": "Track list loaded from offline storage.",
+  "playerUpNext": "Up next",
+  "playerVolume": "Volume",
+  "playerVolumeMurottal": "Murottal",
+  "playerYesterday": "Yesterday",
+  "prayerAdhanSettingsTitle": "Adhan sound",
+  "prayerAdhanStatusActive": "{mode} · {count} times",
+  "@prayerAdhanStatusActive": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "prayerAdhanStatusOff": "Off",
+  "prayerAdhanStatusTitle": "Prayer time sound",
+  "prayerAllowAction": "Allow",
+  "prayerAttribution": "Adhan audio: Nasser al-Qatami, public domain.",
+  "prayerAudioUnavailableSubtitle": "The audio file isn't available in this build",
+  "prayerExactAlarmSubtitle": "Needs permission so reminders aren't late",
+  "prayerExactAlarmTitle": "Exact alarms",
+  "prayerFullAdhanInAppSubtitle": "You can stop it from the home screen",
+  "prayerFullAdhanInAppTitle": "Full adhan while the app is open",
+  "prayerModeAdhan": "Adhan",
+  "prayerModeAdhanDesc": "Full adhan and vibration when the time comes in.",
+  "prayerModeSilent": "Silent",
+  "prayerModeSilentDesc": "The notification appears without sound or vibration.",
+  "prayerModeVibrate": "Vibrate",
+  "prayerModeVibrateDesc": "Vibration without sound when the time comes in.",
+  "prayerNoticeAudioMissingOnLoad": "The adhan file isn't in this build.",
+  "prayerNoticeAudioMissingOnPlay": "The adhan file couldn't be played.",
+  "prayerNoticeTestScheduled": "Test notification scheduled for one minute from now.",
+  "prayerNotifiedTimesSection": "Times with notifications",
+  "prayerPlayAction": "Play",
+  "prayerPlaybackSection": "Playback",
+  "prayerSoundModeSection": "How it sounds",
+  "prayerTestAction": "Test",
+  "prayerTestNotificationSubtitle": "One minute from now, adhan mode",
+  "prayerTestNotificationTitle": "Test notification",
+  "prayerTestPlaySubtitle": "Plays the audio inside the app",
+  "prayerTestPlayTitle": "Play the adhan now",
+  "prayerTestingSection": "Testing",
+  "qiblaAligned": "You're facing the Qibla",
+  "qiblaAngleFromNorth": "{degrees}° from north",
+  "@qiblaAngleFromNorth": {
+    "placeholders": {
+      "degrees": {
+        "type": "String"
+      }
+    }
+  },
+  "qiblaAngleLabel": "Qibla angle",
+  "qiblaCalculating": "Calculating the Qibla direction…",
+  "qiblaCalibrationHint": "Move your phone in a figure 8 if the direction feels off.",
+  "qiblaHeadingLabel": "Heading",
+  "qiblaLocationLabel": "Location",
+  "qiblaNorthCardinal": "N",
+  "qiblaSensorTimeout": "The sensor isn't responding. Move your phone.",
+  "qiblaSensorUnavailable": "This phone has no compass sensor.",
+  "qiblaTitle": "Qibla Direction",
+  "qiblaTurnLeft": "Turn {degrees}° left",
+  "@qiblaTurnLeft": {
+    "placeholders": {
+      "degrees": {
+        "type": "int"
+      }
+    }
+  },
+  "qiblaTurnRight": "Turn {degrees}° right",
+  "@qiblaTurnRight": {
+    "placeholders": {
+      "degrees": {
+        "type": "int"
+      }
+    }
+  },
+  "quranJuzLabel": "Juz {juz}",
+  "@quranJuzLabel": {
+    "placeholders": {
+      "juz": {
+        "type": "int"
+      }
+    }
+  },
+  "quranReaderPreferencesTooltip": "Reading preferences",
+  "quranTajweedAppBarTitle": "Tajweed guide",
+  "quranTajweedBackTooltip": "Back",
+  "quranTajweedDalilRef": "QS. Al-Muzzammil: 4",
+  "quranTajweedDalilTitle": "Evidence for tartil",
+  "quranTajweedDalilTranslation": "And recite the Quran with measured recitation.",
+  "quranTajweedDisclaimerLearn": "This guide is brief. For correct recitation, keep learning tajweed with a teacher or a tajweed book.",
+  "quranTajweedDisclaimerReport": "The system can be wrong. Contact the team if you spot a mistake.",
+  "quranTajweedGuideTooltip": "Tajweed color guide",
+  "quranTajweedHeading": "Tajweed colors",
+  "quranTajweedIntro": "Colors mark recitation rules in the ayah text. One color can cover several rules, like the mushaf color code.",
+  "quranTajweedRuleGhunnahDesc": "A doubled nun or mim. The nasal sound is held for about two counts.",
+  "quranTajweedRuleGhunnahName": "Ghunnah musyaddadah",
+  "quranTajweedRuleHamWaslDesc": "A connecting alif. Pronounced at the start, dropped when joined.",
+  "quranTajweedRuleHamWaslName": "Ham wasl",
+  "quranTajweedRuleIdghamBighunnahDesc": "Meets ya, nun, mim, or wau. Merged with a nasal sound for about two counts.",
+  "quranTajweedRuleIdghamBighunnahName": "Idgham bighunnah",
+  "quranTajweedRuleIdghamBilaghunnahDesc": "Meets lam or ra. Merged without a nasal sound.",
+  "quranTajweedRuleIdghamBilaghunnahName": "Idgham bilaghunnah",
+  "quranTajweedRuleIdghamMimiDesc": "Meets mim. Merged with a nasal sound.",
+  "quranTajweedRuleIdghamMimiName": "Idgham mimi",
+  "quranTajweedRuleIkhfaDesc": "Meets one of the ikhfa letters. Read faintly with a nasal sound.",
+  "quranTajweedRuleIkhfaName": "Ikhfa",
+  "quranTajweedRuleIkhfaSyafawiDesc": "Meets ba. Read faintly with a nasal sound.",
+  "quranTajweedRuleIkhfaSyafawiName": "Ikhfa syafawi",
+  "quranTajweedRuleIqlabDesc": "Meets ba. The nun sound turns into mim and is read with a nasal sound.",
+  "quranTajweedRuleIqlabName": "Iqlab",
+  "quranTajweedRuleLamSyamsiyahDesc": "The lam is silent, and the letter after it is doubled.",
+  "quranTajweedRuleLamSyamsiyahName": "Lam syamsiyah",
+  "quranTajweedRuleMadJaizDesc": "Two to five counts. The mad letter meets a hamzah in the next word.",
+  "quranTajweedRuleMadJaizName": "Mad jaiz munfasil",
+  "quranTajweedRuleMadLazimDesc": "Six counts. Followed by sukun or tasydid in the same word.",
+  "quranTajweedRuleMadLazimName": "Mad lazim",
+  "quranTajweedRuleMadSilahDesc": "Two counts when the ha dhamir joins the next word.",
+  "quranTajweedRuleMadSilahName": "Mad silah",
+  "quranTajweedRuleMadTabiiDesc": "Two counts. The mad letter does not meet a hamzah or sukun.",
+  "quranTajweedRuleMadTabiiName": "Mad thabi'i",
+  "quranTajweedRuleMadWajibDesc": "Four to five counts. The mad letter meets a hamzah in the same word.",
+  "quranTajweedRuleMadWajibName": "Mad wajib muttasil",
+  "quranTajweedRuleQalqalahKubraDesc": "A qalqalah letter at the end of a word in waqf. A stronger echo.",
+  "quranTajweedRuleQalqalahKubraName": "Qalqalah kubra",
+  "quranTajweedRuleQalqalahSughraDesc": "A qalqalah letter with an original sukun. A light echo.",
+  "quranTajweedRuleQalqalahSughraName": "Qalqalah sughra",
+  "quranTajweedRuleSilentLetterDesc": "Written but not pronounced.",
+  "quranTajweedRuleSilentLetterName": "Silent letter",
+  "quranTajweedSectionGhunnahTitle": "Ghunnah",
+  "quranTajweedSectionMadNote": "Length is counted in harakat. Different colors mark different mad types.",
+  "quranTajweedSectionMadTitle": "Mad",
+  "quranTajweedSectionMimSukunNote": "The rule applies when mim sukun meets the next letter.",
+  "quranTajweedSectionMimSukunTitle": "Mim sukun",
+  "quranTajweedSectionNunSukunNote": "The rule applies when nun sukun or tanwin meets the next letter.",
+  "quranTajweedSectionNunSukunTitle": "Nun sukun and tanwin",
+  "quranTajweedSectionQalqalahNote": "The letters qaf, tha, ba, jim, and dal are read with a bounce.",
+  "quranTajweedSectionQalqalahTitle": "Qalqalah",
+  "quranTajweedSectionSilentTitle": "Letters that are not read",
+  "readAppLockAllow": "Allow",
+  "readAppLockAllowed": "Allowed",
+  "readAppLockChecking": "Checking lock status...",
+  "readAppLockConfigure": "Set up",
+  "readAppLockSelect": "Choose",
+  "readAppLockTitle": "App Lock",
+  "readContinueReading": "Continue reading",
+  "readDayBadge": "Day {dayNumber}",
+  "@readDayBadge": {
+    "placeholders": {
+      "dayNumber": {
+        "type": "int"
+      }
+    }
+  },
+  "readFinishButton": "Mark as done",
+  "readFinishSubtitle": "Your reading time and progress will be saved.",
+  "readFinishTitle": "Done reading for today?",
+  "readFocusBlockedAndroid": "Allow App Lock first so other apps actually stay locked, or turn off Focus Mode to read without a lock.",
+  "readFocusBlockedIos": "Choose the apps to lock first, or turn off Focus Mode to read without a lock.",
+  "readFocusModeDigitalNote": "Other apps on this device stay locked for the whole reading session.",
+  "readFocusModePhysicalNote": "Other apps on this device stay locked until you finish the reading target. You can still exit early through the confirmation dialog.",
+  "readFocusModeSubtitle": "Cut distractions and lock other apps.",
+  "readFocusModeTitle": "Focus Mode",
+  "readFocusSheetResumeSubtitle": "Pick up the reading target where you left off.",
+  "readFocusSheetStartSubtitle": "Choose how you read, then start your session.",
+  "readLessThanOneMinute": "< 1 min",
+  "readMethodDiffCta": "What's the difference?",
+  "readMethodInApp": "Read in app",
+  "readMethodInAppInfoAutoResumeBody": "The session pauses when you leave and picks up again when you come back.",
+  "readMethodInAppInfoAutoResumeHeading": "Picks up automatically",
+  "readMethodInAppInfoFocusBody": "The screen stays on and notifications are muted while you read.",
+  "readMethodInAppInfoIntro": "Read the ayahs right in Qurafy. Reading time is tracked for you.",
+  "readMethodInAppInfoWhenBody": "Best when you read from the screen, like on the go or before bed.",
+  "readMethodInfoFocusHeading": "Read from your own Quran, not from the screen.",
+  "readMethodInfoWhenHeading": "When to use it",
+  "readMethodLabel": "Reading method",
+  "readMethodPhysical": "Physical Quran",
+  "readMethodPhysicalInfoFocusBody": "Read from your own Quran, not from the screen.",
+  "readMethodPhysicalInfoIntro": "Read from a physical mushaf, then log the time in Qurafy.",
+  "readMethodPhysicalInfoWhenBody": "Best when you prefer a mushaf, like after prayer or at a halaqah.",
+  "readPhysicalMushafPage": "Physical mushaf • Page {page}",
+  "@readPhysicalMushafPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "readPreferencesSubtitle": "Set it up to match how you like to read.",
+  "readPreferencesTitle": "Reading preferences",
+  "readReadyDefaultSubtitle": "The ayah list is ready. Reading time starts once you tap the button below.",
+  "readReadyDefaultTitle": "Ready to read?",
+  "readReadyKhatamSubtitle": "Today's reading target is ready. Tap the button below to start tracking your focus time.",
+  "readReadyKhatamTitle": "Ready to finish the target?",
+  "readReadyResumeDefaultSubtitle": "Continue the reading target. Your focus time keeps being tracked.",
+  "readReadyResumeRangeSubtitle": "Continue from ayah {startVerse} to ayah {endVerse}. Your focus time keeps being tracked.",
+  "@readReadyResumeRangeSubtitle": {
+    "placeholders": {
+      "startVerse": {
+        "type": "int"
+      },
+      "endVerse": {
+        "type": "int"
+      }
+    }
+  },
+  "readReadyResumeTitle": "Resume reading session?",
+  "readReadySummaryRangeRemaining": "Ayah {startVerse} to {endVerse} ({remainingVerses} ayahs left)",
+  "@readReadySummaryRangeRemaining": {
+    "placeholders": {
+      "startVerse": {
+        "type": "int"
+      },
+      "endVerse": {
+        "type": "int"
+      },
+      "remainingVerses": {
+        "type": "int"
+      }
+    }
+  },
+  "readReadySummaryRemaining": "{count} ayahs left to read",
+  "@readReadySummaryRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readReadySummaryTotal": "{count} ayahs ready to read",
+  "@readReadySummaryTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readStartReading": "Start reading",
+  "readTargetReadingLabel": "Reading target",
+  "readTargetResumeLabel": "Resume target",
+  "readTargetTodayLabel": "Today's target",
+  "readTomorrowSectionLock": "Tomorrow's section",
+  "recapActiveDaysChip": "{days}/7 days",
+  "@recapActiveDaysChip": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "recapActiveDaysValue": "{days} days",
+  "@recapActiveDaysValue": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "recapBannerSubtitle": "minutes read · {week}",
+  "@recapBannerSubtitle": {
+    "placeholders": {
+      "week": {
+        "type": "String"
+      }
+    }
+  },
+  "recapBannerSubtitleWithGroup": "minutes read · {group} min with the group · {week}",
+  "@recapBannerSubtitleWithGroup": {
+    "placeholders": {
+      "group": {
+        "type": "int"
+      },
+      "week": {
+        "type": "String"
+      }
+    }
+  },
+  "recapBannerTitle": "Last week's recap",
+  "recapBelowTarget": "below target",
+  "recapDailyBreakdownTitle": "Daily breakdown",
+  "recapEmptyBody": "Read a little this week and your recap will show up here.",
+  "recapEmptyTitle": "No reading yet",
+  "recapGroupKhatamFallback": "Group Khatam",
+  "recapGroupLabel": "Group",
+  "recapHeroSubtitle": "Total reading time last week",
+  "recapMetricActiveDays": "Active days",
+  "recapMetricAvgPerDay": "Average per day",
+  "recapMetricMissedDays": "Missed days",
+  "recapMetricPagesRead": "Pages read",
+  "recapMetricTargetRate": "Target rate",
+  "recapMetricTargetsMet": "Targets met",
+  "recapMinutesAvg": "{minutes} min",
+  "@recapMinutesAvg": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "recapMinutesCount": "{minutes} min",
+  "@recapMinutesCount": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "recapMinutesReadUnit": "minutes read",
+  "recapMinutesShortCount": "{minutes} min",
+  "@recapMinutesShortCount": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "recapMinutesShortUnit": "min",
+  "recapMinutesUnit": "min",
+  "recapNoReading": "no reading",
+  "recapPageTitle": "Weekly recap",
+  "recapPagesCount": "{pages} pages",
+  "@recapPagesCount": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "recapPagesUnit": "pages",
+  "recapPersonalLabel": "Personal",
+  "recapProBody": "Full weekly recaps, daily breakdown, and reflection notes are part of Qurafy Pro.",
+  "recapProCta": "See Pro plans",
+  "recapProFooter": "Mushaf text, translation, and qari audio stay free",
+  "recapProTitle": "Pro feature",
+  "recapReadingSessionsCount": "{count} reading sessions",
+  "@recapReadingSessionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapReflectionNotesTitle": "Reflection notes",
+  "recapSessionsCount": "{count} sessions",
+  "@recapSessionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapStatusCompleted": "Completed",
+  "recapStatusIncomplete": "Incomplete",
+  "recapStatusMissed": "Missed",
+  "recapStatusPaused": "Paused",
+  "recapStatusToday": "Today",
+  "recapStatusUpcoming": "Upcoming",
+  "recapUpsellSubtitle": "See your weekly reading summary.",
+  "reminderAvailableInPro": "Available in Qurafy Pro",
+  "reminderBehindDesc": "When you have unread past days",
+  "reminderBehindSendHourMin": "At least {time}, after the daily reminder",
+  "@reminderBehindSendHourMin": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderBehindSendHourTitle": "Hour when behind",
+  "reminderBehindTitle": "When behind",
+  "reminderDailyActiveSubtitle": "Every day, unless you've already read",
+  "reminderDailyDesc": "Every day, unless you've read that day",
+  "reminderDailyOffSubtitle": "Currently off",
+  "reminderDailyTitle": "Daily reminder",
+  "reminderNextSendAt": "Next: {time}",
+  "@reminderNextSendAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderNoActivePlan": "The next reminder appears once you have an active Khatam Plan.",
+  "reminderPermissionDeniedHint": "Notifications are off in system settings. Turn them on to get reminders.",
+  "reminderProRequiredSubtitle": "Requires Qurafy Pro",
+  "reminderQuietHoursEnd": "Ends",
+  "reminderQuietHoursStart": "Starts",
+  "reminderQuietHoursSubtitle": "Reminders are muted during this window",
+  "reminderResumeDesc": "Sent once when the pause ends",
+  "reminderResumeTitle": "When pause ends",
+  "reminderSendHourAdjusted": "Moved to {time} by quiet hours",
+  "@reminderSendHourAdjusted": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderSendHourSubtitle": "Reminders go out at this hour",
+  "reminderSendHourTitle": "Send hour",
+  "reminderSendTimeNotice": "Sent at {time}.",
+  "@reminderSendTimeNotice": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderShiftedNotice": "Moved to {time} because of quiet hours (usually {original}).",
+  "@reminderShiftedNotice": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "original": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderWeekendDesc": "Friday, ahead of the weekend",
+  "reminderWeekendTitle": "Before the weekend",
+  "savedBookmarkNoteHint": "Write a reflection, dua, or lesson from this ayah...",
+  "savedBookmarkNoteRequired": "Add a note before saving the bookmark.",
+  "savedBookmarkSaveButton": "Save bookmark",
+  "savedBookmarkSheetTitle": "Bookmark & Tadabbur note",
+  "savedBookmarkVerseRef": "{surah} · Ayah {ayah}",
+  "@savedBookmarkVerseRef": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "ayah": {
+        "type": "int"
+      }
+    }
+  },
+  "savedVersePosition": "Page {page} · Juz {juz}",
+  "@savedVersePosition": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "juz": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsBookmarksTab": "Bookmarks ({count})",
+  "@settingsBookmarksTab": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsFavoritesTab": "Favorites ({count})",
+  "@settingsFavoritesTab": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsFontAmiriSubtitle": "Classic naskh style, easy for long reads.",
+  "settingsFontAmiriTitle": "Amiri",
+  "settingsFontIndopakSubtitle": "South Asian mushaf style.",
+  "settingsFontIndopakTitle": "IndoPak",
+  "settingsFontScheherazadeSubtitle": "Roomier, clearer text.",
+  "settingsFontScheherazadeTitle": "Scheherazade",
+  "settingsFontSizeExtraLarge": "Extra large",
+  "settingsFontSizeLarge": "Large",
+  "settingsFontSizeMedium": "Medium",
+  "settingsFontSizeSmall": "Small",
+  "settingsFontSizeValue": "{size} pt · {label}",
+  "@settingsFontSizeValue": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFontUthmanicSubtitle": "Madinah mushaf look.",
+  "settingsFontUthmanicTitle": "Uthmanic",
+  "settingsFontVerseModeOnlyNote": "Only available in verse mode.",
+  "settingsFreePlanSubtitle": "Unlock analytics and pauses without a quota",
+  "settingsMurottalReciter": "Murottal reciter",
+  "settingsMushafThemeClassic": "Classic",
+  "settingsMushafThemeCream": "Cream",
+  "settingsMushafThemeEmerald": "Emerald",
+  "settingsMushafThemeIndigo": "Indigo",
+  "settingsMushafThemeIvory": "Ivory",
+  "settingsMushafThemeMaroon": "Maroon",
+  "settingsMushafThemeOlive": "Olive",
+  "settingsMushafThemeProSemantic": "Theme {themeLabel}, Pro only",
+  "@settingsMushafThemeProSemantic": {
+    "placeholders": {
+      "themeLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsMushafThemeSemantic": "Theme {themeLabel}",
+  "@settingsMushafThemeSemantic": {
+    "placeholders": {
+      "themeLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsMushafThemeSilk": "Silk",
+  "settingsNoBookmarksSubtitle": "Bookmark ayahs and add your own tadabbur notes.",
+  "settingsNoBookmarksTitle": "No bookmarked ayahs yet",
+  "settingsNoFavoritesSubtitle": "Tap the heart on an ayah in the reader to mark it as a favorite.",
+  "settingsNoFavoritesTitle": "No favorite ayahs yet",
+  "settingsPreviewBismillahTranslation": "In the name of Allah, the Most Gracious, the Most Merciful.",
+  "settingsPreviewFontMeta": "{fontTitle} · {size} pt",
+  "@settingsPreviewFontMeta": {
+    "placeholders": {
+      "fontTitle": {
+        "type": "String"
+      },
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsPreviewPerPage": "Per page",
+  "settingsPreviewPerVerse": "Per ayah",
+  "settingsProActiveSubtitle": "Qurafy Pro is active",
+  "settingsReaderModeLockedNote": "Reading mode is locked while Focus Mode is on.",
+  "settingsReaderModeMushaf": "Mushaf",
+  "settingsReaderModeVerse": "Per ayah",
+  "settingsReaderPrefsHeadline": "Make reading yours",
+  "settingsReaderPrefsSaved": "Reading preferences saved.",
+  "settingsReaderPrefsSavedSession": "Preferences saved for this session.",
+  "settingsReaderPrefsSubtitle": "Adjust the mushaf display, text size, and murottal audio.",
+  "settingsReadingPreview": "Reading preview",
+  "settingsReciterFallback": "Reciter (ID: {recitationId})",
+  "@settingsReciterFallback": {
+    "placeholders": {
+      "recitationId": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsReciterLockedNote": "Reciter is locked while Focus Mode is on.",
+  "settingsReciterPickerSubtitle": "Listen to a clip and pick your favorite reciter.",
+  "settingsReciterPickerTitle": "Choose a murottal reciter",
+  "settingsRecitersUnavailable": "Reciters are unavailable.",
+  "settingsSave": "Save",
+  "settingsSavedVerseRemoved": "Ayah removed from saved.",
+  "settingsSavedVersesTitle": "Saved ayahs",
+  "settingsSectionMurottalAudio": "Murottal audio",
+  "settingsSectionMushafDisplay": "Mushaf display",
+  "settingsSectionMushafTheme": "Mushaf theme",
+  "settingsSectionReaderMode": "Reading mode",
+  "settingsSectionVerseContent": "Ayah content",
+  "settingsSectionVerseText": "Ayah text",
+  "settingsTajweedGuideTooltip": "Tajweed color guide",
+  "settingsTajweedSubtitle": "Color letters by their tajweed rule",
+  "settingsTajweedTitle": "Colored tajweed",
+  "settingsTextSizeLabel": "Text size",
+  "settingsTranslationSubtitle": "Kemenag translation in Indonesian",
+  "settingsTranslationTitle": "Translation",
+  "settingsTransliterationSubtitle": "Pronunciation aid in Latin letters",
+  "settingsTransliterationTitle": "Transliteration",
+  "settingsUpgradeToPro": "Upgrade to Pro",
+  "subActiveUntil": "Active until {date}",
+  "@subActiveUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "subAutoRenewsOn": "Auto-renews on {date}",
+  "@subAutoRenewsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "subBack": "Back",
+  "subBestSavingsPill": "Best savings",
+  "subBestValuePill": "Best value",
+  "subBilling12Months": "12-month billing",
+  "subBillingMonthlyEach": "Billed monthly",
+  "subBillingMonthlyFlex": "Monthly, flexible",
+  "subCancelAnytimeStore": "Stop anytime through Google Play / App Store",
+  "subCheckingStatus": "Checking subscription status...",
+  "subCurrentActivePlanButton": "Current active plan",
+  "subCurrentPlanLabel": "Current plan",
+  "subCycleMonthly": "Monthly",
+  "subCycleYearly": "Yearly",
+  "subExpiredOn": "Pro access ended on {date}.",
+  "@subExpiredOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "subExpiresNoRenew": "Expires on {date} · no auto-renewal",
+  "@subExpiresNoRenew": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "subFoundingAccessForever": "Founding member · lifetime access",
+  "subFoundingMemberForever": "Founding member · full access with no expiry",
+  "subFreeCardDesc": "Mushaf reading, translation, and one active khatam plan",
+  "subFreeForever": "/forever",
+  "subFreePlanName": "Free",
+  "subFreeStripText": "Your {plan} stays free for the mushaf, translation, and 1 khatam plan.",
+  "@subFreeStripText": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "subFreeSummary": "Mushaf text, translation, qari audio, and one active khatam plan.",
+  "subFreeTierPill": "Basic",
+  "subGoToHomeCta": "Go to Home",
+  "subGridAnalytics": "Reading analytics",
+  "subGridBackgroundAudio": "Background audio",
+  "subGridCsvExport": "CSV archive export",
+  "subGridCustomHour": "Custom hour",
+  "subGridGroupKhatam": "Group Khatam",
+  "subGridShareStyles": "Share card styles",
+  "subGridSmartReminders": "Smart reminders",
+  "subGridUnlimitedPause": "Unlimited pauses",
+  "subGridWeeklyRecap": "Weekly recap",
+  "subHistoryAccountSub": "Account subscription",
+  "subHistoryEmptyBody": "Purchases through Google Play, the App Store, or code redemption will appear here automatically.",
+  "subHistoryEmptyTitle": "No transactions yet",
+  "subHistoryFoundingMember": "Founding member",
+  "subHistoryNoExpiry": "No expiry",
+  "subHistoryUntil": "Until {date}",
+  "@subHistoryUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "subLegalAutoRenew": "Auto-renewal can be managed anytime from the Subscriptions menu in Google Play or the App Store.",
+  "subManageTitle": "Manage subscription",
+  "subMushafStaysFree": "Mushaf text, translation, and qari audio stay free",
+  "subOfflineCachedNotice": "Showing last saved data while the device is offline.",
+  "subOfflineStatusNotice": "Showing last saved status while offline.",
+  "subPeriodForever": "forever",
+  "subPeriodMonth": "month",
+  "subPeriodYear": "year",
+  "subPlanPurchaseSoon": "{plan} purchase is coming soon. Status refreshed.",
+  "@subPlanPurchaseSoon": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "subPlanSemantics": "{name}, {price} per {period}",
+  "@subPlanSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "subPlanSemanticsBestValue": "{name}, best value, {price} per {period}",
+  "@subPlanSemanticsBestValue": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "subPlansCatalogEmptyBody": "No plans to show right now.",
+  "subPlansCatalogEmptyTitle": "Catalog not available yet",
+  "subPlansCloseSemantics": "Close the plan picker",
+  "subPlansExclusiveBadge": "EXCLUSIVE",
+  "subPlansHeadline": "A calmer, steadier khatam rhythm",
+  "subPlansHeroImageSemantics": "A reader showing their khatam schedule and daily consistency in Qurafy",
+  "subPlansLoadErrorTitle": "Couldn't load plans",
+  "subPlansProMemberDesc": "Get an exclusive rare badge collection when you first join Qurafy Pro.",
+  "subPlansProMemberTitle": "Pro member",
+  "subPlansSectionCycle": "Choose a subscription cycle",
+  "subPlansSectionIncluded": "Included in Qurafy Pro",
+  "subPlansSubheadline": "A full reading management space without changing the free daily mushaf reading.",
+  "subPriceNotice": "sample price",
+  "subPrivacyLink": "Privacy Policy",
+  "subProActiveHeading": "Qurafy Pro plan is active",
+  "subProFeaturesUnlocked": "All reading companion features are unlocked on your account.",
+  "subPromoCloseSemantics": "Close the Pro intro page",
+  "subPromoGridHeading": "What Pro unlocks",
+  "subPromoHeadline": "Keep your khatam rhythm, alone or with a group",
+  "subPromoHeroSemantics": "A group of readers discussing their reading schedule on a phone",
+  "subPromoLaterTooltip": "Maybe later",
+  "subPromoLoadingPlans": "Loading plans...",
+  "subPromoNoPaidSubtitle": "The subscription catalog is being updated on the server. You can still go to Home and read as usual.",
+  "subPromoNoPaidTitle": "No paid plans available yet",
+  "subPromoPickerSubtitle": "Stop anytime through the app store.",
+  "subPromoPickerTitle": "Choose a Pro plan",
+  "subPromoPlansLoadFailed": "Couldn't load plans",
+  "subPromoReviewsHeading": "Stories from Qurafy readers",
+  "subPromoSubheadline": "Open a full reading management space without changing the free mushaf reading and daily schedule.",
+  "subRedeemComingSoon": "Code \"{code}\" redemption in the app is coming soon. Account status will be rechecked.",
+  "@subRedeemComingSoon": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "subRedeemEnterCodeError": "Enter an access code first.",
+  "subRedeemInputHint": "Access code",
+  "subRedeemSheetBody": "Enter a Qurafy Pro voucher or special access code.",
+  "subRedeemSubmitCta": "Use code",
+  "subRedeemSubtitle": "Use a voucher or special access code",
+  "subRedeemTitle": "Redeem code",
+  "subReload": "Reload",
+  "subRestoreSubtitle": "Recheck subscriptions you already bought",
+  "subRestoreSyncing": "Syncing from server...",
+  "subRestoreTitle": "Restore purchases",
+  "subReview1Quote": "Alhamdulillah, Qurafy helps me hit my daily khatam target and keeps my reading habit consistent.",
+  "subReview1Role": "30-day khatam target",
+  "subReview2Quote": "Group Khatam makes coordinating our study circle easy. Juz are split automatically and each member's progress is clear.",
+  "subReview2Role": "Group Khatam coordinator",
+  "subReview3Quote": "When work gets busy, I can pause the plan without losing my reading history. The weekly recap keeps me going.",
+  "subReview3Role": "Qurafy Pro user",
+  "subReviewRatingSemantics": "Rated {rating} out of 5 stars",
+  "@subReviewRatingSemantics": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
+  "subSampleAccessCode": "Access code",
+  "subSampleMonthlyTitle": "Qurafy Pro Monthly",
+  "subSampleVoucherTitle": "Ramadan Access Voucher (30 Days)",
+  "subSampleYearlyTitle": "Qurafy Pro Yearly",
+  "subSave43": "Save 43%",
+  "subSectionHistory": "Subscription history",
+  "subSectionManagement": "Management",
+  "subShowingNoticeLine": "Showing {notice} until store pricing is active.",
+  "@subShowingNoticeLine": {
+    "placeholders": {
+      "notice": {
+        "type": "String"
+      }
+    }
+  },
+  "subShowingPrefix": "Showing",
+  "subStartFreeCta": "Start free",
+  "subStartMonthlyCta": "Start monthly",
+  "subStartPlanCta": "Start {plan}",
+  "@subStartPlanCta": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "subStartYearlyCta": "Start yearly",
+  "subStatusActive": "Active",
+  "subStatusCompleted": "Completed",
+  "subStatusExpired": "Expired",
+  "subStatusGrace": "Grace period",
+  "subStatusLoadFailed": "Couldn't load status",
+  "subStatusRefunded": "Refunded",
+  "subSubscribeCtaWithPrice": "Subscribe {cycle} · {price}",
+  "@subSubscribeCtaWithPrice": {
+    "placeholders": {
+      "cycle": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "subSupportBadgeDesc": "A permanent thank-you mark in your profile's Rare collection, for any amount.",
+  "subSupportBadgeTitle": "Qurafy Supporter",
+  "subSupportCloseSemantics": "Close the Support Qurafy page",
+  "subSupportFooter": "One-time purchase via {store} · Tap a card to continue.",
+  "@subSupportFooter": {
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "subSupportHeadline": "Keep the mushaf calm and ad-free",
+  "subSupportHeroSemantics": "A Quran reader listening to the Qurafy app in calm",
+  "subSupportMissionBody": "By subscribing to Qurafy PRO, you help keep the mushaf text, translation, and reading schedule free, and keep Qurafy growing for all Muslims.",
+  "subSupportMissionTitle": "Support Qurafy",
+  "subSupportOpeningPayment": "Opening the {title} payment ({amount}) on {store}...",
+  "@subSupportOpeningPayment": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "subSupportSectionTitle": "Choose support",
+  "subSupportSubheadline": "Your support helps Qurafy stay a calm, free, and quiet companion for anyone's daily reading.",
+  "subSupportTier1": "Appreciation",
+  "subSupportTier2": "Friend",
+  "subSupportTier3": "Supporter",
+  "subSupportTier4": "Guardian",
+  "subSupportTier5": "Builder",
+  "subSupportTier6": "Pioneer",
+  "subSyncNoPro": "Status refreshed. No active Pro subscription on this account.",
+  "subSyncSuccess": "Qurafy Pro subscription synced.",
+  "subTermsLink": "Terms & Conditions",
+  "subTrialSoon": "The {plan} trial is coming soon. Subscription status refreshed.",
+  "@subTrialSoon": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "subUnlockCta": "Unlock Qurafy Pro",
+  "subUnlockSubtitle": "Unlimited plan pauses, Group Khatam, full analytics, and background audio.",
+  "subUnlockTitle": "A flexible khatam rhythm, alone or with a group",
+  "subUntilStoreActive": "until store pricing is active.",
+  "surahAyahCount": "{count} Ayahs",
+  "@surahAyahCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "surahLater": "Later",
+  "surahLoginRequiredMessage": "The murottal player is available after you sign in to your Qurafy account.",
+  "surahLoginRequiredTitle": "Sign in required",
+  "surahMurottalTooltip": "Murottal player",
+  "surahNotFound": "Surah not found",
+  "surahReaderPreferencesTooltip": "Reading preferences",
+  "surahSearchHint": "Search surah...",
+  "surahSignInNow": "Sign in now",
+  "surahSubtitle": "Browse surahs and start reflecting",
+  "surahTitle": "Qur'an surahs",
+  "tafsirCollapse": "Collapse",
+  "tafsirDefaultQuestion": "Can you explain what this ayah means?",
+  "tafsirExpand": "Read more",
+  "tafsirHeaderSubtitle": "{surah} · Ayah {ayah}",
+  "@tafsirHeaderSubtitle": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "ayah": {
+        "type": "int"
+      }
+    }
+  },
+  "tafsirLoadErrorTitle": "Tafsir couldn't be loaded",
+  "tafsirMissingVerseMessage": "Pick an ayah from the surah list to open its tafsir.",
+  "tafsirTitle": "Tafsir",
+  "tafsirUnavailable": "No tafsir available for this ayah yet.",
+  "tafsirVersePosition": "Ayah {ayah} · Juz {juz}",
+  "@tafsirVersePosition": {
+    "placeholders": {
+      "ayah": {
+        "type": "int"
+      },
+      "juz": {
+        "type": "int"
+      }
+    }
+  },
+  "zakatBelowNisab": "Your wealth hasn't reached the nisab, so zakat isn't due yet.",
+  "zakatDisclaimer": "This is an estimate. Check with a zakat officer or scholar before paying.",
+  "zakatDueLabel": "Zakat to pay",
+  "zakatGoldPriceFetchError": "Couldn't fetch the gold price. Enter it manually.",
+  "zakatGoldPriceHint": "Filled from today's price. You can edit it manually.",
+  "zakatGoldPriceLabel": "Gold price per gram",
+  "zakatNisabLabel": "Nisab (85 grams of gold)",
+  "zakatNotCalculated": "Not calculated yet",
+  "zakatRateLabel": "Zakat rate",
+  "zakatRateValue": "2.5%",
+  "zakatRefreshGoldPrice": "Get the latest price",
+  "zakatSubtitle": "Work out zakat on wealth that has reached the nisab.",
+  "zakatTitle": "Zakat Calculator",
+  "zakatWealthAmountHint": "Enter your total wealth, not the zakat you want to pay.",
+  "zakatWealthAmountLabel": "Wealth amount",
+  "zikirAddStep": "Add step",
+  "zikirBackTooltip": "Back",
+  "zikirChangeAction": "Change",
+  "zikirDeleteStepTooltip": "Delete step",
+  "zikirEditStep": "Edit step {step}",
+  "@zikirEditStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "zikirMeaningAlhamdulillah": "All praise is for Allah",
+  "zikirMeaningAllahuAkbar": "Allah is the Greatest",
+  "zikirMeaningHasbunallah": "Allah is enough, the best protector",
+  "zikirMeaningHawqalah": "There is no power except with Allah",
+  "zikirMeaningIstighfar": "I seek Allah's forgiveness",
+  "zikirMeaningSalawat": "Blessings upon Prophet Muhammad",
+  "zikirMeaningSubhanallah": "Glory be to Allah",
+  "zikirMeaningTahlil": "There is no god but Allah",
+  "zikirMeaningTasbihazim": "Two phrases light on the tongue, heavy on the scales",
+  "zikirPickReading": "Choose a reading",
+  "zikirResetAction": "Reset",
+  "zikirSaveStep": "Save step",
+  "zikirStepCountLabel": "Count",
+  "zikirTapAnywhereHint": "Tap anywhere to count",
+  "zikirTargetFree": "Free",
+  "zikirTargetReached": "Target reached",
+  "zikirTargetSection": "Target",
+  "zikirTasflowDescription": "Chain a few readings into one sequence, then count through them in order.",
+  "zikirTasflowDisable": "Turn off tasflow",
+  "zikirTasflowEmpty": "No steps yet.",
+  "zikirTasflowFinished": "Tasflow finished",
+  "zikirTasflowSave": "Save tasflow",
+  "zikirTasflowStepProgress": "Step {step} of {total}",
+  "@zikirTasflowStepProgress": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "zikirTasflowTitle": "Tasflow",
+  "zikirTitle": "Digital tasbih",
+  "coreAyahFallback": "Ayah",
+  "milestoneGradientStrength": "Gradient strength · {name}",
+  "@milestoneGradientStrength": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
+}

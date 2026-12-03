@@ -57,14 +57,14 @@ class _SurahPageViewState extends State<_SurahPageView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Surah Al-Qur\'an',
+              context.l10n.surahTitle,
               style: typography.heading.copyWith(
                 fontWeight: FontWeight.bold,
                 color: colors.ink,
               ),
             ),
             Text(
-              'Telusuri surah untuk mulai tadabbur',
+              context.l10n.surahSubtitle,
               style: typography.caption.copyWith(color: colors.muted),
             ),
           ],
@@ -72,16 +72,16 @@ class _SurahPageViewState extends State<_SurahPageView> {
         actions: [
           IconButton(
             icon: Icon(LucideIcons.headphones, color: colors.ink, size: 20),
-            tooltip: 'Pemutar murottal',
+            tooltip: context.l10n.surahMurottalTooltip,
             onPressed: () async {
               final authState = context.read<AuthBloc>().state;
               if (authState is! Authenticated) {
                 final proceed = await QfNativeConfirmDialog.show(
                   context: context,
-                  title: 'Perlu Masuk Akun',
-                  message: 'Fitur pemutar murottal hanya dapat diakses setelah masuk ke akun Qurafy Anda.',
-                  confirmLabel: 'Masuk Sekarang',
-                  cancelLabel: 'Nanti',
+                  title: context.l10n.surahLoginRequiredTitle,
+                  message: context.l10n.surahLoginRequiredMessage,
+                  confirmLabel: context.l10n.surahSignInNow,
+                  cancelLabel: context.l10n.surahLater,
                 );
                 if (proceed == true && context.mounted) {
                   context.push(AppRouter.loginPath);
@@ -99,7 +99,7 @@ class _SurahPageViewState extends State<_SurahPageView> {
               color: colors.ink,
               size: 20,
             ),
-            tooltip: 'Preferensi Bacaan',
+            tooltip: context.l10n.surahReaderPreferencesTooltip,
             onPressed: () => context.push(AppRouter.readerPreferencesPath),
           ),
         ],
@@ -120,7 +120,7 @@ class _SurahPageViewState extends State<_SurahPageView> {
               builder: (context, value, _) {
                 return QfTextField(
                   controller: _searchController,
-                  hint: 'Cari surah...',
+                  hint: context.l10n.surahSearchHint,
                   onChanged: (val) {
                     context.read<SurahListBloc>().add(SearchSurahEvent(val));
                   },
@@ -198,7 +198,7 @@ class _SurahPageViewState extends State<_SurahPageView> {
                             color: colors.accent,
                           ),
                           label: Text(
-                            'Coba Lagi',
+                            context.l10n.commonRetry,
                             style: typography.caption.copyWith(
                               color: colors.accent,
                               fontWeight: FontWeight.bold,
@@ -214,7 +214,7 @@ class _SurahPageViewState extends State<_SurahPageView> {
                   if (state.filteredSurahs.isEmpty) {
                     return Center(
                       child: Text(
-                        'Surah tidak ditemukan',
+                        context.l10n.surahNotFound,
                         style: typography.body.copyWith(color: colors.muted),
                       ),
                     );
@@ -281,7 +281,7 @@ class _SurahPageViewState extends State<_SurahPageView> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      '${surah.translation} • ${surah.totalVerses} Ayat • ${surah.revelation}',
+                                      '${surah.translation} • ${context.l10n.surahAyahCount(surah.totalVerses)} • ${surah.revelation}',
                                       style: typography.caption.copyWith(
                                         color: colors.muted,
                                       ),

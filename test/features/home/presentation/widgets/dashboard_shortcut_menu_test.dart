@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/features/home/presentation/widgets/dashboard_shortcut_menu.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 void main() {
   Future<List<String>> pumpMenu(WidgetTester tester) async {
@@ -14,6 +15,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: QurafyTheme.light,
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: Scaffold(
           body: Padding(
             padding: const EdgeInsets.all(16.0),
@@ -40,8 +44,8 @@ void main() {
     await pumpMenu(tester);
 
     expect(tester.takeException(), isNull);
-    for (final item in DashboardShortcutMenu.items) {
-      expect(find.text(item.label), findsOneWidget);
+    for (final label in const ['Murottal', 'Tersimpan', 'Zikir', 'Hafalan']) {
+      expect(find.text(label), findsOneWidget);
     }
   });
 

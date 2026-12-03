@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../prayer_time/domain/entities/prayer_schedule.dart';
 
 export '../../../prayer_time/domain/entities/prayer_schedule.dart'
@@ -58,3 +59,15 @@ const List<PrayerType> mainDailyPrayers = [
   PrayerType.maghrib,
   PrayerType.isya,
 ];
+
+/// Label nama waktu sholat sesuai bahasa antarmuka aktif.
+String prayerLabel(AppLocalizations l10n, PrayerType type) {
+  return switch (type) {
+    PrayerType.subuh => l10n.prayerFajr,
+    PrayerType.terbit => l10n.prayerSunrise,
+    PrayerType.dzuhur => l10n.prayerDhuhr,
+    PrayerType.ashar => l10n.prayerAsr,
+    PrayerType.maghrib => l10n.prayerMaghrib,
+    PrayerType.isya => l10n.prayerIsha,
+  };
+}

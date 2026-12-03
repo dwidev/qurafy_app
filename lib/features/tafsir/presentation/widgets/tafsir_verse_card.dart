@@ -73,7 +73,7 @@ class _TafsirVerseCardState extends State<TafsirVerseCard> {
                     ),
                   ),
                   Text(
-                    'Ayat ${params.ayah} · Juz ${params.juz}',
+                    context.l10n.tafsirVersePosition(params.ayah, params.juz),
                     style: typography.caption.copyWith(
                       fontSize: 11.5,
                       color: colors.muted,
@@ -151,7 +151,9 @@ class _TafsirVerseCardState extends State<TafsirVerseCard> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    _expanded ? 'Ringkas' : 'Selengkapnya',
+                                    _expanded
+                                        ? context.l10n.tafsirCollapse
+                                        : context.l10n.tafsirExpand,
                                     style: typography.caption.copyWith(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w500,

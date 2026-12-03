@@ -32,12 +32,15 @@ class SubscriptionPlanCard extends StatelessWidget {
     final typo = context.typography;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    final l10n = context.l10n;
     final highlighted = plan.highlighted;
     final price = planPricePlaceholder(plan);
     final strikePrice = planStrikePricePlaceholder(plan);
-    final period = planPeriodLabel(plan);
+    final period = localizedPlanPeriodLabel(context, plan);
     final isYearly = plan.isYearly;
-    final buttonLabel = isYearly ? 'Mulai Tahunan' : 'Mulai Bulanan';
+    final buttonLabel = isYearly
+        ? l10n.subStartYearlyCta
+        : l10n.subStartMonthlyCta;
 
     final borderColor = isSelected
         ? (isDark ? Colors.white.withValues(alpha: 0.22) : colors.ink)
@@ -142,7 +145,7 @@ class SubscriptionPlanCard extends StatelessWidget {
                         ),
                       ),
                     Text(
-                      isYearly ? 'Hemat 43%' : 'Fleksibel bulanan',
+                      isYearly ? l10n.subSave43 : l10n.subBillingMonthlyFlex,
                       style: typo.caption.copyWith(
                         fontSize: 12.0,
                         color: colors.muted,
@@ -156,7 +159,7 @@ class SubscriptionPlanCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      kPlanPricePlaceholderNotice,
+                      l10n.subPriceNotice,
                       style: typo.caption.copyWith(
                         fontSize: 11.5,
                         color: colors.faint,
@@ -200,7 +203,7 @@ class SubscriptionPlanCard extends StatelessWidget {
     context.read<EntitlementCubit>().refreshNow();
     QfSnackBar.success(
       context,
-      'Pembelian ${plan.displayName} segera tersedia. Status diperbarui.',
+      context.l10n.subPlanPurchaseSoon(plan.displayName),
     );
   }
 }
@@ -292,7 +295,7 @@ class _MinimalSavingsBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999.0),
       ),
       child: Text(
-        'Paling hemat',
+        context.l10n.subBestSavingsPill,
         style: typo.caption.copyWith(
           fontSize: 10.5,
           fontWeight: FontWeight.w600,

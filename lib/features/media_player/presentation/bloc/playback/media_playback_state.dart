@@ -6,10 +6,14 @@ import '../../../domain/entities/player_track.dart';
 
 enum MediaPlaybackStatus { idle, loading, ready, error }
 
+/// Kode error terlokalisasi untuk pemutaran audio.
+enum MediaPlaybackErrorCode { playFailed, loadFailed }
+
 /// State audio + video pemutar murottal.
 class MediaPlaybackState extends Equatable {
   final MediaPlaybackStatus status;
   final String? errorMessage;
+  final MediaPlaybackErrorCode? errorCode;
   final PlayerTrack? currentTrack;
   final int currentIndex;
   final bool isPlaying;
@@ -31,6 +35,7 @@ class MediaPlaybackState extends Equatable {
   const MediaPlaybackState({
     this.status = MediaPlaybackStatus.idle,
     this.errorMessage,
+    this.errorCode,
     this.currentTrack,
     this.currentIndex = 0,
     this.isPlaying = false,
@@ -47,6 +52,7 @@ class MediaPlaybackState extends Equatable {
   MediaPlaybackState copyWith({
     MediaPlaybackStatus? status,
     String? errorMessage,
+    MediaPlaybackErrorCode? Function()? errorCode,
     PlayerTrack? Function()? currentTrack,
     int? currentIndex,
     bool? isPlaying,
@@ -60,6 +66,7 @@ class MediaPlaybackState extends Equatable {
     return MediaPlaybackState(
       status: status ?? this.status,
       errorMessage: errorMessage ?? this.errorMessage,
+      errorCode: errorCode != null ? errorCode() : this.errorCode,
       currentTrack: currentTrack != null ? currentTrack() : this.currentTrack,
       currentIndex: currentIndex ?? this.currentIndex,
       isPlaying: isPlaying ?? this.isPlaying,
@@ -78,6 +85,7 @@ class MediaPlaybackState extends Equatable {
   List<Object?> get props => [
     status,
     errorMessage,
+    errorCode,
     currentTrack,
     currentIndex,
     isPlaying,

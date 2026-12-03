@@ -23,6 +23,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -50,29 +51,29 @@ class HomeScreen extends StatelessWidget {
               icon: Icon(
                 currentIndex == 0 ? LucideIcons.home : LucideIcons.home,
               ),
-              label: 'Beranda',
+              label: l10n.navHome,
             ),
             BottomNavigationBarItem(
               icon: Icon(
                 currentIndex == 1 ? LucideIcons.bookOpen : LucideIcons.bookOpen,
               ),
-              label: 'Baca',
+              label: l10n.navRead,
             ),
             BottomNavigationBarItem(
               icon: Icon(
                 currentIndex == 2 ? LucideIcons.target : LucideIcons.target,
               ),
-              label: 'Rencana',
+              label: l10n.navPlan,
             ),
             BottomNavigationBarItem(
               icon: Icon(
                 currentIndex == 3 ? LucideIcons.usersRound : LucideIcons.users,
               ),
-              label: 'Bareng',
+              label: l10n.navGroup,
             ),
             BottomNavigationBarItem(
               icon: _NavbarAvatar(isSelected: currentIndex == 4),
-              label: 'Akun',
+              label: l10n.navAccount,
             ),
           ],
         ),

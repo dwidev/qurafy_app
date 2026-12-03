@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/constants/focus_lock_status.dart';
@@ -121,6 +122,10 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+
         theme: QurafyTheme.light,
         home: Scaffold(
           body: BlocProvider<FocusLockBloc>.value(
@@ -147,7 +152,10 @@ void main() {
         await pumpLoadedTile(tester, isAndroid: true);
 
         expect(find.text('Kunci Aplikasi'), findsOneWidget);
-        expect(find.text('Perlu izin overlay.'), findsOneWidget);
+        expect(
+          find.text('Izin tampil di atas aplikasi lain diperlukan'),
+          findsOneWidget,
+        );
         // Baris Jangan Ganggu punya tombol "Izinkan" sendiri, jadi yang dicari
         // di sini tombol izin overlay-nya, bukan teksnya.
         expect(
@@ -220,10 +228,7 @@ void main() {
       try {
         await pumpLoadedTile(tester, isAndroid: true);
 
-        expect(
-          find.text('Aplikasi lain akan dikunci saat sesi baca dimulai.'),
-          findsOneWidget,
-        );
+        expect(find.text('Siap mengunci aplikasi'), findsOneWidget);
         // Android mengunci semua aplikasi lain sekaligus, jadi tidak ada layar
         // pemilihan yang perlu ditawarkan. Tombolnya berubah jadi penanda mati,
         // bukan hilang.
@@ -253,10 +258,7 @@ void main() {
       try {
         await pumpLoadedTile(tester, isAndroid: false);
 
-        expect(
-          find.text('2 aplikasi siap dikunci saat sesi dimulai.'),
-          findsOneWidget,
-        );
+        expect(find.text('2 aplikasi siap dikunci'), findsOneWidget);
         expect(find.text('Pilih Aplikasi'), findsOneWidget);
       } finally {
         debugDefaultTargetPlatformOverride = null;
@@ -271,7 +273,7 @@ void main() {
       try {
         await pumpLoadedTile(tester, isAndroid: false);
 
-        expect(find.text('Belum ada aplikasi dipilih.'), findsOneWidget);
+        expect(find.text('Belum ada aplikasi dipilih'), findsOneWidget);
         expect(find.text('Pilih Aplikasi'), findsOneWidget);
       } finally {
         debugDefaultTargetPlatformOverride = null;
@@ -288,7 +290,7 @@ void main() {
       try {
         await pumpLoadedTile(tester, isAndroid: false);
 
-        expect(find.text('Perlu iOS 16 ke atas.'), findsOneWidget);
+        expect(find.text('Versi iOS belum didukung'), findsOneWidget);
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }

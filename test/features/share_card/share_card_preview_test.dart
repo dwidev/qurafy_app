@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/chips/qf_pill.dart';
@@ -18,7 +19,13 @@ import '../subscription/helpers/entitlement_test_helpers.dart';
 /// Halaman kartu membaca tier dari `EntitlementCubit`; test memakai user Free.
 Widget _app(Widget home) => BlocProvider<EntitlementCubit>(
   create: (_) => buildEntitlementCubit(FakeEntitlementRepository()),
-  child: MaterialApp(theme: QurafyTheme.light, home: home),
+  child: MaterialApp(
+    locale: const Locale('id'),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    theme: QurafyTheme.light,
+    home: home,
+  ),
 );
 
 /// Logo bisa dibungkus [ResizeImage] saat `Image.asset` diberi `cacheWidth`.
@@ -484,6 +491,10 @@ void main() {
           for (final subject in ShareCardSubject.values) {
             await tester.pumpWidget(
               MaterialApp(
+                locale: const Locale('id'),
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+
                 theme: QurafyTheme.light,
                 builder: (context, child) => MediaQuery(
                   data: MediaQuery.of(context)
@@ -552,6 +563,10 @@ void main() {
       for (final style in ShareCardStyle.values) {
         await tester.pumpWidget(
           MaterialApp(
+            locale: const Locale('id'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+
             theme: QurafyTheme.light,
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context)
@@ -728,6 +743,10 @@ void main() {
       for (final style in ShareCardSessionStyle.values) {
         await tester.pumpWidget(
           MaterialApp(
+            locale: const Locale('id'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+
             theme: QurafyTheme.light,
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context)

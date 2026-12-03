@@ -70,17 +70,19 @@ class BehindSendHourTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isFree = settings.tier == ReminderTier.free;
 
     return ReminderHourTile(
-      title: 'Jam ketika tertinggal',
+      title: l10n.reminderBehindSendHourTitle,
       time: ReminderTime.formatSendHour(_effectiveBehindHour),
       locked: isFree,
       enabled: enabled,
       subtitle: isFree
-          ? 'Butuh Qurafy Pro'
-          : 'Minimal ${ReminderTime.formatSendHour(settings.sendHour + 2)} '
-                '(2 jam setelah jam kirim)',
+          ? l10n.reminderProRequiredSubtitle
+          : l10n.reminderBehindSendHourMin(
+              ReminderTime.formatSendHour(settings.sendHour + 2),
+            ),
       onTap: () => _handleTap(context),
     );
   }

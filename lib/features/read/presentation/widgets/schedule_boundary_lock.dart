@@ -59,7 +59,7 @@ class ScheduleBoundaryLock extends StatelessWidget {
                   Icon(LucideIcons.lock, size: 14, color: colors.muted),
                   const SizedBox(width: QurafySpacing.space2),
                   Text(
-                    'Bagian Besok',
+                    context.l10n.readTomorrowSectionLock,
                     style: typography.caption.copyWith(
                       color: colors.muted,
                       fontWeight: FontWeight.w600,

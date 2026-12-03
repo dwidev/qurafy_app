@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
@@ -112,7 +113,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
     );
     _completionPolicy = KhatamReaderCompletionPolicy(
       bloc: _todayScheduleBloc,
-      planTitle: widget.planTitle ?? 'Target Khatam',
+      planTitle: widget.planTitle,
       scheduleId: widget.scheduleId ?? '',
       onFeelingSelected: (emoji) => _selectedFeelingEmoji = emoji,
       onSubmittingStarted: () => setState(() => _isSubmitting = true),
@@ -138,6 +139,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
 
       // Tunggu response save sebelum keluar: sukses → pop, gagal → tetap di
       // reader dengan pesan error.
+      final timeoutMessage = context.l10n.khatamSaveTimeout;
       final resultFuture = _todayScheduleBloc.stream
           .firstWhere(
             (state) =>
@@ -146,9 +148,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
           )
           .timeout(
             const Duration(seconds: 20),
-            onTimeout: () => const TodayScheduleSessionSaveError(
-              'Waktu simpan habis. Coba lagi.',
-            ),
+            onTimeout: () => TodayScheduleSessionSaveError(timeoutMessage),
           );
 
       await _savePolicy.save(

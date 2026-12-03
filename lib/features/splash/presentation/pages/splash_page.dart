@@ -222,7 +222,7 @@ class _SplashPageViewState extends State<_SplashPageView> {
                       const SizedBox(height: 8),
 
                       Text(
-                            'A Muslim journey app, one day at a time.',
+                            context.l10n.splashTagline,
                             style: typography.body.copyWith(
                               color: colors.muted,
                               fontSize: 13.5,
@@ -262,7 +262,7 @@ class _SplashPageViewState extends State<_SplashPageView> {
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'Mempersiapkan mushaf...',
+                                  context.l10n.splashPreparing,
                                   style: typography.caption.copyWith(
                                     color: colors.faint,
                                     fontSize: 11,

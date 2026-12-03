@@ -48,7 +48,7 @@ class ReadingSessionsSheet extends StatelessWidget {
 
   /// Label tombol bawah. Pemanggil yang memutuskan (mis. "Lanjutkan Membaca"
   /// vs "Lihat Bacaan" untuk porsi yang sudah tuntas).
-  final String actionLabel;
+  final String? actionLabel;
 
   /// Aksi tombol bawah setelah sheet ditutup. `null` → tombol tetap tampil
   /// tetapi hanya menutup sheet.
@@ -61,7 +61,7 @@ class ReadingSessionsSheet extends StatelessWidget {
     this.sessions,
     this.isLoading = false,
     this.isFailed = false,
-    this.actionLabel = 'Lanjutkan Membaca',
+    this.actionLabel,
     this.onAction,
   });
 
@@ -78,7 +78,7 @@ class ReadingSessionsSheet extends StatelessWidget {
     List<ReadingSessionItem>? sessions,
     bool isLoading = false,
     bool isFailed = false,
-    String actionLabel = 'Lanjutkan Membaca',
+    String? actionLabel,
     VoidCallback? onAction,
   }) {
     final colors = context.colors;
@@ -142,7 +142,7 @@ class ReadingSessionsSheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Riwayat Sesi Membaca',
+                          context.l10n.coreReadingSessionsTitle,
                           style: typography.heading.copyWith(
                             fontWeight: FontWeight.bold,
                             color: colors.ink,
@@ -151,7 +151,10 @@ class ReadingSessionsSheet extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Hari ke-${subject.dayNumber} • ${subject.title}',
+                          context.l10n.coreReadingSessionDayTitle(
+                            subject.dayNumber,
+                            subject.title,
+                          ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: typography.caption.copyWith(
@@ -173,7 +176,9 @@ class ReadingSessionsSheet extends StatelessWidget {
                         borderRadius: BorderRadius.circular(100),
                       ),
                       child: Text(
-                        '${summary.sessionCount} Sesi',
+                        context.l10n.coreSessionCountBadge(
+                          summary.sessionCount,
+                        ),
                         style: typography.caption.copyWith(
                           color: colors.accent,
                           fontWeight: FontWeight.bold,
@@ -196,8 +201,10 @@ class ReadingSessionsSheet extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _SummaryItem(
-                        label: 'TOTAL WAKTU',
-                        value: '${summary.totalDurationMinutes} Menit',
+                        label: context.l10n.coreSessionTotalTimeLabel,
+                        value: context.l10n.coreSessionTotalMinutes(
+                          summary.totalDurationMinutes,
+                        ),
                         icon: LucideIcons.clock,
                       ),
                     ),
@@ -206,7 +213,7 @@ class ReadingSessionsSheet extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.only(left: 12),
                         child: _SummaryItem(
-                          label: 'TERAKHIR DIBACA',
+                          label: context.l10n.coreSessionLastReadLabel,
                           value: summary.lastReadPositionText ?? '-',
                           icon: LucideIcons.bookOpen,
                         ),
@@ -217,7 +224,7 @@ class ReadingSessionsSheet extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'DAFTAR SESI',
+                context.l10n.coreSessionListLabel,
                 style: typography.caption.copyWith(
                   color: colors.faint,
                   fontWeight: FontWeight.bold,
@@ -240,7 +247,7 @@ class ReadingSessionsSheet extends StatelessWidget {
                         },
                         variant: QfButtonVariant.dark,
                         size: QfButtonSize.lg,
-                        label: actionLabel,
+                        label: actionLabel ?? context.l10n.coreContinueReading,
                         expand: true,
                       )
                     : Offstage(),
@@ -279,8 +286,8 @@ class ReadingSessionsSheet extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Text(
                 isFailed
-                    ? 'Riwayat sesi belum bisa dimuat. Coba lagi nanti.'
-                    : 'Belum ada sesi membaca untuk jadwal ini.',
+                    ? context.l10n.coreSessionLoadFailed
+                    : context.l10n.coreSessionEmpty,
                 textAlign: TextAlign.center,
                 style: typography.body.copyWith(
                   color: colors.muted,
@@ -463,7 +470,7 @@ class _SessionTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(100),
             ),
             child: Text(
-              '${session.durationMinutes} mnt',
+              context.l10n.coreMinutesShort(session.durationMinutes),
               style: typography.caption.copyWith(
                 color: colors.body,
                 fontWeight: FontWeight.w600,

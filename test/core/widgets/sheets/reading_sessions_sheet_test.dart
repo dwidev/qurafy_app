@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/core/widgets/sheets/reading_sessions_sheet.dart';
@@ -28,6 +29,11 @@ void main() {
   );
 
   Widget harness(Widget child) => MaterialApp(
+    locale: const Locale('id'),
+
+    supportedLocales: AppLocalizations.supportedLocales,
+
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
     debugShowCheckedModeBanner: false,
     theme: QurafyTheme.light,
     home: Scaffold(backgroundColor: const Color(0xFFF5F4F0), body: child),

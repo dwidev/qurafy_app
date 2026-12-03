@@ -132,7 +132,7 @@ class ProfileCard extends StatelessWidget {
                           )
                         else
                           Text(
-                            'Upgrade ke Pro',
+                            context.l10n.settingsUpgradeToPro,
                             style: typography.body.copyWith(
                               fontWeight: FontWeight.w600,
                               fontSize: 14.0,
@@ -142,8 +142,8 @@ class ProfileCard extends StatelessWidget {
                         const SizedBox(height: 2.0),
                         Text(
                           isPro
-                              ? 'Paket Qurafy Pro aktif'
-                              : 'Buka analitik & jeda tanpa kuota',
+                              ? context.l10n.settingsProActiveSubtitle
+                              : context.l10n.settingsFreePlanSubtitle,
                           style: typography.caption.copyWith(
                             fontSize: 11.5,
                             color: colors.muted,
@@ -337,7 +337,7 @@ class LogoutButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return QfDestructiveButton(
-      label: 'Keluar dari Akun',
+      label: context.l10n.settingsLogoutTitle,
       icon: LucideIcons.logOut,
       onPressed: onTap,
     );

@@ -96,7 +96,7 @@ class _QueueRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2.0),
                   Text(
-                    '${track.surah.translation} • ${track.surah.totalVerses} ayat',
+                    '${track.surah.translation} • ${context.l10n.playerAyahCount(track.surah.totalVerses)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: typography.caption.copyWith(color: colors.muted),

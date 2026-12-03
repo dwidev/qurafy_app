@@ -55,7 +55,7 @@ void main() {
     act: (bloc) => bloc.add(const LoadTafsirEvent('1:1')),
     expect: () => [
       const TafsirLoading(),
-      const TafsirError('Tafsir untuk ayat ini belum tersedia.'),
+      const TafsirError('', isUnavailable: true),
     ],
   );
 

@@ -329,8 +329,10 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
       wordPosition: spec.word.positionInVerse,
       arabicText: spec.cleanText,
       translation: spec.word.translation,
-      contextLabel:
-          'QS ${spec.word.verseKey} • Kata ${spec.word.positionInVerse}',
+      contextLabel: wordContext.l10n.coreWordTooltipContext(
+        spec.word.verseKey,
+        spec.word.positionInVerse ?? 0,
+      ),
       fontFamilyKey: 'scheherazade',
       mushafTheme: widget.mushafTheme,
     );

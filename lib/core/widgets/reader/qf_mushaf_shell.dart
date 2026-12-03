@@ -630,7 +630,9 @@ class QfMushafShellState extends State<QfMushafShell>
                       child: Padding(
                         padding: const EdgeInsets.all(QurafySpacing.space6),
                         child: Text(
-                          'Gagal memuat: ${state.failure.message}',
+                          context.l10n.coreMushafLoadFailed(
+                            state.failure.message,
+                          ),
                           textAlign: TextAlign.center,
                           style: context.typography.caption.copyWith(
                             color: colors.muted,

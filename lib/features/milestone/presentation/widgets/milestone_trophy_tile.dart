@@ -33,7 +33,7 @@ class MilestoneTrophyTile extends StatelessWidget {
     final typography = context.typography;
 
     return Semantics(
-      label: '${trophy.title}, $caption',
+      label: context.l10n.milestoneSemanticsStatus(trophy.title, caption),
       button: achieved,
       excludeSemantics: true,
       child: InkWell(
@@ -43,7 +43,7 @@ class MilestoneTrophyTile extends StatelessWidget {
                 context,
                 trophy: trophy,
                 achieved: true,
-                caption: 'Tercapai',
+                caption: context.l10n.milestoneAchieved,
               )
             : null,
         child: Padding(

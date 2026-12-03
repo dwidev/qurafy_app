@@ -52,7 +52,7 @@ class TafsirPage extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Tafsir',
+              context.l10n.tafsirTitle,
               style: typography.heading.copyWith(
                 fontSize: 18.0,
                 fontWeight: FontWeight.w700,
@@ -62,7 +62,10 @@ class TafsirPage extends StatelessWidget {
             ),
             if (data != null)
               Text(
-                'QS ${data.displaySurahName} · Ayat ${data.ayah}',
+                context.l10n.tafsirHeaderSubtitle(
+                  data.displaySurahName,
+                  data.ayah,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: typography.caption.copyWith(
@@ -120,7 +123,7 @@ class _TafsirBodyState extends State<_TafsirBody> {
         children: [
           TafsirVerseCard(
             params: widget.params,
-            question: 'Boleh jelasin makna ayat ini?',
+            question: context.l10n.tafsirDefaultQuestion,
           ),
           const SizedBox(height: QurafySpacing.space6),
           BlocBuilder<TafsirBloc, TafsirState>(
@@ -134,7 +137,9 @@ class _TafsirBodyState extends State<_TafsirBody> {
                   ),
                 ),
                 TafsirError() => _TafsirErrorCard(
-                  message: state.message,
+                  message: state.isUnavailable
+                      ? context.l10n.tafsirUnavailable
+                      : state.message,
                   onRetry: () => context.read<TafsirBloc>().add(
                     LoadTafsirEvent(_verseKey),
                   ),
@@ -168,7 +173,7 @@ class _TafsirErrorCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Tafsir belum bisa dimuat',
+            context.l10n.tafsirLoadErrorTitle,
             style: typography.body.copyWith(
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
@@ -186,7 +191,7 @@ class _TafsirErrorCard extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space3),
           QfButton(
-            label: 'Coba lagi',
+            label: context.l10n.commonRetry,
             variant: QfButtonVariant.secondary,
             size: QfButtonSize.sm,
             onPressed: onRetry,
@@ -214,7 +219,7 @@ class _MissingVerse extends StatelessWidget {
             Icon(LucideIcons.messageCircle, size: 32, color: colors.faint),
             const SizedBox(height: QurafySpacing.space3),
             Text(
-              'Pilih ayat dari daftar surah untuk membuka tafsirnya.',
+              context.l10n.tafsirMissingVerseMessage,
               textAlign: TextAlign.center,
               style: typography.body.copyWith(
                 fontSize: 14.0,

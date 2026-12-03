@@ -517,8 +517,12 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     );
 
     await result.fold(
-      (failure) async =>
-          emit(current.copyWith(actionError: _pauseErrorMessage(failure))),
+      (failure) async => emit(
+        current.copyWith(
+          actionError: _pauseErrorMessage(failure),
+          actionErrorCode: failure.code,
+        ),
+      ),
       (pause) async {
         emit(
           current.copyWith(

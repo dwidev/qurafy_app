@@ -555,6 +555,7 @@ import '../../features/zakat/domain/usecases/get_gold_price_per_gram_use_case.da
 import '../../features/zakat/presentation/bloc/zakat_bloc.dart' as _i167;
 import '../../features/zikir/presentation/cubit/zikir_counter_cubit.dart'
     as _i862;
+import '../localization/locale_cubit.dart' as _i960;
 import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
 import '../reader/reading_session_draft_repository.dart' as _i103;
@@ -837,6 +838,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i16.AdhanSettingsRepositoryImpl(
         gh<_i969.AdhanSettingsLocalDataSource>(),
       ),
+    );
+    gh.lazySingleton<_i960.LocaleCubit>(
+      () => _i960.LocaleCubit(gh<_i670.QurafyPreferenceStore>()),
     );
     gh.factory<_i874.GetGoldPricePerGramUseCase>(
       () => _i874.GetGoldPricePerGramUseCase(gh<_i712.GoldPriceRepository>()),

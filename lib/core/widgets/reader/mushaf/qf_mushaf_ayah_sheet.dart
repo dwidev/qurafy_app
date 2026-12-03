@@ -262,8 +262,8 @@ class _QfMushafAyahSheetState extends State<QfMushafAyahSheet> {
                                       children: [
                                         Text(
                                           _expanded
-                                              ? 'Ringkas'
-                                              : 'Selengkapnya',
+                                              ? context.l10n.coreCollapse
+                                              : context.l10n.coreReadMore,
                                           style: typography.caption.copyWith(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.w500,
@@ -305,7 +305,7 @@ class _QfMushafAyahSheetState extends State<QfMushafAyahSheet> {
                       Expanded(
                         child: _SheetAction(
                           icon: LucideIcons.bookOpen,
-                          label: 'Tafsir',
+                          label: context.l10n.coreTafsirLabel,
                           onTap: () =>
                               Navigator.pop(context, MushafAyahAction.tafsir),
                         ),
@@ -315,7 +315,9 @@ class _QfMushafAyahSheetState extends State<QfMushafAyahSheet> {
                           icon: widget.isPlaying
                               ? LucideIcons.pause
                               : LucideIcons.play,
-                          label: widget.isPlaying ? 'Jeda' : 'Putar',
+                          label: widget.isPlaying
+                              ? context.l10n.corePause
+                              : context.l10n.corePlay,
                           isActive: widget.isPlaying,
                           onTap: () => Navigator.pop(
                             context,
@@ -329,7 +331,7 @@ class _QfMushafAyahSheetState extends State<QfMushafAyahSheet> {
                             icon: widget.isFavorite
                                 ? Icons.favorite
                                 : Icons.favorite_border,
-                            label: 'Favorit',
+                            label: context.l10n.coreFavoriteLabel,
                             isActive: widget.isFavorite,
                             // Soft pink hati, sama dengan verse list.
                             activeColor: const Color(0xFFFB7185),
@@ -345,7 +347,9 @@ class _QfMushafAyahSheetState extends State<QfMushafAyahSheet> {
                             icon: widget.isBookmarked
                                 ? Icons.bookmark
                                 : Icons.bookmark_border,
-                            label: widget.isBookmarked ? 'Tersimpan' : 'Simpan',
+                            label: widget.isBookmarked
+                                ? context.l10n.coreSavedLabel
+                                : context.l10n.coreSaveLabel,
                             isActive: widget.isBookmarked,
                             onTap: () => Navigator.pop(
                               context,
@@ -356,7 +360,7 @@ class _QfMushafAyahSheetState extends State<QfMushafAyahSheet> {
                       Expanded(
                         child: _SheetAction(
                           icon: LucideIcons.share,
-                          label: 'Bagikan',
+                          label: context.l10n.coreShareLabel,
                           onTap: () => Navigator.pop(
                             context,
                             MushafAyahAction.shareCard,
@@ -372,8 +376,8 @@ class _QfMushafAyahSheetState extends State<QfMushafAyahSheet> {
                       variant: QfButtonVariant.dark,
                       size: QfButtonSize.md,
                       label: widget.showCompleteSchedule
-                          ? 'Selesaikan jadwal'
-                          : 'Simpan sesi',
+                          ? context.l10n.coreCompleteSchedule
+                          : context.l10n.coreSaveSession,
                       icon: widget.showCompleteSchedule
                           ? LucideIcons.check
                           : LucideIcons.bookmarkCheck,
@@ -423,7 +427,10 @@ class _QfMushafAyahSheetState extends State<QfMushafAyahSheet> {
               ),
               const SizedBox(height: 2),
               Text(
-                'Ayat ${widget.ayahNumber} · Juz ${widget.juzNumber}',
+                context.l10n.coreAyahJuzMeta(
+                  widget.ayahNumber,
+                  widget.juzNumber,
+                ),
                 style: typography.caption.copyWith(
                   fontSize: 11.5,
                   color: colors.muted,

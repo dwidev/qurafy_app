@@ -46,35 +46,41 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
   ) async {
     final summary = state.shareSummary;
     if (summary == null) return;
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
     final startDate = DateFormat(
       'd MMMM yyyy',
-      'id_ID',
+      locale,
     ).format(summary.startDate);
     final completedDate = DateFormat(
       'd MMMM yyyy',
-      'id_ID',
+      locale,
     ).format(summary.completedAt.toLocal());
-    // Teks "X jam Y menit" memakai formatter bersama, supaya angka yang
-    // dibagikan sama persis dengan yang tampil di layar.
-    final readingLabel = formatReadingDurationVerbose(summary.totalReading);
+    final readingLabel = formatReadingDurationVerboseLocalized(
+      context,
+      summary.totalReading,
+    );
     final text = [
-      'Perjalanan khatam selesai',
+      l10n.khatamArchiveShareHeadline,
       '$startDate — $completedDate',
-      '${summary.totalDays} hari',
-      '${summary.pagesRead} halaman dibaca',
-      '${summary.startingSurah.name} sebagai titik mulai',
-      'Waktu membaca: $readingLabel',
+      l10n.khatamDaysCount(summary.totalDays),
+      l10n.khatamArchiveSharePagesRead(summary.pagesRead),
+      l10n.khatamArchiveShareStartSurah(summary.startingSurah.name),
+      l10n.khatamArchiveShareReadingTime(readingLabel),
     ].join('\n');
 
     try {
-      final result = await getIt<KhatamArchiveFileService>().shareSummary(text);
+      final result = await getIt<KhatamArchiveFileService>().shareSummary(
+        text,
+        title: l10n.khatamDefaultJourneyTitle,
+      );
       if (!context.mounted) return;
       if (result.status == ShareResultStatus.success) {
-        QfSnackBar.success(context, 'Ringkasan khatam dibagikan.');
+        QfSnackBar.success(context, l10n.khatamArchiveShareSuccess);
       }
     } catch (_) {
       if (!context.mounted) return;
-      QfSnackBar.error(context, 'Ringkasan belum dapat dibagikan.');
+      QfSnackBar.error(context, l10n.khatamArchiveShareError);
     } finally {
       if (context.mounted) {
         context.read<KhatamArchiveBloc>().add(
@@ -85,15 +91,19 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
   }
 
   Future<void> _exportCsv(BuildContext context, List<int> bytes) async {
+    final l10n = context.l10n;
     try {
-      final result = await getIt<KhatamArchiveFileService>().shareCsv(bytes);
+      final result = await getIt<KhatamArchiveFileService>().shareCsv(
+        bytes,
+        title: l10n.khatamArchiveShareCsvTitle,
+      );
       if (!context.mounted) return;
       if (result.status == ShareResultStatus.success) {
-        QfSnackBar.success(context, 'File CSV dibagikan.');
+        QfSnackBar.success(context, l10n.khatamArchiveCsvShareSuccess);
       }
     } catch (_) {
       if (!context.mounted) return;
-      QfSnackBar.error(context, 'File CSV belum dapat dibuka untuk dibagikan.');
+      QfSnackBar.error(context, l10n.khatamArchiveCsvShareError);
     } finally {
       if (context.mounted) {
         context.read<KhatamArchiveBloc>().add(
@@ -107,6 +117,8 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
 
     return BlocConsumer<KhatamArchiveBloc, KhatamArchiveState>(
       listenWhen: (previous, current) {
@@ -149,9 +161,9 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
         if (loaded?.isLoadingDetail ?? state is KhatamArchiveLoading) {
           body = const _DetailLoadingView();
         } else if (loaded?.detailNotFound ?? false) {
-          body = const _DetailMessageView(
-            title: 'Arsip khatam tidak ditemukan',
-            message: 'Arsip ini tidak tersedia. Kembali ke daftar untuk memuat ulang.',
+          body = _DetailMessageView(
+            title: l10n.khatamArchiveNotFoundTitle,
+            message: l10n.khatamArchiveNotFoundMessage,
           );
         } else if (loaded?.detailError != null && detail == null) {
           body = _DetailErrorView(
@@ -165,11 +177,11 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
         } else {
           final startDate = DateFormat(
             'd MMMM yyyy',
-            'id_ID',
+            locale,
           ).format(archive.startDate);
           final completedDate = DateFormat(
             'd MMMM yyyy',
-            'id_ID',
+            locale,
           ).format(archive.completedAt.toLocal());
           body = ListView(
             padding: const EdgeInsets.fromLTRB(
@@ -179,8 +191,6 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
               QurafySpacing.space8,
             ),
             children: [
-              // Judul besar + satu kalimat pengantar — pola yang sama dengan
-              // halaman Habit Baru, tanpa blok hero terpisah.
               Text(
                 archive.title,
                 style: typography.heading.copyWith(
@@ -193,7 +203,7 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
               ),
               const SizedBox(height: 4.0),
               Text(
-                'Perjalanan yang sudah tuntas.',
+                l10n.khatamArchiveDetailSubtitle,
                 style: typography.body.copyWith(
                   color: colors.muted,
                   fontSize: 13.0,
@@ -202,28 +212,24 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
               ),
               const SizedBox(height: QurafySpacing.space4),
 
-              // Satu kartu ringkasan: tanggal, durasi, grid angka, dan titik
-              // mulai. Dipisah jadi dua kartu membuat halaman terasa terpotong
-              // padahal isinya satu cerita yang sama.
               KhatamArchiveHeroCard(
                 archive: archive,
                 dateRange: '$startDate — $completedDate',
                 primaryValue: '${archive.totalDays}',
-                primaryUnit: 'hari',
-                startPositionLabel: _formatPosition(archive.startPosition),
-                extraMetrics: _detailMetrics(detail?.totals),
+                primaryUnit: l10n.khatamUnitDays,
+                startPositionLabel: _formatPosition(
+                  context,
+                  archive.startPosition,
+                ),
+                extraMetrics: _detailMetrics(context, detail?.totals),
               ),
               const SizedBox(height: QurafySpacing.space5),
 
-              // Grafik harian sepanjang perjalanan: digeser mendatar, ketuk
-              // batang untuk membuka sesi hari itu di bawah grafik.
               if (detail!.readingDays.isNotEmpty) ...[
                 KhatamDailyChart(days: detail.readingDays),
                 const SizedBox(height: QurafySpacing.space5),
               ],
 
-              // Distribusi waktu per window sholat. Hanya muncul bila server
-              // mengirim data bacaan yang bisa dibagi per window.
               if (detail.prayerDistribution.isNotEmpty) ...[
                 KhatamPrayerDistributionCard(
                   windows: detail.prayerDistribution,
@@ -232,7 +238,6 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
                 const SizedBox(height: QurafySpacing.space5),
               ],
 
-              // Rekap total agregat plan.
               if (detail.totals case final totals?) ...[
                 KhatamTotalsCard(totals: totals),
                 const SizedBox(height: QurafySpacing.space5),
@@ -256,7 +261,7 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
                       : LucideIcons.download,
                   label: loaded?.isExporting == true
                       ? null
-                      : 'Ekspor seluruh riwayat CSV',
+                      : l10n.khatamArchiveExportCsv,
                   child: loaded?.isExporting == true
                       ? const SizedBox.square(
                           dimension: 18.0,
@@ -280,7 +285,9 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
                   size: QfButtonSize.lg,
                   expand: true,
                   icon: loaded?.isSharing == true ? null : LucideIcons.share2,
-                  label: loaded?.isSharing == true ? null : 'Bagikan ringkasan',
+                  label: loaded?.isSharing == true
+                      ? null
+                      : l10n.khatamArchiveShareSummary,
                   child: loaded?.isSharing == true
                       ? const SizedBox.square(
                           dimension: 18.0,
@@ -298,7 +305,7 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
           appBar: AppBar(
             backgroundColor: colors.paper,
             title: Text(
-              'Ringkasan khatam',
+              l10n.khatamArchiveDetailTitle,
               style: typography.heading.copyWith(
                 color: colors.ink,
                 fontWeight: FontWeight.w600,
@@ -354,13 +361,14 @@ class _DetailErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return _DetailMessageView(
-      title: 'Ringkasan belum dapat ditampilkan',
+      title: l10n.khatamArchiveDetailLoadError,
       message: message,
       action: TextButton.icon(
         onPressed: onRetry,
         icon: const Icon(LucideIcons.refreshCw, size: 16.0),
-        label: const Text('Coba lagi'),
+        label: Text(l10n.commonRetry),
       ),
     );
   }
@@ -419,24 +427,31 @@ class _DetailMessageView extends StatelessWidget {
 /// Metrik tambahan untuk kartu rincian. Rata-rata sesi sengaja ditaruh di
 /// sini — bukan di "Rekap total" — karena ia menjelaskan ritme satu sesi,
 /// bukan agregat plan.
-List<KhatamSummaryMetric> _detailMetrics(KhatamArchiveTotals? totals) {
+List<KhatamSummaryMetric> _detailMetrics(
+  BuildContext context,
+  KhatamArchiveTotals? totals,
+) {
   if (totals == null) return const [];
   final metrics = <KhatamSummaryMetric>[];
   if (totals.avgSession.isNotEmpty) {
     metrics.add(
       KhatamSummaryMetric(
         icon: LucideIcons.timer,
-        label: 'Rata-rata sesi',
-        value: formatReadingDurationVerbose(totals.avgSession),
+        label: context.l10n.khatamArchiveAvgSession,
+        value: formatReadingDurationVerboseLocalized(
+          context,
+          totals.avgSession,
+        ),
       ),
     );
   }
   return metrics;
 }
 
-String _formatPosition(Position position) {
+String _formatPosition(BuildContext context, Position position) {
+  final l10n = context.l10n;
   final segments = <String>[];
-  if (position.page > 0) segments.add('Halaman ${position.page}');
+  if (position.page > 0) segments.add(l10n.khatamPageNumber(position.page));
   final surahNameId = position.surahNameId;
   final surahNameArabic = position.surahNameArabic;
   final surahNumber = position.surah;
@@ -444,12 +459,12 @@ String _formatPosition(Position position) {
   if (surahNameId.isNotEmpty && verse > 0) {
     segments.add('$surahNameId:$verse');
   } else if (surahNumber > 0 && verse > 0) {
-    segments.add('Surah $surahNumber:$verse');
+    segments.add(l10n.khatamSurahVerseNumber(surahNumber, verse));
   } else if (surahNameId.isNotEmpty) {
     segments.add(surahNameId);
   } else if (surahNameArabic.isNotEmpty) {
     segments.add(surahNameArabic);
   }
-  if (position.juz > 0) segments.add('Juz ${position.juz}');
+  if (position.juz > 0) segments.add(l10n.khatamJuzNumber(position.juz));
   return segments.join(' · ');
 }

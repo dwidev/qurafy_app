@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/extensions/context_extension.dart';
 import '../../domain/utils/khatam_plan_calculator.dart';
 
 /// Template khatam bawaan yang ditawarkan di layar kosong Khatam Planner.
@@ -60,6 +61,45 @@ class KhatamPlanTemplate {
     if (pagesPerDay >= 20) return '~${pagesPerDay.round()} hal/hari';
     if (pagesPerDay >= 1) return '~${pagesPerDay.ceil()} hal/hari';
     return '~1 hal/hari';
+  }
+
+  /// Judul template terlokalisasi berdasarkan [durationDays].
+  String localizedTitle(BuildContext context) {
+    final l10n = context.l10n;
+    return switch (durationDays) {
+      30 => l10n.khatamTemplate30Title,
+      45 => l10n.khatamTemplate45Title,
+      90 => l10n.khatamTemplate90Title,
+      180 => l10n.khatamTemplate180Title,
+      365 => l10n.khatamTemplate365Title,
+      _ => title,
+    };
+  }
+
+  /// Nama saran terlokalisasi saat form buat rencana dibuka.
+  String localizedSuggestedName(BuildContext context) {
+    final l10n = context.l10n;
+    return switch (durationDays) {
+      30 => l10n.khatamTemplate30SuggestedName,
+      45 => l10n.khatamTemplate45SuggestedName,
+      90 => l10n.khatamTemplate90SuggestedName,
+      180 => l10n.khatamTemplate180SuggestedName,
+      365 => l10n.khatamTemplate365SuggestedName,
+      _ => suggestedName,
+    };
+  }
+
+  /// Ringkasan satu baris terlokalisasi: durasi + porsi harian.
+  String localizedSubtitle(BuildContext context) {
+    final summary = KhatamPlanCalculator.calculateSummary(
+      startMode: KhatamStartMode.juz,
+      totalDays: durationDays,
+      selectedJuz: 1,
+    );
+    final pages = summary.pagesPerDay >= 20
+        ? summary.pagesPerDay.round()
+        : (summary.pagesPerDay >= 1 ? summary.pagesPerDay.ceil() : 1);
+    return context.l10n.khatamTemplateSubtitle(durationDays, pages);
   }
 
   /// Lima template bawaan: 30 juz penuh dari Juz 1, tempo berjenjang dari

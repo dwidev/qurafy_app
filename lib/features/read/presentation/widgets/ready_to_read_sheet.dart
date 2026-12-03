@@ -31,27 +31,36 @@ class ReadyToReadSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     final isDark = context.theme.brightness == Brightness.dark;
 
     final sheetTitle = isResume
-        ? 'Lanjutkan Sesi Membaca?'
-        : (isKhatamMode ? 'Siap Menyelesaikan Target?' : 'Siap Membaca?');
+        ? l10n.readReadyResumeTitle
+        : (isKhatamMode
+              ? l10n.readReadyKhatamTitle
+              : l10n.readReadyDefaultTitle);
 
     final sheetSubtitle = isResume
         ? (startVerse != null && endVerse != null
-              ? 'Lanjutkan membaca dari ayat $startVerse ke ayat $endVerse. Waktu fokus Anda akan kembali dicatat.'
-              : 'Lanjutkan membaca target Anda. Waktu fokus Anda akan kembali dicatat.')
+              ? l10n.readReadyResumeRangeSubtitle(startVerse!, endVerse!)
+              : l10n.readReadyResumeDefaultSubtitle)
         : (isKhatamMode
-              ? 'Target bacaan hari ini telah siap. Tekan tombol di bawah untuk memulai pencatatan waktu fokus Anda.'
-              : 'Daftar ayat telah selesai dimuat. Waktu membaca akan mulai dicatat setelah Anda menekan tombol di bawah.');
+              ? l10n.readReadyKhatamSubtitle
+              : l10n.readReadyDefaultSubtitle);
 
     final summarySubtitle = isResume
         ? (startVerse != null && endVerse != null
-              ? 'Ayat $startVerse sampai $endVerse (${remainingVerses ?? (endVerse! - startVerse! + 1)} ayat tersisa)'
-              : '${remainingVerses ?? totalVerses} Ayat tersisa untuk dibaca')
-        : '$totalVerses Ayat siap dibaca';
+              ? l10n.readReadySummaryRangeRemaining(
+                  startVerse!,
+                  endVerse!,
+                  remainingVerses ?? (endVerse! - startVerse! + 1),
+                )
+              : l10n.readReadySummaryRemaining(remainingVerses ?? totalVerses))
+        : l10n.readReadySummaryTotal(totalVerses);
 
-    final buttonLabel = isResume ? 'Lanjutkan Membaca' : 'Mulai Membaca';
+    final buttonLabel = isResume
+        ? l10n.readContinueReading
+        : l10n.readStartReading;
 
     return PopScope(
       canPop: false,

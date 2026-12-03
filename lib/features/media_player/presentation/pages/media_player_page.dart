@@ -10,6 +10,7 @@ import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/constants/feature_keys.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
@@ -141,7 +142,7 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
     }
     if (reciter == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Qari ini tidak tersedia lagi.')),
+        SnackBar(content: Text(context.l10n.playerReciterUnavailable)),
       );
       return;
     }
@@ -264,14 +265,15 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
     final colors = context.colors;
     final typography = context.typography;
 
+    final l10n = context.l10n;
     final isCatalogError = catalog.status == MediaCatalogStatus.error;
     final isPlaybackError = playback.status == MediaPlaybackStatus.error;
     if (isCatalogError || isPlaybackError) {
       final message = isCatalogError
-          ? catalog.errorMessage
-          : playback.errorMessage;
+          ? _resolveCatalogError(l10n, catalog)
+          : _resolvePlaybackError(l10n, playback);
       return _PlayerError(
-        message: message ?? 'Murottal tidak bisa dimuat',
+        message: message,
         onRetry: () {
           if (isCatalogError) {
             context.read<MediaCatalogCubit>().load();
@@ -343,9 +345,9 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
             return Column(
               crossAxisAlignment: .start,
               children: [
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20.0),
-                  child: QfSectionLabel('Baru diputar'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                  child: QfSectionLabel(l10n.playerRecentlyPlayed),
                 ),
                 const SizedBox(height: 8.0),
                 PlayerHistoryList(
@@ -362,7 +364,7 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
             children: [
               if (catalog.isTracksStale) ...[
                 Text(
-                  'Daftar track dimuat dari simpanan offline.',
+                  l10n.playerTracksStaleNotice,
                   textAlign: TextAlign.center,
                   style: typography.caption.copyWith(color: colors.muted),
                 ),
@@ -374,19 +376,22 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
                 ambient: playback.ambient,
                 ambientVolume: playback.ambientVolume,
                 ambientLoading: playback.isAmbientLoading,
-                sleepTimerLabel: _sleepTimerLabel(settings.sleepTimerMinutes),
+                sleepTimerLabel: _sleepTimerLabel(
+                  l10n,
+                  settings.sleepTimerMinutes,
+                ),
                 onSelectQari: () => QariPickerSheet.show(context),
                 onSelectSurah: () => SurahPickerSheet.show(context),
                 onSelectAmbient: () => PlayerSettingsSheet.show(context),
               ),
               const SizedBox(height: 28.0),
               QfSectionLabel(
-                'Berikutnya',
+                l10n.playerUpNext,
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '${upNext.length} surah',
+                      l10n.playerSurahCount(upNext.length),
                       style: typography.caption.copyWith(color: colors.muted),
                     ),
                   ],
@@ -447,7 +452,7 @@ class _PlayerHero extends StatelessWidget {
           Row(
             children: [
               IconButton(
-                tooltip: 'Tutup pemutar',
+                tooltip: context.l10n.playerCloseTooltip,
                 onPressed: onClose,
                 icon: Icon(
                   LucideIcons.chevronDown,
@@ -472,14 +477,16 @@ class _PlayerHero extends StatelessWidget {
                       const SizedBox(width: 6.0),
                     ],
                     Text(
-                      isPlaying ? 'Sedang diputar' : 'Siap diputar',
+                      isPlaying
+                          ? context.l10n.playerStatusPlaying
+                          : context.l10n.playerStatusReady,
                       style: typography.caption.copyWith(color: colors.muted),
                     ),
                   ],
                 ),
               ),
               IconButton(
-                tooltip: 'Pengaturan pemutar',
+                tooltip: context.l10n.playerSettingsTooltip,
                 onPressed: onSettings,
                 icon: Icon(
                   LucideIcons.slidersHorizontal,
@@ -525,7 +532,7 @@ class _PlayerSkeleton extends StatelessWidget {
           child: Row(
             children: [
               IconButton(
-                tooltip: 'Tutup pemutar',
+                tooltip: context.l10n.playerCloseTooltip,
                 onPressed: onClose,
                 icon: Icon(
                   LucideIcons.chevronDown,
@@ -536,7 +543,7 @@ class _PlayerSkeleton extends StatelessWidget {
               Expanded(
                 child: Center(
                   child: Text(
-                    'Menyiapkan murottal...',
+                    context.l10n.playerPreparing,
                     style: typography.caption.copyWith(color: colors.muted),
                   ),
                 ),
@@ -626,7 +633,7 @@ class _PlayerError extends StatelessWidget {
                   color: colors.accent,
                 ),
                 label: Text(
-                  'Coba lagi',
+                  context.l10n.commonRetry,
                   style: typography.caption.copyWith(
                     color: colors.accent,
                     fontWeight: FontWeight.w600,
@@ -671,11 +678,40 @@ LinearGradient _playerScrimGradient(QurafyColors colors) {
   );
 }
 
-String? _sleepTimerLabel(int? minutes) {
+String _resolveCatalogError(AppLocalizations l10n, MediaCatalogState catalog) {
+  switch (catalog.errorCode) {
+    case MediaCatalogErrorCode.recitersUnavailable:
+      return l10n.playerCatalogRecitersUnavailable;
+    case MediaCatalogErrorCode.noFullSurahReciter:
+      return l10n.playerCatalogNoFullSurahReciter;
+    case MediaCatalogErrorCode.reciterHasNoTracks:
+      return l10n.playerCatalogReciterHasNoTracks;
+    case null:
+      final msg = catalog.errorMessage;
+      return (msg == null || msg.isEmpty) ? l10n.playerLoadFailed : msg;
+  }
+}
+
+String _resolvePlaybackError(
+  AppLocalizations l10n,
+  MediaPlaybackState playback,
+) {
+  switch (playback.errorCode) {
+    case MediaPlaybackErrorCode.playFailed:
+      return l10n.playerPlaybackPlayFailed;
+    case MediaPlaybackErrorCode.loadFailed:
+      return l10n.playerPlaybackLoadFailed;
+    case null:
+      final msg = playback.errorMessage;
+      return (msg == null || msg.isEmpty) ? l10n.playerLoadFailed : msg;
+  }
+}
+
+String? _sleepTimerLabel(AppLocalizations l10n, int? minutes) {
   if (minutes == null) return null;
   final hours = minutes ~/ 60;
   final rest = minutes % 60;
-  if (hours == 0) return 'Mati $rest mnt';
-  if (rest == 0) return 'Mati $hours jam';
-  return 'Mati $hours j $rest mnt';
+  if (hours == 0) return l10n.playerSleepTimerMinutes(rest);
+  if (rest == 0) return l10n.playerSleepTimerHours(hours);
+  return l10n.playerSleepTimerHoursMinutes(hours, rest);
 }

@@ -88,14 +88,14 @@ class _SurahPickerSheetState extends State<SurahPickerSheet> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const PlayerSheetHeader(
-                        title: 'Pilih surah',
-                        subtitle: 'Ketuk surah untuk langsung memutarnya.',
+                      PlayerSheetHeader(
+                        title: context.l10n.playerSelectSurah,
+                        subtitle: context.l10n.playerSelectSurahSubtitle,
                       ),
                       const SizedBox(height: 12.0),
                       QfTextField(
                         controller: _searchController,
-                        hint: 'Cari surah...',
+                        hint: context.l10n.playerSearchSurahHint,
                         onChanged: (value) => setState(() => _query = value),
                         prefixIcon: Icon(
                           LucideIcons.search,
@@ -105,7 +105,7 @@ class _SurahPickerSheetState extends State<SurahPickerSheet> {
                         suffixIcon: _query.isEmpty
                             ? null
                             : IconButton(
-                                tooltip: 'Hapus pencarian',
+                                tooltip: context.l10n.playerClearSearchTooltip,
                                 icon: Icon(
                                   LucideIcons.x,
                                   size: 18.0,
@@ -122,7 +122,7 @@ class _SurahPickerSheetState extends State<SurahPickerSheet> {
                         child: indexes.isEmpty
                             ? Center(
                                 child: Text(
-                                  'Surah tidak ditemukan',
+                                  context.l10n.playerSurahNotFound,
                                   style: typography.body.copyWith(
                                     color: colors.muted,
                                   ),
@@ -206,7 +206,7 @@ class _SurahPickerSheetState extends State<SurahPickerSheet> {
                                                 ),
                                                 const SizedBox(height: 2.0),
                                                 Text(
-                                                  '${track.surah.translation} • ${track.surah.totalVerses} ayat',
+                                                  '${track.surah.translation} • ${context.l10n.playerAyahCount(track.surah.totalVerses)}',
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,

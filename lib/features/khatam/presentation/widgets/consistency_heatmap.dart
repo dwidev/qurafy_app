@@ -22,6 +22,7 @@ class QurafyConsistencyHeatmap extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Container(
       padding: QurafySpacing.all4,
@@ -34,7 +35,7 @@ class QurafyConsistencyHeatmap extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'KONSISTENSI BACAAN',
+            l10n.khatamConsistencyTitleUpper,
             style: typography.label.copyWith(
               color: colors.muted,
               letterSpacing: 0.5,
@@ -87,11 +88,19 @@ class QurafyConsistencyHeatmap extends StatelessWidget {
           // Legend below: Done -> Missed -> Upcoming
           Row(
             children: [
-              _buildLegendItem(context, colors.accentSoft, 'Selesai'),
+              _buildLegendItem(
+                context,
+                colors.accentSoft,
+                l10n.khatamStatusCompleted,
+              ),
               const SizedBox(width: QurafySpacing.space3),
-              _buildLegendItem(context, colors.edge, 'Terlewat'),
+              _buildLegendItem(context, colors.edge, l10n.khatamStatusMissed),
               const SizedBox(width: QurafySpacing.space3),
-              _buildLegendItem(context, colors.edgeSoft, 'Mendatang'),
+              _buildLegendItem(
+                context,
+                colors.edgeSoft,
+                l10n.khatamStatusUpcoming,
+              ),
             ],
           ),
         ],

@@ -36,11 +36,11 @@ class ReminderTime {
 
   /// Jadwal berikutnya dalam waktu lokal. `null` berarti tidak ada jadwal
   /// berikutnya, dan itu bukan kesalahan.
-  static String? formatNextSendAt(DateTime? nextSendAt) {
+  static String? formatNextSendAt(DateTime? nextSendAt, {String? locale}) {
     if (nextSendAt == null) return null;
     return DateFormat(
       'EEEE, d MMM • HH:mm',
-      'id_ID',
+      locale ?? 'id_ID',
     ).format(nextSendAt.toLocal());
   }
 }

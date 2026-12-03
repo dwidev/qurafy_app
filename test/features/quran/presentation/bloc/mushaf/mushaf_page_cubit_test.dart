@@ -55,12 +55,15 @@ void main() {
   blocTest<MushafPageCubit, MushafPageState>(
     'emits [MushafPageLoading, MushafPageLoaded] and preloads adjacent pages',
     build: () {
-      when(() => mockUseCase(const GetMushafPageParams(page: 3)))
-          .thenAnswer((_) async => const Right(tPage3));
-      when(() => mockUseCase(const GetMushafPageParams(page: 2)))
-          .thenAnswer((_) async => const Right(tPage2));
-      when(() => mockUseCase(const GetMushafPageParams(page: 4)))
-          .thenAnswer((_) async => const Right(tPage4));
+      when(() => mockUseCase(any())).thenAnswer((inv) async {
+        final params = inv.positionalArguments.first as GetMushafPageParams;
+        return switch (params.page) {
+          3 => const Right(tPage3),
+          2 => const Right(tPage2),
+          4 => const Right(tPage4),
+          _ => const Right(tPage3),
+        };
+      });
       return MushafPageCubit(mockUseCase, mockCachedUseCase);
     },
     act: (cubit) => cubit.loadPage(3),
@@ -73,7 +76,7 @@ void main() {
   blocTest<MushafPageCubit, MushafPageState>(
     'emits [MushafPageLoading, MushafPageError] on failure',
     build: () {
-      when(() => mockUseCase(const GetMushafPageParams(page: 999))).thenAnswer(
+      when(() => mockUseCase(any())).thenAnswer(
         (_) async => const Left(
           ServerFailure(
             message: 'Nomor halaman harus antara 1 dan 604.',

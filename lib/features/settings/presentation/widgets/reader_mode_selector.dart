@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_segmented_tabs.dart';
 
 /// Pemilih mode baca: per ayat, atau per halaman (mushaf).
@@ -34,7 +35,10 @@ class ReaderModeSelector extends StatelessWidget {
       child: IgnorePointer(
         ignoring: !enabled,
         child: QfSegmentedTabs(
-          labels: const ['Per Ayat', 'Mushaf'],
+          labels: [
+            context.l10n.settingsReaderModeVerse,
+            context.l10n.settingsReaderModeMushaf,
+          ],
           icons: const [LucideIcons.list, LucideIcons.bookOpen],
           selectedIndex: isMushaf ? 1 : 0,
           onChanged: (index) => onModeChanged(index == 1 ? 'mushaf' : 'verse'),

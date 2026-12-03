@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_segmented_tabs.dart';
 
 /// Periode tanggal yang dipilih pada pemilih rentang waktu (mingguan / bulanan /
@@ -24,7 +25,6 @@ class DatePeriodTabs extends StatelessWidget {
     required this.onPeriodChanged,
   });
 
-  static const _labels = ['Mingguan', 'Bulanan', 'Tahunan', 'Semua'];
   static const _periods = [
     DatePeriod.week,
     DatePeriod.month,
@@ -34,8 +34,14 @@ class DatePeriodTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return QfSegmentedTabs(
-      labels: _labels,
+      labels: [
+        l10n.corePeriodWeekly,
+        l10n.corePeriodMonthly,
+        l10n.corePeriodYearly,
+        l10n.corePeriodAllTime,
+      ],
       selectedIndex: _periods.indexOf(selectedPeriod),
       onChanged: (index) => onPeriodChanged(_periods[index]),
     );

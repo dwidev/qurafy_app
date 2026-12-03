@@ -5,6 +5,12 @@
 /// berbeda antar layar ("Agt" vs "Agu" pernah muncul bersamaan).
 library;
 
+import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart';
+
+import '../../../../core/extensions/context_extension.dart';
+import '../../domain/entities/pause_reason.dart';
+
 const List<String> indoMonthNames = [
   'Januari',
   'Februari',
@@ -80,4 +86,36 @@ bool isSameDate(DateTime a, DateTime b) =>
 DateTime todayDate() {
   final now = DateTime.now();
   return DateTime(now.year, now.month, now.day);
+}
+
+/// Format tanggal panjang sesuai locale aktif, mis. `6 September 2026`.
+String formatLocalizedLongDate(BuildContext context, DateTime dt) => DateFormat(
+  'd MMMM yyyy',
+  Localizations.localeOf(context).toString(),
+).format(dt);
+
+/// Format tanggal pendek sesuai locale aktif, mis. `6 Sep 2026`.
+String formatLocalizedShortDate(BuildContext context, DateTime dt) =>
+    DateFormat(
+      'd MMM yyyy',
+      Localizations.localeOf(context).toString(),
+    ).format(dt);
+
+/// Format tanggal tanpa tahun sesuai locale aktif, mis. `6 Sep`.
+String formatLocalizedDayMonth(BuildContext context, DateTime dt) =>
+    DateFormat('d MMM', Localizations.localeOf(context).toString()).format(dt);
+
+/// Label alasan jeda terlokalisasi untuk [PauseReason].
+String localizedPauseReason(BuildContext context, PauseReason reason) {
+  final l10n = context.l10n;
+  return switch (reason) {
+    PauseReason.sick => l10n.khatamPauseReasonSick,
+    PauseReason.travel => l10n.khatamPauseReasonTravel,
+    PauseReason.work => l10n.khatamPauseReasonWork,
+    PauseReason.menstruation => l10n.khatamPauseReasonMenstruation,
+    PauseReason.family => l10n.khatamPauseReasonFamily,
+    PauseReason.rest => l10n.khatamPauseReasonRest,
+    PauseReason.other => l10n.khatamPauseReasonOther,
+    PauseReason.postpartum => l10n.khatamPauseReasonPostpartum,
+  };
 }

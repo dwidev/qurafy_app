@@ -76,7 +76,7 @@ class ReciterPickerBottomSheet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Pilih Qari Murottal',
+                  context.l10n.settingsReciterPickerTitle,
                   style: typography.heading.copyWith(
                     fontWeight: FontWeight.bold,
                     color: colors.ink,
@@ -85,7 +85,7 @@ class ReciterPickerBottomSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 2.0),
                 Text(
-                  'Dengarkan cuplikan dan pilih qari favoritmu.',
+                  context.l10n.settingsReciterPickerSubtitle,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 12.0,
@@ -137,7 +137,7 @@ class ReciterPickerBottomSheet extends StatelessWidget {
                               color: colors.accent,
                             ),
                             label: Text(
-                              'Coba Lagi',
+                              context.l10n.commonRetry,
                               style: typography.caption.copyWith(
                                 color: colors.accent,
                                 fontWeight: FontWeight.bold,
@@ -156,7 +156,7 @@ class ReciterPickerBottomSheet extends StatelessWidget {
                     if (reciters.isEmpty) {
                       return Center(
                         child: Text(
-                          'Daftar qari tidak tersedia.',
+                          context.l10n.settingsRecitersUnavailable,
                           style: typography.body.copyWith(
                             color: colors.muted,
                             fontSize: 14.0,

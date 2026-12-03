@@ -134,7 +134,7 @@ class DashboardHeader extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          locationName ?? 'Aktifkan lokasi anda',
+                          locationName ?? context.l10n.homeEnableLocation,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: typography.caption.copyWith(
@@ -205,7 +205,7 @@ class DashboardHeader extends StatelessWidget {
                   Icon(info.icon, size: 13.0, color: colors.accent),
                   const SizedBox(width: 5),
                   Text(
-                    '${info.label} $formattedTime',
+                    '${prayerLabel(context.l10n, activeTime)} $formattedTime',
                     style: typography.caption.copyWith(
                       color: colors.body,
                       fontWeight: FontWeight.bold,

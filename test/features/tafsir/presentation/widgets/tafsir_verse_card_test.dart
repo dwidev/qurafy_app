@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/router/params/tafsir_route_params.dart';
 import 'package:qurafy_app/features/tafsir/presentation/widgets/tafsir_verse_card.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 const _longVerse =
     'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ '
@@ -18,6 +19,9 @@ const _longTranslation =
 
 Widget _wrapper(TafsirRouteParams params) {
   return MaterialApp(
+    locale: const Locale('id'),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
     theme: QurafyTheme.light,
     home: Scaffold(
       body: SingleChildScrollView(

@@ -7,7 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 @lazySingleton
 class KhatamArchiveFileService {
-  Future<ShareResult> shareCsv(List<int> bytes) async {
+  Future<ShareResult> shareCsv(List<int> bytes, {String? title}) async {
     final directory = await getTemporaryDirectory();
     final file = File('${directory.path}/qurafy-khatam-archive.csv');
     await file.writeAsBytes(Uint8List.fromList(bytes), flush: true);
@@ -16,7 +16,7 @@ class KhatamArchiveFileService {
       return await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path, mimeType: 'text/csv')],
-          title: 'Arsip Khatam Qurafy',
+          title: title ?? 'Arsip Khatam Qurafy',
         ),
       );
     } finally {
@@ -24,9 +24,9 @@ class KhatamArchiveFileService {
     }
   }
 
-  Future<ShareResult> shareSummary(String text) {
+  Future<ShareResult> shareSummary(String text, {String? title}) {
     return SharePlus.instance.share(
-      ShareParams(text: text, title: 'Perjalanan Khatam'),
+      ShareParams(text: text, title: title ?? 'Perjalanan Khatam'),
     );
   }
 }

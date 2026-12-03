@@ -45,7 +45,7 @@ class HomeEmptyState extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'Assalamu\'alaikum, ',
+                context.l10n.homeGreetingAssalamualaikumWithSpace,
                 style: typography.body.copyWith(
                   color: colors.muted,
                   fontSize: 14.5,
@@ -69,7 +69,7 @@ class HomeEmptyState extends StatelessWidget {
 
           // Title Lora
           Text(
-            'Mulai perjalanan\nkhatammu',
+            context.l10n.homeEmptyTitle,
             style: typography.fontVoice.copyWith(
               color: colors.ink,
               fontSize: 28.0,
@@ -83,7 +83,7 @@ class HomeEmptyState extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             child: Text(
-              'Tentukan targetmu, Qurafy susun\njadwal bacaan harian sampai selesai.',
+              context.l10n.homeEmptySubtitle,
               style: typography.body.copyWith(
                 color: colors.muted,
                 fontSize: 14.0,
@@ -100,7 +100,7 @@ class HomeEmptyState extends StatelessWidget {
               onPressed: onCreatePlanPressed,
               variant: QfButtonVariant.dark,
               size: QfButtonSize.lg,
-              label: 'Buat Plan Khatam',
+              label: context.l10n.homeCreatePlanCta,
             ),
           ),
           const SizedBox(height: QurafySpacing.space4),
@@ -109,7 +109,7 @@ class HomeEmptyState extends StatelessWidget {
           GestureDetector(
             onTap: () => context.go(AppRouter.surahPath),
             child: Text(
-              'atau jelajahi surah bebas',
+              context.l10n.homeOrExploreSurah,
               style: typography.body.copyWith(
                 color: colors.muted,
                 fontSize: 14.0,

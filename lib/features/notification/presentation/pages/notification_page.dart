@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
@@ -11,6 +12,7 @@ import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_segmented_tabs.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import '../../domain/entities/notification_category.dart';
 import '../../domain/entities/notification_item.dart';
@@ -21,7 +23,7 @@ import '../widgets/notification_item_card.dart';
 import '../widgets/notification_list_skeleton.dart';
 import '../widgets/notification_navigation.dart';
 
-/// Label dan emblem tiap penyaring daftar.
+/// Label tiap penyaring daftar.
 ///
 /// Labelnya hidup di sini, bukan di `NotificationCategory`, karena ini kosakata
 /// tampilan — kategori itu sendiri tetap hanya memegang nilai wire-nya.
@@ -30,11 +32,14 @@ import '../widgets/notification_navigation.dart';
 /// dibangun dari daftar itu dan labelnya dibaca wajib. `recap` dan `kelompok`
 /// tidak ada di sini karena keduanya bukan penyaring — ia tetap tampil di tab
 /// "Semua" dengan ikonnya sendiri.
-const Map<NotificationCategory, String> _categoryLabels = {
-  NotificationCategory.reminder: 'Khatam',
-  NotificationCategory.pencapaian: 'Pencapaian',
-  NotificationCategory.hikmah: 'Hikmah',
-};
+String _categoryLabel(AppLocalizations l10n, NotificationCategory category) {
+  return switch (category) {
+    NotificationCategory.reminder => l10n.notifCategoryKhatam,
+    NotificationCategory.pencapaian => l10n.notifCategoryAchievements,
+    NotificationCategory.hikmah => l10n.notifCategoryWisdom,
+    NotificationCategory.recap || NotificationCategory.kelompok => '',
+  };
+}
 
 /// Kelompok waktu pada daftar: Hari Ini, Kemarin, lalu tanggal yang lebih lama.
 enum _DateBucket { today, yesterday, earlier }
@@ -66,31 +71,16 @@ _DateBucket _bucketOf(DateTime dt) {
   return _DateBucket.earlier;
 }
 
-String _bucketLabel(_DateBucket bucket, DateTime sample) {
+String _bucketLabel(BuildContext context, _DateBucket bucket, DateTime sample) {
+  final l10n = context.l10n;
   switch (bucket) {
     case _DateBucket.today:
-      return 'Hari Ini';
+      return l10n.notifBucketToday;
     case _DateBucket.yesterday:
-      return 'Kemarin';
+      return l10n.notifBucketYesterday;
     case _DateBucket.earlier:
-      const months = [
-        'Januari',
-        'Februari',
-        'Maret',
-        'April',
-        'Mei',
-        'Juni',
-        'Juli',
-        'Agustus',
-        'September',
-        'Oktober',
-        'November',
-        'Desember',
-      ];
-      // Juga dalam waktu lokal: pembaca melihat tanggal yang ia alami, bukan
-      // tanggal UTC yang bisa berbeda satu hari dari kalender di tangannya.
-      final local = sample.toLocal();
-      return '${local.day} ${months[local.month - 1]} ${local.year}';
+      final locale = Localizations.localeOf(context).toString();
+      return DateFormat('d MMMM yyyy', locale).format(sample.toLocal());
   }
 }
 
@@ -208,6 +198,7 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Scaffold(
       // Latar `paper` putih polos, bukan abu `#FAFAFA` yang dulu ditulis
@@ -228,7 +219,7 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Pemberitahuan',
+          l10n.notifTitle,
           style: typography.heading.copyWith(
             // w500, bukan bold: judul layar dibedakan dari isinya oleh ukuran
             // dan warna, bukan oleh ketebalan huruf.
@@ -256,7 +247,7 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: Text(
-                  'Tandai dibaca',
+                  l10n.notifMarkAllRead,
                   style: typography.label.copyWith(
                     color: colors.accent,
                     fontWeight: FontWeight.w600,
@@ -290,8 +281,8 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
         },
         builder: (context, state) => Column(
           children: [
-            _filterBar(colors, typography),
-            Expanded(child: _buildBody(state, colors, typography)),
+            _filterBar(l10n, colors, typography),
+            Expanded(child: _buildBody(context, state, colors, typography)),
           ],
         ),
       ),
@@ -303,7 +294,11 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
     return state.items.where((item) => !item.isRead).length;
   }
 
-  Widget _filterBar(QurafyColors colors, QurafyTypography typography) {
+  Widget _filterBar(
+    AppLocalizations l10n,
+    QurafyColors colors,
+    QurafyTypography typography,
+  ) {
     // Daftar penyaring datar: "Semua" + tiap kategori yang bisa difilter.
     // Urutannya menentukan indeks tab pada [QfSegmentedTabs].
     final categories = <NotificationCategory?>[
@@ -311,9 +306,9 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
       ...NotificationCategory.filterable,
     ];
     final labels = [
-      'Semua',
+      l10n.notifFilterAll,
       for (final category in NotificationCategory.filterable)
-        _categoryLabels[category]!,
+        _categoryLabel(l10n, category),
     ];
 
     return Container(
@@ -330,10 +325,12 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
   }
 
   Widget _buildBody(
+    BuildContext context,
     NotificationListState state,
     QurafyColors colors,
     QurafyTypography typography,
   ) {
+    final l10n = context.l10n;
     if (state is NotificationListLoading) {
       return const QfShimmer(child: QfNotificationListSkeleton());
     }
@@ -356,7 +353,7 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
               QfButton(
                 variant: QfButtonVariant.dark,
                 size: QfButtonSize.md,
-                label: 'Coba Lagi',
+                label: l10n.commonRetry,
                 onPressed: _reload,
               ),
             ],
@@ -371,7 +368,7 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
     final isLoadingMore =
         state is NotificationListLoaded && state.isLoadingMore;
 
-    if (items.isEmpty) return _emptyState(colors, typography);
+    if (items.isEmpty) return _emptyState(l10n, colors, typography);
 
     // Susun ulang daftar menjadi kelompok tanggal + barisnya, lalu ratakan
     // kembali supaya `ListView` tetap bisa memasang tiap baris satu per satu.
@@ -381,7 +378,9 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
       final bucket = _bucketOf(items[index].createdAt);
       if (bucket != currentBucket) {
         currentBucket = bucket;
-        entries.add(_FeedHeader(_bucketLabel(bucket, items[index].createdAt)));
+        entries.add(
+          _FeedHeader(_bucketLabel(context, bucket, items[index].createdAt)),
+        );
       }
       // Baris terakhir sebuah kelompok adalah baris yang kelompoknya berbeda
       // dengan baris berikutnya, atau baris terakhir pada daftar.
@@ -453,7 +452,11 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
     );
   }
 
-  Widget _emptyState(QurafyColors colors, QurafyTypography typography) {
+  Widget _emptyState(
+    AppLocalizations l10n,
+    QurafyColors colors,
+    QurafyTypography typography,
+  ) {
     final hasFilter = _category != null;
     return Center(
       child: Padding(
@@ -476,9 +479,7 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
             ),
             const SizedBox(height: QurafySpacing.space4),
             Text(
-              hasFilter
-                  ? 'Tidak ada di kategori ini'
-                  : 'Belum ada pemberitahuan',
+              hasFilter ? l10n.notifEmptyCategoryTitle : l10n.notifEmptyTitle,
               textAlign: TextAlign.center,
               style: typography.body.copyWith(
                 // w500, bukan bold. Keadaan kosong bukan peringatan: tidak ada
@@ -493,9 +494,8 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
             const SizedBox(height: 6),
             Text(
               hasFilter
-                  ? 'Coba pilih kategori lain, atau lihat semua pemberitahuan.'
-                  : 'Pengingat rencana, pencapaian, dan mutiara ayat akan '
-                        'tampil di sini.',
+                  ? l10n.notifEmptyCategorySubtitle
+                  : l10n.notifEmptySubtitle,
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 12.5,
@@ -508,7 +508,7 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
               TextButton(
                 onPressed: () => _selectCategory(null),
                 style: TextButton.styleFrom(foregroundColor: colors.accent),
-                child: const Text('Lihat Semua'),
+                child: Text(l10n.notifSeeAll),
               ),
             ],
           ],
