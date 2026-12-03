@@ -81,34 +81,39 @@ class _ActiveFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(100),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(8, 2, 6, 2),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(100),
-          border: Border.all(color: colors.edge, width: 1.0),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (withIcon) ...[
-              Icon(LucideIcons.calendarDays, size: 11.0, color: colors.muted),
-              const SizedBox(width: 4),
-            ],
-            Text(
-              label,
-              style: typography.caption.copyWith(
-                color: colors.ink,
-                fontSize: 10.5,
-                fontWeight: FontWeight.bold,
+    // Material + InkWell dengan radius yang sama: splash tergambar di atas
+    // permukaan chip dan ikut ter-clip, bukan kotak yang melebar keluar.
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(100),
+        side: BorderSide(color: colors.edge),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(100),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 2, 6, 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (withIcon) ...[
+                Icon(LucideIcons.calendarDays, size: 11.0, color: colors.muted),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                label,
+                style: typography.caption.copyWith(
+                  color: colors.ink,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Icon(LucideIcons.x, size: 11.0, color: colors.muted),
-          ],
+              const SizedBox(width: 4),
+              Icon(LucideIcons.x, size: 11.0, color: colors.muted),
+            ],
+          ),
         ),
       ),
     );

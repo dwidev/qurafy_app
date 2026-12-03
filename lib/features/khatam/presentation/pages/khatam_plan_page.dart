@@ -850,13 +850,10 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                           const ClearTodayFilterEvent(),
                                         );
                                       },
-                                      filterAction: PopupMenuButton<String>(
+                                      filterAction: _FilterTrigger(
+                                        isActive:
+                                            activeFilter != ScheduleFilter.all,
                                         onSelected: _selectFilter,
-                                        tooltip: l10n.khatamFilterLabel,
-                                        offset: const Offset(0, 6),
-                                        constraints: const BoxConstraints(
-                                          minWidth: 232.0,
-                                        ),
                                         itemBuilder: (context) => [
                                           PopupMenuItem<String>(
                                             enabled: false,
@@ -915,11 +912,6 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                                 ScheduleFilter.completed,
                                           ),
                                         ],
-                                        child: _FilterTrigger(
-                                          isActive:
-                                              activeFilter !=
-                                              ScheduleFilter.all,
-                                        ),
                                       ),
                                     ),
                                     const SizedBox(height: 12),
@@ -1014,43 +1006,77 @@ enum _PlanAction { editTarget, pause, cancelTarget }
 /// Netral di kedua keadaan; penanda "sedang menyaring" cukup lewat ikon, bukan
 /// warna hijau.
 class _FilterTrigger extends StatelessWidget {
-  final bool isActive;
+  static const double _radius = 10.0;
 
-  const _FilterTrigger({required this.isActive});
+  final bool isActive;
+  final ValueChanged<String> onSelected;
+  final List<PopupMenuEntry<String>> Function(BuildContext context) itemBuilder;
+
+  const _FilterTrigger({
+    required this.isActive,
+    required this.onSelected,
+    required this.itemBuilder,
+  });
+
+  Future<void> _openMenu(BuildContext context) async {
+    final box = context.findRenderObject()! as RenderBox;
+    final overlay =
+        Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    final buttonRect = Rect.fromPoints(
+      box.localToGlobal(Offset.zero, ancestor: overlay),
+      box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay),
+    );
+
+    final selected = await showMenu<String>(
+      context: context,
+      // Sama seperti PopupMenuButton: menu menempel di bawah tombol.
+      position: RelativeRect.fromRect(
+        buttonRect.shift(const Offset(0, 6)),
+        Offset.zero & overlay.size,
+      ),
+      constraints: const BoxConstraints(minWidth: 232.0),
+      items: itemBuilder(context),
+    );
+    if (selected != null) onSelected(selected);
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: colors.edgeSoft,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: isActive ? colors.edge : Colors.transparent,
-          width: 1,
-        ),
+    return Material(
+      color: colors.edgeSoft,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(_radius),
+        side: BorderSide(color: isActive ? colors.edge : Colors.transparent),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            LucideIcons.listFilter,
-            size: 14,
-            color: isActive ? colors.ink : colors.body,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(_radius),
+        onTap: () => _openMenu(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                LucideIcons.listFilter,
+                size: 14,
+                color: isActive ? colors.ink : colors.body,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                context.l10n.khatamFilterLabel,
+                style: typography.caption.copyWith(
+                  color: isActive ? colors.ink : colors.body,
+                  fontWeight: isActive ? FontWeight.bold : FontWeight.w600,
+                  fontSize: 11.5,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 5),
-          Text(
-            context.l10n.khatamFilterLabel,
-            style: typography.caption.copyWith(
-              color: isActive ? colors.ink : colors.body,
-              fontWeight: isActive ? FontWeight.bold : FontWeight.w600,
-              fontSize: 11.5,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
