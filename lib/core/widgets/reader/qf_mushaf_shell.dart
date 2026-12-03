@@ -422,11 +422,10 @@ class QfMushafShellState extends State<QfMushafShell>
           listenWhen: (previous, current) =>
               previous.errorMessage != current.errorMessage,
           listener: (context, state) {
-            final errorMessage = state.errorMessage;
-            if (errorMessage != null) {
+            if (state.errorMessage != null) {
               QfMiniToast.show(
                 context,
-                errorMessage,
+                context.l10n.quranAudioPlaybackFailed,
                 icon: LucideIcons.alertCircle,
               );
             }

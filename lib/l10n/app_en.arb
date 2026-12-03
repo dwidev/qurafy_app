@@ -52,6 +52,12 @@
   "loginTermsAnd": " and ",
   "loginPrivacyLink": "Privacy Policy",
   "loginTermsSuffix": ".",
+  "authSignInCancelled": "Google sign-in cancelled.",
+  "authSignInDenied": "Google declined the sign-in. Try again or choose another account.",
+  "authNetworkError": "No internet connection. Check your network and try again.",
+  "authSessionExpired": "Your Google session ended. Sign in again to continue.",
+  "authSignInFailed": "Couldn't sign in with Google. Try again.",
+  "authIdTokenMissing": "Couldn't get the Firebase ID token. Try again.",
   "locationTitle": "Turn on location",
   "locationSubtitle": "So prayer times and reading reminders match where you are, Qurafy needs to know your time zone.",
   "locationTimezoneTitle": "Time zone",
@@ -1745,6 +1751,7 @@
       }
     }
   },
+  "quranAudioPlaybackFailed": "Couldn't play the audio. Try again in a moment.",
   "quranReaderPreferencesTooltip": "Reading preferences",
   "quranTajweedAppBarTitle": "Tajweed guide",
   "quranTajweedBackTooltip": "Back",
@@ -2451,6 +2458,7 @@
   "subStatusGrace": "Grace period",
   "subStatusLoadFailed": "Couldn't load status",
   "subStatusRefunded": "Refunded",
+  "subStatusUnknown": "Subscription status is unknown. Reload the page.",
   "subSubscribeCtaWithPrice": "Subscribe {cycle} · {price}",
   "@subSubscribeCtaWithPrice": {
     "placeholders": {

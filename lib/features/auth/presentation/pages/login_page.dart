@@ -49,6 +49,21 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
+  /// Pesan siap tampil untuk kegagalan masuk. Kode auth yang stabil dipetakan
+  /// ke copy lokal; kode lain (mis. dari Firebase) memakai pesan aslinya.
+  String _authMessage(AuthFailureState state) {
+    final l10n = context.l10n;
+    return switch (state.code) {
+      'AUTH_SIGN_IN_CANCELLED' => l10n.authSignInCancelled,
+      'AUTH_ACCESS_DENIED' => l10n.authSignInDenied,
+      'AUTH_NETWORK_ERROR' => l10n.authNetworkError,
+      'AUTH_SESSION_EXPIRED' => l10n.authSessionExpired,
+      'AUTH_ID_TOKEN_MISSING' => l10n.authIdTokenMissing,
+      'AUTH_SIGN_IN_FAILED' => l10n.authSignInFailed,
+      _ => state.message,
+    };
+  }
+
   static const List<String> _marqueeVerses = [
     'إِنَّا نَحْنُ نَزَّلْنَا الذِّكْرَ وَإِنَّا لَهُ لَحَافِظُونَ',
     'كِتَابٌ أَنْزَلْنَاهُ إِلَيْكَ مُبَارَكٌ لِيَدَّبَّرُوا آيَاتِهِ',
@@ -87,7 +102,7 @@ class _LoginPageState extends State<LoginPage> {
             if (state is Authenticated) {
               context.read<OnboardingGateCubit>().resolve();
             } else if (state is AuthFailureState) {
-              QfSnackBar.error(context, state.message);
+              QfSnackBar.error(context, _authMessage(state));
             }
           },
           builder: (context, state) {

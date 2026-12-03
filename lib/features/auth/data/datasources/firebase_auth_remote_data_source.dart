@@ -26,7 +26,8 @@ class FirebaseAuthRemoteDataSourceImpl implements FirebaseAuthRemoteDataSource {
       final googleUser = await _googleSignIn.signIn();
       if (googleUser == null) {
         throw const UnauthorizedException(
-          message: 'Sign-in Google dibatalkan oleh pengguna.',
+          message: 'Google sign-in cancelled.',
+          code: 'AUTH_SIGN_IN_CANCELLED',
         );
       }
 
@@ -43,42 +44,47 @@ class FirebaseAuthRemoteDataSourceImpl implements FirebaseAuthRemoteDataSource {
 
       if (idToken == null || idToken.isEmpty) {
         throw const ServerException(
-          message: 'Gagal memperoleh Firebase ID Token.',
+          message: 'Could not get the Firebase ID token.',
+          code: 'AUTH_ID_TOKEN_MISSING',
         );
       }
 
       return idToken;
     } on PlatformException catch (e) {
-      throw ServerException(message: _googleSignInMessage(e), code: e.code);
+      throw ServerException(
+        message: 'Google sign-in failed.',
+        code: _googleSignInErrorCode(e),
+      );
     } on FirebaseAuthException catch (e) {
       throw ServerException(
-        message: e.message ?? 'Autentikasi Firebase gagal.',
+        message: e.message ?? 'Firebase authentication failed.',
         code: e.code,
       );
     } catch (e) {
       if (e is UnauthorizedException || e is ServerException) rethrow;
       throw const ServerException(
-        message: 'Gagal masuk dengan Google. Coba lagi.',
+        message: 'Google sign-in failed. Try again.',
+        code: 'AUTH_SIGN_IN_FAILED',
       );
     }
   }
 
-  /// Menerjemahkan kegagalan plugin Google Sign-In menjadi kalimat yang bisa
-  /// dibaca pengguna, alih-alih dump platform mentah.
-  static String _googleSignInMessage(PlatformException e) {
+  /// Menerjemahkan kegagalan plugin Google Sign-In menjadi kode stabil yang
+  /// dilokalkan oleh UI, alih-alih dump platform mentah.
+  static String _googleSignInErrorCode(PlatformException e) {
     final reason = '${e.message ?? ''} ${e.details ?? ''}'.toLowerCase();
     if (reason.contains('access_denied')) {
-      return 'Google menolak permintaan masuk. Coba lagi atau pilih akun lain.';
+      return 'AUTH_ACCESS_DENIED';
     }
     switch (e.code) {
       case 'sign_in_canceled':
-        return 'Masuk dengan Google dibatalkan.';
+        return 'AUTH_SIGN_IN_CANCELLED';
       case 'network_error':
-        return 'Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.';
+        return 'AUTH_NETWORK_ERROR';
       case 'sign_in_required':
-        return 'Sesi Google berakhir. Masuk lagi untuk melanjutkan.';
+        return 'AUTH_SESSION_EXPIRED';
       default:
-        return 'Gagal masuk dengan Google. Coba lagi.';
+        return 'AUTH_SIGN_IN_FAILED';
     }
   }
 
