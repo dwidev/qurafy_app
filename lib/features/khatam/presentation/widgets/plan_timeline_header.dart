@@ -8,14 +8,16 @@ class PlanTimelineHeader extends StatelessWidget {
   final String activeFilter;
   final String activeFilterLabel;
   final VoidCallback onClearFilter;
-  final VoidCallback onOpenFilterMenu;
+
+  /// Pemicu menu filter (dropdown) yang diletakkan sejajar header section.
+  final Widget? filterAction;
 
   const PlanTimelineHeader({
     super.key,
     required this.activeFilter,
     required this.activeFilterLabel,
     required this.onClearFilter,
-    required this.onOpenFilterMenu,
+    this.filterAction,
   });
 
   @override
@@ -29,7 +31,7 @@ class PlanTimelineHeader extends StatelessWidget {
       children: [
         Expanded(
           // Wrap, bukan Row: label + chip filter harus turun baris sendiri saat
-          // layar sempit, bukan meluber menabrak tombol Filter.
+          // layar sempit, bukan meluber ke luar layar.
           child: Wrap(
             spacing: 8.0,
             runSpacing: 4.0,
@@ -54,49 +56,7 @@ class PlanTimelineHeader extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: 8),
-        InkWell(
-          onTap: onOpenFilterMenu,
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: activeFilter != ScheduleFilter.all
-                  ? colors.accent.withValues(alpha: 0.12)
-                  : colors.edgeSoft,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: activeFilter != ScheduleFilter.all
-                    ? colors.accent.withValues(alpha: 0.3)
-                    : Colors.transparent,
-                width: 1,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  LucideIcons.listFilter,
-                  size: 14,
-                  color: activeFilter != ScheduleFilter.all
-                      ? colors.accent
-                      : colors.body,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  l10n.khatamFilterLabel,
-                  style: typography.caption.copyWith(
-                    color: activeFilter != ScheduleFilter.all
-                        ? colors.accent
-                        : colors.body,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 11.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+        if (filterAction != null) ...[const SizedBox(width: 8), filterAction!],
       ],
     );
   }
@@ -121,37 +81,39 @@ class _ActiveFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(100),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(8, 2, 6, 2),
-        decoration: BoxDecoration(
-          color: colors.accent.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(100),
-          border: Border.all(
-            color: colors.accent.withValues(alpha: 0.3),
-            width: 1.0,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (withIcon) ...[
-              Icon(LucideIcons.calendarDays, size: 11.0, color: colors.accent),
-              const SizedBox(width: 4),
-            ],
-            Text(
-              label,
-              style: typography.caption.copyWith(
-                color: colors.accent,
-                fontSize: 10.5,
-                fontWeight: FontWeight.bold,
+    // Material + InkWell dengan radius yang sama: splash tergambar di atas
+    // permukaan chip dan ikut ter-clip, bukan kotak yang melebar keluar.
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(100),
+        side: BorderSide(color: colors.edge),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(100),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 2, 6, 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (withIcon) ...[
+                Icon(LucideIcons.calendarDays, size: 11.0, color: colors.muted),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                label,
+                style: typography.caption.copyWith(
+                  color: colors.ink,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Icon(LucideIcons.x, size: 11.0, color: colors.accent),
-          ],
+              const SizedBox(width: 4),
+              Icon(LucideIcons.x, size: 11.0, color: colors.muted),
+            ],
+          ),
         ),
       ),
     );

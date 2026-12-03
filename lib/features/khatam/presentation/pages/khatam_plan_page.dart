@@ -39,7 +39,6 @@ import '../widgets/plan_timeline_header.dart';
 import '../widgets/plan_timeline_list.dart';
 import '../widgets/recovery_plan_sheet.dart';
 import '../widgets/resume_shift_dialog.dart';
-import '../widgets/schedule_filter_sheet.dart';
 import '../widgets/schedule_timeline_skeleton.dart';
 import '../widgets/today_schedule_hero_card.dart';
 
@@ -262,6 +261,28 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   /// header tahu filter mana yang sedang menyala.
   void _selectFilter(String filter) {
     context.read<KhatamPlanBloc>().add(ChangeSchedulesFilterEvent(filter));
+  }
+
+  /// Satu baris menu filter. Pilihan dan efeknya sama dengan sheet filter lama;
+  /// hanya cara membukanya yang pindah ke app bar.
+  PopupMenuItem<String> _filterItem({
+    required String value,
+    required IconData icon,
+    required String label,
+    required bool isSelected,
+    int? count,
+  }) {
+    return PopupMenuItem<String>(
+      value: value,
+      height: 44.0,
+      padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space4),
+      child: _FilterMenuItem(
+        icon: icon,
+        label: label,
+        count: count,
+        isSelected: isSelected,
+      ),
+    );
   }
 
   /// Opsi "Hari ini" hanya ditawarkan saat penyaringan itu masuk akal.
@@ -829,23 +850,69 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                           const ClearTodayFilterEvent(),
                                         );
                                       },
-                                      onOpenFilterMenu: () {
-                                        ScheduleFilterSheet.show(
-                                          context,
-                                          activeFilter: activeFilter,
-                                          totalCount: totalCount,
-                                          // Opsi "Hari ini" ikut disembunyikan
-                                          // untuk rencana upcoming — filter
-                                          // itu hanya akan mengosongkan
-                                          // timeline.
-                                          showTodayOption:
-                                              isTodayOptionAvailable,
-                                          upcomingCount: upcomingCount,
-                                          completedCount: completedCount,
-                                          onFilterSelected: (newFilter) =>
-                                              _selectFilter(newFilter),
-                                        );
-                                      },
+                                      filterAction: _FilterTrigger(
+                                        isActive:
+                                            activeFilter != ScheduleFilter.all,
+                                        onSelected: _selectFilter,
+                                        itemBuilder: (context) => [
+                                          PopupMenuItem<String>(
+                                            enabled: false,
+                                            height: 34.0,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: QurafySpacing.space4,
+                                            ),
+                                            child: Text(
+                                              l10n.khatamFilterSheetTitle,
+                                              style: context.typography.caption
+                                                  .copyWith(
+                                                    color: context.colors.faint,
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    letterSpacing: 0.8,
+                                                  ),
+                                            ),
+                                          ),
+                                          if (isTodayOptionAvailable)
+                                            _filterItem(
+                                              value: ScheduleFilter.today,
+                                              icon: LucideIcons.calendarDays,
+                                              label: l10n.khatamFilterToday,
+                                              isSelected:
+                                                  activeFilter ==
+                                                  ScheduleFilter.today,
+                                            ),
+                                          _filterItem(
+                                            value: ScheduleFilter.all,
+                                            icon: LucideIcons.layoutList,
+                                            label:
+                                                l10n.khatamFilterAllSchedules,
+                                            count: totalCount,
+                                            isSelected:
+                                                activeFilter ==
+                                                ScheduleFilter.all,
+                                          ),
+                                          _filterItem(
+                                            value: ScheduleFilter.upcoming,
+                                            icon: LucideIcons.circle,
+                                            label: l10n
+                                                .khatamFilterRemainingTargets,
+                                            count: upcomingCount,
+                                            isSelected:
+                                                activeFilter ==
+                                                ScheduleFilter.upcoming,
+                                          ),
+                                          _filterItem(
+                                            value: ScheduleFilter.completed,
+                                            icon: LucideIcons.checkCircle2,
+                                            label: l10n
+                                                .khatamFilterCompletedTargets,
+                                            count: completedCount,
+                                            isSelected:
+                                                activeFilter ==
+                                                ScheduleFilter.completed,
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                     const SizedBox(height: 12),
 
@@ -934,6 +1001,143 @@ enum _PlanAction { editTarget, pause, cancelTarget }
 ///
 /// [isDestructive] menyalakan warna merah untuk aksi merusak (mis. batalkan
 /// target), memakai token `danger` agar konsisten di light & dark.
+/// Pemicu menu filter di baris header timeline.
+///
+/// Netral di kedua keadaan; penanda "sedang menyaring" cukup lewat ikon, bukan
+/// warna hijau.
+class _FilterTrigger extends StatelessWidget {
+  static const double _radius = 10.0;
+
+  final bool isActive;
+  final ValueChanged<String> onSelected;
+  final List<PopupMenuEntry<String>> Function(BuildContext context) itemBuilder;
+
+  const _FilterTrigger({
+    required this.isActive,
+    required this.onSelected,
+    required this.itemBuilder,
+  });
+
+  Future<void> _openMenu(BuildContext context) async {
+    final box = context.findRenderObject()! as RenderBox;
+    final overlay =
+        Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    final buttonRect = Rect.fromPoints(
+      box.localToGlobal(Offset.zero, ancestor: overlay),
+      box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay),
+    );
+
+    final selected = await showMenu<String>(
+      context: context,
+      // Sama seperti PopupMenuButton: menu menempel di bawah tombol.
+      position: RelativeRect.fromRect(
+        buttonRect.shift(const Offset(0, 6)),
+        Offset.zero & overlay.size,
+      ),
+      constraints: const BoxConstraints(minWidth: 232.0),
+      items: itemBuilder(context),
+    );
+    if (selected != null) onSelected(selected);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Material(
+      color: colors.edgeSoft,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(_radius),
+        side: BorderSide(color: isActive ? colors.edge : Colors.transparent),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(_radius),
+        onTap: () => _openMenu(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                LucideIcons.listFilter,
+                size: 14,
+                color: isActive ? colors.ink : colors.body,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                context.l10n.khatamFilterLabel,
+                style: typography.caption.copyWith(
+                  color: isActive ? colors.ink : colors.body,
+                  fontWeight: isActive ? FontWeight.bold : FontWeight.w600,
+                  fontSize: 11.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Satu pilihan filter di menu header timeline. Pilihan aktif ditandai centang
+/// di kanan, bukan latar hijau, supaya menunya tetap tenang.
+class _FilterMenuItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool isSelected;
+  final int? count;
+
+  const _FilterMenuItem({
+    required this.icon,
+    required this.label,
+    required this.isSelected,
+    this.count,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Row(
+      children: [
+        Icon(icon, size: 18.0, color: colors.body),
+        const SizedBox(width: QurafySpacing.space3),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: typography.body.copyWith(
+              color: colors.ink,
+              fontSize: 14.0,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            ),
+          ),
+        ),
+        if (count != null) ...[
+          const SizedBox(width: QurafySpacing.space2),
+          Text(
+            '$count',
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+        if (isSelected) ...[
+          const SizedBox(width: QurafySpacing.space2),
+          Icon(LucideIcons.check, size: 16.0, color: colors.accent),
+        ],
+      ],
+    );
+  }
+}
+
 class _PlanMenuItem extends StatelessWidget {
   final IconData icon;
   final String label;
