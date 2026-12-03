@@ -34,6 +34,7 @@ import '../../../features/settings/presentation/bloc/settings_bloc.dart';
 import '../../../features/settings/presentation/bloc/settings_state.dart';
 import '../../../features/share_card/presentation/share_card_data.dart';
 import '../../design_system/spacing.dart';
+import '../../localization/app_language.dart';
 import '../../di/injection.dart';
 import '../../extensions/context_extension.dart';
 import '../../reader/reader_completion_policy.dart';
@@ -788,7 +789,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
         verseLabel: '${verse.verseNumber}',
         arabicText: verse.textForFont('uthmanic'),
         arabicTextIndopak: verse.textIndopak ?? '',
-        translation: verse.translationIndo,
+        translation: verse.translationIndo(_activeLanguage(context)),
         positionLabel: context.l10n.coreJuzLabel(verse.juzNumber),
       ),
     );
@@ -1265,7 +1266,10 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                       _audioCubit.stop();
                       context.push(
                         AppRouter.tafsirPath,
-                        extra: TafsirRouteParams.fromVerse(verse),
+                        extra: TafsirRouteParams.fromVerse(
+                          verse,
+                          language: _activeLanguage(context),
+                        ),
                       );
                     },
                     onShareVerse: (verse) => _onShareVerse(context, verse),
@@ -1327,3 +1331,8 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     );
   }
 }
+
+/// Bahasa antarmuka aktif, dibaca dari locale yang sudah dipasang MaterialApp
+/// (sumbernya LocaleCubit). Tidak menambah dependensi provider baru.
+AppLanguage _activeLanguage(BuildContext context) =>
+    AppLanguage.fromCode(Localizations.localeOf(context).languageCode);

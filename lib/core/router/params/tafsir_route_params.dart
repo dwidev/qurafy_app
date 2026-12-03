@@ -1,5 +1,6 @@
 import '../../../features/quran/domain/entities/verse.dart';
 import '../../data/quran_data.dart';
+import '../../localization/app_language.dart';
 
 /// Data ayat yang dibawa ke ruang tafsir.
 ///
@@ -38,7 +39,10 @@ class TafsirRouteParams {
     return quranSurahs[surah - 1].name;
   }
 
-  factory TafsirRouteParams.fromVerse(Verse verse) {
+  factory TafsirRouteParams.fromVerse(
+    Verse verse, {
+    required AppLanguage language,
+  }) {
     return TafsirRouteParams(
       surah: verse.surahNumber,
       ayah: verse.verseNumber,
@@ -46,7 +50,7 @@ class TafsirRouteParams {
       surahNameArabic: verse.surahNameArabic ?? '',
       juz: verse.juzNumber,
       verseText: verse.textForFont(null),
-      translation: verse.translationIndo,
+      translation: verse.translationIndo(language),
     );
   }
 }

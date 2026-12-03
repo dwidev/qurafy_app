@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
 
 import '../../../../features/quran/domain/entities/verse.dart';
+import '../../../../core/localization/app_language.dart';
 import '../../../../features/quran/domain/utils/surah_bismillah_helper.dart';
 import '../../../design_system/spacing.dart';
 import '../../../extensions/context_extension.dart';
@@ -172,14 +173,18 @@ class QfVerseListView extends StatelessWidget {
             if (verseIndex < verses.length) {
               final verse = verses[verseIndex];
               final isThisVerseActive = activeVerseKey == verse.verseKey;
+              final language = AppLanguage.fromCode(
+                Localizations.localeOf(context).languageCode,
+              );
               // Atribusi sama untuk semua ayat dari resource yang sama, jadi
               // cukup tampil sekali per section: hanya saat berbeda dari ayat
               // sebelumnya.
-              final credit = verse.translationCredit;
+              final credit = verse.translationCredit(language);
               final showCredit =
                   credit.isNotEmpty &&
                   (verseIndex == 0 ||
-                      verses[verseIndex - 1].translationCredit != credit);
+                      verses[verseIndex - 1].translationCredit(language) !=
+                          credit);
               final cardKey = attachVerseKeys
                   ? verseKeyMap.putIfAbsent(verse.verseKey, () => GlobalKey())
                   : null;
@@ -191,7 +196,7 @@ class QfVerseListView extends StatelessWidget {
                 arabicText: verse.textForFont(arabicFontFamily),
                 tajweedText: verse.textUthmaniTajweed,
                 showTajweed: showTajweed,
-                translation: verse.translationIndo,
+                translation: verse.translationIndo(language),
                 translationCredit: showCredit ? credit : '',
                 latinTransliteration: verse.latinTransliteration,
                 words: verse.words,

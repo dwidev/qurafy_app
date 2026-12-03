@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/data/quran_data.dart';
+import '../../../../core/localization/app_language.dart';
 import 'verse.dart';
 
 /// Satu ayat (utuh atau terpotong) pada halaman mushaf, beserta audio murottal
@@ -23,23 +24,19 @@ class MushafPageVerse extends Equatable {
     return parts.length >= 2 ? (int.tryParse(parts[1]) ?? 0) : 0;
   }
 
-  /// Terjemahan Indonesia (Kemenag, `resourceId` 33) untuk ayat ini.
-  TranslationItem? get displayedTranslation {
-    for (final t in translations) {
-      if ((t.resourceId == 33 || t.language == 'id') && t.text.isNotEmpty) {
-        return t;
-      }
-    }
-    return null;
-  }
+  /// Terjemahan untuk bahasa aplikasi aktif, memakai pemilihan yang sama
+  /// dengan reader (`selectTranslation`).
+  TranslationItem? displayedTranslation(AppLanguage language) =>
+      selectTranslation(translations, language);
 
-  String get translationIndo {
-    final text = displayedTranslation?.text ?? '';
+  String translationIndo(AppLanguage language) {
+    final text = displayedTranslation(language)?.text ?? '';
     return text.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), '');
   }
 
   /// Kredit resource terjemahan yang sedang tampil, kosong bila tidak ada.
-  String get translationCredit => displayedTranslation?.credit ?? '';
+  String translationCredit(AppLanguage language) =>
+      displayedTranslation(language)?.credit ?? '';
 
   /// Merakit [Verse] kanonik untuk subsistem audio dari data ayat halaman.
   ///
@@ -223,9 +220,9 @@ class MushafPage extends Equatable {
 
   /// Kredit terjemahan halaman ini — semua ayat memakai resource yang sama,
   /// jadi cukup satu baris per halaman. Kosong bila tidak ada yang dikirim.
-  String get translationCredit {
+  String translationCredit(AppLanguage language) {
     for (final verse in verses) {
-      final credit = verse.translationCredit;
+      final credit = verse.translationCredit(language);
       if (credit.isNotEmpty) return credit;
     }
     return '';
@@ -234,11 +231,11 @@ class MushafPage extends Equatable {
   /// Terjemahan lengkap ayat dari `verses[]`, atau `null` bila tidak tersedia.
   ///
   /// Terjemahan berlaku untuk ayat utuh meski ayat terpotong di batas halaman.
-  String? ayahTranslation(int surahId, int ayahNumber) {
+  String? ayahTranslation(int surahId, int ayahNumber, AppLanguage language) {
     final key = '$surahId:$ayahNumber';
     for (final verse in verses) {
       if (verse.verseKey != key) continue;
-      final translation = verse.translationIndo;
+      final translation = verse.translationIndo(language);
       return translation.isEmpty ? null : translation;
     }
     return null;

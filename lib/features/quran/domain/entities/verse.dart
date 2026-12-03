@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../core/data/quran_data.dart';
 import 'position.dart';
+import '../../../../core/localization/app_language.dart';
 
 class AudioSegment extends Equatable {
   final int wordPosition;
@@ -31,6 +32,53 @@ class VerseAudio extends Equatable {
 
   @override
   List<Object?> get props => [url, audioUrl, segments];
+}
+
+/// Resource terjemahan yang dipakai untuk tiap bahasa aplikasi.
+///
+/// 33 = Kemenag (Indonesia), 20 = Saheeh International (Inggris). Angka ini
+/// berasal dari katalog resource backend; menambah bahasa berarti menambah
+/// satu baris di sini.
+const Map<AppLanguage, int> _resourceIdByLanguage = {
+  AppLanguage.id: 33,
+  AppLanguage.en: 20,
+};
+
+/// Transliterasi Latin, bukan terjemahan — tidak pernah dipakai sebagai hasil.
+const int _transliterationResourceId = 57;
+
+/// Memilih satu terjemahan untuk [language] dari daftar `translations[]`.
+///
+/// Urutannya: resource bahasa itu (lewat `resourceId`, lalu tag `language`),
+/// resource lain yang bukan transliterasi, lalu `null`. Entri bertext kosong
+/// dilewati. Satu fungsi ini dipakai reader dan mushaf supaya keduanya tidak
+/// pernah memilih resource yang berbeda.
+TranslationItem? selectTranslation(
+  List<TranslationItem> translations,
+  AppLanguage language,
+) {
+  final preferredResourceId = _resourceIdByLanguage[language];
+
+  TranslationItem? byResourceId;
+  TranslationItem? byLanguageTag;
+  TranslationItem? anyNonTransliteration;
+
+  for (final item in translations) {
+    if (item.text.isEmpty) continue;
+
+    if (byResourceId == null && item.resourceId == preferredResourceId) {
+      byResourceId = item;
+    }
+    if (byLanguageTag == null && item.language == language.code) {
+      byLanguageTag = item;
+    }
+    if (anyNonTransliteration == null &&
+        item.resourceId != _transliterationResourceId) {
+      anyNonTransliteration = item;
+    }
+  }
+
+  return byResourceId ?? byLanguageTag ?? anyNonTransliteration;
 }
 
 class TranslationItem extends Equatable {
@@ -206,27 +254,17 @@ class Verse extends Equatable {
   ///
   /// Prioritas: resource Indonesia (Kemenag, `resourceId` 33 atau `language`
   /// `id`), lalu resource apa pun selain transliterasi (57).
-  TranslationItem? get displayedTranslation {
-    for (final t in translations) {
-      if ((t.resourceId == 33 || t.language == 'id') && t.text.isNotEmpty) {
-        return t;
-      }
-    }
-    for (final t in translations) {
-      if (t.resourceId != 57 && t.text.isNotEmpty) return t;
-    }
-    return null;
-  }
+  TranslationItem? displayedTranslation(AppLanguage language) =>
+      selectTranslation(translations, language);
 
-  String get translationIndo {
-    final text = displayedTranslation?.text ?? '';
+  String translationIndo(AppLanguage language) {
+    final text = displayedTranslation(language)?.text ?? '';
     return text.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), '');
   }
 
   /// Kredit resource terjemahan yang sedang tampil, kosong bila tidak ada.
-  String get translationCredit => displayedTranslation?.credit ?? '';
-
-  String get translation => translationIndo;
+  String translationCredit(AppLanguage language) =>
+      displayedTranslation(language)?.credit ?? '';
 
   String get latinTransliteration {
     if (transliteration != null && transliteration!.isNotEmpty) {
