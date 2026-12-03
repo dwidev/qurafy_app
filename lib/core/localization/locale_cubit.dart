@@ -22,6 +22,25 @@ class LocaleCubit extends Cubit<AppLanguage> {
     Intl.defaultLocale = state.intlLocale;
   }
 
+  /// Apakah pengguna pernah memilih bahasa di perangkat ini.
+  ///
+  /// Pilihan lokal selalu menang atas nilai server; server hanya dipakai
+  /// sebagai nilai awal saat perangkat belum punya pilihan sendiri.
+  bool get hasStoredChoice => _store.read<String>(storageKey) != null;
+
+  /// Terapkan bahasa dari server bila perangkat belum pernah memilih.
+  ///
+  /// Dipanggil setelah `GET /settings` berhasil. Nilai `null` (backend lama
+  /// belum mengirim `language`) diabaikan tanpa mengubah apa pun.
+  Future<void> adoptServerLanguage(String? code) async {
+    if (code == null || hasStoredChoice) return;
+
+    final language = AppLanguage.fromServerCode(code);
+    Intl.defaultLocale = language.intlLocale;
+    emit(language);
+    await _store.write<String>(storageKey, language.code);
+  }
+
   /// Ganti bahasa, simpan pilihan, dan samakan locale default `intl`.
   /// Memilih bahasa yang sedang aktif tidak melakukan apa-apa.
   Future<void> setLanguage(AppLanguage language) async {

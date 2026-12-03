@@ -1,4 +1,5 @@
 import '../../../../core/design_system/typography.dart';
+import '../../../../core/localization/app_language.dart';
 import '../../domain/entities/user_settings.dart';
 
 class UserSettingsModel extends UserSettings {
@@ -15,6 +16,7 @@ class UserSettingsModel extends UserSettings {
     super.showTransliteration,
     super.showTajweed,
     super.mushafTheme,
+    super.language,
     this.updatedAt,
   });
 
@@ -51,6 +53,10 @@ class UserSettingsModel extends UserSettings {
       showTransliteration: rawShowTransliteration ?? false,
       showTajweed: rawShowTajweed ?? false,
       mushafTheme: json['mushafTheme'] as String? ?? 'classic',
+      // Absen = backend lama; nilainya dibiarkan null, bukan dipaksa 'id'.
+      language: json['language'] == null
+          ? null
+          : AppLanguage.fromServerCode(json['language'] as String?).serverCode,
       updatedAt: rawUpdatedAt != null ? DateTime.tryParse(rawUpdatedAt) : null,
     );
   }
@@ -74,6 +80,7 @@ class UserSettingsModel extends UserSettings {
       'showTransliteration': showTransliteration,
       'showTajweed': showTajweed,
       'mushafTheme': mushafTheme,
+      if (language != null) 'language': language,
     };
   }
 }

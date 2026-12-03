@@ -42,6 +42,30 @@ void main() {
       expect(cubit.state, AppLanguage.en);
     });
 
+    test('adoptServerLanguage dipakai saat belum ada pilihan lokal', () async {
+      final store = await _store();
+      final cubit = LocaleCubit(store);
+
+      await cubit.adoptServerLanguage('id');
+
+      expect(cubit.state, AppLanguage.id);
+      expect(store.read<String>(LocaleCubit.storageKey), 'id');
+      expect(cubit.hasStoredChoice, isTrue);
+    });
+
+    test('pilihan lokal menang dan language null diabaikan', () async {
+      final store = await _store({LocaleCubit.storageKey: 'en'});
+      final cubit = LocaleCubit(store);
+
+      await cubit.adoptServerLanguage('id');
+      expect(cubit.state, AppLanguage.en);
+
+      final empty = LocaleCubit(await _store());
+      await empty.adoptServerLanguage(null);
+      expect(empty.state, AppLanguage.en);
+      expect(empty.hasStoredChoice, isFalse);
+    });
+
     test('setLanguage emits, persists, and updates Intl locale', () async {
       final store = await _store();
       final cubit = LocaleCubit(store);

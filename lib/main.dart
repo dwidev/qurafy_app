@@ -144,74 +144,88 @@ class MyApp extends StatelessWidget {
           context.read<SettingsBloc>().add(const UseGuestSettingsEvent());
           getIt<HabitReminderScheduler>().cancelAll();
         },
-        child: BlocBuilder<SettingsBloc, SettingsState>(
-          buildWhen: (prev, curr) =>
-              curr is SettingsLoaded &&
-              (prev is! SettingsLoaded ||
-                  prev.settings.theme != curr.settings.theme),
-          builder: (context, settingsState) {
-            final themeStr = settingsState is SettingsLoaded
-                ? settingsState.settings.theme
-                : 'light';
-
-            final ThemeMode themeMode;
-            if (themeStr == 'light') {
-              themeMode = ThemeMode.light;
-            } else if (themeStr == 'dark') {
-              themeMode = ThemeMode.dark;
-            } else {
-              themeMode = ThemeMode.system;
+        child: BlocListener<SettingsBloc, SettingsState>(
+          // Bahasa server hanya dipakai sebagai nilai awal saat perangkat
+          // belum punya pilihan sendiri (lihat LocaleCubit).
+          listenWhen: (previous, current) =>
+              current is SettingsLoaded &&
+              (previous is! SettingsLoaded ||
+                  previous.settings.language != current.settings.language),
+          listener: (context, state) {
+            if (state is SettingsLoaded) {
+              getIt<LocaleCubit>().adoptServerLanguage(state.settings.language);
             }
+          },
+          child: BlocBuilder<SettingsBloc, SettingsState>(
+            buildWhen: (prev, curr) =>
+                curr is SettingsLoaded &&
+                (prev is! SettingsLoaded ||
+                    prev.settings.theme != curr.settings.theme),
+            builder: (context, settingsState) {
+              final themeStr = settingsState is SettingsLoaded
+                  ? settingsState.settings.theme
+                  : 'light';
 
-            return BlocListener<LocaleCubit, AppLanguage>(
-              listenWhen: (previous, current) => previous != current,
-              listener: (context, _) {
-                getIt<ReminderNotificationPresenter>().initialize();
-                getIt<SystemNotificationPresenter>().initialize();
-                context.read<AdhanBloc>().add(const AdhanLoadRequested());
-              },
-              child: OverlaySupport.global(
-                child: BlocBuilder<LocaleCubit, AppLanguage>(
-                  builder: (context, language) => MaterialApp.router(
-                    debugShowCheckedModeBanner: false,
-                    title: 'Qurafy',
-                    theme: QurafyTheme.light,
-                    darkTheme: QurafyTheme.dark,
-                    themeMode: themeMode,
-                    routerConfig: AppRouter.router,
-                    locale: Locale(language.code),
-                    supportedLocales: AppLocalizations.supportedLocales,
-                    localizationsDelegates:
-                        AppLocalizations.localizationsDelegates,
-                    // Kegagalan kunci aplikasi dipasang/dilepas di luar layar yang
-                    // memicunya, jadi pesannya ditampilkan di akar aplikasi supaya
-                    // tidak ada lagi penolakan native yang lewat tanpa jejak.
-                    // Penyegaran status juga di sini: izin Android hanya berubah di
-                    // Pengaturan sistem, jadi statusnya dibaca ulang tiap aplikasi
-                    // kembali ke depan.
-                    // Listener di akar aplikasi juga menangani penutupan keyboard
-                    // otomatis saat pengguna mengetuk di luar bidang input.
-                    builder: (context, child) => Listener(
-                      onPointerDown: (_) {
-                        final currentFocus = FocusManager.instance.primaryFocus;
-                        if (currentFocus != null && currentFocus.hasFocus) {
-                          currentFocus.unfocus();
-                        }
-                      },
-                      behavior: HitTestBehavior.translucent,
-                      child: HabitReminderListener(
-                        child: FocusLockStatusRefresh(
-                          child: FocusLockFailureListener(
-                            child: child ?? const SizedBox.shrink(),
+              final ThemeMode themeMode;
+              if (themeStr == 'light') {
+                themeMode = ThemeMode.light;
+              } else if (themeStr == 'dark') {
+                themeMode = ThemeMode.dark;
+              } else {
+                themeMode = ThemeMode.system;
+              }
+
+              return BlocListener<LocaleCubit, AppLanguage>(
+                listenWhen: (previous, current) => previous != current,
+                listener: (context, _) {
+                  getIt<ReminderNotificationPresenter>().initialize();
+                  getIt<SystemNotificationPresenter>().initialize();
+                  context.read<AdhanBloc>().add(const AdhanLoadRequested());
+                },
+                child: OverlaySupport.global(
+                  child: BlocBuilder<LocaleCubit, AppLanguage>(
+                    builder: (context, language) => MaterialApp.router(
+                      debugShowCheckedModeBanner: false,
+                      title: 'Qurafy',
+                      theme: QurafyTheme.light,
+                      darkTheme: QurafyTheme.dark,
+                      themeMode: themeMode,
+                      routerConfig: AppRouter.router,
+                      locale: Locale(language.code),
+                      supportedLocales: AppLocalizations.supportedLocales,
+                      localizationsDelegates:
+                          AppLocalizations.localizationsDelegates,
+                      // Kegagalan kunci aplikasi dipasang/dilepas di luar layar yang
+                      // memicunya, jadi pesannya ditampilkan di akar aplikasi supaya
+                      // tidak ada lagi penolakan native yang lewat tanpa jejak.
+                      // Penyegaran status juga di sini: izin Android hanya berubah di
+                      // Pengaturan sistem, jadi statusnya dibaca ulang tiap aplikasi
+                      // kembali ke depan.
+                      // Listener di akar aplikasi juga menangani penutupan keyboard
+                      // otomatis saat pengguna mengetuk di luar bidang input.
+                      builder: (context, child) => Listener(
+                        onPointerDown: (_) {
+                          final currentFocus =
+                              FocusManager.instance.primaryFocus;
+                          if (currentFocus != null && currentFocus.hasFocus) {
+                            currentFocus.unfocus();
+                          }
+                        },
+                        behavior: HitTestBehavior.translucent,
+                        child: HabitReminderListener(
+                          child: FocusLockStatusRefresh(
+                            child: FocusLockFailureListener(
+                              child: child ?? const SizedBox.shrink(),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
