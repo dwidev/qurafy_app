@@ -314,7 +314,10 @@ class MushafMadinahPage extends StatelessWidget {
                 },
               ),
             ),
-            PageNumberFooter(pageNumber: pageData.pageNumber),
+            PageNumberFooter(
+              pageNumber: pageData.pageNumber,
+              translationCredit: pageData.translationCredit,
+            ),
           ],
         ),
         if (hasBlur)
@@ -572,7 +575,10 @@ class MushafOpeningSpreadPage extends StatelessWidget {
                 },
               ),
             ),
-            PageNumberFooter(pageNumber: pageData.pageNumber),
+            PageNumberFooter(
+              pageNumber: pageData.pageNumber,
+              translationCredit: pageData.translationCredit,
+            ),
           ],
         ),
         if (hasBlur)

@@ -38,6 +38,13 @@ class TranslationItem extends Equatable {
   final int resourceId;
   final String? language;
   final String? name;
+
+  /// Penulis/lembaga penerjemah dari `quran.translation_resources`.
+  final String? author;
+
+  /// Teks atribusi lisensi dari server, ditampilkan apa adanya.
+  final String? attribution;
+
   final String text;
 
   const TranslationItem({
@@ -45,11 +52,31 @@ class TranslationItem extends Equatable {
     required this.resourceId,
     this.language,
     this.name,
+    this.author,
+    this.attribution,
     required this.text,
   });
 
+  /// Teks kredit yang ditampilkan: atribusi lisensi, lalu penulis, lalu nama
+  /// resource. Kosong bila server tidak mengirim satu pun.
+  String get credit {
+    final attributionText = attribution?.trim() ?? '';
+    if (attributionText.isNotEmpty) return attributionText;
+    final authorText = author?.trim() ?? '';
+    if (authorText.isNotEmpty) return authorText;
+    return name?.trim() ?? '';
+  }
+
   @override
-  List<Object?> get props => [id, resourceId, language, name, text];
+  List<Object?> get props => [
+    id,
+    resourceId,
+    language,
+    name,
+    author,
+    attribution,
+    text,
+  ];
 }
 
 class WordItem extends Equatable {
@@ -175,19 +202,29 @@ class Verse extends Equatable {
     return qpcUthmaniHafs ?? '';
   }
 
-  String get translationIndo {
+  /// Terjemahan yang benar-benar dipilih untuk ditampilkan.
+  ///
+  /// Prioritas: resource Indonesia (Kemenag, `resourceId` 33 atau `language`
+  /// `id`), lalu resource apa pun selain transliterasi (57).
+  TranslationItem? get displayedTranslation {
     for (final t in translations) {
       if ((t.resourceId == 33 || t.language == 'id') && t.text.isNotEmpty) {
-        return t.text.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), '');
+        return t;
       }
     }
     for (final t in translations) {
-      if (t.resourceId != 57 && t.text.isNotEmpty) {
-        return t.text.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), '');
-      }
+      if (t.resourceId != 57 && t.text.isNotEmpty) return t;
     }
-    return '';
+    return null;
   }
+
+  String get translationIndo {
+    final text = displayedTranslation?.text ?? '';
+    return text.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), '');
+  }
+
+  /// Kredit resource terjemahan yang sedang tampil, kosong bila tidak ada.
+  String get translationCredit => displayedTranslation?.credit ?? '';
 
   String get translation => translationIndo;
 

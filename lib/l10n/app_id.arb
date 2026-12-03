@@ -846,6 +846,7 @@
   "qiblaTurnRight": "Putar {degrees}° ke kanan",
   "quranJuzLabel": "Juz {juz}",
   "quranAudioPlaybackFailed": "Audio tidak bisa diputar. Coba lagi sebentar.",
+  "quranTranslationCredit": "Terjemahan: {credit}",
   "quranReaderPreferencesTooltip": "Preferensi bacaan",
   "quranTajweedAppBarTitle": "Panduan tajwid",
   "quranTajweedBackTooltip": "Kembali",

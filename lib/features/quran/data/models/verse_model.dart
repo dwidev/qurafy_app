@@ -59,6 +59,8 @@ class TranslationItemModel extends TranslationItem {
     required super.resourceId,
     super.language,
     super.name,
+    super.author,
+    super.attribution,
     required super.text,
   });
 
@@ -68,6 +70,8 @@ class TranslationItemModel extends TranslationItem {
       resourceId: json['resourceId'] as int? ?? 0,
       language: json['language'] as String?,
       name: json['name'] as String?,
+      author: json['author'] as String?,
+      attribution: json['attribution'] as String?,
       text: json['text'] as String? ?? '',
     );
   }
@@ -77,6 +81,8 @@ class TranslationItemModel extends TranslationItem {
     'resourceId': resourceId,
     if (language != null) 'language': language,
     if (name != null) 'name': name,
+    if (author != null) 'author': author,
+    if (attribution != null) 'attribution': attribution,
     'text': text,
   };
 }

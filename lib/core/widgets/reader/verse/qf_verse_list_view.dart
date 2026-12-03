@@ -172,6 +172,14 @@ class QfVerseListView extends StatelessWidget {
             if (verseIndex < verses.length) {
               final verse = verses[verseIndex];
               final isThisVerseActive = activeVerseKey == verse.verseKey;
+              // Atribusi sama untuk semua ayat dari resource yang sama, jadi
+              // cukup tampil sekali per section: hanya saat berbeda dari ayat
+              // sebelumnya.
+              final credit = verse.translationCredit;
+              final showCredit =
+                  credit.isNotEmpty &&
+                  (verseIndex == 0 ||
+                      verses[verseIndex - 1].translationCredit != credit);
               final cardKey = attachVerseKeys
                   ? verseKeyMap.putIfAbsent(verse.verseKey, () => GlobalKey())
                   : null;
@@ -184,6 +192,7 @@ class QfVerseListView extends StatelessWidget {
                 tajweedText: verse.textUthmaniTajweed,
                 showTajweed: showTajweed,
                 translation: verse.translationIndo,
+                translationCredit: showCredit ? credit : '',
                 latinTransliteration: verse.latinTransliteration,
                 words: verse.words,
                 audioSegments: verse.audio?.segments ?? const [],
