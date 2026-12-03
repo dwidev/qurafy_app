@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/data/quran_data.dart';
@@ -74,8 +75,8 @@ class _HifzEmptyPageState extends State<HifzEmptyPage> {
               size: 20.0,
             ),
             tooltip: _hasHistory
-                ? 'Pratinjau keadaan kosong'
-                : 'Pratinjau riwayat hafalan',
+                ? context.l10n.hifzPreviewEmpty
+                : context.l10n.hifzPreviewHistory,
             onPressed: () => setState(() => _hasHistory = !_hasHistory),
           ),
           const SizedBox(width: QurafySpacing.space2),
@@ -140,8 +141,8 @@ class _HistoryView extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space6),
 
         QfSectionLabel(
-          'Surah dihafal',
-          trailing: _CountText('${memorized.length} surah'),
+          context.l10n.hifzMemorizedSurahs,
+          trailing: _CountText(context.l10n.hifzSurahCount(memorized.length)),
         ),
         const SizedBox(height: QurafySpacing.space2),
         _MemorizedSurahList(surahs: memorized),
@@ -153,8 +154,8 @@ class _HistoryView extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space8),
 
         QfSectionLabel(
-          'Riwayat',
-          trailing: _CountText('${history.length} rencana'),
+          context.l10n.hifzHistory,
+          trailing: _CountText(context.l10n.hifzPlanCount(history.length)),
         ),
         const SizedBox(height: QurafySpacing.space2),
         _HistoryList(entries: history),
@@ -196,10 +197,10 @@ class _EmptyHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _HeroBadge('Mode hafalan'),
+          _HeroBadge(context.l10n.hifzModeBadge),
           const SizedBox(height: 16.0),
           Text(
-            'Hafal Al-Qur\'an,\nsedikit demi sedikit',
+            context.l10n.hifzEmptyHeroTitle,
             style: typography.heading.copyWith(
               color: Colors.white,
               fontSize: 24.0,
@@ -210,8 +211,7 @@ class _EmptyHero extends StatelessWidget {
           ),
           const SizedBox(height: 10.0),
           Text(
-            'Pilih surah dan tempo. Ayatnya dibagi otomatis per hari, dan '
-            'hafalan lama diulang sebelum ayat baru.',
+            context.l10n.hifzEmptyHeroBody,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.62),
               fontSize: 13.0,
@@ -221,7 +221,7 @@ class _EmptyHero extends StatelessWidget {
           const SizedBox(height: 22.0),
           const _PlanPreviewCard(),
           const SizedBox(height: 20.0),
-          _HeroCta(label: 'Buat rencana hafalan', onPressed: onCreate),
+          _HeroCta(label: context.l10n.hifzCreatePlan, onPressed: onCreate),
         ],
       ),
     );
@@ -249,10 +249,10 @@ class _HistoryHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _HeroBadge('Mode hafalan'),
+          _HeroBadge(context.l10n.hifzModeBadge),
           const SizedBox(height: 16.0),
           Text(
-            'Lanjutkan\nhafalanmu',
+            context.l10n.hifzContinueHeroTitle,
             style: typography.heading.copyWith(
               color: Colors.white,
               fontSize: 24.0,
@@ -263,8 +263,7 @@ class _HistoryHero extends StatelessWidget {
           ),
           const SizedBox(height: 10.0),
           Text(
-            '$surahCount surah · $totalVerses ayat tersimpan. Mulai rencana '
-            'baru untuk menambah hafalan tanpa kehilangan yang lama.',
+            context.l10n.hifzHistoryHeroBody(surahCount, totalVerses),
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.62),
               fontSize: 13.0,
@@ -272,7 +271,7 @@ class _HistoryHero extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20.0),
-          _HeroCta(label: 'Buat rencana baru', onPressed: onCreate),
+          _HeroCta(label: context.l10n.hifzCreateNewPlan, onPressed: onCreate),
         ],
       ),
     );
@@ -361,7 +360,7 @@ class _PlanPreviewCard extends StatelessWidget {
               const SizedBox(width: 8.0),
               Expanded(
                 child: Text(
-                  'Al-Mulk · 30 ayat',
+                  context.l10n.hifzPlanPreviewMeta(30),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
@@ -379,7 +378,7 @@ class _PlanPreviewCard extends StatelessWidget {
             children: [
               Flexible(
                 child: Text(
-                  'Kemajuan hafalan',
+                  context.l10n.hifzProgressLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
@@ -424,7 +423,7 @@ class _PlanPreviewCard extends StatelessWidget {
           ),
           const SizedBox(height: 8.0),
           Text(
-            'Hari 2 dari 30 · 1 ayat per hari',
+            context.l10n.hifzPreviewScheduleLine,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: typography.caption.copyWith(
@@ -460,7 +459,7 @@ class _FreeMurajaahSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         QfSectionLabel(
-          'Muraja\'ah bebas',
+          context.l10n.hifzFreeMurajaah,
           trailing: _AllSurahTrigger(
             onTap: () => _MurajaahSurahPickerSheet.show(
               context,
@@ -470,7 +469,7 @@ class _FreeMurajaahSection extends StatelessWidget {
         ),
         const SizedBox(height: 4.0),
         Text(
-          'Uji hafalan surah pilihan langsung di mushaf tanpa membuat rencana.',
+          context.l10n.hifzFreeMurajaahBody,
           style: typography.caption.copyWith(
             color: colors.muted,
             fontSize: 12.5,
@@ -521,7 +520,7 @@ class _AllSurahTrigger extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: 'Cari dari semua 114 surah',
+      label: context.l10n.hifzSearchAllSurahs,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
@@ -533,7 +532,7 @@ class _AllSurahTrigger extends StatelessWidget {
               Icon(LucideIcons.search, size: 12.5, color: colors.ink),
               const SizedBox(width: 4.0),
               Text(
-                'Semua surah',
+                context.l10n.hifzAllSurahs,
                 style: typography.caption.copyWith(
                   color: colors.ink,
                   fontSize: 12.0,
@@ -617,7 +616,7 @@ class _MurajaahSurahGridCard extends StatelessWidget {
               ),
               const SizedBox(height: 2.0),
               Text(
-                '${surah.totalVerses} ayat · Hal. $startPage',
+                context.l10n.hifzSurahMeta(surah.totalVerses, startPage),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: typography.caption.copyWith(
@@ -720,7 +719,7 @@ class _MurajaahSurahPickerSheetState extends State<_MurajaahSurahPickerSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Pilih surah muraja\'ah',
+                            context.l10n.hifzPickMurajaahSurah,
                             style: typography.heading.copyWith(
                               color: colors.ink,
                               fontWeight: FontWeight.w600,
@@ -730,7 +729,7 @@ class _MurajaahSurahPickerSheetState extends State<_MurajaahSurahPickerSheet> {
                           ),
                           const SizedBox(height: 2.0),
                           Text(
-                            'Buka mushaf dengan teks tersembunyi untuk uji hafalan.',
+                            context.l10n.hifzPickMurajaahBody,
                             style: typography.caption.copyWith(
                               color: colors.muted,
                               fontSize: 12.0,
@@ -747,7 +746,7 @@ class _MurajaahSurahPickerSheetState extends State<_MurajaahSurahPickerSheet> {
                         size: 18.0,
                         color: colors.muted,
                       ),
-                      tooltip: 'Tutup',
+                      tooltip: context.l10n.commonClose,
                     ),
                   ],
                 ),
@@ -758,7 +757,7 @@ class _MurajaahSurahPickerSheetState extends State<_MurajaahSurahPickerSheet> {
                   controller: _searchController,
                   onChanged: (v) => setState(() => _query = v),
                   textInputAction: TextInputAction.search,
-                  hint: 'Cari nama atau nomor surah…',
+                  hint: context.l10n.hifzSearchSurahHint,
                   style: typography.body.copyWith(
                     color: colors.ink,
                     fontSize: 14.5,
@@ -794,7 +793,7 @@ class _MurajaahSurahPickerSheetState extends State<_MurajaahSurahPickerSheet> {
                         ),
                         child: Center(
                           child: Text(
-                            'Surah "$_query" tidak ditemukan. Coba ketik nama atau nomor surah (1–114).',
+                            context.l10n.hifzSearchNoResult(_query),
                             textAlign: TextAlign.center,
                             style: typography.body.copyWith(
                               color: colors.muted,
@@ -873,7 +872,11 @@ class _PickerSurahRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2.0),
                   Text(
-                    '${surah.translation} · ${surah.totalVerses} ayat · Hal. $startPage',
+                    context.l10n.hifzSurahTranslationMeta(
+                      surah.translation,
+                      surah.totalVerses,
+                      startPage,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: typography.caption.copyWith(
@@ -912,28 +915,28 @@ class _HowItWorks extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const QfSectionLabel('Cara kerja'),
+        QfSectionLabel(context.l10n.hifzHowItWorks),
         const SizedBox(height: QurafySpacing.space2),
         QfSurfaceCard(
           padding: EdgeInsets.zero,
           child: Column(
             children: [
-              const _HowRow(
+              _HowRow(
                 icon: LucideIcons.headphones,
-                title: 'Dengar',
-                description: 'Dengarkan murottal ayat, lalu tirukan bacaannya.',
+                title: context.l10n.hifzStepListen,
+                description: context.l10n.hifzStepListenBody,
               ),
               _divider(colors),
-              const _HowRow(
+              _HowRow(
                 icon: LucideIcons.bookOpen,
-                title: 'Baca',
-                description: 'Baca sambil melihat teks sampai lancar.',
+                title: context.l10n.hifzStepRead,
+                description: context.l10n.hifzStepReadBody,
               ),
               _divider(colors),
-              const _HowRow(
+              _HowRow(
                 icon: LucideIcons.mic,
-                title: 'Uji',
-                description: 'Lafalkan dari hafalan, lalu periksa hasilnya.',
+                title: context.l10n.hifzStepTest,
+                description: context.l10n.hifzStepTestBody,
               ),
             ],
           ),
@@ -1094,7 +1097,10 @@ class _MemorizedSurahRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2.0),
                   Text(
-                    '${item.memorizedVerses} dari ${surah.totalVerses} ayat',
+                    context.l10n.hifzMemorizedOfTotal(
+                      item.memorizedVerses,
+                      surah.totalVerses,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: typography.caption.copyWith(
@@ -1107,7 +1113,9 @@ class _MemorizedSurahRow extends StatelessWidget {
             ),
             const SizedBox(width: QurafySpacing.space2),
             QfChip(
-              label: isHafal ? 'Hafal' : 'Muraja\'ah',
+              label: isHafal
+                  ? context.l10n.hifzStatusMemorized
+                  : context.l10n.hifzStatusReview,
               variant: isHafal
                   ? QfChipVariant.completed
                   : QfChipVariant.neutral,
@@ -1197,7 +1205,12 @@ class _HistoryRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2.0),
                 Text(
-                  entry.period,
+                  context.l10n.hifzCompletedOn(
+                    DateFormat(
+                      'd MMM yyyy',
+                      Localizations.localeOf(context).toString(),
+                    ).format(entry.completedAt),
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
@@ -1210,7 +1223,7 @@ class _HistoryRow extends StatelessWidget {
           ),
           const SizedBox(width: QurafySpacing.space2),
           Text(
-            '${entry.verses} ayat',
+            context.l10n.hifzVerseCount(entry.verses),
             style: typography.caption.copyWith(
               color: colors.faint,
               fontSize: 11.5,

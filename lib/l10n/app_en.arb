@@ -2624,6 +2624,696 @@
   "zikirTasflowTitle": "Tasflow",
   "zikirTitle": "Digital tasbih",
   "coreAyahFallback": "Ayah",
+  "journeyThisWeek": "This week",
+  "journeyToday": "Today",
+  "journeyViewFullMonth": "View full month",
+  "journeyLegendPersonal": "Personal Khatam",
+  "journeyLegendGroup": "Group Khatam",
+  "journeyLegendHabit": "Habit",
+  "journeyChipGroup": "Group",
+  "journeyChipKhatam": "Khatam",
+  "journeyNoScheduleTitle": "No schedule",
+  "journeyNoScheduleBody": "A quiet day with no reading planned.",
+  "journeyOpenQuran": "Open the Qur'an",
+  "journeyPortion": "Portion",
+  "journeyTilawah": "Recitation",
+  "journeyPrayerDhuha": "Dhuha",
+  "journeyBeforePrayer": "Before {prayer}",
+  "@journeyBeforePrayer": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "journeyAfterPrayer": "After {prayer}",
+  "@journeyAfterPrayer": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "journeyDayNumber": "Day {day}",
+  "@journeyDayNumber": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "journeySummary": "Summary",
+  "journeyReached": "Reached",
+  "journeyRemainingMissed": "{remaining} left · {missed} missed",
+  "@journeyRemainingMissed": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "missed": {
+        "type": "int"
+      }
+    }
+  },
+  "journeyMissed": "{missed} missed",
+  "@journeyMissed": {
+    "placeholders": {
+      "missed": {
+        "type": "int"
+      }
+    }
+  },
+  "journeyRemaining": "{remaining} left",
+  "@journeyRemaining": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "journeyPagesRead": "{count, plural, =1{1 page} other{{count} pages}}",
+  "@journeyPagesRead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journeyDoneOfTotal": "{done}/{total} done",
+  "@journeyDoneOfTotal": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "journeyHours": "{hours} h",
+  "@journeyHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "journeyMinutes": "{minutes} min",
+  "@journeyMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "journeySystemPersonal": "Personal",
+  "journeySystemGroup": "Group",
+  "journeyOpen": "Open",
+  "journeyRead": "Read",
+  "habitTrackerTitle": "Habit Tracker",
+  "habitTrackerSubtitle": "Daily worship & habit consistency",
+  "habitAddTooltip": "Add habit",
+  "habitDeleteTitle": "Delete habit?",
+  "habitDeleteBody": "\"{title}\" will be permanently deleted.",
+  "@habitDeleteBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "habitDeleteBodyStreak": "\"{title}\" has a {count, plural, =1{1-day streak} other{{count}-day streak}}. Deleting it will permanently remove its entire history.",
+  "@habitDeleteBodyStreak": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "habitDeleteAction": "Delete",
+  "habitSectionTitle": "Worship & habits",
+  "habitDoneOfTotal": "{done} of {total} done",
+  "@habitDoneOfTotal": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "habitAdd": "Add habit",
+  "habitEmptyTitle": "No habits yet",
+  "habitEmptySubtitle": "Add your first one",
+  "habitEdit": "Edit",
+  "habitUnpin": "Unpin",
+  "habitPin": "Pin",
+  "habitReminderLine": "Reminder {time}",
+  "@habitReminderLine": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "habitUpcoming": "Upcoming",
+  "habitStartOn": "Starts {date}",
+  "@habitStartOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "habitStreakDays": "{count, plural, =1{1-day streak} other{{count}-day streak}}",
+  "@habitStreakDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "habitStreakShort": "{count, plural, =1{1 day} other{{count} days}}",
+  "@habitStreakShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "habitTodayComplete": "Today complete",
+  "habitAllDoneBody": "All of today's worship is marked.",
+  "habitRemainingBody": "{count, plural, =1{1 more to go today.} other{{count} more to go today.}}",
+  "@habitRemainingBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "habitPrayers": "Obligatory prayers",
+  "habitHabits": "Habits",
+  "habitConsistency": "Consistency",
+  "habitPrayerComplete": "Complete",
+  "habitPrayerProgress": "{done} of {total}",
+  "@habitPrayerProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "habitFormEditTitle": "Edit Habit",
+  "habitFormCreateTitle": "New Habit",
+  "habitFormEditHeading": "Update habit details",
+  "habitFormCreateHeading": "Set up your habit",
+  "habitFormEditIntro": "Change the name, target, schedule, or reminder. Category and tracking method can't be changed.",
+  "habitFormCreateIntro": "Name it, choose how to track it, then set when it shows up. A template can be a starting point.",
+  "habitFormFromTemplate": "Start from a template",
+  "habitFormDetails": "Habit details",
+  "habitFormNameHint": "Habit name, e.g. Qur'an recitation",
+  "habitFormCategorySection": "Category & tracking",
+  "habitFormCategory": "Category",
+  "habitFormFewer": "Fewer",
+  "habitFormMoreCategories": "+{count} categories",
+  "@habitFormMoreCategories": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "habitFormTracking": "Tracking",
+  "habitFormCount": "Count",
+  "habitFormChecklist": "Checklist",
+  "habitFormScheduleSection": "Schedule & placement",
+  "habitFormScheduleHint": "Optional — when you usually do this habit.",
+  "habitFormStarts": "Starts",
+  "habitFormPickStartDate": "Pick a start date",
+  "habitFormPickStartDateTitle": "Select start date",
+  "habitFormToday": "Today",
+  "habitFormTomorrow": "Tomorrow",
+  "habitFormReminderSection": "Reminder",
+  "habitFormDailyNotification": "Daily notification",
+  "habitFormReminderOn": "Rings every day at this time.",
+  "habitFormReminderOff": "No notification for this habit.",
+  "habitFormReminderPermission": "Notifications aren't enabled yet. Turn them on in system settings.",
+  "habitFormReminderTime": "Reminder time",
+  "habitFormSummary": "Summary",
+  "habitFormUnnamed": "Unnamed habit",
+  "habitSummaryCount": "count",
+  "habitSummaryCountTarget": "count {target}",
+  "@habitSummaryCountTarget": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "habitSummaryChecklist": "checklist",
+  "habitSummaryNoSchedule": "schedule not set",
+  "habitSummaryReminder": "reminder {time}",
+  "@habitSummaryReminder": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "habitSummaryStarts": "starts {date}",
+  "@habitSummaryStarts": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "habitFormPinnedTop": "Pinned to the top",
+  "habitFormSaveEdit": "Save changes",
+  "habitFormSaveCreate": "Save habit",
+  "habitFormHide": "Hide",
+  "habitFormShow": "Show",
+  "habitFormPinTitle": "Pin to top",
+  "habitFormPinSubtitle": "Always shows before the others",
+  "habitFormDailyTarget": "Daily target",
+  "habitFormDailyTargetHelper": "How many times you want to complete this target each day.",
+  "habitFormUnitHint": "Unit, e.g. pages or verses",
+  "hifzModeBadge": "Memorization mode",
+  "hifzNewMemorization": "New memorization",
+  "hifzMurajaah": "Muraja'ah",
+  "hifzBack": "Back",
+  "hifzMurajaahIntro": "Recite from memory, then tap the microphone to check.",
+  "hifzContinue": "Continue",
+  "hifzVerseSingle": "Verse {verse}",
+  "@hifzVerseSingle": {
+    "placeholders": {
+      "verse": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzVerseRange": "Verses {start}–{end}",
+  "@hifzVerseRange": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzVerseWithSurah": "Verse {verse} · {surah}",
+  "@hifzVerseWithSurah": {
+    "placeholders": {
+      "verse": {
+        "type": "int"
+      },
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
+  "hifzDayLabel": "Day {day}",
+  "@hifzDayLabel": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzDayOfTotal": "Day {day} of {total}",
+  "@hifzDayOfTotal": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzVerseCount": "{count, plural, =1{1 verse} other{{count} verses}}",
+  "@hifzVerseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzAyahPerDay": "{count} verses/day",
+  "@hifzAyahPerDay": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzSurahCount": "{count, plural, =1{1 surah} other{{count} surah}}",
+  "@hifzSurahCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzPlanCount": "{count, plural, =1{1 plan} other{{count} plans}}",
+  "@hifzPlanCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzMemorizedOfTotal": "{done} of {total} verses",
+  "@hifzMemorizedOfTotal": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzCompletedOn": "Completed {date}",
+  "@hifzCompletedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "hifzPreviewEmpty": "Preview empty state",
+  "hifzPreviewHistory": "Preview memorization history",
+  "hifzMemorizedSurahs": "Memorized surahs",
+  "hifzHistory": "History",
+  "hifzEmptyHeroTitle": "Memorize the Qur'an,\none step at a time",
+  "hifzEmptyHeroBody": "Choose a surah and pace. Verses are split automatically per day, and earlier passages are reviewed before new ones.",
+  "hifzCreatePlan": "Create memorization plan",
+  "hifzContinueHeroTitle": "Continue your\nmemorization",
+  "hifzHistoryHeroBody": "{surahs} surah · {verses} verses saved. Start a new plan to add more without losing what you have.",
+  "@hifzHistoryHeroBody": {
+    "placeholders": {
+      "surahs": {
+        "type": "int"
+      },
+      "verses": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzCreateNewPlan": "Create new plan",
+  "hifzPlanPreviewMeta": "Al-Mulk · {count} verses",
+  "@hifzPlanPreviewMeta": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzProgressLabel": "Memorization progress",
+  "hifzPreviewScheduleLine": "Day 2 of 30 · 1 verse per day",
+  "hifzFreeMurajaah": "Free Muraja'ah",
+  "hifzFreeMurajaahBody": "Test your memorization of any surah directly in the mushaf, without creating a plan.",
+  "hifzSearchAllSurahs": "Search all 114 surahs",
+  "hifzAllSurahs": "All surahs",
+  "hifzSurahMeta": "{verses} verses · p. {page}",
+  "@hifzSurahMeta": {
+    "placeholders": {
+      "verses": {
+        "type": "int"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzSurahTranslationMeta": "{translation} · {verses} verses · p. {page}",
+  "@hifzSurahTranslationMeta": {
+    "placeholders": {
+      "translation": {
+        "type": "String"
+      },
+      "verses": {
+        "type": "int"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzPickMurajaahSurah": "Choose a surah to review",
+  "hifzPickMurajaahBody": "Open the mushaf with hidden text to test your memorization.",
+  "hifzSearchSurahHint": "Search surah name or number…",
+  "hifzSearchNoResult": "Surah \"{query}\" not found. Try a surah name or number (1–114).",
+  "@hifzSearchNoResult": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "hifzHowItWorks": "How it works",
+  "hifzStepListen": "Listen",
+  "hifzStepRead": "Read",
+  "hifzStepTest": "Test",
+  "hifzStepListenBody": "Listen to the recitation, then repeat it.",
+  "hifzStepReadBody": "Read with the text visible until it flows.",
+  "hifzStepTestBody": "Recite from memory, then check the result.",
+  "hifzStatusMemorized": "Memorized",
+  "hifzStatusReview": "Review",
+  "hifzGoalTitle": "Memorization plan",
+  "hifzGoalHeading": "Memorize at your own pace",
+  "hifzGoalIntro": "Choose a surah and pace. Qurafy splits the verses per day and schedules review.",
+  "hifzGoalTarget": "Memorization target",
+  "hifzGoalSurah": "Surah",
+  "hifzGoalPace": "Pace",
+  "hifzDaysCount": "{count, plural, =1{1 day} other{{count} days}}",
+  "@hifzDaysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzGoalPaceHint": "The faster the pace, the more verses you memorize each day.",
+  "hifzStartPlan": "Start plan",
+  "hifzGoalSummary": "Plan summary",
+  "hifzGoalDailyPortion": "Daily portion",
+  "hifzGoalDone": "Finishes",
+  "hifzGoalReviewAtStart": "Review at the start of each session",
+  "hifzGoalCompressedNote": "This surah has {verses} verses, shorter than the {requested}-day pace. The schedule is compressed into {actual} days with no empty days.",
+  "@hifzGoalCompressedNote": {
+    "placeholders": {
+      "verses": {
+        "type": "int"
+      },
+      "requested": {
+        "type": "int"
+      },
+      "actual": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzGoalSchedule": "Schedule",
+  "hifzVerseAll": "Verses 1–{total}",
+  "@hifzVerseAll": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzReviewRange": "Review 1–{end}",
+  "@hifzReviewRange": {
+    "placeholders": {
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzGapDays": "··· {count} days ···",
+  "@hifzGapDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzHomeChangePlan": "Change plan",
+  "hifzToday": "Today",
+  "hifzSchedule": "Schedule",
+  "hifzTraceTitle": "Memorization trail",
+  "hifzTraceSubtitle": "Your memorization consistency over the last 14 days",
+  "hifzMetricMemorized": "Memorized",
+  "hifzMetricReview": "Review",
+  "hifzMetricRemaining": "Remaining",
+  "hifzHeroMeta": "{translation} · {verses} verses · {perDay} verses/day",
+  "@hifzHeroMeta": {
+    "placeholders": {
+      "translation": {
+        "type": "String"
+      },
+      "verses": {
+        "type": "int"
+      },
+      "perDay": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzStatusToday": "Today",
+  "hifzStatusDone": "Done",
+  "hifzStatusUpcoming": "Upcoming",
+  "hifzDayWithRange": "Day {day} · {range}",
+  "@hifzDayWithRange": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "hifzSessionTitle": "New memorization",
+  "hifzSessionBackToMurajaah": "Back to muraja'ah",
+  "hifzMurajaahIntroToast": "Last review: recite from memory.",
+  "hifzMarkTodayDone": "Mark today's memorization as done",
+  "hifzContinueToNew": "Continue to new memorization",
+  "hifzTodayDoneToast": "Today's memorization is done.",
+  "hifzListenOnceHint": "Listen once without reading, then follow along slowly.",
+  "hifzReciteHint": "Recite from memory. Tap a word to reveal it.",
+  "hifzContinueToFollow": "Continue to follow",
+  "hifzContinueToTest": "Continue to test",
+  "hifzAddRecitation": "Add a recitation",
+  "hifzMurajaahInMushaf": "Review in the mushaf",
+  "hifzRepeatProgress": "{count} of {target} recitations",
+  "@hifzRepeatProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzShowVerse": "Show verse",
+  "hifzHideVerse": "Hide verse",
+  "hifzStepOf": "Step {step} of {total}",
+  "@hifzStepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzRepeatCount": "Number of repetitions",
+  "hifzRepeatTimes": "Repeat {count} times",
+  "@hifzRepeatTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzPlaySample": "Play sample audio",
+  "hifzPauseSample": "Pause sample audio",
+  "hifzSpeed": "Speed {speed}",
+  "@hifzSpeed": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "hifzHiddenWord": "Hidden word",
+  "hifzHiddenWordTap": "Hidden word, tap to reveal",
+  "hifzIntroBarrier": "Memorization mode intro",
+  "hifzIntroListening": "Listen to the recitation, get to know it.",
+  "hifzIntroReciting": "Recite, and the text reveals itself gradually.",
+  "hifzIntroWip": "Memorization mode is still in development",
+  "hifzMurajaahPrepareMic": "Preparing microphone…",
+  "hifzMurajaahNoAudio": "No audio input. You can still continue.",
+  "hifzMurajaahRecording": "Recording… recite the verse.",
+  "hifzMurajaahDone": "Done. The text is shown.",
+  "hifzMushafLoadFailed": "The mushaf page couldn't be loaded.",
+  "hifzMicIdle": "Start recording",
+  "hifzMicRecording": "Recording",
+  "hifzMicProcessing": "Scoring your recitation",
+  "hifzMicResult": "Recording finished",
+  "hifzMicDenied": "Microphone not allowed",
+  "hifzMicError": "Try recording again",
+  "hifzPracticeDone": "Practice complete",
+  "hifzResultTitle": "Recitation result",
+  "hifzPracticeNoScore": "No scoring. Just read calmly.",
+  "hifzCorrect": "Correct",
+  "hifzHelped": "Helped",
+  "hifzWrong": "Wrong",
+  "hifzSkipped": "Missed",
+  "hifzRecitePageTitle": "Recitation test",
+  "hifzReciteHeaderResult": "Result · {surah} · Verse {verse}",
+  "@hifzReciteHeaderResult": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "verse": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzReciteHeaderTarget": "Target · {surah} · Verse {verse}",
+  "@hifzReciteHeaderTarget": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "verse": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzReciteIdle": "Recite the verse from memory,\nthen tap record.",
+  "hifzRecordRecitation": "Record your recitation",
+  "hifzListening": "Listening…",
+  "hifzTapToFinish": "Tap to finish",
+  "hifzFlowingPercent": "{percent}% fluent",
+  "@hifzFlowingPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzResultCounts": "{wrong} wrong words · {skipped} missed words",
+  "@hifzResultCounts": {
+    "placeholders": {
+      "wrong": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzRepeat": "Repeat",
+  "hifzStepFollow": "Follow",
+  "hifzStepFollowHint": "Follow the recitation, then repeat it on your own.",
+  "hifzStepTestHint": "Recite from memory and check how you did.",
   "milestoneGradientStrength": "Gradient strength · {name}",
   "@milestoneGradientStrength": {
     "placeholders": {

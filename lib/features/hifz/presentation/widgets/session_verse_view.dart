@@ -82,7 +82,7 @@ class _BlurredWord extends StatelessWidget {
 
     return Semantics(
       button: onTap != null,
-      label: 'Kata tersembunyi, ketuk untuk melihat',
+      label: context.l10n.hifzHiddenWordTap,
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,

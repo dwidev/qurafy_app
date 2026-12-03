@@ -18,6 +18,7 @@ import '../../domain/entities/habit_reminder.dart';
 import '../../domain/habit_category_catalog.dart';
 import '../../domain/habit_templates.dart';
 import '../../../../core/widgets/pickers/qf_inline_time_picker.dart';
+import '../widgets/habit_l10n.dart';
 
 /// Form habit untuk membuat dan mengubah.
 ///
@@ -154,7 +155,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
     final isSelected = option.category == _categoryOption.category;
 
     return QfPill(
-      label: option.label,
+      label: localizedHabitCategoryLabel(context, option.category),
       isSelected: isSelected,
       leading: Icon(
         HabitIcon.of(option.iconKey),
@@ -227,9 +228,9 @@ class _HabitFormPageState extends State<HabitFormPage> {
   ///
   /// Satu ketukan hanya memindahkan nilai template ke isian; pengguna tetap
   /// bisa mengubah nama, target, atau jadwal sebelum menekan Simpan.
-  void _applyTemplate(HabitTemplate t) {
+  void _applyTemplate(BuildContext context, HabitTemplate t) {
     final isIncrement = t.mode == HabitMode.increment;
-    _nameController.text = t.title;
+    _nameController.text = localizedHabitTemplateTitle(context, t.title);
     _targetController.text = isIncrement ? '${t.target ?? 1}' : '';
     _unitController.text = isIncrement ? t.targetUnit : '';
 
@@ -265,7 +266,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
       initialDate: current == null || current.isBefore(today) ? today : current,
       firstDate: today,
       lastDate: DateTime(now.year + 3),
-      helpText: 'Pilih tanggal mulai',
+      helpText: context.l10n.habitFormPickStartDateTitle,
     );
     if (picked != null) setState(() => _startDate = picked);
   }
@@ -278,7 +279,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
 
   /// Label tanggal mulai: `Hari ini`, `Besok`, atau tanggal penuh. Kosong bila
   /// belum dipilih.
-  String get _startDateLabel {
+  String _startDateLabel(BuildContext context) {
     final startDate = _startDate;
     if (startDate == null) return '';
     final now = DateTime.now();
@@ -287,8 +288,8 @@ class _HabitFormPageState extends State<HabitFormPage> {
       startDate.month,
       startDate.day,
     ).difference(DateTime(now.year, now.month, now.day)).inDays;
-    if (days == 0) return 'Hari ini';
-    if (days == 1) return 'Besok';
+    if (days == 0) return context.l10n.habitFormToday;
+    if (days == 1) return context.l10n.habitFormTomorrow;
     return formatShortDate(startDate);
   }
 
@@ -330,7 +331,9 @@ class _HabitFormPageState extends State<HabitFormPage> {
         ),
         titleSpacing: 0,
         title: Text(
-          _isEditing ? 'Ubah Habit' : 'Habit Baru',
+          _isEditing
+              ? context.l10n.habitFormEditTitle
+              : context.l10n.habitFormCreateTitle,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: typo.heading.copyWith(
@@ -351,7 +354,9 @@ class _HabitFormPageState extends State<HabitFormPage> {
         children: [
           // Judul + satu kalimat pengantar — tanpa blok hero.
           Text(
-            _isEditing ? 'Perbarui detail habit' : 'Tentukan kebiasaanmu',
+            _isEditing
+                ? context.l10n.habitFormEditHeading
+                : context.l10n.habitFormCreateHeading,
             style: typo.heading.copyWith(
               color: colors.ink,
               fontSize: 21.0,
@@ -363,10 +368,8 @@ class _HabitFormPageState extends State<HabitFormPage> {
           const SizedBox(height: 6.0),
           Text(
             _isEditing
-                ? 'Ubah nama, target, jadwal, atau pengingat. Kategori dan '
-                      'cara penandaan tidak dapat diubah.'
-                : 'Beri nama, pilih cara menandainya, lalu atur kapan ia muncul. '
-                      'Template bisa jadi titik awal.',
+                ? context.l10n.habitFormEditIntro
+                : context.l10n.habitFormCreateIntro,
             style: typo.body.copyWith(
               color: colors.muted,
               fontSize: 13.0,
@@ -380,7 +383,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
             GestureDetector(
               onTap: () => setState(() => _templatesOpen = !_templatesOpen),
               child: QfFormCard(
-                title: 'Mulai dari template',
+                title: context.l10n.habitFormFromTemplate,
                 haveContent: _templatesOpen,
                 trailing: _TemplateToggle(
                   isOpen: _templatesOpen,
@@ -390,7 +393,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
                 children: [
                   _TemplateGallery(
                     isOpen: _templatesOpen,
-                    onPick: _applyTemplate,
+                    onPick: (template) => _applyTemplate(context, template),
                   ),
                 ],
               ),
@@ -400,14 +403,14 @@ class _HabitFormPageState extends State<HabitFormPage> {
 
           // ── Kartu 2: Detail habit ──────────────────────────────────────
           QfFormCard(
-            title: 'Detail habit',
+            title: context.l10n.habitFormDetails,
             children: [
               QfTextField(
                 controller: _nameController,
                 maxLength: 100,
                 textCapitalization: TextCapitalization.sentences,
                 textInputAction: TextInputAction.done,
-                hint: 'Nama habit, mis. Tilawah Al-Qur\'an',
+                hint: context.l10n.habitFormNameHint,
               ),
             ],
           ),
@@ -416,10 +419,16 @@ class _HabitFormPageState extends State<HabitFormPage> {
 
           // ── Kartu 3: Kategori & penanda ────────────────────────────────
           QfFormCard(
-            title: 'Kategori & penanda',
+            title: context.l10n.habitFormCategorySection,
             children: [
               if (_isEditing)
-                _LockedValue(label: 'Kategori', value: _categoryOption.label)
+                _LockedValue(
+                  label: context.l10n.habitFormCategory,
+                  value: localizedHabitCategoryLabel(
+                    context,
+                    _categoryOption.category,
+                  ),
+                )
               else
                 // Kategori — badge selection; 10 kategori tambahan muncul
                 // langsung di kartu dengan animasi tinggi setelah diketuk.
@@ -434,8 +443,10 @@ class _HabitFormPageState extends State<HabitFormPage> {
                           _categoryPill(context, option),
                         QfPill(
                           label: _showAllCategories
-                              ? 'Lebih sedikit'
-                              : '+${_extraCategories.length} kategori',
+                              ? context.l10n.habitFormFewer
+                              : context.l10n.habitFormMoreCategories(
+                                  _extraCategories.length,
+                                ),
                           isSelected: false,
                           onTap: () => setState(
                             () => _showAllCategories = !_showAllCategories,
@@ -471,14 +482,17 @@ class _HabitFormPageState extends State<HabitFormPage> {
               // Penanda — tab slider saat membuat; read-only saat mengubah.
               if (_isEditing)
                 _LockedValue(
-                  label: 'Penanda',
+                  label: context.l10n.habitFormTracking,
                   value: _mode == HabitMode.increment
-                      ? 'Hitung jumlah'
-                      : 'Ceklis',
+                      ? context.l10n.habitFormCount
+                      : context.l10n.habitFormChecklist,
                 )
               else
                 QfSegmentedTabs(
-                  labels: const ['Ceklis', 'Hitung jumlah'],
+                  labels: [
+                    context.l10n.habitFormChecklist,
+                    context.l10n.habitFormCount,
+                  ],
                   selectedIndex: _mode == HabitMode.increment ? 1 : 0,
                   onChanged: (i) {
                     setState(() {
@@ -510,7 +524,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
 
           // ── Kartu 4: Jadwal & penempatan ───────────────────────────────
           QfFormCard(
-            title: 'Jadwal & penempatan',
+            title: context.l10n.habitFormScheduleSection,
             children: [
               // Jadwal hanya konteks; jam notifikasi diatur di kartu
               // Pengingat. Karena itu tidak ada pemilih jam di sini.
@@ -520,7 +534,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
                 children: [
                   for (final v in _scheduleOptions)
                     QfPill(
-                      label: v,
+                      label: localizedHabitScheduleLabel(context, v),
                       isSelected: v.toLowerCase() == _schedule.toLowerCase(),
                       // Ketuk ulang = batalkan pilihan.
                       onTap: () => setState(
@@ -532,7 +546,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
               ),
               const SizedBox(height: 6.0),
               Text(
-                'Opsional — kapan biasanya habit ini dilakukan.',
+                context.l10n.habitFormScheduleHint,
                 style: typo.caption.copyWith(
                   fontSize: 11.5,
                   height: 1.4,
@@ -551,7 +565,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Mulai',
+                        context.l10n.habitFormStarts,
                         style: typo.body.copyWith(
                           fontSize: 13.5,
                           color: colors.ink,
@@ -560,8 +574,8 @@ class _HabitFormPageState extends State<HabitFormPage> {
                     ),
                     Text(
                       _startDate == null
-                          ? 'Pilih tanggal mulai'
-                          : _startDateLabel,
+                          ? context.l10n.habitFormPickStartDate
+                          : _startDateLabel(context),
                       style: typo.body.copyWith(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w500,
@@ -594,7 +608,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
 
           // ── Kartu 5: Pengingat ─────────────────────────────────────────
           QfFormCard(
-            title: 'Pengingat',
+            title: context.l10n.habitFormReminderSection,
             children: [
               Row(
                 children: [
@@ -606,7 +620,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Notifikasi harian',
+                          context.l10n.habitFormDailyNotification,
                           style: typo.body.copyWith(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w400,
@@ -616,8 +630,8 @@ class _HabitFormPageState extends State<HabitFormPage> {
                         const SizedBox(height: 3.0),
                         Text(
                           _reminderEnabled
-                              ? 'Berbunyi setiap hari pada jam ini.'
-                              : 'Tidak ada notifikasi untuk habit ini.',
+                              ? context.l10n.habitFormReminderOn
+                              : context.l10n.habitFormReminderOff,
                           style: typo.caption.copyWith(
                             fontSize: 11.5,
                             height: 1.4,
@@ -644,7 +658,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
                       if (!granted && context.mounted) {
                         QfSnackBar.warning(
                           context,
-                          'Izin notifikasi belum aktif. Aktifkan di pengaturan sistem.',
+                          context.l10n.habitFormReminderPermission,
                         );
                       }
                     },
@@ -668,7 +682,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    'Waktu pengingat',
+                                    context.l10n.habitFormReminderTime,
                                     style: typo.body.copyWith(
                                       fontSize: 13.5,
                                       color: colors.ink,
@@ -729,7 +743,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
 
           // ── Kartu 6: Ringkasan ─────────────────────────────────────────
           QfFormCard(
-            title: 'Ringkasan',
+            title: context.l10n.habitFormSummary,
             children: [
               // Satu paragraf tenang: nilai ditebalkan sedang, label mengalir
               // di kalimat — bukan tabel label/nilai berbaris tebal.
@@ -737,7 +751,9 @@ class _HabitFormPageState extends State<HabitFormPage> {
                 TextSpan(
                   children: [
                     TextSpan(
-                      text: nameText.isEmpty ? 'Habit tanpa nama' : nameText,
+                      text: nameText.isEmpty
+                          ? context.l10n.habitFormUnnamed
+                          : nameText,
                       style: typo.body.copyWith(
                         color: colors.ink,
                         fontSize: 13.5,
@@ -746,7 +762,8 @@ class _HabitFormPageState extends State<HabitFormPage> {
                       ),
                     ),
                     TextSpan(
-                      text: ' · ${_categoryOption.label} · ',
+                      text:
+                          ' · ${localizedHabitCategoryLabel(context, _categoryOption.category)} · ',
                       style: typo.body.copyWith(
                         color: colors.muted,
                         fontSize: 13.0,
@@ -755,8 +772,12 @@ class _HabitFormPageState extends State<HabitFormPage> {
                     ),
                     TextSpan(
                       text: hasTarget
-                          ? 'hitung${targetText != null ? ' $targetText' : ''}'
-                          : 'ceklis',
+                          ? (targetText != null
+                                ? context.l10n.habitSummaryCountTarget(
+                                    targetText,
+                                  )
+                                : context.l10n.habitSummaryCount)
+                          : context.l10n.habitSummaryChecklist,
                       style: typo.body.copyWith(
                         color: colors.muted,
                         fontSize: 13.0,
@@ -765,7 +786,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
                     ),
                     TextSpan(
                       text:
-                          ' · ${_schedule.isEmpty ? 'jadwal belum diatur' : _schedule}',
+                          ' · ${_schedule.isEmpty ? context.l10n.habitSummaryNoSchedule : localizedHabitScheduleLabel(context, _schedule)}',
                       style: typo.body.copyWith(
                         color: colors.muted,
                         fontSize: 13.0,
@@ -774,7 +795,8 @@ class _HabitFormPageState extends State<HabitFormPage> {
                     ),
                     if (_reminderEnabled)
                       TextSpan(
-                        text: ' · pengingat $_reminderLabel',
+                        text:
+                            ' · ${context.l10n.habitSummaryReminder(_reminderLabel)}',
                         style: typo.body.copyWith(
                           color: colors.muted,
                           fontSize: 13.0,
@@ -783,7 +805,8 @@ class _HabitFormPageState extends State<HabitFormPage> {
                       ),
                     if (_startsInFuture)
                       TextSpan(
-                        text: ' · mulai $_startDateLabel',
+                        text:
+                            ' · ${context.l10n.habitSummaryStarts(_startDateLabel(context))}',
                         style: typo.body.copyWith(
                           color: colors.muted,
                           fontSize: 13.0,
@@ -800,7 +823,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
                     Icon(LucideIcons.pin, size: 12.5, color: colors.accent),
                     const SizedBox(width: 5.0),
                     Text(
-                      'Disematkan di paling atas',
+                      context.l10n.habitFormPinnedTop,
                       style: typo.caption.copyWith(
                         fontSize: 11.5,
                         color: colors.accent,
@@ -819,7 +842,9 @@ class _HabitFormPageState extends State<HabitFormPage> {
             onPressed: _canSave ? _save : null,
             variant: QfButtonVariant.dark,
             size: QfButtonSize.lg,
-            label: _isEditing ? 'Simpan Perubahan' : 'Simpan Habit',
+            label: _isEditing
+                ? context.l10n.habitFormSaveEdit
+                : context.l10n.habitFormSaveCreate,
             expand: true,
           ),
         ],
@@ -851,7 +876,7 @@ class _TemplateToggle extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            isOpen ? 'Sembunyikan' : 'Tampilkan',
+            isOpen ? context.l10n.habitFormHide : context.l10n.habitFormShow,
             style: typo.caption.copyWith(
               fontSize: 11.5,
               fontWeight: FontWeight.w400,
@@ -947,7 +972,7 @@ class _TemplateCard extends StatelessWidget {
     // Keterangan: target untuk habit berhitung, jadwal untuk sisanya.
     final meta = template.mode == HabitMode.increment && template.target != null
         ? '${template.target} ${template.targetUnit}'
-        : template.scheduleLabel;
+        : localizedHabitScheduleLabel(context, template.scheduleLabel);
 
     return SizedBox(
       width: width,
@@ -986,7 +1011,7 @@ class _TemplateCard extends StatelessWidget {
                       // dalam Row dan meluberi kolomnya.
                       Expanded(
                         child: Text(
-                          template.title,
+                          localizedHabitTemplateTitle(context, template.title),
                           style: typo.body.copyWith(
                             fontSize: 11.5,
                             height: 1.3,
@@ -1084,7 +1109,7 @@ class _PinRow extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Pin di paling atas',
+                context.l10n.habitFormPinTitle,
                 style: typo.body.copyWith(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w400,
@@ -1093,7 +1118,7 @@ class _PinRow extends StatelessWidget {
               ),
               const SizedBox(height: 3.0),
               Text(
-                'Selalu muncul sebelum yang lain',
+                context.l10n.habitFormPinSubtitle,
                 style: typo.caption.copyWith(
                   fontSize: 11.5,
                   height: 1.4,
@@ -1152,8 +1177,8 @@ class _TargetStepper extends StatelessWidget {
         // baris ini punya keterangan seperti stepper di sana; tanpa itu kolom
         // angka tampak menggantung sendirian.
         QfStepperRow(
-          label: 'Target harian',
-          helper: 'Berapa kali target ini ingin kamu penuhi setiap hari.',
+          label: context.l10n.habitFormDailyTarget,
+          helper: context.l10n.habitFormDailyTargetHelper,
           controller: controller,
           canDecrement: canDecrement,
           // Target habit tidak punya batas atas: naik terus boleh.
@@ -1166,7 +1191,7 @@ class _TargetStepper extends StatelessWidget {
         // Satuan di baris sendiri agar stepper tetap ringkas di layar sempit.
         QfInlineField(
           controller: unitController,
-          hint: 'Satuan, mis. halaman atau ayat',
+          hint: context.l10n.habitFormUnitHint,
           style: typo.body.copyWith(color: colors.ink, fontSize: 13.5),
         ),
       ],

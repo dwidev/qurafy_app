@@ -7,6 +7,7 @@ import '../../../../core/widgets/inputs/qf_step_button.dart';
 import '../../domain/entities/habit.dart';
 import '../../../../core/widgets/qf_habit_check_dot.dart';
 import '../../../../core/design_system/habit_icon.dart';
+import 'habit_l10n.dart';
 
 /// Satu baris kebiasaan di dalam kartu daftar.
 ///
@@ -101,7 +102,7 @@ class HabitCheckTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 4.0),
                 Text(
-                  _metaLine(streak),
+                  _metaLine(context, streak),
                   style: typo.caption.copyWith(
                     fontSize: 11.5,
                     height: 1.3,
@@ -113,7 +114,9 @@ class HabitCheckTile extends StatelessWidget {
                 if (habit.reminder != null) ...[
                   const SizedBox(height: 4.0),
                   Text(
-                    "Pengingat ${habit.reminder?.time.label}",
+                    context.l10n.habitReminderLine(
+                      habit.reminder?.time.label ?? '',
+                    ),
                     style: typo.caption.copyWith(
                       fontSize: 11.5,
                       height: 1.3,
@@ -146,7 +149,7 @@ class HabitCheckTile extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 4.0),
               child: Text(
-                'Mendatang',
+                context.l10n.habitUpcoming,
                 style: typo.caption.copyWith(
                   fontSize: 11.5,
                   color: colors.faint,
@@ -199,14 +202,16 @@ class HabitCheckTile extends StatelessWidget {
   }
 
   /// Metadata ringkas: kategori dulu (paling cepat dikenali), lalu angka.
-  String _metaLine(int streak) {
+  String _metaLine(BuildContext context, int streak) {
+    final l10n = context.l10n;
     final parts = <String>[
-      habit.category.label,
+      localizedHabitCategoryLabel(context, habit.category),
       if (habit.target != null) '${habit.target} ${habit.targetUnit}',
-      if (habit.scheduleLabel.isNotEmpty) habit.scheduleLabel,
+      if (habit.scheduleLabel.isNotEmpty)
+        localizedHabitScheduleLabel(context, habit.scheduleLabel),
       if (habit.isUpcomingOn(date))
-        'Mulai ${formatShortDate(DateTime.parse(habit.startDate!))}',
-      if (streak > 0) '$streak hari beruntun',
+        l10n.habitStartOn(formatShortDate(DateTime.parse(habit.startDate!))),
+      if (streak > 0) l10n.habitStreakDays(streak),
     ];
     return parts.join(' · ');
   }

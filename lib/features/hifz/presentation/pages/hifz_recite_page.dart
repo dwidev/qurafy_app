@@ -47,7 +47,7 @@ class _HifzRecitePageState extends State<HifzRecitePage> {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Uji tilawah',
+          context.l10n.hifzRecitePageTitle,
           style: typo.heading.copyWith(
             fontWeight: FontWeight.w500,
             color: colors.ink,
@@ -67,7 +67,15 @@ class _HifzRecitePageState extends State<HifzRecitePage> {
           child: Column(
             children: [
               QfSectionLabel(
-                '${_stage == _ReciteStage.result ? 'Hasil' : 'Target'} · ${widget.title} · Ayat ${widget.ayah}',
+                _stage == _ReciteStage.result
+                    ? context.l10n.hifzReciteHeaderResult(
+                        widget.title,
+                        widget.ayah,
+                      )
+                    : context.l10n.hifzReciteHeaderTarget(
+                        widget.title,
+                        widget.ayah,
+                      ),
               ),
               const SizedBox(height: QurafySpacing.space2),
               Expanded(child: _buildBody(context)),
@@ -112,7 +120,7 @@ class _IdleView extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          'Lafalkan ayat dari hafalan,\nlalu tekan rekam.',
+          context.l10n.hifzReciteIdle,
           textAlign: TextAlign.center,
           style: typo.body.copyWith(color: colors.muted, fontSize: 14.0),
         ),
@@ -120,7 +128,7 @@ class _IdleView extends StatelessWidget {
         _MicButton(recording: false, onTap: onStart),
         const SizedBox(height: QurafySpacing.space4),
         Text(
-          'Rekam bacaanmu',
+          context.l10n.hifzRecordRecitation,
           style: typo.label.copyWith(color: colors.ink, fontSize: 13.0),
         ),
       ],
@@ -143,7 +151,7 @@ class _RecordingView extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          'Mendengarkan…',
+          context.l10n.hifzListening,
           style: typo.body.copyWith(
             color: colors.accent,
             fontWeight: FontWeight.w600,
@@ -154,12 +162,12 @@ class _RecordingView extends StatelessWidget {
         _MicButton(recording: true, onTap: onStop),
         const SizedBox(height: QurafySpacing.space4),
         Text(
-          'Ketuk untuk selesai',
+          context.l10n.hifzTapToFinish,
           style: typo.caption.copyWith(color: colors.muted, fontSize: 12.0),
         ),
         const SizedBox(height: QurafySpacing.space4),
         QfButton(
-          label: 'Batalkan',
+          label: context.l10n.commonCancel,
           variant: QfButtonVariant.ghost,
           size: QfButtonSize.sm,
           onPressed: onCancel,
@@ -258,14 +266,20 @@ class _ResultView extends StatelessWidget {
               const SizedBox(height: QurafySpacing.space3),
               Row(
                 children: [
-                  _LegendDot(color: colors.ink, label: 'Benar'),
+                  _LegendDot(
+                    color: colors.ink,
+                    label: context.l10n.hifzCorrect,
+                  ),
                   const SizedBox(width: QurafySpacing.space3),
                   _LegendDot(
                     color: context.recitationFeedback.incorrect,
-                    label: 'Salah',
+                    label: context.l10n.hifzWrong,
                   ),
                   const SizedBox(width: QurafySpacing.space3),
-                  _LegendDot(color: colors.muted, label: 'Terlewat'),
+                  _LegendDot(
+                    color: colors.muted,
+                    label: context.l10n.hifzSkipped,
+                  ),
                 ],
               ),
             ],
@@ -282,7 +296,7 @@ class _ResultView extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Hasil bacaan',
+                      context.l10n.hifzResultTitle,
                       style: typo.body.copyWith(
                         color: colors.ink,
                         fontWeight: FontWeight.w600,
@@ -291,7 +305,7 @@ class _ResultView extends StatelessWidget {
                     ),
                   ),
                   QfChip(
-                    label: '82% lancar',
+                    label: context.l10n.hifzFlowingPercent(82),
                     variant: QfChipVariant.completed,
                     shape: QfChipShape.pill,
                   ),
@@ -299,7 +313,7 @@ class _ResultView extends StatelessWidget {
               ),
               const SizedBox(height: QurafySpacing.space2),
               Text(
-                '$incorrectCount kata salah · $skippedCount kata terlewat',
+                context.l10n.hifzResultCounts(incorrectCount, skippedCount),
                 style: typo.caption.copyWith(
                   color: colors.muted,
                   fontSize: 12.0,
@@ -310,7 +324,7 @@ class _ResultView extends StatelessWidget {
                 children: [
                   Expanded(
                     child: QfButton(
-                      label: 'Ulangi',
+                      label: context.l10n.hifzRepeat,
                       icon: LucideIcons.rotateCcw,
                       variant: QfButtonVariant.primary,
                       size: QfButtonSize.md,
@@ -320,7 +334,7 @@ class _ResultView extends StatelessWidget {
                   const SizedBox(width: QurafySpacing.space2),
                   Expanded(
                     child: QfButton(
-                      label: 'Lanjut',
+                      label: context.l10n.commonContinue,
                       icon: LucideIcons.check,
                       variant: QfButtonVariant.secondary,
                       size: QfButtonSize.md,

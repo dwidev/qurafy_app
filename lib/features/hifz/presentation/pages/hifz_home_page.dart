@@ -67,7 +67,7 @@ class HifzHomePage extends StatelessWidget {
               color: colors.ink,
               size: 20.0,
             ),
-            tooltip: 'Ubah rencana',
+            tooltip: context.l10n.hifzHomeChangePlan,
             onPressed: () => context.push(AppRouter.hifzGoalPath),
           ),
           const SizedBox(width: QurafySpacing.space2),
@@ -97,9 +97,12 @@ class HifzHomePage extends StatelessWidget {
             const SizedBox(height: QurafySpacing.space6),
 
             QfSectionLabel(
-              'Hari ini',
+              context.l10n.hifzToday,
               trailing: Text(
-                'Hari $hifzDemoCurrentDay dari $hifzDemoTargetDays',
+                context.l10n.hifzDayOfTotal(
+                  hifzDemoCurrentDay,
+                  hifzDemoTargetDays,
+                ),
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 12.0,
@@ -113,8 +116,11 @@ class HifzHomePage extends StatelessWidget {
                 children: [
                   _TodayTask(
                     icon: LucideIcons.headphones,
-                    title: 'Hafalan baru',
-                    subtitle: 'Ayat ${today.startAyah} · $hifzDemoSurahName',
+                    title: context.l10n.hifzNewMemorization,
+                    subtitle: context.l10n.hifzVerseWithSurah(
+                      today.startAyah,
+                      hifzDemoSurahName,
+                    ),
                     onTap: () => context.push(
                       AppRouter.hifzSessionPath(hifzDemoSurahName),
                     ),
@@ -126,8 +132,8 @@ class HifzHomePage extends StatelessWidget {
                   ),
                   _TodayTask(
                     icon: LucideIcons.mic,
-                    title: 'Muraja\'ah',
-                    subtitle: 'Ayat 1–$memorized',
+                    title: context.l10n.hifzMurajaah,
+                    subtitle: context.l10n.hifzVerseRange(1, memorized),
                     onTap: () => context.push(
                       AppRouter.hifzMurajaahRoute(
                         getSurahStartPage(hifzDemoSurahNumber),
@@ -143,8 +149,8 @@ class HifzHomePage extends StatelessWidget {
             // Jejak konsistensi — memakai stamp card yang sama dengan Khatam,
             // supaya rasa "jejak harian" konsisten di seluruh aplikasi.
             QfConsistencyHeatmap(
-              title: 'Jejak hafalan',
-              subtitle: 'Konsistensi hafalan 14 hari terakhir',
+              title: context.l10n.hifzTraceTitle,
+              subtitle: context.l10n.hifzTraceSubtitle,
               days: heatmapDays,
               streakDays: streak,
             ),
@@ -152,9 +158,9 @@ class HifzHomePage extends StatelessWidget {
             const SizedBox(height: QurafySpacing.space8),
 
             QfSectionLabel(
-              'Jadwal',
+              context.l10n.hifzSchedule,
               trailing: Text(
-                '$hifzDemoTargetDays hari',
+                context.l10n.hifzDaysCount(hifzDemoTargetDays),
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 12.0,
@@ -222,9 +228,9 @@ class _PlanHero extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
                 ),
-                child: const Text(
-                  'Mode hafalan',
-                  style: TextStyle(
+                child: Text(
+                  context.l10n.hifzModeBadge,
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 11.0,
                     fontWeight: FontWeight.w500,
@@ -233,7 +239,7 @@ class _PlanHero extends StatelessWidget {
                 ),
               ),
               Text(
-                'Hari ke-$currentDay dari $targetDays',
+                context.l10n.hifzDayOfTotal(currentDay, targetDays),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.5),
                   fontSize: 11.5,
@@ -272,7 +278,11 @@ class _PlanHero extends StatelessWidget {
           ),
           const SizedBox(height: 4.0),
           Text(
-            '$surahTranslation · $totalVerses ayat · $ayatPerDay ayat per hari',
+            context.l10n.hifzHeroMeta(
+              surahTranslation,
+              totalVerses,
+              ayatPerDay,
+            ),
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.62),
               fontSize: 12.5,
@@ -287,7 +297,7 @@ class _PlanHero extends StatelessWidget {
             children: [
               Flexible(
                 child: Text(
-                  '$memorized dari $totalVerses ayat',
+                  context.l10n.hifzMemorizedOfTotal(memorized, totalVerses),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
@@ -347,20 +357,23 @@ class _PlanHero extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: _HeroMetric(label: 'Hafal', value: '$memorized ayat'),
-                ),
-                _HeroDivider(),
-                Expanded(
                   child: _HeroMetric(
-                    label: 'Muraja\'ah',
-                    value: '1–$memorized',
+                    label: context.l10n.hifzMetricMemorized,
+                    value: context.l10n.hifzVerseCount(memorized),
                   ),
                 ),
                 _HeroDivider(),
                 Expanded(
                   child: _HeroMetric(
-                    label: 'Sisa',
-                    value: '${totalVerses - memorized} ayat',
+                    label: context.l10n.hifzMetricReview,
+                    value: context.l10n.hifzVerseRange(1, memorized),
+                  ),
+                ),
+                _HeroDivider(),
+                Expanded(
+                  child: _HeroMetric(
+                    label: context.l10n.hifzMetricRemaining,
+                    value: context.l10n.hifzVerseCount(totalVerses - memorized),
                   ),
                 ),
               ],
@@ -653,14 +666,15 @@ class _TimelineContent extends StatelessWidget {
     final typography = context.typography;
 
     final range = day.startAyah == day.endAyah
-        ? 'Ayat ${day.startAyah}'
-        : 'Ayat ${day.startAyah}–${day.endAyah}';
+        ? context.l10n.hifzVerseSingle(day.startAyah)
+        : context.l10n.hifzVerseRange(day.startAyah, day.endAyah);
 
-    if (isToday) return _buildToday(colors, typography, range);
-    return _buildCompact(colors, typography, range);
+    if (isToday) return _buildToday(context, colors, typography, range);
+    return _buildCompact(context, colors, typography, range);
   }
 
   Widget _buildToday(
+    BuildContext context,
     QurafyColors colors,
     QurafyTypography typography,
     String range,
@@ -671,7 +685,7 @@ class _TimelineContent extends StatelessWidget {
         Row(
           children: [
             Text(
-              'Hari ${day.day}',
+              context.l10n.hifzDayLabel(day.day),
               style: typography.body.copyWith(
                 color: colors.ink,
                 fontWeight: FontWeight.w700,
@@ -722,7 +736,7 @@ class _TimelineContent extends StatelessWidget {
                   ),
                   const SizedBox(width: 6.0),
                   Text(
-                    '${day.ayatCount} ayat',
+                    context.l10n.hifzVerseCount(day.ayatCount),
                     style: typography.caption.copyWith(
                       color: colors.muted,
                       fontSize: 11.5,
@@ -739,6 +753,7 @@ class _TimelineContent extends StatelessWidget {
   }
 
   Widget _buildCompact(
+    BuildContext context,
     QurafyColors colors,
     QurafyTypography typography,
     String range,
@@ -749,7 +764,7 @@ class _TimelineContent extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'Hari ${day.day} · $range',
+              context.l10n.hifzDayWithRange(day.day, range),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: typography.caption.copyWith(
@@ -780,12 +795,27 @@ class _StatusLabel extends StatelessWidget {
     final typography = context.typography;
 
     if (isToday) {
-      return _row(typography, colors.accent, 'Hari ini', colors.accent);
+      return _row(
+        typography,
+        colors.accent,
+        context.l10n.hifzStatusToday,
+        colors.accent,
+      );
     }
     if (isDone) {
-      return _row(typography, colors.edge, 'Selesai', colors.muted);
+      return _row(
+        typography,
+        colors.edge,
+        context.l10n.hifzStatusDone,
+        colors.muted,
+      );
     }
-    return _row(typography, colors.edge, 'Mendatang', colors.faint);
+    return _row(
+      typography,
+      colors.edge,
+      context.l10n.hifzStatusUpcoming,
+      colors.faint,
+    );
   }
 
   Widget _row(
