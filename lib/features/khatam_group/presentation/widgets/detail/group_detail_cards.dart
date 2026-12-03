@@ -241,6 +241,7 @@ class MyTurnBlock extends StatelessWidget {
                 sessionCount: sessionSummary.sessionCount,
                 totalDurationMinutes: sessionSummary.totalDurationMinutes,
                 lastReadPosition: sessionSummary.lastReadPosition,
+                context: context,
               ),
               onTap: onOpenSessions,
             ),

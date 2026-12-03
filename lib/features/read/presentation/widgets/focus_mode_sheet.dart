@@ -541,11 +541,13 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
     final permissionCopy = focusLockPermissionCopy(
       ready.authStatus,
       isAndroid: _isAndroid,
+      l10n: l10n,
     );
     if (permissionCopy != null) return permissionCopy;
 
     return focusLockReadyCopy(
       isAndroid: _isAndroid,
+      l10n: l10n,
       isShieldActive: ready.isShieldActive,
       isSelectionValid: ready.isSelectionValid,
       hasSelection: ready.hasSelection,

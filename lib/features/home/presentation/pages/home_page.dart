@@ -301,6 +301,7 @@ class _HomePageViewState extends State<_HomePageView>
                     ? null
                     : ReadingSessionFormatter.positionText(
                         schedule!.lastReadPosition,
+                        context: context,
                       );
 
                 final prayerState = context.watch<PrayerTimeBloc>().state;

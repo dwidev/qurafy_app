@@ -5569,5 +5569,7 @@
   "reminderBehindSendHourInvalid": "The behind reminder hour must be between 0 and 23.",
   "reminderQuietStartInvalid": "Quiet hours start time is invalid.",
   "reminderQuietEndInvalid": "Quiet hours end time is invalid.",
-  "reminderQuietHoursSame": "Start and end times can't be the same."
+  "reminderQuietHoursSame": "Start and end times can't be the same.",
+  "focusDndWillSilence": "Notifications will be silenced when the reading session begins.",
+  "focusDndSilenced": "Notifications are silenced during the reading session."
 }

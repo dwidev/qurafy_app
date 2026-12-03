@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 
 import '../data/quran_data.dart';
+import '../extensions/context_extension.dart';
 import '../../features/khatam/domain/entities/khatam_schedule.dart';
 import '../../features/share_card/domain/entities/share_card_session_reference.dart';
 import '../../features/read/presentation/widgets/focus_mode_sheet.dart';
@@ -71,7 +72,7 @@ class AppNavigator {
                       : 1));
       final dayNumber = schedule.dayNumber;
       final tDays = totalDays ?? 30;
-      final pTitle = planTitle ?? 'Target Khatam';
+      final pTitle = planTitle ?? context.l10n.khatamDefaultPlanTitle;
       final scheduleQuery =
           '&scheduleId=${schedule.id}'
           '&startSurah=$startSurah'
@@ -113,7 +114,7 @@ class AppNavigator {
       final endPage = schedule.endPosition.page != 0
           ? schedule.endPosition.page
           : startPage;
-      final pTitle = planTitle ?? 'Target Khatam';
+      final pTitle = planTitle ?? context.l10n.khatamDefaultPlanTitle;
 
       final settingsState = context.read<SettingsBloc>().state;
       final mode = settingsState is SettingsLoaded

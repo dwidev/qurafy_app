@@ -2383,5 +2383,7 @@
   "reminderBehindSendHourInvalid": "Jam pengingat tertinggal harus antara 0 dan 23.",
   "reminderQuietStartInvalid": "Jam mulai jam tenang tidak valid.",
   "reminderQuietEndInvalid": "Jam selesai jam tenang tidak valid.",
-  "reminderQuietHoursSame": "Jam mulai dan jam selesai tidak boleh sama."
+  "reminderQuietHoursSame": "Jam mulai dan jam selesai tidak boleh sama.",
+  "focusDndWillSilence": "Notifikasi akan disenyapkan saat sesi baca dimulai.",
+  "focusDndSilenced": "Notifikasi disenyapkan selama sesi baca."
 }
