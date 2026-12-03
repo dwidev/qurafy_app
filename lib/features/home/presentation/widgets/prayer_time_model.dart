@@ -8,45 +8,34 @@ export '../../../prayer_time/domain/entities/prayer_schedule.dart'
     show PrayerType, PrayerSchedule;
 
 class PrayerDisplayInfo {
-  final String label;
   final String fallbackTime;
   final IconData icon;
 
-  const PrayerDisplayInfo({
-    required this.label,
-    required this.fallbackTime,
-    required this.icon,
-  });
+  const PrayerDisplayInfo({required this.fallbackTime, required this.icon});
 }
 
 const Map<PrayerType, PrayerDisplayInfo> prayerDisplayData = {
   PrayerType.subuh: PrayerDisplayInfo(
-    label: 'Subuh',
     fallbackTime: '04:45',
     icon: LucideIcons.moonStar,
   ),
   PrayerType.terbit: PrayerDisplayInfo(
-    label: 'Terbit',
     fallbackTime: '06:00',
     icon: LucideIcons.sunMedium,
   ),
   PrayerType.dzuhur: PrayerDisplayInfo(
-    label: 'Dzuhur',
     fallbackTime: '12:00',
     icon: LucideIcons.sun,
   ),
   PrayerType.ashar: PrayerDisplayInfo(
-    label: 'Ashar',
     fallbackTime: '15:15',
     icon: LucideIcons.sunDim,
   ),
   PrayerType.maghrib: PrayerDisplayInfo(
-    label: 'Maghrib',
     fallbackTime: '18:05',
     icon: LucideIcons.sunset,
   ),
   PrayerType.isya: PrayerDisplayInfo(
-    label: 'Isya',
     fallbackTime: '19:15',
     icon: LucideIcons.moon,
   ),

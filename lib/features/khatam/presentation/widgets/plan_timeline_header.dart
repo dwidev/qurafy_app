@@ -22,6 +22,7 @@ class PlanTimelineHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -35,7 +36,7 @@ class PlanTimelineHeader extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                'Rencana Perjalanan',
+                l10n.khatamTimelineHeaderTitle,
                 style: typography.caption.copyWith(
                   color: colors.faint,
                   fontWeight: FontWeight.w600,
@@ -83,7 +84,7 @@ class PlanTimelineHeader extends StatelessWidget {
                 ),
                 const SizedBox(width: 5),
                 Text(
-                  'Filter',
+                  l10n.khatamFilterLabel,
                   style: typography.caption.copyWith(
                     color: activeFilter != ScheduleFilter.all
                         ? colors.accent

@@ -17,6 +17,7 @@ class MissedScheduleBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Container(
       width: double.infinity,
@@ -44,7 +45,7 @@ class MissedScheduleBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Jadwal Terlewat Ditemukan',
+                  l10n.khatamMissedBannerTitle,
                   style: typography.body.copyWith(
                     fontWeight: FontWeight.bold,
                     color: colors.ink,
@@ -53,7 +54,7 @@ class MissedScheduleBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Sesuaikan jadwalmu agar target khatam tetap tercapai.',
+                  l10n.khatamMissedBannerSubtitle,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.5,
@@ -72,7 +73,7 @@ class MissedScheduleBanner extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            child: const Text('Sesuaikan'),
+            child: Text(l10n.homeAdjustScheduleCta),
           ),
         ],
       ),

@@ -2631,5 +2631,459 @@
         "type": "String"
       }
     }
+  },
+  "homeGroupJoinTitle": "Not in a Group Khatam yet",
+  "homeGroupJoinSubtitle": "Read together and split the 30 juz with others.",
+  "homeInspirationTranslation": "Truly, in the remembrance of Allah do hearts find rest.",
+  "homeScheduleRangeFallback": "No schedule yet",
+  "khatamCannotSaveTitle": "Can’t save yet",
+  "khatamCountdownDays": "Days",
+  "khatamCountdownHours": "Hours",
+  "khatamCountdownMinutes": "Minutes",
+  "khatamCountdownSeconds": "Seconds",
+  "khatamDayCompletedSubtitle": "Today’s schedule is done",
+  "khatamDayCompletedSubtitleWithPlan": "{planTitle} is done for today",
+  "@khatamDayCompletedSubtitleWithPlan": {
+    "placeholders": {
+      "planTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamDayCompletedTitle": "Today’s schedule complete",
+  "khatamEmptyHeroHeadline": "One khatam,\none ayah at a time",
+  "khatamEmptyHeroSubtitle": "Set your target and Qurafy builds a daily reading schedule until you finish.",
+  "khatamEmptyHowDaily": "Follow your daily portion until khatam. Every reading is tracked.",
+  "khatamEmptyHowDuration": "Pick a duration or finish date — Qurafy does the rest.",
+  "khatamEmptyHowItWorksSection": "HOW IT WORKS",
+  "khatamEmptyHowStart": "Set your starting point: Juz, Surah:Ayah, or Page.",
+  "khatamEmptyPreviewDay": "Day 12",
+  "khatamEmptyPreviewPosition": "Juz 12 · Pg. 231",
+  "khatamEmptyPreviewProgress": "Day 12 of 30 · about 20 pages today",
+  "khatamEmptyPreviewSchedule": "DAILY SCHEDULE",
+  "khatamEmptyTemplatesSection": "START FROM A TEMPLATE",
+  "khatamExitNoProgressMessage": "Your reading position hasn’t changed, so this session won’t be saved.",
+  "khatamExitWithoutSavingTitle": "Leave without saving?",
+  "khatamFilterAllSchedules": "All schedules",
+  "khatamFilterCompletedTargets": "Completed targets",
+  "khatamFilterLabel": "Filter",
+  "khatamFilterRemainingTargets": "Remaining targets",
+  "khatamFilterSheetTitle": "Filter journey schedule",
+  "khatamHeroDayStatus": "Day {day} · {status}",
+  "@khatamHeroDayStatus": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamHeroFirstReadingStarts": "Your first reading starts on {date}.",
+  "@khatamHeroFirstReadingStarts": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamHeroLoadingSchedule": "Loading schedule...",
+  "khatamHeroNeedsAdjustment": "Missed schedule · needs adjustment",
+  "khatamHeroNewAchievements": "{count, plural, =1{1 new achievement} other{{count} new achievements}}",
+  "@khatamHeroNewAchievements": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamHeroNoScheduleTitle": "Your daily schedule isn’t ready yet",
+  "khatamHeroNotStartedUpper": "NOT STARTED",
+  "khatamHeroTodayComplete": "Today’s target complete",
+  "khatamJuzEnter": "Entering Juz {juz}",
+  "@khatamJuzEnter": {
+    "placeholders": {
+      "juz": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamJuzRange": "Juz {start}–{end}",
+  "@khatamJuzRange": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamLastAyahUpper": "LAST AYAH",
+  "khatamLastRead": "Last read {position}",
+  "@khatamLastRead": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamLessThan15Sec": "< 15 sec",
+  "khatamMetricEstimateUpper": "ESTIMATE",
+  "khatamMetricJuzUpper": "JUZ",
+  "khatamMetricPageUpper": "PAGE",
+  "khatamMissedBannerSubtitle": "Adjust your schedule so your Khatam target stays on track.",
+  "khatamMissedBannerTitle": "Missed schedule found",
+  "khatamPagesRange": "Pg. {start}–{end}",
+  "@khatamPagesRange": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamPauseCountBadge": "{count}×",
+  "@khatamPauseCountBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamPauseEffectNoNotifications": "Notifications are off, and we’ll let you know when the pause ends",
+  "khatamPauseEffectsTitle": "What happens during a pause",
+  "khatamPauseEndedSubtitle": "Resume anytime — your Khatam target shifts to {date}",
+  "@khatamPauseEndedSubtitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamPauseEndedTitle": "Pause period is over",
+  "khatamPauseExtendCta": "Extend pause",
+  "khatamPauseExtendSubmitCta": "Extend pause",
+  "khatamPauseFreeLimitPerPause": "{count, plural, =1{Free plan allows up to 1 day per pause.} other{Free plan allows up to {count} days per pause.}}",
+  "@khatamPauseFreeLimitPerPause": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamPauseHistorySubtitle": "Every pause on this plan, newest first.",
+  "khatamPauseHistoryTitle": "Pause history",
+  "khatamPauseNowCta": "Pause now",
+  "khatamPauseOptional": "Optional",
+  "khatamPauseOverlayDuringPause": "During the pause",
+  "khatamPauseOverlayEndedOn": "Pause ended {date}",
+  "@khatamPauseOverlayEndedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamPauseOverlayHistory": "Paused {count, plural, =1{1 time} other{{count} times}} · last {range}",
+  "@khatamPauseOverlayHistory": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamPauseOverlayKeepReadingToday": "Read today anyway",
+  "khatamPauseOverlayNoNotifications": "No notifications during the pause — we’ll tell you when it ends",
+  "khatamPauseOverlayNoTargetShort": "No target to chase right now",
+  "khatamPauseOverlayNoTargets": "No target to chase. All your reading is safe.",
+  "khatamPauseOverlayPausedTitle": "Your journey is paused",
+  "khatamPauseOverlayRangeDays": "{range} · {count, plural, =1{1 day} other{{count} days}}",
+  "@khatamPauseOverlayRangeDays": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamPauseOverlayReadingAllowed": "Reading is still allowed; nothing is lost",
+  "khatamPauseOverlayResumeAnytime": "Resume anytime — your schedule is waiting.",
+  "khatamPauseOverlayReturnOn": "Back on {date}",
+  "@khatamPauseOverlayReturnOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamPauseOverlayRunning": "Pause in progress",
+  "khatamPauseOverlayStreakFrozen": "Your daily streak is frozen",
+  "khatamPauseOverlayTargetLabel": "Khatam target",
+  "khatamPauseOverlayTodayDone": "Today’s reading is done — day {day}",
+  "@khatamPauseOverlayTodayDone": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamPauseOverlayTodayOpen": "Today’s reading is still open: {range}",
+  "@khatamPauseOverlayTodayOpen": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamPausePlanExtendSubtitle": "Extra rest days for your plan.",
+  "khatamPausePlanSubtitle": "Take a short rest. Your reading stays safe.",
+  "khatamPausePlanTitle": "Pause plan",
+  "khatamPauseQuotaRemaining": "{remaining} of {max} pauses left on your plan",
+  "@khatamPauseQuotaRemaining": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamPauseQuotaUsedNote": "Free plan allows up to {days} days and {count} pauses per plan. Your quota is used up.",
+  "@khatamPauseQuotaUsedNote": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamPauseRangeDays": "{range} · {count, plural, =1{1 day} other{{count} days}}",
+  "@khatamPauseRangeDays": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamPauseReasonHint": "Write your reason here…",
+  "khatamPauseReasonTitle": "Reason for pausing",
+  "khatamPauseResumeCta": "Resume",
+  "khatamPauseResumeNowCta": "Resume now",
+  "khatamPauseSequence": "Pause #{sequence}",
+  "@khatamPauseSequence": {
+    "placeholders": {
+      "sequence": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamPauseStatusReady": "Ready to resume",
+  "khatamPauseTargetShifted": "Khatam target shifts to {date}",
+  "@khatamPauseTargetShifted": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamPauseTotalShiftNote": "Free plan allows a total target shift of up to {count} days. Pick a shorter pause.",
+  "@khatamPauseTotalShiftNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamPauseUnlimitedPro": "Unlimited pauses on the Pro plan",
+  "khatamPauseUntilDate": "Your journey is paused until {date}",
+  "@khatamPauseUntilDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamPauseUntilQuestion": "Until when?",
+  "khatamPrayerDistributionSubtitle": "When your reading most often happens, based on each session’s start time.",
+  "khatamPrayerDistributionTitle": "Time distribution",
+  "khatamPreparingPage": "Preparing page…",
+  "khatamProgressContinued": "Continuing a khatam",
+  "khatamProgressDayOfTotal": "Day {day} of {totalDays} days",
+  "@khatamProgressDayOfTotal": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "totalDays": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamProgressFullKhatam": "Full 30-juz khatam",
+  "khatamProgressNotStarted": "Not started · {date}",
+  "@khatamProgressNotStarted": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamProgressTargetDate": "Target: {date}",
+  "@khatamProgressTargetDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamProgressTitle": "Khatam progress",
+  "khatamReadingTimeUpper": "READING TIME",
+  "khatamRecommendedBadge": "Recommended",
+  "khatamRecoveryHistoryNote": "Completed reading history and reflection notes stay intact.",
+  "khatamRecoveryKeepCta": "Keep",
+  "khatamRecoveryShiftBackDays": "Back {days} days",
+  "@khatamRecoveryShiftBackDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamRecoveryShiftUnchanged": "No change",
+  "khatamRecoveryShiftedBackDays": "{days} days later",
+  "@khatamRecoveryShiftedBackDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamRecoverySubmitCta": "Update schedule",
+  "khatamRecoverySubtitle": "{count, plural, =1{1 reading day was missed. Pick a new deadline; the rest of your schedule is rebuilt around it.} other{{count} reading days were missed. Pick a new deadline; the rest of your schedule is rebuilt around it.}}",
+  "@khatamRecoverySubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamRecoveryTitle": "Adjust Khatam schedule",
+  "khatamReflectionDecryptFailed": "Couldn’t decrypt the note.",
+  "khatamReflectionDecryptedNote": "Decrypted safely on your device",
+  "khatamReflectionFallbackTitle": "Reading reflection",
+  "khatamReflectionLoadError": "Couldn’t load the note.",
+  "khatamReflectionLoadFailed": "Couldn’t load the note (user not identified).",
+  "khatamReflectionNoNote": "Only a feeling was chosen, with no extra note.",
+  "khatamRemainingDaysLabel": "Days left",
+  "khatamResumeFrom": "Continue reading from {position}",
+  "@khatamResumeFrom": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamResumeShiftDays": "{count, plural, =1{1 day longer} other{{count} days longer}}",
+  "@khatamResumeShiftDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamResumeShiftMessage": "Your Khatam target moves from {oldDate} to {newDate} ({shift}).",
+  "@khatamResumeShiftMessage": {
+    "placeholders": {
+      "oldDate": {
+        "type": "String"
+      },
+      "newDate": {
+        "type": "String"
+      },
+      "shift": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamResumeShiftTitle": "Pause is over",
+  "khatamSaveAndExitCta": "Save & leave",
+  "khatamSaveSessionMessage": "Your ayah progress and reading time will be saved to this target’s session history.",
+  "khatamSaveSessionTitle": "Save reading session?",
+  "khatamSemanticsOpenAchievements": "{title}, open achievements",
+  "@khatamSemanticsOpenAchievements": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamSessionLimitMessage": "You’ve reached the 30-session limit for this schedule. This session can’t be saved; finish the reading target instead.",
+  "khatamSessionLimitTitle": "Session limit reached",
+  "khatamSessionsCount": "{count, plural, =1{1 session} other{{count} sessions}}",
+  "@khatamSessionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamShareLaterCta": "Maybe later",
+  "khatamStatusPaused": "Paused",
+  "khatamTargetConfirmTimerNote": "The reading session timer starts as soon as you tap the button below.",
+  "khatamTargetConfirmTitle": "Confirm reading target",
+  "khatamTemplateChoices": "{count} options",
+  "@khatamTemplateChoices": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamTimelineEmpty": "No journey schedule yet.",
+  "khatamTimelineHeaderTitle": "Journey plan",
+  "khatamTotalsCompletedDays": "Days completed",
+  "khatamTotalsLongestSession": "Longest session",
+  "khatamTotalsMissedDays": "Days missed",
+  "khatamTotalsReflections": "{count, plural, =1{1 day has a saved tadabbur.} other{{count} days have saved tadabbur.}}",
+  "@khatamTotalsReflections": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamTotalsSessions": "Total sessions",
+  "khatamTotalsTotalTime": "Total time",
+  "khatamTotalsUnrecordedDays": "No status",
+  "khatamVerseCount": "{count, plural, =1{1 ayah} other{{count} ayahs}}",
+  "@khatamVerseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamPauseEffectTargetShift": "Khatam target shifts to {date}",
+  "@khatamPauseEffectTargetShift": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

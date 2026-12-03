@@ -95,7 +95,7 @@ class ReadingSessionHistorySheet extends StatelessWidget {
                     ],
               isLoading: state is ReadingSessionsLoading,
               isFailed: state is ReadingSessionsFailed,
-              actionLabel: 'Lanjutkan Membaca',
+              actionLabel: context.l10n.readContinueReading,
               onAction: onContinueReading,
             );
           },
@@ -129,7 +129,7 @@ class ReadingSessionHistorySheet extends StatelessWidget {
     return ReadingSessionsSheet(
       subject: subject,
       summary: summary,
-      actionLabel: 'Lanjutkan Membaca',
+      actionLabel: context.l10n.readContinueReading,
       onAction: onContinueReading,
     );
   }

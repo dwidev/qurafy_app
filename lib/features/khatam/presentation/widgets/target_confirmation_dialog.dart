@@ -26,6 +26,7 @@ class TargetConfirmationDialog {
       builder: (dialogContext) {
         final colors = dialogContext.colors;
         final typography = dialogContext.typography;
+        final l10n = dialogContext.l10n;
 
         return PopScope(
           canPop: false,
@@ -55,7 +56,7 @@ class TargetConfirmationDialog {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Konfirmasi Target Bacaan',
+                    l10n.khatamTargetConfirmTitle,
                     style: typography.heading.copyWith(
                       fontSize: 16.0,
                       fontWeight: FontWeight.w600,
@@ -70,7 +71,7 @@ class TargetConfirmationDialog {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  planTitle ?? 'Target Khatam',
+                  planTitle ?? l10n.khatamDefaultPlanTitle,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 12.0,
@@ -94,7 +95,7 @@ class TargetConfirmationDialog {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          targetTitle ?? 'Halaman $activePage',
+                          targetTitle ?? l10n.khatamPageNumber(activePage),
                           style: typography.body.copyWith(
                             fontSize: 14.0,
                             fontWeight: FontWeight.w600,
@@ -107,7 +108,7 @@ class TargetConfirmationDialog {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Timer sesi membaca akan mulai berjalan begitu kamu menekan tombol di bawah.',
+                  l10n.khatamTargetConfirmTimerNote,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 12.0,
@@ -124,8 +125,8 @@ class TargetConfirmationDialog {
                       valueListenable: isPageReady,
                       builder: (context, isReady, _) => QfButton(
                         label: isReady
-                            ? 'Mulai Membaca'
-                            : 'Menyiapkan halaman…',
+                            ? l10n.homeStartReading
+                            : l10n.khatamPreparingPage,
                         variant: QfButtonVariant.dark,
                         size: QfButtonSize.md,
                         expand: true,

@@ -30,15 +30,15 @@ class FeelingItem {
 }
 
 const List<FeelingItem> kFeelings = [
-  FeelingItem(id: 'peaceful', emoji: '🕊️', label: 'Tenang'),
-  FeelingItem(id: 'grateful', emoji: '🤲', label: 'Syukur'),
-  FeelingItem(id: 'happy', emoji: '💖', label: 'Bahagia'),
-  FeelingItem(id: 'moved', emoji: '🥺', label: 'Haru'),
-  FeelingItem(id: 'reflective', emoji: '🌿', label: 'Teduh'),
-  FeelingItem(id: 'inspired', emoji: '✨', label: 'Semangat'),
-  FeelingItem(id: 'devoted', emoji: '🕯️', label: 'Khusyuk'),
-  FeelingItem(id: 'calm', emoji: '🌸', label: 'Damai'),
-  FeelingItem(id: 'relieved', emoji: '🤍', label: 'Lega'),
+  FeelingItem(id: 'peaceful', emoji: '🕊️', label: 'Peaceful'),
+  FeelingItem(id: 'grateful', emoji: '🤲', label: 'Grateful'),
+  FeelingItem(id: 'happy', emoji: '💖', label: 'Happy'),
+  FeelingItem(id: 'moved', emoji: '🥺', label: 'Moved'),
+  FeelingItem(id: 'reflective', emoji: '🌿', label: 'Reflective'),
+  FeelingItem(id: 'inspired', emoji: '✨', label: 'Inspired'),
+  FeelingItem(id: 'devoted', emoji: '🕯️', label: 'Devoted'),
+  FeelingItem(id: 'calm', emoji: '🌸', label: 'Calm'),
+  FeelingItem(id: 'relieved', emoji: '🤍', label: 'Relieved'),
 ];
 
 class FeelAfterReadResult {

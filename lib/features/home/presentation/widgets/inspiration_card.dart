@@ -44,7 +44,7 @@ class InspirationCard extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space2),
           Text(
-            '"Ingatlah, hanya dengan mengingati Allah-lah hati menjadi tenteram."',
+            context.l10n.homeInspirationTranslation,
             style: typography.body.copyWith(
               color: colors.body,
               fontStyle: FontStyle.italic,

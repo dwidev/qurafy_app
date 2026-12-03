@@ -10,22 +10,8 @@ import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
 import '../../domain/entities/plan_pause.dart';
 import '../../domain/utils/plan_pause_calculator.dart';
+import '../utils/plan_formatters.dart';
 import 'pause_history_sheet.dart';
-
-const List<String> _monthNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agt',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
 
 /// Lebar maksimum kolom konten supaya baris label–nilai tetap enak dibaca di
 /// layar lebar; di layar sempit batas ini tidak berpengaruh.
@@ -96,19 +82,19 @@ class PauseOverlayView extends StatelessWidget {
     totalShiftDays: plan.totalPauseShiftDays,
   );
 
-  String _formatDate(DateTime date) =>
-      '${date.day} ${_monthNames[date.month - 1]} ${date.year}';
-
-  String _shortRange(PlanPause pause) {
+  String _shortRange(BuildContext context, PlanPause pause) {
     final start = pause.startDate;
     final end = pause.endDate;
     final sameMonth = start.month == end.month && start.year == end.year;
 
     final startLabel = sameMonth
         ? '${start.day}'
-        : '${start.day} ${_monthNames[start.month - 1]}';
-    final endLabel = '${end.day} ${_monthNames[end.month - 1]}';
-    return '$startLabel – $endLabel · ${pause.effectiveShiftDays} hari';
+        : formatLocalizedDayMonth(context, start);
+    final endLabel = formatLocalizedDayMonth(context, end);
+    return context.l10n.khatamPauseOverlayRangeDays(
+      '$startLabel – $endLabel',
+      pause.effectiveShiftDays,
+    );
   }
 
   @override
@@ -156,7 +142,9 @@ class PauseOverlayView extends StatelessWidget {
                 // gradasi planSurface, sama seperti "Mulai grup".
                 variant: QfButtonVariant.dark,
                 size: QfButtonSize.lg,
-                label: isOverdue ? 'Lanjut' : 'Lanjut sekarang',
+                label: isOverdue
+                    ? context.l10n.khatamPauseResumeCta
+                    : context.l10n.khatamPauseResumeNowCta,
                 expand: true,
               ),
               const SizedBox(height: QurafySpacing.space2),
@@ -173,12 +161,15 @@ class PauseOverlayView extends StatelessWidget {
   Widget _buildHeader(BuildContext context, {required bool isOverdue}) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          isOverdue ? 'Masa jeda sudah selesai' : 'Perjalananmu dijeda',
+          isOverdue
+              ? l10n.khatamPauseEndedTitle
+              : l10n.khatamPauseOverlayPausedTitle,
           style: typography.heading.copyWith(
             color: colors.ink,
             fontSize: 20.0,
@@ -189,9 +180,8 @@ class PauseOverlayView extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space2),
         Text(
           isOverdue
-              ? 'Lanjut kapan saja — jadwalmu sudah menunggu.'
-              : 'Tidak ada target yang perlu dikejar. Semua bacaanmu tetap '
-                    'tersimpan.',
+              ? l10n.khatamPauseOverlayResumeAnytime
+              : l10n.khatamPauseOverlayNoTargets,
           style: typography.body.copyWith(
             color: colors.muted,
             fontSize: 13.0,
@@ -212,19 +202,26 @@ class PauseOverlayView extends StatelessWidget {
   }) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     final runningStart = _runningPauseStart;
 
     final rangeLabel = (runningStart != null && pausedUntil != null)
-        ? '${runningStart.day} ${_monthNames[runningStart.month - 1]}'
-              ' – ${_formatDate(pausedUntil)}'
-              '${_pauseLength > 0 ? ' · $_pauseLength hari' : ''}'
+        ? l10n.khatamPauseOverlayRangeDays(
+            '${formatLocalizedDayMonth(context, runningStart)} – '
+            '${formatLocalizedShortDate(context, pausedUntil)}',
+            _pauseLength,
+          )
         : null;
 
     final title = pausedUntil != null
         ? (isOverdue
-              ? 'Jeda selesai ${_formatDate(pausedUntil)}'
-              : 'Kembali ${_formatDate(pausedUntil)}')
-        : 'Jeda berjalan';
+              ? l10n.khatamPauseOverlayEndedOn(
+                  formatLocalizedShortDate(context, pausedUntil),
+                )
+              : l10n.khatamPauseOverlayReturnOn(
+                  formatLocalizedShortDate(context, pausedUntil),
+                ))
+        : l10n.khatamPauseOverlayRunning;
 
     return _Card(
       child: Column(
@@ -250,7 +247,7 @@ class PauseOverlayView extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space1),
           Text(
-            rangeLabel ?? 'Tidak ada target yang perlu dikejar.',
+            rangeLabel ?? l10n.khatamPauseOverlayNoTargetShort,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 12.5,
@@ -267,7 +264,7 @@ class PauseOverlayView extends StatelessWidget {
           const SizedBox(height: QurafySpacing.space4),
 
           _FactRow(
-            label: 'Target khatam',
+            label: l10n.khatamPauseOverlayTargetLabel,
             trailing: _buildTargetTrailing(context),
           ),
         ],
@@ -285,7 +282,7 @@ class PauseOverlayView extends StatelessWidget {
       children: [
         Flexible(
           child: Text(
-            _formatDate(plan.targetDate),
+            formatLocalizedShortDate(context, plan.targetDate),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: typography.caption.copyWith(
@@ -301,7 +298,7 @@ class PauseOverlayView extends StatelessWidget {
         ),
         Flexible(
           child: Text(
-            _formatDate(_projectedTargetDate),
+            formatLocalizedShortDate(context, _projectedTargetDate),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: typography.body.copyWith(
@@ -322,6 +319,7 @@ class PauseOverlayView extends StatelessWidget {
   }) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     final schedule = todaySchedule;
 
     final notes = <Widget>[
@@ -330,21 +328,20 @@ class PauseOverlayView extends StatelessWidget {
           icon: isTodayCompleted ? LucideIcons.check : LucideIcons.bookOpen,
           iconColor: isTodayCompleted ? colors.accent : null,
           text: isTodayCompleted
-              ? 'Bacaan hari ini sudah selesai — hari ke-${schedule.dayNumber} '
-                    'tercatat'
-              : 'Bacaan hari ini masih terbuka: ${schedule.formattedVerseRange}',
+              ? l10n.khatamPauseOverlayTodayDone(schedule.dayNumber)
+              : l10n.khatamPauseOverlayTodayOpen(schedule.formattedVerseRange),
         ),
-      const _NoteRow(
+      _NoteRow(
         icon: LucideIcons.hourglass,
-        text: 'Rentetan harianmu dibekukan',
+        text: l10n.khatamPauseOverlayStreakFrozen,
       ),
-      const _NoteRow(
+      _NoteRow(
         icon: LucideIcons.bookOpen,
-        text: 'Membaca tetap boleh, tidak ada yang hilang',
+        text: l10n.khatamPauseOverlayReadingAllowed,
       ),
-      const _NoteRow(
+      _NoteRow(
         icon: LucideIcons.bellOff,
-        text: 'Tanpa notifikasi selama jeda — kami kabari saat jeda berakhir',
+        text: l10n.khatamPauseOverlayNoNotifications,
       ),
     ];
 
@@ -353,7 +350,7 @@ class PauseOverlayView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Selama jeda',
+            l10n.khatamPauseOverlayDuringPause,
             style: typography.body.copyWith(
               color: colors.ink,
               fontWeight: FontWeight.w700,
@@ -375,6 +372,7 @@ class PauseOverlayView extends StatelessWidget {
   Widget _buildHistory(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     final last = plan.pauses.last;
 
     return _Card(
@@ -385,8 +383,10 @@ class PauseOverlayView extends StatelessWidget {
           const SizedBox(width: QurafySpacing.space3),
           Expanded(
             child: Text(
-              'Sudah dijeda ${plan.pauses.length} kali · terakhir '
-              '${_shortRange(last)}',
+              l10n.khatamPauseOverlayHistory(
+                plan.pauses.length,
+                _shortRange(context, last),
+              ),
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 12.5,
@@ -429,7 +429,7 @@ class PauseOverlayView extends StatelessWidget {
               horizontal: QurafySpacing.space3,
             ),
           ),
-          child: Text('Perpanjang jeda', style: style),
+          child: Text(context.l10n.khatamPauseExtendCta, style: style),
         ),
         // Jadwal hari ini yang sudah selesai tidak ditawarkan lagi: hari itu
         // sudah tuntas, dan menyisakan tombolnya membuat layar seolah belum
@@ -444,7 +444,10 @@ class PauseOverlayView extends StatelessWidget {
                 horizontal: QurafySpacing.space3,
               ),
             ),
-            child: Text('Tetap baca hari ini', style: style),
+            child: Text(
+              context.l10n.khatamPauseOverlayKeepReadingToday,
+              style: style,
+            ),
           ),
       ],
     );
@@ -506,7 +509,9 @@ class _StatusBadge extends StatelessWidget {
     final bg = isOverdue ? colors.accentSoft : colors.edgeSoft;
     final fg = isOverdue ? colors.accent : colors.muted;
     final icon = isOverdue ? LucideIcons.circlePlay : LucideIcons.circlePause;
-    final label = isOverdue ? 'Siap dilanjut' : 'Dijeda';
+    final label = isOverdue
+        ? context.l10n.khatamPauseStatusReady
+        : context.l10n.homeSchedulePaused;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9.0, vertical: 4.0),
@@ -553,7 +558,10 @@ class _ProgressLine extends StatelessWidget {
           children: [
             Flexible(
               child: Text(
-                'Hari ${overview.currentDay} dari ${overview.totalDays}',
+                context.l10n.khatamProgressDayOfTotal(
+                  overview.currentDay,
+                  overview.totalDays,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: typography.caption.copyWith(

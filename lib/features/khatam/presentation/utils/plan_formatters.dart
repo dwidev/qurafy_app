@@ -11,51 +11,22 @@ import 'package:intl/intl.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../domain/entities/pause_reason.dart';
 
-const List<String> indoMonthNames = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
-
-const List<String> indoMonthShortNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agu',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
-
 /// Preset durasi rencana yang ditawarkan sebagai chip di layar buat/ubah target.
 const List<int> planDurationPresets = [30, 60, 90, 180];
 
-String indoMonthName(int month) => indoMonthNames[(month - 1).clamp(0, 11)];
+/// Nama bulan penuh mengikuti locale Intl aktif.
+String indoMonthName(int month) =>
+    DateFormat('MMMM').format(DateTime(2000, month));
 
+/// Nama bulan singkat mengikuti locale Intl aktif.
 String indoMonthShort(int month) =>
-    indoMonthShortNames[(month - 1).clamp(0, 11)];
+    DateFormat('MMM').format(DateTime(2000, month));
 
-/// `6 September 2026`
-String formatLongDate(DateTime dt) =>
-    '${dt.day} ${indoMonthName(dt.month)} ${dt.year}';
+/// Tanggal panjang mengikuti locale Intl aktif, mis. `6 September 2026`.
+String formatLongDate(DateTime dt) => DateFormat('d MMMM yyyy').format(dt);
 
-/// `6 Sep 2026`
-String formatShortDate(DateTime dt) =>
-    '${dt.day} ${indoMonthShort(dt.month)} ${dt.year}';
+/// Tanggal singkat mengikuti locale Intl aktif, mis. `6 Sep 2026`.
+String formatShortDate(DateTime dt) => DateFormat('d MMM yyyy').format(dt);
 
 /// `2026-09-06` — format yang dipakai body request API.
 String formatIsoDate(DateTime dt) {
@@ -104,6 +75,17 @@ String formatLocalizedShortDate(BuildContext context, DateTime dt) =>
 /// Format tanggal tanpa tahun sesuai locale aktif, mis. `6 Sep`.
 String formatLocalizedDayMonth(BuildContext context, DateTime dt) =>
     DateFormat('d MMM', Localizations.localeOf(context).toString()).format(dt);
+
+/// Nama bulan singkat sesuai locale aktif, mis. `Sep`.
+String formatLocalizedMonthShort(BuildContext context, DateTime dt) =>
+    DateFormat('MMM', Localizations.localeOf(context).toString()).format(dt);
+
+/// Bulan dan tahun sesuai locale aktif, mis. `Sep 2026`.
+String formatLocalizedMonthYear(BuildContext context, DateTime dt) =>
+    DateFormat(
+      'MMM yyyy',
+      Localizations.localeOf(context).toString(),
+    ).format(dt);
 
 /// Label alasan jeda terlokalisasi untuk [PauseReason].
 String localizedPauseReason(BuildContext context, PauseReason reason) {

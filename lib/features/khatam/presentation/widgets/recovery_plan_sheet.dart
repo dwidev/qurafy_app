@@ -126,8 +126,6 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
   int get _relaxedShiftDays =>
       _relaxedTargetDate.difference(_baselineTargetDate).inDays;
 
-  String get _relaxedShiftLabel => 'Mundur $_relaxedShiftDays hari';
-
   int _dayCountOf(DateTime date) => inclusiveDayCount(_startDate, date);
 
   Future<void> _pickCustomDate() async {
@@ -176,6 +174,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final remainingDays = _dayCountOf(_selectedTargetDate);
     final validRemainingDays = remainingDays > 0 ? remainingDays : 1;
@@ -188,8 +187,8 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
     final progressPct = widget.overview?.progressPercentage.round() ?? 0;
     final completedDays = widget.overview?.completedDays ?? 0;
     final progressLine = completedDays > 0
-        ? 'Hari $completedDays selesai · $progressPct%'
-        : 'Belum ada hari yang selesai';
+        ? l10n.khatamCompletedDaysProgress(completedDays, progressPct)
+        : l10n.khatamNoCompletedDays;
 
     // Rentang tenggat: dari tenggat lama ke tanggal yang dipilih sekarang.
     final targetRange =
@@ -202,7 +201,9 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
     final shiftDays = _selectedTargetDate
         .difference(_originalTargetDate)
         .inDays;
-    final shiftLabel = shiftDays > 0 ? 'mundur $shiftDays hari' : 'tetap';
+    final shiftLabel = shiftDays > 0
+        ? l10n.khatamRecoveryShiftedBackDays(shiftDays)
+        : l10n.khatamRecoveryShiftUnchanged;
 
     return BlocListener<KhatamPlanBloc, KhatamPlanState>(
       listener: (context, state) {
@@ -256,7 +257,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                   const SizedBox(height: QurafySpacing.space4),
 
                   Text(
-                    'Sesuaikan jadwal khatam',
+                    l10n.khatamRecoveryTitle,
                     style: typography.heading.copyWith(
                       color: colors.ink,
                       fontWeight: FontWeight.w700,
@@ -266,8 +267,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                   ),
                   const SizedBox(height: 4.0),
                   Text(
-                    'Ada $_missedDays hari tilawah yang terlewat. Pilih '
-                    'tenggat baru; sisa jadwalmu disusun ulang mengikutinya.',
+                    l10n.khatamRecoverySubtitle(_missedDays),
                     style: typography.body.copyWith(
                       color: colors.muted,
                       fontSize: 13.0,
@@ -296,7 +296,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Selesai pada',
+                                  l10n.khatamCreateTargetDateLabel,
                                   style: typography.body.copyWith(
                                     color: colors.ink,
                                     fontSize: 14.0,
@@ -318,7 +318,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                                       // dan chipnya hilang — bukan mati.
                                       if (_canKeepOriginalTarget)
                                         QfPill(
-                                          label: 'Tetap',
+                                          label: l10n.khatamRecoveryKeepCta,
                                           isSelected: isSameDate(
                                             _selectedTargetDate,
                                             _originalTargetDate,
@@ -338,7 +338,9 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                                       // labelnya tetap pendek dan deretan chip
                                       // tetap satu baris.
                                       _RecommendedChip(
-                                        label: _relaxedShiftLabel,
+                                        label: l10n.khatamRecoveryShiftBackDays(
+                                          _relaxedShiftDays,
+                                        ),
                                         isSelected: isSameDate(
                                           _selectedTargetDate,
                                           _relaxedTargetDate,
@@ -349,7 +351,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                                         ),
                                       ),
                                       QfPill(
-                                        label: 'Pilih tanggal',
+                                        label: l10n.khatamPickDate,
                                         leading: Icon(
                                           LucideIcons.calendar,
                                           size: 13.5,
@@ -396,13 +398,15 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                                 Divider(height: 1, color: colors.edge),
                                 const SizedBox(height: QurafySpacing.space3),
                                 _SummaryRow(
-                                  label: 'Progres',
+                                  label: l10n.khatamStatProgress,
                                   value: progressLine,
                                 ),
                                 const SizedBox(height: QurafySpacing.space3),
                                 _SummaryRow(
-                                  label: 'Target harian',
-                                  value: '≈ $estPagesPerDay halaman',
+                                  label: l10n.khatamDailyTargetLabel,
+                                  value: l10n.khatamApproxPagesPerDay(
+                                    estPagesPerDay,
+                                  ),
                                 ),
                               ],
                             ),
@@ -429,8 +433,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                       const SizedBox(width: QurafySpacing.space2),
                       Expanded(
                         child: Text(
-                          'Riwayat bacaan yang sudah selesai dan catatan '
-                          'refleksimu tetap utuh.',
+                          l10n.khatamRecoveryHistoryNote,
                           style: typography.caption.copyWith(
                             color: colors.muted,
                             fontSize: 12.0,
@@ -449,7 +452,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                           onPressed: () => Navigator.of(context).pop(),
                           variant: QfButtonVariant.secondary,
                           size: QfButtonSize.lg,
-                          label: 'Batal',
+                          label: l10n.commonCancel,
                         ),
                       ),
                       const SizedBox(width: QurafySpacing.space3),
@@ -459,7 +462,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                           onPressed: _isSubmitting ? null : _handleConfirm,
                           variant: QfButtonVariant.dark,
                           size: QfButtonSize.lg,
-                          label: 'Perbarui jadwal',
+                          label: l10n.khatamRecoverySubmitCta,
                         ),
                       ),
                     ],
@@ -528,7 +531,7 @@ class _RecommendedChip extends StatelessWidget {
             // Label terpanjang ("Mundur 30 hari") tetap muat tanpa membungkus:
             // badge ini tidak boleh melebar sampai menutupi chip tetangga.
             child: Text(
-              'Disarankan',
+              context.l10n.khatamRecommendedBadge,
               maxLines: 1,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
