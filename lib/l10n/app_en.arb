@@ -5544,5 +5544,6 @@
   "habitReminderBodyProductivity": "Finish this one. Then you're free.",
   "habitReminderBodyCooking": "Cook something simple. No need to fuss.",
   "habitReminderBodyLanguage": "Learn one word. A little still adds up.",
-  "playerChannelName": "Murottal playback"
+  "playerChannelName": "Murottal playback",
+  "errorGeneric": "Something went wrong. Try again."
 }

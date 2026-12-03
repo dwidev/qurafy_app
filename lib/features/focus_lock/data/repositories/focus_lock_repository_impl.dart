@@ -33,7 +33,7 @@ class FocusLockRepositoryImpl implements FocusLockRepository {
     if (!_service.requiresSelection) {
       throw PlatformException(
         code: 'PICKER_UNAVAILABLE',
-        message: 'Pemilihan aplikasi hanya tersedia di iOS.',
+        message: 'App selection is only available on iOS.',
       );
     }
 
@@ -64,7 +64,8 @@ class FocusLockRepositoryImpl implements FocusLockRepository {
     if (_service.requiresSelection) {
       throw PlatformException(
         code: 'UNSUPPORTED_OS',
-        message: 'Pengaturan izin Android tidak berlaku di perangkat ini.',
+        message:
+            'Android permission settings are not available on this device.',
       );
     }
 
@@ -114,7 +115,7 @@ class FocusLockRepositoryImpl implements FocusLockRepository {
     if (blob == null || blob.isEmpty) {
       throw PlatformException(
         code: 'EMPTY_SELECTION',
-        message: 'Pilihan aplikasi kosong, pilih ulang aplikasi yang dikunci.',
+        message: 'No apps selected. Choose the apps to lock again.',
       );
     }
     return blob;
@@ -127,6 +128,6 @@ class FocusLockRepositoryImpl implements FocusLockRepository {
   /// baca yang berjalan tanpa shield adalah kegagalan fitur.
   PlatformException _applyFailed() => PlatformException(
     code: 'APPLY_FAILED',
-    message: 'Kunci aplikasi tidak bisa dipasang. Coba lagi sebentar lagi.',
+    message: 'App lock could not be applied. Try again shortly.',
   );
 }
