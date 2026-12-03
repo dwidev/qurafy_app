@@ -1025,11 +1025,10 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
               previous.activeVerse?.verseKey != current.activeVerse?.verseKey ||
               previous.errorMessage != current.errorMessage,
           listener: (context, audioState) {
-            final errorMessage = audioState.errorMessage;
-            if (errorMessage != null) {
+            if (audioState.errorMessage != null) {
               QfMiniToast.show(
                 context,
-                errorMessage,
+                context.l10n.quranAudioPlaybackFailed,
                 icon: LucideIcons.alertCircle,
               );
               return;

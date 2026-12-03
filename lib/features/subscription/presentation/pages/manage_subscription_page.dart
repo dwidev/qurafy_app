@@ -83,12 +83,15 @@ class _ManageSubscriptionPageState extends State<ManageSubscriptionPage> {
     });
 
     final nextState = cubit.state;
+    final l10n = context.l10n;
     if (nextState is EntitlementError) {
-      QfSnackBar.error(context, nextState.message);
+      QfSnackBar.error(
+        context,
+        nextState.message.isEmpty ? l10n.subStatusUnknown : nextState.message,
+      );
       return;
     }
 
-    final l10n = context.l10n;
     if (nextState.isPro) {
       QfSnackBar.success(context, l10n.subSyncSuccess);
     } else {
@@ -235,7 +238,10 @@ class _EditorialStatusSection extends StatelessWidget {
     }
 
     if (state is EntitlementError) {
-      final errorMessage = (state as EntitlementError).message;
+      final rawMessage = (state as EntitlementError).message;
+      final errorMessage = rawMessage.isEmpty
+          ? l10n.subStatusUnknown
+          : rawMessage;
       return QfSurfaceCard(
         padding: const EdgeInsets.all(20.0),
         child: Column(
