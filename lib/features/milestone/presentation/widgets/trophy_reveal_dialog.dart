@@ -14,6 +14,9 @@ import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.d
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_card_backdrop.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_share_card.dart';
+
+import 'milestone_l10n.dart';
+
 import 'package:qurafy_app/features/share_card/domain/constants/share_card_constants.dart';
 import 'package:qurafy_app/features/share_card/presentation/services/share_card_image_service.dart';
 
@@ -254,7 +257,10 @@ class _TrophyRevealState extends State<_TrophyReveal>
                     child: IgnorePointer(
                       ignoring: morph > 0.01 && i != _index,
                       child: Semantics(
-                        label: widget.trophies[i].title,
+                        label: localizedMilestoneTitle(
+                          context,
+                          widget.trophies[i],
+                        ),
                         button: true,
                         selected: i == _index,
                         child: GestureDetector(
@@ -298,13 +304,16 @@ class _TrophyRevealState extends State<_TrophyReveal>
     _shareCardController.reverse();
   }
 
-  String get _description => MilestoneTrophyNarrative.resolve(
+  String get _description => localizedMilestoneDescription(
+    context,
     _trophy,
     overrideDescription: widget.description,
   );
 
+  String get _displayTitle => localizedMilestoneTitle(context, _trophy);
+
   String get _fileName {
-    final slug = _trophy.title
+    final slug = (_trophy.code ?? _trophy.title)
         .toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
         .replaceAll(RegExp(r'^-+|-+$'), '');
@@ -342,7 +351,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
     try {
       final bytes = await images.capture(_cardBoundaryKey);
       final shareText =
-          '${_trophy.title}\n${widget.caption}\n$_description\n\n$kShareCardFooter';
+          '$_displayTitle\n${widget.caption}\n$_description\n\n$kShareCardFooter';
       await images.share(bytes, name: _fileName, text: shareText);
     } catch (_) {
       if (mounted) {
@@ -358,7 +367,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
   /// Menyalin judul, status capaian, dan deskripsi ke clipboard sistem.
   Future<void> _onCopyText() async {
     final shareText =
-        '${_trophy.title}\n${widget.caption}\n$_description\n\n$kShareCardFooter';
+        '$_displayTitle\n${widget.caption}\n$_description\n\n$kShareCardFooter';
     await Clipboard.setData(ClipboardData(text: shareText));
     if (mounted) {
       QfMiniToast.show(
@@ -560,7 +569,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
                                                         ambientRotation,
                                                     morph: morph,
                                                   ),
-                                                  title: _trophy.title,
+                                                  title: _displayTitle,
                                                   caption: widget.caption,
                                                   description: _description,
                                                   morph: morph,

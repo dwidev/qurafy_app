@@ -36,10 +36,18 @@ class QiblaBloc extends Bloc<QiblaEvent, QiblaState> {
     emit(const QiblaLoading());
 
     final result = await _getQiblaDirection(const NoParams());
-    result.fold((failure) => emit(QiblaError(failure.message)), (direction) {
-      emit(QiblaLoaded(direction: direction));
-      _startCompass();
-    });
+    result.fold(
+      (failure) {
+        final kind = failure.code == 'LOCATION_UNAVAILABLE'
+            ? QiblaErrorKind.locationUnavailable
+            : QiblaErrorKind.custom;
+        emit(QiblaError(failure.message, kind: kind));
+      },
+      (direction) {
+        emit(QiblaLoaded(direction: direction));
+        _startCompass();
+      },
+    );
   }
 
   void _onHeadingReceived(

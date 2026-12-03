@@ -734,6 +734,11 @@
   "focusDndPermissionRequired": "Do Not Disturb permission not granted",
   "focusDndReady": "Do Not Disturb is ready",
   "focusDndTitle": "Do Not Disturb",
+  "focusErrorApplyFailed": "Couldn't turn on app lock. Try again in a moment.",
+  "focusErrorEmptySelection": "Your app selection is empty, choose the apps to lock again.",
+  "focusErrorGeneric": "Couldn't update the app lock. Try again.",
+  "focusErrorPickerUnavailable": "App selection is only available on iOS.",
+  "focusErrorUnsupportedOs": "Android permission settings don't apply on this device.",
   "focusIosAppsLocked": "{count} apps locked",
   "@focusIosAppsLocked": {
     "placeholders": {
@@ -1348,6 +1353,8 @@
   "legalBackTooltip": "Back",
   "legalLoadFailedSubtitle": "Check your internet connection, then try again.",
   "legalLoadFailedTitle": "Page failed to load",
+  "legalPrivacyTitle": "Privacy Policy",
+  "legalTermsTitle": "Terms & Conditions",
   "milestoneAchieved": "Achieved",
   "milestoneActionCopyText": "Copy text",
   "milestoneActionDone": "Done",
@@ -1445,6 +1452,85 @@
   "milestoneUnitJuz": "juz",
   "milestoneUnitKhatam": "khatam",
   "milestoneUnitSchedules": "schedules",
+  "milestoneDescDawn": "Consistently finished Qur'an reading schedules at dawn.",
+  "milestoneDescDefault": "A special Qur'an reading achievement with Qurafy.",
+  "milestoneDescJuz": "Finished reading {count} juz of the Qur'an.",
+  "@milestoneDescJuz": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneDescKhatam": "Completing all 30 juz of the Qur'an with consistency.",
+  "milestoneDescKhatamOrdinal": "Dedication to completing khatam #{count}, all 30 juz of the Qur'an, with Qurafy.",
+  "@milestoneDescKhatamOrdinal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneDescNight": "Finished reciting and reflecting on verses in the quiet of the night.",
+  "milestoneDescPioneer": "An honorary badge for early Qurafy readers in the launch year.",
+  "milestoneDescProMember": "An exclusive honorary badge for first-time Qurafy Pro members.",
+  "milestoneDescRamadanKhatam": "Completed all 30 juz of the Qur'an during the holy month of Ramadan 1448 AH.",
+  "milestoneDescRamadanPresence": "Rare collection: showed up and read with Qurafy during Ramadan 1448 AH / 2027.",
+  "milestoneDescSchedule": "Dedication to completing {count} daily reading schedules with Qurafy.",
+  "@milestoneDescSchedule": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneDescStreak": "Kept a consistent Qur'an reading routine for {count} days in a row.",
+  "@milestoneDescStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneDescSupporter": "A token of appreciation for readers who support an ad-free Qurafy.",
+  "milestoneTitleDawnGuardian": "Dawn Guardian",
+  "milestoneTitleJuz": "{count} juz",
+  "@milestoneTitleJuz": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneTitleKhatamOrdinal": "Khatam #{count}",
+  "@milestoneTitleKhatamOrdinal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneTitleNightGuardian": "Night Guardian",
+  "milestoneTitlePioneer": "Qurafy Pioneer",
+  "milestoneTitleProMember": "Pro Member",
+  "milestoneTitleRamadanKhatam": "Ramadan Khatam 2027",
+  "milestoneTitleSchedule": "{count, plural, =1{1 schedule} other{{count} schedules}}",
+  "@milestoneTitleSchedule": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneTitleStreak": "{count}-day streak",
+  "@milestoneTitleStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "milestoneTitleSupporter": "Qurafy Supporter",
   "notifAchievementsSubtitle": "Completed schedules, streaks, and khatam",
   "notifAchievementsTitle": "Achievement news",
   "notifActionReadVerse": "Read ayah",
@@ -1674,6 +1760,34 @@
   "playerVolumeMurottal": "Murottal",
   "playerYesterday": "Yesterday",
   "prayerAdhanSettingsTitle": "Adhan sound",
+  "prayerAlarmBody": "{prayerName} time has begun — {location}",
+  "@prayerAlarmBody": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerAlarmTitle": "{prayerName} {time}",
+  "@prayerAlarmTitle": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerChannelAdhanDescription": "Adhan sound when prayer time begins.",
+  "prayerChannelAdhanName": "Adhan",
+  "prayerChannelSilentDescription": "Notification without sound or vibration.",
+  "prayerChannelSilentName": "Prayer time notification",
+  "prayerChannelVibrateDescription": "Vibration without sound when prayer time begins.",
+  "prayerChannelVibrateName": "Prayer time vibration",
   "prayerAdhanStatusActive": "{mode} · {count} times",
   "@prayerAdhanStatusActive": {
     "placeholders": {
@@ -1727,6 +1841,7 @@
   "qiblaCalibrationHint": "Move your phone in a figure 8 if the direction feels off.",
   "qiblaHeadingLabel": "Heading",
   "qiblaLocationLabel": "Location",
+  "qiblaLocationUnavailable": "Location isn't available. Turn on GPS and allow location access to calculate the Qibla direction.",
   "qiblaNorthCardinal": "N",
   "qiblaSensorTimeout": "The sensor isn't responding. Move your phone.",
   "qiblaSensorUnavailable": "This phone has no compass sensor.",
@@ -1952,6 +2067,17 @@
   "recapBannerTitle": "Last week's recap",
   "recapBelowTarget": "below target",
   "recapDailyBreakdownTitle": "Daily breakdown",
+  "recapDayProgress": "Day {number} of {total}",
+  "@recapDayProgress": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "recapEmptyBody": "Read a little this week and your recap will show up here.",
   "recapEmptyTitle": "No reading yet",
   "recapGroupKhatamFallback": "Group Khatam",

@@ -37,7 +37,12 @@ class QiblaLoaded extends QiblaState {
 }
 
 /// Jenis kegagalan sensor agar pesan galat bawaan bisa dilokalkan di UI.
-enum QiblaErrorKind { custom, sensorTimeout, sensorUnavailable }
+enum QiblaErrorKind {
+  custom,
+  sensorTimeout,
+  sensorUnavailable,
+  locationUnavailable,
+}
 
 class QiblaError extends QiblaState {
   final String message;

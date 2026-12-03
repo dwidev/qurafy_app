@@ -7,6 +7,8 @@ import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.d
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_reveal_dialog.dart';
 
+import 'milestone_l10n.dart';
+
 class _ShowcaseSlot {
   final MilestoneTrophy trophy;
   final bool achieved;
@@ -401,10 +403,11 @@ class _MilestoneTrackItem extends StatelessWidget {
     final achieved = slot.achieved;
 
     final l10n = context.l10n;
+    final title = localizedMilestoneTitle(context, trophy);
 
     return Semantics(
       label: l10n.milestoneSemanticsStatus(
-        trophy.title,
+        title,
         achieved ? l10n.milestoneAchieved : l10n.milestoneNotAchieved,
       ),
       button: achieved,
@@ -461,7 +464,7 @@ class _MilestoneTrackItem extends StatelessWidget {
             ),
             const SizedBox(height: QurafySpacing.space2),
             Text(
-              trophy.title,
+              title,
               maxLines: 2,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
