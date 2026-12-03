@@ -14,6 +14,14 @@ class MonthlyOverview extends Equatable {
   final List<MonthlyWeekBreakdownItem> weeksBreakdown;
   final List<MonthlyCalendarDayItem> calendar;
 
+  /// Jumlah hari dengan bacaan di bulan ini, dihitung dari kalender server.
+  ///
+  /// Bukan `completionPercentage` (persentase 604 halaman) dan bukan streak:
+  /// ini hitungan hari, dipakai lencana "x / n hari tilawah" di kalender.
+  int get activeDays => calendar
+      .where((day) => day.duration.minutes > 0 || day.pagesRead > 0)
+      .length;
+
   const MonthlyOverview({
     required this.month,
     required this.year,
