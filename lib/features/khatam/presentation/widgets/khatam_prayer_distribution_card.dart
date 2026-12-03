@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/utils/reading_duration.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
 import '../../domain/entities/khatam_archive_totals.dart';
@@ -32,6 +33,7 @@ class KhatamPrayerDistributionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     if (windows.isEmpty) return const SizedBox.shrink();
 
@@ -47,7 +49,7 @@ class KhatamPrayerDistributionCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Distribusi waktu',
+            l10n.khatamPrayerDistributionTitle,
             style: typography.body.copyWith(
               fontSize: 15.0,
               fontWeight: FontWeight.w500,
@@ -57,8 +59,7 @@ class KhatamPrayerDistributionCard extends StatelessWidget {
           ),
           const SizedBox(height: 3.0),
           Text(
-            'Kapan bacaan paling banyak terjadi, dihitung dari waktu mulai '
-            'tiap sesi.',
+            l10n.khatamPrayerDistributionSubtitle,
             style: typography.body.copyWith(
               color: colors.muted,
               fontSize: 12.5,
@@ -89,6 +90,7 @@ class _WindowBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     // Bar dipakai untuk perbandingan durasi; sesi dan halaman jadi keterangan
     // pendukungnya. Porsi memakai `secondsPct` karena durasi paling mewakili
@@ -164,7 +166,8 @@ class _WindowBar extends StatelessWidget {
         // Satu keterangan ringkas, bukan tiga angka terpisah. Yang penting
         // dibaca cepat: berapa lama, dan dari berapa sesi.
         Text(
-          '${_formatSeconds(window.seconds)} · ${window.sessions} sesi',
+          '${_formatSeconds(l10n, window.seconds)} · '
+          '${l10n.khatamSessionsCount(window.sessions)}',
           style: typography.caption.copyWith(
             color: colors.faint,
             fontSize: 10.5,
@@ -181,13 +184,17 @@ class _WindowBar extends StatelessWidget {
   /// `seconds` — tidak ada `minutes`/`hours` per window. Bila backend kelak
   /// menambahkan objek durasi di sana, ganti pemanggilnya ke
   /// [_formatReadingDuration].
-  String _formatSeconds(int totalSeconds) {
-    if (totalSeconds <= 0) return '0 m';
+  String _formatSeconds(AppLocalizations l10n, int totalSeconds) {
+    if (totalSeconds <= 0) return l10n.khatamDurationMinutesOnly(0);
     final hours = totalSeconds ~/ 3600;
     final minutes = (totalSeconds % 3600) ~/ 60;
-    if (hours > 0) return minutes > 0 ? '$hours j $minutes m' : '$hours j';
-    if (minutes == 0) return '<1 m';
-    return '$minutes m';
+    if (hours > 0) {
+      return minutes > 0
+          ? l10n.khatamDurationHoursMinutes(hours, minutes)
+          : l10n.khatamDurationHoursOnly(hours);
+    }
+    if (minutes == 0) return l10n.khatamLessThanOneMin;
+    return l10n.khatamDurationMinutesOnly(minutes);
   }
 }
 
@@ -206,39 +213,40 @@ class KhatamTotalsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final metrics = <KhatamSummaryMetric>[
       KhatamSummaryMetric(
         icon: Icons.event_available_outlined,
-        label: 'Hari tuntas',
+        label: l10n.khatamTotalsCompletedDays,
         value: '${totals.completedDays}',
       ),
       KhatamSummaryMetric(
         icon: Icons.event_busy_outlined,
-        label: 'Hari terlewat',
+        label: l10n.khatamTotalsMissedDays,
         value: '${totals.missedDays}',
       ),
       // Hanya muncul bila memang ada hari tanpa status persisted — arsip lama.
       if (totals.unrecordedDays > 0)
         KhatamSummaryMetric(
           icon: Icons.help_outline,
-          label: 'Tanpa status',
+          label: l10n.khatamTotalsUnrecordedDays,
           value: '${totals.unrecordedDays}',
         ),
       KhatamSummaryMetric(
         icon: Icons.repeat,
-        label: 'Total sesi',
+        label: l10n.khatamTotalsSessions,
         value: '${totals.sessions}',
       ),
       KhatamSummaryMetric(
         icon: Icons.hourglass_bottom,
-        label: 'Sesi terlama',
-        value: _formatReadingDuration(totals.longestSession),
+        label: l10n.khatamTotalsLongestSession,
+        value: _formatReadingDuration(l10n, totals.longestSession),
       ),
       KhatamSummaryMetric(
         icon: Icons.schedule,
-        label: 'Total waktu',
-        value: _formatReadingDuration(totals.totalReading),
+        label: l10n.khatamTotalsTotalTime,
+        value: _formatReadingDuration(l10n, totals.totalReading),
       ),
     ];
 
@@ -256,7 +264,7 @@ class KhatamTotalsCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4.0),
             child: Text(
-              'Rekap total',
+              l10n.khatamArchiveTotalsTitle,
               style: typography.body.copyWith(
                 fontSize: 13.0,
                 fontWeight: FontWeight.w500,
@@ -278,7 +286,7 @@ class KhatamTotalsCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 12.0),
               child: Text(
-                '${totals.reflections} hari punya tadabbur tersimpan.',
+                l10n.khatamTotalsReflections(totals.reflections),
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 11.5,
@@ -297,14 +305,19 @@ class KhatamTotalsCard extends StatelessWidget {
   /// Memakai [ReadingDuration.minutes] dari backend — klien tidak memecah
   /// detik sendiri. Cabang `<1 menit` hanya untuk durasi yang memang
   /// sub-menit menurut server (`minutes == 0` tetapi `seconds > 0`).
-  static String _formatReadingDuration(ReadingDuration duration) {
-    if (duration.isEmpty) return '0 menit';
-    if (duration.minutes <= 0) return '<1 menit';
+  static String _formatReadingDuration(
+    AppLocalizations l10n,
+    ReadingDuration duration,
+  ) {
+    if (duration.isEmpty) return l10n.khatamDurationMinutesOnly(0);
+    if (duration.minutes <= 0) return l10n.khatamLessThanOneMin;
     final hours = duration.minutes ~/ 60;
     final minutes = duration.minutes % 60;
     if (hours > 0) {
-      return minutes > 0 ? '$hours jam $minutes menit' : '$hours jam';
+      return minutes > 0
+          ? l10n.khatamDurationHoursMinutes(hours, minutes)
+          : l10n.khatamDurationHoursOnly(hours);
     }
-    return '$minutes menit';
+    return l10n.khatamDurationMinutesOnly(minutes);
   }
 }

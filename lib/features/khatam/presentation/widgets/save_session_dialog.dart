@@ -21,6 +21,7 @@ class SaveSessionDialog {
   }) async {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final isEligibleToSave = session.isEligibleToSave;
     final isLimitReached = session.isSessionLimitReached;
@@ -69,12 +70,12 @@ class SaveSessionDialog {
             Expanded(
               child: Text(
                 isLimitReached
-                    ? 'Batas Sesi Tercapai'
+                    ? l10n.khatamSessionLimitTitle
                     : isEligibleToSave
-                    ? 'Simpan Sesi Membaca?'
+                    ? l10n.khatamSaveSessionTitle
                     : isTooShort
-                    ? 'Belum Bisa Menyimpan'
-                    : 'Keluar Tanpa Menyimpan?',
+                    ? l10n.khatamCannotSaveTitle
+                    : l10n.khatamExitWithoutSavingTitle,
                 style: typography.heading.copyWith(
                   fontWeight: FontWeight.bold,
                   color: colors.ink,
@@ -90,12 +91,12 @@ class SaveSessionDialog {
           children: [
             Text(
               isLimitReached
-                  ? 'Anda telah mencapai batas maksimal 30 sesi untuk jadwal ini. Sesi tidak dapat disimpan lagi, silakan selesaikan target jadwal bacaan Anda.'
+                  ? l10n.khatamSessionLimitMessage
                   : isEligibleToSave
-                  ? 'Progres ayat dan waktu baca akan disimpan ke riwayat sesi target khatam Anda.'
+                  ? l10n.khatamSaveSessionMessage
                   : isTooShort
-                  ? 'Sesi baru bisa disimpan setelah membaca minimal 1 menit. Lanjutkan bacaan sebentar lagi.'
-                  : 'Posisi bacaan masih berada di ayat yang sama. Riwayat sesi tidak akan disimpan.',
+                  ? l10n.khatamSaveMinOneMinute
+                  : l10n.khatamExitNoProgressMessage,
               style: typography.body.copyWith(
                 color: colors.muted,
                 fontSize: 13.0,
@@ -118,7 +119,7 @@ class SaveSessionDialog {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'WAKTU BACA',
+                            l10n.khatamReadingTimeUpper,
                             style: typography.caption.copyWith(
                               color: colors.muted,
                               fontSize: 9.5,
@@ -130,7 +131,7 @@ class SaveSessionDialog {
                           Text(
                             secondsElapsed > 0
                                 ? session.formattedTimer
-                                : '< 15 dtk',
+                                : l10n.khatamLessThan15Sec,
                             style: typography.body.copyWith(
                               fontWeight: FontWeight.bold,
                               color: colors.ink,
@@ -148,7 +149,7 @@ class SaveSessionDialog {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'AYAT TERAKHIR',
+                              l10n.khatamLastAyahUpper,
                               style: typography.caption.copyWith(
                                 color: colors.muted,
                                 fontSize: 9.5,
@@ -191,9 +192,9 @@ class SaveSessionDialog {
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 10),
                   ),
-                  child: const Text(
-                    'Lanjut Baca',
-                    style: TextStyle(
+                  child: Text(
+                    l10n.homeContinueReading,
+                    style: const TextStyle(
                       fontSize: 13.0,
                       fontWeight: FontWeight.w600,
                     ),
@@ -244,7 +245,9 @@ class _SaveExitButton extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
       ),
       child: Text(
-        isPrimary ? 'Simpan & Keluar' : 'Keluar',
+        isPrimary
+            ? context.l10n.khatamSaveAndExitCta
+            : context.l10n.khatamExitConfirm,
         style: const TextStyle(fontSize: 13.0, fontWeight: FontWeight.bold),
       ),
     );

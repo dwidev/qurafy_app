@@ -5,21 +5,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../domain/entities/plan_pause.dart';
 import '../../domain/entities/pause_reason.dart';
-
-const List<String> _monthNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agt',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
+import '../utils/plan_formatters.dart';
 
 /// Ikon per alasan, sama seperti yang dipakai chip di `PausePlanSheet`.
 const Map<PauseReason, IconData> _reasonIcons = {
@@ -58,20 +44,10 @@ class PauseHistorySheet extends StatelessWidget {
     );
   }
 
-  /// Rentang ringkas: bulan/tahun tak diulang bila jedanya dalam bulan sama.
-  String _range(PlanPause pause) {
-    final start = pause.startDate;
-    final end = pause.endDate;
-    final sameMonth = start.month == end.month && start.year == end.year;
-
-    if (sameMonth) {
-      return '${start.day} – ${end.day} ${_monthNames[end.month - 1]} '
-          '${end.year}';
-    }
-
-    return '${start.day} ${_monthNames[start.month - 1]} – '
-        '${end.day} ${_monthNames[end.month - 1]} ${end.year}';
-  }
+  /// Rentang ringkas sesuai locale aktif.
+  String _range(BuildContext context, PlanPause pause) =>
+      '${formatLocalizedShortDate(context, pause.startDate)} – '
+      '${formatLocalizedShortDate(context, pause.endDate)}';
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +88,7 @@ class PauseHistorySheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Riwayat jeda',
+                      context.l10n.khatamPauseHistoryTitle,
                       style: typography.heading.copyWith(
                         color: colors.ink,
                         fontSize: 18.0,
@@ -132,7 +108,7 @@ class PauseHistorySheet extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      '${pauses.length} kali',
+                      context.l10n.khatamPauseCountBadge(pauses.length),
                       style: typography.caption.copyWith(
                         color: colors.muted,
                         fontSize: 11.0,
@@ -144,7 +120,7 @@ class PauseHistorySheet extends StatelessWidget {
               ),
               const SizedBox(height: QurafySpacing.space1),
               Text(
-                'Semua jeda pada rencana ini, terbaru di atas.',
+                context.l10n.khatamPauseHistorySubtitle,
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 12.5,
@@ -193,7 +169,7 @@ class PauseHistorySheet extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  _range(pause),
+                  _range(context, pause),
                   style: typography.body.copyWith(
                     color: colors.ink,
                     fontSize: 13.5,
@@ -209,7 +185,7 @@ class PauseHistorySheet extends StatelessWidget {
                   borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
                 ),
                 child: Text(
-                  '${pause.effectiveShiftDays} hari',
+                  context.l10n.homeDaysCount(pause.effectiveShiftDays),
                   style: typography.caption.copyWith(
                     color: colors.body,
                     fontSize: 10.5,
@@ -255,7 +231,7 @@ class PauseHistorySheet extends StatelessWidget {
               Icon(LucideIcons.hash, size: 12.0, color: colors.faint),
               const SizedBox(width: 5.0),
               Text(
-                'Jeda ke-${pause.sequence}',
+                context.l10n.khatamPauseSequence(pause.sequence),
                 style: typography.caption.copyWith(
                   color: colors.faint,
                   fontSize: 11.5,

@@ -9,21 +9,7 @@ import '../../domain/entities/khatam_schedule.dart';
 import '../../domain/entities/plan_pause.dart';
 import 'reflection_badge.dart';
 import 'reflection_history_dialog.dart';
-
-const List<String> _monthNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agt',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
+import '../utils/plan_formatters.dart';
 
 class PlanTimelineList extends StatelessWidget {
   final List<KhatamSchedule> schedules;
@@ -46,10 +32,6 @@ class PlanTimelineList extends StatelessWidget {
     this.onShareSchedule,
   });
 
-  String _formatDate(DateTime date) {
-    return '${date.day} ${_monthNames[date.month - 1]}';
-  }
-
   bool _isDateToday(DateTime dt) {
     final now = DateTime.now();
     return dt.year == now.year && dt.month == now.month && dt.day == now.day;
@@ -68,7 +50,7 @@ class PlanTimelineList extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 32.0, horizontal: 16.0),
         child: Center(
           child: Text(
-            emptyMessage ?? 'Belum ada jadwal perjalanan.',
+            emptyMessage ?? context.l10n.khatamTimelineEmpty,
             style: typography.body.copyWith(
               color: colors.muted,
               fontSize: 13.0,
@@ -117,7 +99,12 @@ class PlanTimelineList extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (showJuzDivider)
-              _buildJuzDivider(newJuz, colors: colors, typography: typography),
+              _buildJuzDivider(
+                context,
+                newJuz,
+                colors: colors,
+                typography: typography,
+              ),
             // Jarak antar card dalam kelompok juz yang sama.
             Padding(
               padding: const EdgeInsets.only(bottom: 12.0),
@@ -141,6 +128,7 @@ class PlanTimelineList extends StatelessWidget {
 
   /// Pembatas "Masuk Juz X" — garis + label di tengah, penanda ganti juz.
   Widget _buildJuzDivider(
+    BuildContext context,
     int juz, {
     required dynamic colors,
     required dynamic typography,
@@ -168,7 +156,7 @@ class PlanTimelineList extends StatelessWidget {
                 Icon(LucideIcons.bookmark, size: 10.0, color: colors.accent),
                 const SizedBox(width: 4.0),
                 Text(
-                  'Masuk Juz $juz',
+                  context.l10n.khatamJuzEnter(juz),
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 10.0,
@@ -210,8 +198,8 @@ class PlanTimelineList extends StatelessWidget {
     final startJuz = schedule.startPosition.juz;
     final endJuz = schedule.endPosition.juz;
     final juzText = (startJuz > 0 && endJuz > 0 && startJuz != endJuz)
-        ? "Juz $startJuz–$endJuz"
-        : (startJuz > 0 ? "Juz $startJuz" : null);
+        ? context.l10n.khatamJuzRange(startJuz, endJuz)
+        : (startJuz > 0 ? context.l10n.khatamJuzNumber(startJuz) : null);
 
     final isUpcoming = !isCompleted && !isMissed && !isToday && !isPaused;
     final hasPartialProgress =
@@ -294,13 +282,16 @@ class PlanTimelineList extends StatelessWidget {
                         ReflectionHistoryDialog.show(
                           context,
                           reflection: schedule.reflection!,
-                          dayText: 'Hari ${schedule.dayNumber}',
+                          dayText: context.l10n.homeScheduleDay(
+                            schedule.dayNumber,
+                          ),
                         );
                       },
                     ),
                     const SizedBox(width: 10.0),
                   ],
                   _buildTrailingEmblem(
+                    context: context,
                     schedule: schedule,
                     isToday: isToday,
                     isCompleted: isCompleted,
@@ -338,7 +329,9 @@ class PlanTimelineList extends StatelessWidget {
                       ),
                       const SizedBox(width: 5.0),
                       Text(
-                        'Terakhir dibaca ${schedule.formattedLastReadPosition}',
+                        context.l10n.khatamLastRead(
+                          schedule.formattedLastReadPosition ?? '',
+                        ),
                         style: typography.caption.copyWith(
                           color: colors.muted,
                           fontSize: 11.0,
@@ -377,14 +370,19 @@ class PlanTimelineList extends StatelessWidget {
                           ),
                         _MetaItem(
                           icon: LucideIcons.bookOpen,
-                          label: 'Hal. $startPage–$endPage',
+                          label: context.l10n.khatamPagesRange(
+                            startPage,
+                            endPage,
+                          ),
                           color: colors.muted,
                         ),
                         if (schedule.verseCount != null &&
                             schedule.verseCount! > 0)
                           _MetaItem(
                             icon: LucideIcons.listOrdered,
-                            label: '${schedule.verseCount} ayat',
+                            label: context.l10n.khatamVerseCount(
+                              schedule.verseCount!,
+                            ),
                             color: colors.muted,
                           ),
                       ],
@@ -393,7 +391,10 @@ class PlanTimelineList extends StatelessWidget {
                   const SizedBox(width: 8.0),
                   _MetaItem(
                     icon: LucideIcons.calendar,
-                    label: _formatDate(schedule.scheduledDate),
+                    label: formatLocalizedDayMonth(
+                      context,
+                      schedule.scheduledDate,
+                    ),
                     color: isToday ? colors.accent : colors.faint,
                   ),
                 ],
@@ -408,6 +409,7 @@ class PlanTimelineList extends StatelessWidget {
   }
 
   Widget _buildTrailingEmblem({
+    required BuildContext context,
     required KhatamSchedule schedule,
     required bool isToday,
     required bool isCompleted,
@@ -468,7 +470,7 @@ class PlanTimelineList extends StatelessWidget {
             ),
             const SizedBox(width: 4.0),
             Text(
-              'Hari Ini',
+              context.l10n.khatamStatusToday,
               style: typography.caption.copyWith(
                 color: colors.accent,
                 fontSize: 10.0,
@@ -494,7 +496,7 @@ class PlanTimelineList extends StatelessWidget {
             Icon(LucideIcons.pause, size: 10.0, color: colors.muted),
             const SizedBox(width: 3.5),
             Text(
-              'Dijeda',
+              context.l10n.khatamStatusPaused,
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 10.0,
@@ -514,7 +516,7 @@ class PlanTimelineList extends StatelessWidget {
           borderRadius: BorderRadius.circular(6.0),
         ),
         child: Text(
-          'Terlewat',
+          context.l10n.khatamStatusMissed,
           style: typography.caption.copyWith(
             color: colors.danger,
             fontSize: 10.0,
@@ -675,7 +677,7 @@ class _RevealableTitleState extends State<_RevealableTitle> {
         children: [
           // "Hari X · " — statis.
           Text(
-            'Hari ${schedule.dayNumber}   ·   ',
+            '${context.l10n.homeScheduleDay(schedule.dayNumber)}   ·   ',
             style: typography.caption.copyWith(
               color: isToday ? colors.accent : colors.muted,
               fontSize: 12.0,
@@ -856,7 +858,7 @@ class _SwipeShareSurfaceState extends State<_SwipeShareSurface>
                             ),
                             const SizedBox(width: 7.0),
                             Text(
-                              'Bagikan',
+                              context.l10n.coreShareLabel,
                               style: typography.caption.copyWith(
                                 color: colors.body,
                                 fontSize: 11.5,

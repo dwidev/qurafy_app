@@ -221,7 +221,7 @@ class _JoinGroupCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Belum ikut Khatam Bareng',
+                  context.l10n.homeGroupJoinTitle,
                   style: typography.body.copyWith(
                     color: colors.ink,
                     fontWeight: FontWeight.w700,
@@ -231,7 +231,7 @@ class _JoinGroupCard extends StatelessWidget {
                 ),
                 const SizedBox(height: QurafySpacing.space1),
                 Text(
-                  'Khatam 30 juz bersama, tiap orang bagiannya sendiri.',
+                  context.l10n.homeGroupJoinSubtitle,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.5,

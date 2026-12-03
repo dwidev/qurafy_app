@@ -279,7 +279,8 @@ class _HomePageViewState extends State<_HomePageView>
                     : l10n.homeScheduleDay(schedule?.dayNumber ?? 1);
 
                 final scheduleRange =
-                    schedule?.formattedVerseRange ?? 'Al-Baqarah 1 → 10';
+                    schedule?.formattedVerseRange ??
+                    l10n.homeScheduleRangeFallback;
 
                 final scheduleLastReadText = schedule?.lastReadPosition == null
                     ? null

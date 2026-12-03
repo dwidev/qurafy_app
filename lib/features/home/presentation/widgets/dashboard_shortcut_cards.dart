@@ -402,9 +402,6 @@ class _MonthGrid extends StatelessWidget {
   /// Tinggi tiap sel tanggal. Cukup untuk angka 8.5px dengan bulatan hari ini.
   static const double _cellHeight = 16.0;
 
-  /// Inisial hari, urut Minggu → Sabtu: M, S, S, R, K, J, S.
-  static const List<String> _dayInitials = ['M', 'S', 'S', 'R', 'K', 'J', 'S'];
-
   /// Jarak antara kepala hari dan baris tanggal pertama.
   static const double _headerGap = 3.0;
 
@@ -438,6 +435,20 @@ class _MonthGrid extends StatelessWidget {
     return fixedPart + textDriven * scale;
   }
 
+  /// Inisial hari terlokalisasi, urut Minggu → Sabtu.
+  List<String> _dayInitials(BuildContext context) {
+    final l10n = context.l10n;
+    return [
+      l10n.coreWeekdayInitialSun,
+      l10n.coreWeekdayInitialMon,
+      l10n.coreWeekdayInitialTue,
+      l10n.coreWeekdayInitialWed,
+      l10n.coreWeekdayInitialThu,
+      l10n.coreWeekdayInitialFri,
+      l10n.coreWeekdayInitialSat,
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     // Sel kosong di depan supaya tanggal 1 jatuh di kolom hari yang benar.
@@ -456,7 +467,7 @@ class _MonthGrid extends StatelessWidget {
           cellHeight: 12.0,
           children: [
             for (var i = 0; i < _columns; i++)
-              _DayInitial(label: _dayInitials[i]),
+              _DayInitial(label: _dayInitials(context)[i]),
           ],
         ),
         const SizedBox(height: 3.0),

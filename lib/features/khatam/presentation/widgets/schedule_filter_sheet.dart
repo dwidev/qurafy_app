@@ -62,6 +62,7 @@ class ScheduleFilterSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return SafeArea(
       child: Padding(
@@ -84,7 +85,7 @@ class ScheduleFilterSheet extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Text(
-                'Filter Jadwal Perjalanan',
+                l10n.khatamFilterSheetTitle,
                 style: typography.body.copyWith(
                   fontWeight: FontWeight.bold,
                   color: colors.ink,
@@ -98,7 +99,7 @@ class ScheduleFilterSheet extends StatelessWidget {
             // lebih membingungkan daripada tidak ada angka.
             if (showTodayOption)
               _buildMenuItem(
-                title: 'Hari ini',
+                title: l10n.khatamFilterToday,
                 icon: LucideIcons.calendarDays,
                 value: ScheduleFilter.today,
                 isSelected: activeFilter == ScheduleFilter.today,
@@ -107,7 +108,7 @@ class ScheduleFilterSheet extends StatelessWidget {
                 onTap: () => onFilterSelected(ScheduleFilter.today),
               ),
             _buildMenuItem(
-              title: 'Semua Jadwal',
+              title: l10n.khatamFilterAllSchedules,
               count: totalCount,
               value: ScheduleFilter.all,
               isSelected: activeFilter == ScheduleFilter.all,
@@ -116,7 +117,7 @@ class ScheduleFilterSheet extends StatelessWidget {
               onTap: () => onFilterSelected(ScheduleFilter.all),
             ),
             _buildMenuItem(
-              title: 'Sisa Target',
+              title: l10n.khatamFilterRemainingTargets,
               count: upcomingCount,
               value: ScheduleFilter.upcoming,
               isSelected: activeFilter == ScheduleFilter.upcoming,
@@ -125,7 +126,7 @@ class ScheduleFilterSheet extends StatelessWidget {
               onTap: () => onFilterSelected(ScheduleFilter.upcoming),
             ),
             _buildMenuItem(
-              title: 'Target Selesai',
+              title: l10n.khatamFilterCompletedTargets,
               count: completedCount,
               value: ScheduleFilter.completed,
               isSelected: activeFilter == ScheduleFilter.completed,

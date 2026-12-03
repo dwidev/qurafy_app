@@ -337,7 +337,7 @@ class QuickReadingCard extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                rangeText ?? 'Al-Baqarah 1 → 10',
+                rangeText ?? context.l10n.homeScheduleRangeFallback,
                 style: typography.body.copyWith(
                   color: colors.ink,
                   fontWeight: FontWeight.w600,

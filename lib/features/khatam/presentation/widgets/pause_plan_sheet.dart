@@ -16,21 +16,7 @@ import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/pause_reason.dart';
 import '../../domain/usecases/pause_plan_use_case.dart';
 import '../../domain/utils/plan_pause_calculator.dart';
-
-const List<String> _monthNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agt',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
+import '../utils/plan_formatters.dart';
 
 /// Alasan yang ditawarkan sebagai chip, berurutan. Nifas diterima server tetapi
 /// belum punya chip sendiri.
@@ -321,24 +307,18 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     });
   }
 
-  String get _windowLabel {
+  String _windowLabel(BuildContext context) {
     final end = _windowStart.add(const Duration(days: 13));
     if (_windowStart.month == end.month) {
-      return '${_monthNames[_windowStart.month - 1]} ${_windowStart.year}';
+      return formatLocalizedMonthYear(context, _windowStart);
     }
     if (_windowStart.year == end.year) {
-      return '${_monthNames[_windowStart.month - 1]} – '
-          '${_monthNames[end.month - 1]} ${end.year}';
+      return '${formatLocalizedMonthShort(context, _windowStart)} – '
+          '${formatLocalizedMonthYear(context, end)}';
     }
-    return '${_monthNames[_windowStart.month - 1]} ${_windowStart.year} – '
-        '${_monthNames[end.month - 1]} ${end.year}';
+    return '${formatLocalizedMonthYear(context, _windowStart)} – '
+        '${formatLocalizedMonthYear(context, end)}';
   }
-
-  String _formatDate(DateTime date) =>
-      '${date.day} ${_monthNames[date.month - 1]} ${date.year}';
-
-  String _formatShortDate(DateTime date) =>
-      '${date.day} ${_monthNames[date.month - 1]}';
 
   /// Catatan hanya bermakna untuk pilihan bebas teks; untuk pilihan lain yang
   /// dikirim cukup kodenya.
@@ -358,11 +338,14 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
-    final title = widget.isExtension ? 'Perpanjang jeda' : 'Jeda rencana';
+    final title = widget.isExtension
+        ? l10n.khatamPauseExtendCta
+        : l10n.khatamPausePlanTitle;
     final subtitle = widget.isExtension
-        ? 'Tambahan hari istirahat untuk rencanamu.'
-        : 'Istirahat sejenak. Bacaanmu tetap utuh.';
+        ? l10n.khatamPausePlanExtendSubtitle
+        : l10n.khatamPausePlanSubtitle;
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -417,7 +400,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
           children: [
             // ── Kartu 1: kalender rentang jeda ──────────────────────────
             QfFormCard(
-              title: 'Sampai kapan?',
+              title: l10n.khatamPauseUntilQuestion,
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -438,7 +421,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4.0),
                     child: Text(
-                      _windowLabel,
+                      _windowLabel(context),
                       style: typography.caption.copyWith(
                         color: colors.muted,
                         fontSize: 11.5,
@@ -486,17 +469,21 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
                 _InfoRow(
                   icon: LucideIcons.calendarRange,
                   text: _isSameDay(_pauseStartDate, _endDate)
-                      ? '${_formatShortDate(_endDate)} · $_pauseLength hari'
-                      : '${_formatShortDate(_pauseStartDate)} → '
-                            '${_formatShortDate(_endDate)} · $_pauseLength hari',
+                      ? l10n.khatamPauseRangeDays(
+                          formatLocalizedShortDate(context, _endDate),
+                          _pauseLength,
+                        )
+                      : l10n.khatamPauseRangeDays(
+                          '${formatLocalizedShortDate(context, _pauseStartDate)}'
+                          ' → ${formatLocalizedShortDate(context, _endDate)}',
+                          _pauseLength,
+                        ),
                 ),
                 if (!widget.isPro) ...[
                   const SizedBox(height: QurafySpacing.space2),
                   _InfoRow(
                     icon: LucideIcons.info,
-                    text:
-                        'Paket Gratis maksimal $_maxDaysPerPause hari '
-                        'per jeda.',
+                    text: l10n.khatamPauseFreeLimitPerPause(_maxDaysPerPause),
                   ),
                 ],
               ],
@@ -506,10 +493,10 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
 
             // ── Kartu 2: alasan (opsional) ──────────────────────────────
             QfFormCard(
-              title: 'Alasan menjeda',
+              title: l10n.khatamPauseReasonTitle,
               children: [
                 Text(
-                  'Opsional',
+                  l10n.khatamPauseOptional,
                   style: typography.caption.copyWith(
                     color: colors.faint,
                     fontSize: 11.5,
@@ -522,7 +509,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
                   children: [
                     for (final reason in _selectableReasons)
                       QfPill(
-                        label: reason.label,
+                        label: localizedPauseReason(context, reason),
                         isSelected: _selectedReason == reason,
                         // Ikon mengembalikan pemindaian cepat: pengguna
                         // mengenali "Sakit" dari denyut jantungnya sebelum
@@ -557,7 +544,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
                     // membantu pengguna tahu sisa ruang sebelum terpotong.
                     showCounter: true,
                     textCapitalization: TextCapitalization.sentences,
-                    hint: 'Tulis alasannya di sini…',
+                    hint: l10n.khatamPauseReasonHint,
                     style: typography.body.copyWith(
                       color: colors.ink,
                       fontSize: 14.5,
@@ -575,18 +562,16 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
               const SizedBox(height: QurafySpacing.space3),
               _buildQuotaNote(
                 context,
-                'Total pergeseran target paket Gratis maksimal '
-                '$_maxTotalShiftDays hari. Pilih tanggal jeda '
-                'yang lebih pendek.',
+                l10n.khatamPauseTotalShiftNote(_maxTotalShiftDays),
               ),
             ] else if (!widget.isPro && !_hasQuotaLeft) ...[
               const SizedBox(height: QurafySpacing.space3),
               _buildQuotaNote(
                 context,
-                'Jeda pada paket Gratis maksimal '
-                '$_maxDaysPerPause hari dan '
-                '$_maxPausesPerPlan kali per rencana. '
-                'Kuotamu sudah terpakai.',
+                l10n.khatamPauseQuotaUsedNote(
+                  _maxDaysPerPause,
+                  _maxPausesPerPlan,
+                ),
               ),
             ],
 
@@ -608,7 +593,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
                     onPressed: () => Navigator.of(context).pop(),
                     variant: QfButtonVariant.secondary,
                     size: QfButtonSize.lg,
-                    label: 'Batal',
+                    label: l10n.commonCancel,
                   ),
                 ),
                 const SizedBox(width: QurafySpacing.space3),
@@ -618,7 +603,9 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
                     onPressed: _canSubmit ? _handleConfirm : null,
                     variant: QfButtonVariant.dark,
                     size: QfButtonSize.lg,
-                    label: widget.isExtension ? 'Perpanjang' : 'Jeda sekarang',
+                    label: widget.isExtension
+                        ? l10n.khatamPauseExtendSubmitCta
+                        : l10n.khatamPauseNowCta,
                   ),
                 ),
               ],
@@ -636,25 +623,25 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   Widget _buildEffectsFootnote(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final effects = <(IconData, String)>[
       (
         LucideIcons.calendarClock,
-        'Target khatam bergeser jadi ${_formatDate(_projectedTargetDate)}',
+        l10n.khatamPauseEffectTargetShift(
+          formatLocalizedShortDate(context, _projectedTargetDate),
+        ),
       ),
-      (LucideIcons.hourglass, 'Rentetan harianmu dibekukan'),
-      (LucideIcons.bookOpen, 'Tidak ada bacaan yang hilang'),
-      (
-        LucideIcons.bellOff,
-        'Notifikasi dimatikan, lalu kami kabari saat jeda usai',
-      ),
+      (LucideIcons.hourglass, l10n.khatamPauseOverlayStreakFrozen),
+      (LucideIcons.bookOpen, l10n.khatamPauseOverlayReadingAllowed),
+      (LucideIcons.bellOff, l10n.khatamPauseEffectNoNotifications),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Yang terjadi saat dijeda',
+          l10n.khatamPauseEffectsTitle,
           style: typography.caption.copyWith(
             color: colors.faint,
             fontSize: 11.0,
@@ -692,8 +679,11 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     final typography = context.typography;
 
     final text = widget.isPro
-        ? 'Jeda tanpa batas di paket Pro'
-        : 'Sisa jeda di paketmu: $_remainingPauses dari $_maxPausesPerPlan';
+        ? context.l10n.khatamPauseUnlimitedPro
+        : context.l10n.khatamPauseQuotaRemaining(
+            _remainingPauses,
+            _maxPausesPerPlan,
+          );
 
     return Row(
       children: [

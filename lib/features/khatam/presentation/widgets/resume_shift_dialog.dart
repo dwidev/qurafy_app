@@ -5,21 +5,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../quran/domain/entities/position.dart';
-
-const List<String> _monthNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agt',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
+import '../utils/plan_formatters.dart';
 
 /// Dialog setelah jeda dilanjutkan.
 ///
@@ -64,11 +50,8 @@ class ResumeShiftDialog extends StatelessWidget {
     );
   }
 
-  String _formatDate(DateTime date) =>
-      '${date.day} ${_monthNames[date.month - 1]} ${date.year}';
-
-  String get _shiftLabel =>
-      shiftDays == 1 ? '1 hari lebih panjang' : '$shiftDays hari lebih panjang';
+  String _shiftLabel(BuildContext context) =>
+      context.l10n.khatamResumeShiftDays(shiftDays);
 
   String? get _resumeLabel {
     final position = resumedFrom;
@@ -127,7 +110,7 @@ class ResumeShiftDialog extends StatelessWidget {
             const SizedBox(height: QurafySpacing.space5),
 
             Text(
-              'Jeda selesai',
+              context.l10n.khatamResumeShiftTitle,
               style: typography.heading.copyWith(
                 fontWeight: FontWeight.w700,
                 color: colors.ink,
@@ -137,9 +120,11 @@ class ResumeShiftDialog extends StatelessWidget {
             ),
             const SizedBox(height: QurafySpacing.space2),
             Text(
-              'Target khatammu bergeser dari '
-              '${_formatDate(oldTargetDate)} menjadi '
-              '${_formatDate(newTargetDate)} ($_shiftLabel).',
+              context.l10n.khatamResumeShiftMessage(
+                formatLocalizedShortDate(context, oldTargetDate),
+                formatLocalizedShortDate(context, newTargetDate),
+                _shiftLabel(context),
+              ),
               style: typography.body.copyWith(
                 color: colors.muted,
                 fontSize: 13.5,
@@ -161,7 +146,7 @@ class ResumeShiftDialog extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      _formatDate(oldTargetDate),
+                      formatLocalizedShortDate(context, oldTargetDate),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: typography.caption.copyWith(
@@ -183,7 +168,7 @@ class ResumeShiftDialog extends StatelessWidget {
                   ),
                   Flexible(
                     child: Text(
-                      _formatDate(newTargetDate),
+                      formatLocalizedShortDate(context, newTargetDate),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: typography.body.copyWith(
@@ -205,7 +190,7 @@ class ResumeShiftDialog extends StatelessWidget {
                   const SizedBox(width: QurafySpacing.space2),
                   Expanded(
                     child: Text(
-                      'Lanjut membaca dari $resumeLabel',
+                      context.l10n.khatamResumeFrom(resumeLabel),
                       style: typography.caption.copyWith(
                         color: colors.muted,
                         fontSize: 12.5,
@@ -228,7 +213,7 @@ class ResumeShiftDialog extends StatelessWidget {
               variant: QfButtonVariant.dark,
               size: QfButtonSize.lg,
               icon: LucideIcons.bookOpen,
-              label: 'Mulai baca',
+              label: context.l10n.homeStartReading,
               expand: true,
             ),
           ],

@@ -539,27 +539,9 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     );
   }
 
-  /// Pesan penolakan kuota jeda (§3.13) yang menenangkan, bukan menghakimi.
-  ///
-  /// Nada: mengakui pengguna butuh jeda, lalu menawarkan langkah berikutnya —
-  /// tanpa kata "gagal", "dilarang", atau ancaman kehilangan bacaan. Angka
-  /// batas **tidak** di-hardcode di sini: sheet sudah menampilkannya dari
-  /// `/me/entitlements` → `limits`, sedangkan pesan server turut menyebut
-  /// nilainya. Kode lain jatuh ke pesan server apa adanya.
-  String _pauseErrorMessage(Failure failure) {
-    return switch (failure.code) {
-      'PAUSE_DURATION_EXCEEDED' =>
-        'Satu kali jeda paketmu sudah mencapai batas maksimalnya. Pilih '
-            'tanggal yang lebih dekat, atau lanjut jeda setelah ini.',
-      'PAUSE_COUNT_EXCEEDED' =>
-        'Kuota jeda rencana ini sudah terpakai penuh. Jeda bacaanmu tetap '
-            'aman — setelah jeda ini selesai, rencana lanjut seperti biasa.',
-      'PAUSE_TOTAL_SHIFT_EXCEEDED' =>
-        'Tanggal target rencana ini sudah bergeser sejauh yang bisa paketmu '
-            'tampung. Kamu bisa menyesuaikan jadwal lewat Smart Recovery.',
-      _ => failure.message,
-    };
-  }
+  /// Pesan penolakan kuota jeda diterjemahkan di widget dari
+  /// [Failure.code]; BLoC tidak menyimpan teks yang terlihat pengguna.
+  String _pauseErrorMessage(Failure failure) => failure.message;
 
   Future<void> _onResumePlan(
     ResumeKhatamPlanEvent event,

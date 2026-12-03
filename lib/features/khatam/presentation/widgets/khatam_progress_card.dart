@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../utils/plan_formatters.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
 import '../../domain/entities/khatam_overview.dart';
@@ -28,40 +29,17 @@ class KhatamProgressCard extends StatelessWidget {
     required this.currentStreak,
   });
 
-  String _getMonthName(int month) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agt',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des',
-    ];
-    if (month >= 1 && month <= 12) {
-      return months[month - 1];
-    }
-    return '';
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
+    final l10n = context.l10n;
 
     final readPages = overview?.readPages ?? 0;
     final totalPages = overview?.totalPages ?? 604;
-    final targetMonth = _getMonthName(plan.targetDate.month);
-    final targetStr =
-        '${plan.targetDate.day} $targetMonth ${plan.targetDate.year}';
-    final startMonth = _getMonthName(plan.startDate.month);
-    final startStr = '${plan.startDate.day} $startMonth ${plan.startDate.year}';
+    final targetStr = formatLocalizedShortDate(context, plan.targetDate);
+    final startStr = formatLocalizedShortDate(context, plan.startDate);
     final pctInt = (progressPct * 100).toInt();
     final isUpcoming = plan.isUpcoming;
 
@@ -83,7 +61,7 @@ class KhatamProgressCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Progres khatam',
+                  l10n.khatamProgressTitle,
                   style: typography.body.copyWith(
                     fontWeight: FontWeight.bold,
                     color: colors.ink,
@@ -91,7 +69,7 @@ class KhatamProgressCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Target: $targetStr',
+                  l10n.khatamProgressTargetDate(targetStr),
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.5,
@@ -115,10 +93,10 @@ class KhatamProgressCard extends StatelessWidget {
                 const SizedBox(width: 6.0),
                 Text(
                   isUpcoming
-                      ? 'Belum dimulai · $startStr'
+                      ? l10n.khatamProgressNotStarted(startStr)
                       : plan.isFullKhatam
-                      ? 'Khatam penuh 30 juz'
-                      : 'Lanjutan khatam',
+                      ? l10n.khatamProgressFullKhatam
+                      : l10n.khatamProgressContinued,
                   style: typography.caption.copyWith(
                     color: colors.accent,
                     fontSize: 11.5,
@@ -136,7 +114,7 @@ class KhatamProgressCard extends StatelessWidget {
               textBaseline: TextBaseline.alphabetic,
               children: [
                 Text(
-                  'Hari $days dari $totalDays hari',
+                  l10n.khatamProgressDayOfTotal(days, totalDays),
                   style: typography.body.copyWith(
                     color: colors.muted,
                     fontSize: 13.0,
@@ -175,15 +153,15 @@ class KhatamProgressCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _buildMetric(
-                      label: 'Sisa hari',
-                      value: '$daysLeft hari',
+                      label: l10n.khatamRemainingDaysLabel,
+                      value: l10n.khatamDaysCount(daysLeft),
                       colors: colors,
                       typography: typography,
                     ),
                   ),
                   Expanded(
                     child: _buildMetric(
-                      label: 'Halaman',
+                      label: l10n.khatamLabelPages,
                       value: '$readPages/$totalPages',
                       colors: colors,
                       typography: typography,
@@ -191,8 +169,8 @@ class KhatamProgressCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: _buildMetric(
-                      label: 'Streak',
-                      value: '$currentStreak hari',
+                      label: l10n.khatamStatStreak,
+                      value: l10n.khatamDaysCount(currentStreak),
                       colors: colors,
                       typography: typography,
                     ),

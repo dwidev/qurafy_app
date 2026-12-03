@@ -52,7 +52,7 @@ class KhatamDayCompletedShareOverlay extends StatelessWidget {
     final result = await showGeneralDialog<bool>(
       context: context,
       barrierDismissible: false,
-      barrierLabel: 'Jadwal hari ini selesai',
+      barrierLabel: context.l10n.khatamDayCompletedSubtitle,
       barrierColor: Colors.black.withValues(alpha: 0.78),
       transitionDuration: const Duration(milliseconds: 320),
       pageBuilder: (_, _, _) => KhatamDayCompletedShareOverlay(
@@ -101,6 +101,7 @@ class KhatamDayCompletedShareOverlay extends StatelessWidget {
           builder: (context) {
             final colors = context.colors;
             final typography = context.typography;
+            final l10n = context.l10n;
 
             return Stack(
               children: [
@@ -138,7 +139,7 @@ class KhatamDayCompletedShareOverlay extends StatelessWidget {
                             ),
                             const SizedBox(height: QurafySpacing.space6),
                             Text(
-                              'Alhamdulillah telah tercapai hari ini',
+                              l10n.khatamDayCompletedTitle,
                               textAlign: TextAlign.center,
                               style: typography.heading.copyWith(
                                 fontSize: 24.0,
@@ -150,8 +151,10 @@ class KhatamDayCompletedShareOverlay extends StatelessWidget {
                             const SizedBox(height: QurafySpacing.space2),
                             Text(
                               planTitle == null || planTitle!.isEmpty
-                                  ? 'Jadwal hari ini tuntas.'
-                                  : '$planTitle hari ini tuntas.',
+                                  ? l10n.khatamDayCompletedSubtitle
+                                  : l10n.khatamDayCompletedSubtitleWithPlan(
+                                      planTitle!,
+                                    ),
                               textAlign: TextAlign.center,
                               style: typography.body.copyWith(
                                 fontSize: 13.0,
@@ -165,21 +168,21 @@ class KhatamDayCompletedShareOverlay extends StatelessWidget {
                                 Expanded(
                                   child: _Stat(
                                     value: '$dayNumber/$totalDays',
-                                    label: 'Hari',
+                                    label: l10n.khatamStatDays,
                                   ),
                                 ),
                                 _Divider(color: light.withValues(alpha: 0.12)),
                                 Expanded(
                                   child: _Stat(
                                     value: '$percentCompleted%',
-                                    label: 'Progres',
+                                    label: l10n.khatamStatProgress,
                                   ),
                                 ),
                                 _Divider(color: light.withValues(alpha: 0.12)),
                                 Expanded(
                                   child: _Stat(
                                     value: '$streakDays',
-                                    label: 'Streak',
+                                    label: l10n.khatamStatStreak,
                                   ),
                                 ),
                               ],
@@ -189,7 +192,7 @@ class KhatamDayCompletedShareOverlay extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 _OverlayAction(
-                                  label: 'Nanti saja',
+                                  label: l10n.khatamShareLaterCta,
                                   onTap: () => Navigator.of(context).pop(false),
                                 ),
                                 Container(
@@ -198,7 +201,7 @@ class KhatamDayCompletedShareOverlay extends StatelessWidget {
                                   color: light.withValues(alpha: 0.16),
                                 ),
                                 _OverlayAction(
-                                  label: 'Bagikan',
+                                  label: l10n.coreShareLabel,
                                   icon: LucideIcons.share2,
                                   onTap: () => Navigator.of(context).pop(true),
                                   emphasized: true,
