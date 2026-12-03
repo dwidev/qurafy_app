@@ -420,11 +420,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             _isSubmitting = false;
             QfLoadingDialog.hide(context);
 
-            final isConflict =
-                state.message.contains('409') ||
-                state.message.contains('KHATAM_PLAN_ALREADY_ACTIVE') ||
-                state.message.toLowerCase().contains('already has an active') ||
-                state.message.toLowerCase().contains('masih memiliki');
+            final isConflict = state.code == 'KHATAM_PLAN_ALREADY_ACTIVE';
 
             if (isConflict) {
               _showConflictDialog();

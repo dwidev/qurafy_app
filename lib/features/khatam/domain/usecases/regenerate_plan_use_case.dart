@@ -28,6 +28,7 @@ class RegeneratePlanUseCase extends UseCase<KhatamPlan, RegeneratePlanParams> {
     if (params.targetDate.trim().isEmpty) {
       throw const ServerException(
         message: 'Target tanggal baru tidak boleh kosong.',
+        code: 'KHATAM_TARGET_DATE_REQUIRED',
       );
     }
     return _repository.regeneratePlan(

@@ -17,7 +17,10 @@ class PausePlanUseCase extends UseCase<PauseResult, PausePlanParams> {
   @override
   Future<PauseResult> processCall(PausePlanParams params) {
     if (params.planId.trim().isEmpty) {
-      throw const ServerException(message: 'Rencana khatam tidak ditemukan.');
+      throw const ServerException(
+        message: 'Rencana khatam tidak ditemukan.',
+        code: 'KHATAM_PLAN_NOT_FOUND',
+      );
     }
 
     // Tanggal yang sudah lewat ditolak server sebagai INVALID_REQUEST; menahan
@@ -32,6 +35,7 @@ class PausePlanUseCase extends UseCase<PauseResult, PausePlanParams> {
     if (endDate.isBefore(today)) {
       throw const ServerException(
         message: 'Tanggal selesai jeda tidak boleh sebelum hari ini.',
+        code: 'KHATAM_PAUSE_END_DATE_PAST',
       );
     }
 
@@ -41,11 +45,13 @@ class PausePlanUseCase extends UseCase<PauseResult, PausePlanParams> {
     if (note.isNotEmpty && params.reason == null) {
       throw const ServerException(
         message: 'Pilih alasan menjeda sebelum menulis catatan.',
+        code: 'KHATAM_PAUSE_REASON_REQUIRED',
       );
     }
     if (note.length > maxPauseReasonNoteLength) {
       throw const ServerException(
         message: 'Catatan alasan maksimal $maxPauseReasonNoteLength karakter.',
+        code: 'KHATAM_PAUSE_NOTE_TOO_LONG',
       );
     }
 
