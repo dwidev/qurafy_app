@@ -561,7 +561,6 @@
   "khatamStatDays": "Hari",
   "khatamStatProgress": "Progres",
   "khatamStatStreak": "Streak rencana",
-  "khatamStatStreakHint": "Dihitung dari hari yang mengikuti jadwal rencana. Mulai dari 0 kalau rencana diulang.",
   "khatamStatusCompleted": "Selesai",
   "khatamStatusMissed": "Terlewat",
   "khatamStatusToday": "Hari Ini",
