@@ -468,7 +468,10 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
                     const SizedBox(width: 6.0),
                     Text(
                       l10n.khatamHeartFeels(
-                        _selectedFeeling!.label.toLowerCase(),
+                        _localizedFeelingLabel(
+                          context,
+                          _selectedFeeling!,
+                        ).toLowerCase(),
                       ),
                       style: const TextStyle(
                         fontSize: 12.0,

@@ -9,6 +9,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../bloc/focus_lock_bloc.dart';
 import '../bloc/focus_lock_event.dart';
 import '../bloc/focus_lock_state.dart';
+import 'focus_lock_failure_message.dart';
 
 /// Kartu status Kunci Aplikasi.
 ///
@@ -271,7 +272,9 @@ class FocusLockStatusTile extends StatelessWidget {
     FocusLockReady? ready,
   ) {
     final l10n = context.l10n;
-    if (state is FocusLockFailure) return state.message;
+    if (state is FocusLockFailure) {
+      return focusLockFailureMessage(context, state);
+    }
     if (ready == null) return l10n.focusCheckingLock;
 
     switch (ready.authStatus) {
