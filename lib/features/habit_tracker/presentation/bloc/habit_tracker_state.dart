@@ -24,17 +24,21 @@ class HabitTrackerLoaded extends HabitTrackerState {
   /// toast; data tetap utuh sehingga layar tidak berubah jadi halaman error.
   final String? errorMessage;
 
-  const HabitTrackerLoaded(this.data, {this.errorMessage});
+  /// Kode kegagalan aksi tulis, dipakai UI untuk memilih pesan terlokalisasi.
+  final String? errorCode;
+
+  const HabitTrackerLoaded(this.data, {this.errorMessage, this.errorCode});
 
   @override
-  List<Object?> get props => [data, errorMessage];
+  List<Object?> get props => [data, errorMessage, errorCode];
 }
 
 class HabitTrackerFailure extends HabitTrackerState {
   final String message;
+  final String? code;
 
-  const HabitTrackerFailure(this.message);
+  const HabitTrackerFailure(this.message, {this.code});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, code];
 }

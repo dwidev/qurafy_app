@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/localization/failure_copy.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_segmented_tabs.dart';
@@ -272,9 +273,14 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
           final message = state.actionError;
           if (message == null) return;
 
-          // Alasan penolakan datang dari server apa adanya; aplikasi tidak
-          // menyusun ulang kalimatnya.
-          QfSnackBar.error(context, message);
+          QfSnackBar.error(
+            context,
+            localizedFailureMessage(
+              context,
+              code: state.actionErrorCode,
+              message: message,
+            ),
+          );
           context.read<NotificationListBloc>().add(
             const NotificationClearFeedback(),
           );
@@ -345,7 +351,11 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
               Icon(LucideIcons.alertCircle, size: 36, color: colors.muted),
               const SizedBox(height: QurafySpacing.space3),
               Text(
-                state.message,
+                localizedFailureMessage(
+                  context,
+                  code: state.code,
+                  message: state.message,
+                ),
                 style: typography.body.copyWith(color: colors.ink),
                 textAlign: TextAlign.center,
               ),

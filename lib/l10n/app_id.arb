@@ -2373,5 +2373,6 @@
   "playerChannelName": "Pemutaran murottal",
   "errorNetwork": "Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.",
   "errorSessionExpired": "Sesi kamu sudah berakhir. Masuk lagi untuk melanjutkan.",
-  "errorGeneric": "Terjadi kesalahan. Coba lagi."
+  "errorGeneric": "Terjadi kesalahan. Coba lagi.",
+  "errorStorage": "Gagal membaca data tersimpan. Coba lagi."
 }

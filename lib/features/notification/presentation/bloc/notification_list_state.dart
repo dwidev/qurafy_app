@@ -25,12 +25,13 @@ class NotificationListLoading extends NotificationListState {
 
 class NotificationListError extends NotificationListState {
   final String message;
+  final String? code;
   final NotificationCategory? category;
 
-  const NotificationListError(this.message, {this.category});
+  const NotificationListError(this.message, {this.code, this.category});
 
   @override
-  List<Object?> get props => [message, category];
+  List<Object?> get props => [message, code, category];
 }
 
 class NotificationListLoaded extends NotificationListState {
@@ -46,6 +47,7 @@ class NotificationListLoaded extends NotificationListState {
   /// Pesan kegagalan aksi terakhir, ditampilkan sekali lalu dibuang. Daftar
   /// yang sudah tampil tidak pernah dikosongkan karena satu aksi gagal.
   final String? actionError;
+  final String? actionErrorCode;
 
   const NotificationListLoaded({
     required this.items,
@@ -54,6 +56,7 @@ class NotificationListLoaded extends NotificationListState {
     this.hasNextPage = false,
     this.isLoadingMore = false,
     this.actionError,
+    this.actionErrorCode,
   });
 
   bool get hasUnread => items.any((item) => !item.isRead);
@@ -65,6 +68,7 @@ class NotificationListLoaded extends NotificationListState {
     bool? hasNextPage,
     bool? isLoadingMore,
     String? actionError,
+    String? actionErrorCode,
     bool clearFeedback = false,
     bool clearCategory = false,
   }) {
@@ -74,7 +78,8 @@ class NotificationListLoaded extends NotificationListState {
       currentPage: currentPage ?? this.currentPage,
       hasNextPage: hasNextPage ?? this.hasNextPage,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
-      actionError: clearFeedback ? null : (actionError ?? this.actionError),
+      actionError: clearFeedback ? null : actionError,
+      actionErrorCode: clearFeedback ? null : actionErrorCode,
     );
   }
 
@@ -86,5 +91,6 @@ class NotificationListLoaded extends NotificationListState {
     hasNextPage,
     isLoadingMore,
     actionError,
+    actionErrorCode,
   ];
 }

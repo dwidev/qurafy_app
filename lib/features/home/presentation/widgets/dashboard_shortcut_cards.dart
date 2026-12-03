@@ -9,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_habit_check_dot.dart';
 import '../../../journey/domain/entities/calendar_month.dart';
@@ -1274,7 +1275,14 @@ class _CalendarCardExpansionViewState
         final dayKey = _dateKey(_selectedDate);
         final day = loaded?.calendarDays[dayKey];
         final isLoading = loaded?.isCalendarLoading ?? false;
-        final error = loaded?.calendarError;
+        final rawError = loaded?.calendarError;
+        final error = rawError == null
+            ? null
+            : localizedFailureMessage(
+                context,
+                code: loaded?.calendarErrorCode,
+                message: rawError,
+              );
 
         return AnimatedBuilder(
           animation: widget.animation,

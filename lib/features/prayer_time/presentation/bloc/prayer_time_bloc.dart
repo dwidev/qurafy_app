@@ -32,18 +32,19 @@ class PrayerTimeBloc extends Bloc<PrayerTimeEvent, PrayerTimeState> {
 
     final result = await _getPrayerSchedule(const NoParams());
 
-    result.fold((failure) => emit(PrayerTimeError(failure.message)), (
-      schedule,
-    ) {
-      final now = DateTime.now();
-      emit(
-        PrayerTimeLoaded(
-          schedule: schedule.recalculateRemaining(now),
-          lastUpdated: now,
-        ),
-      );
-      _startTicker();
-    });
+    result.fold(
+      (failure) => emit(PrayerTimeError(failure.message, code: failure.code)),
+      (schedule) {
+        final now = DateTime.now();
+        emit(
+          PrayerTimeLoaded(
+            schedule: schedule.recalculateRemaining(now),
+            lastUpdated: now,
+          ),
+        );
+        _startTicker();
+      },
+    );
   }
 
   void _onPrayerTimeTick(

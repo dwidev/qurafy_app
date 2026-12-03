@@ -41,15 +41,18 @@ class HomeLoaded extends HomeState {
   final bool isCalendarLoading;
 
   final String? calendarError;
+  final String? calendarErrorCode;
 
   final bool isPlanLoading;
   final bool isGroupLoading;
 
   /// Pesan gagal memuat plan/jadwal. Kartu plan menampilkan tombol coba lagi.
   final String? planError;
+  final String? planErrorCode;
 
   /// Pesan gagal memuat grup. Kartu grup menampilkan tombol coba lagi.
   final String? groupError;
+  final String? groupErrorCode;
 
   const HomeLoaded({
     this.plan,
@@ -61,10 +64,13 @@ class HomeLoaded extends HomeState {
     this.calendarDays = const {},
     this.isCalendarLoading = false,
     this.calendarError,
+    this.calendarErrorCode,
     this.isPlanLoading = false,
     this.isGroupLoading = false,
     this.planError,
+    this.planErrorCode,
     this.groupError,
+    this.groupErrorCode,
   });
 
   bool get hasPlan => plan != null;
@@ -83,12 +89,15 @@ class HomeLoaded extends HomeState {
     Map<String, CalendarDay>? calendarDays,
     bool? isCalendarLoading,
     String? calendarError,
+    String? calendarErrorCode,
     bool clearCalendarError = false,
     bool clearGroup = false,
     bool? isPlanLoading,
     bool? isGroupLoading,
     String? planError,
+    String? planErrorCode,
     String? groupError,
+    String? groupErrorCode,
     bool clearPlanError = false,
     bool clearGroupError = false,
   }) {
@@ -104,10 +113,13 @@ class HomeLoaded extends HomeState {
       calendarError: clearCalendarError
           ? null
           : (calendarError ?? this.calendarError),
+      calendarErrorCode: clearCalendarError ? null : calendarErrorCode,
       isPlanLoading: isPlanLoading ?? this.isPlanLoading,
       isGroupLoading: isGroupLoading ?? this.isGroupLoading,
       planError: clearPlanError ? null : (planError ?? this.planError),
+      planErrorCode: clearPlanError ? null : planErrorCode,
       groupError: clearGroupError ? null : (groupError ?? this.groupError),
+      groupErrorCode: clearGroupError ? null : groupErrorCode,
     );
   }
 
@@ -122,10 +134,13 @@ class HomeLoaded extends HomeState {
     calendarDays,
     isCalendarLoading,
     calendarError,
+    calendarErrorCode,
     isPlanLoading,
     isGroupLoading,
     planError,
+    planErrorCode,
     groupError,
+    groupErrorCode,
   ];
 }
 
@@ -135,9 +150,10 @@ class HomeEmpty extends HomeState {
 
 class HomeError extends HomeState {
   final String message;
+  final String? code;
 
-  const HomeError(this.message);
+  const HomeError(this.message, {this.code});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, code];
 }

@@ -5559,5 +5559,6 @@
   "playerChannelName": "Murottal playback",
   "errorNetwork": "No internet connection. Check your network and try again.",
   "errorSessionExpired": "Your session has ended. Sign in again to continue.",
-  "errorGeneric": "Something went wrong. Try again."
+  "errorGeneric": "Something went wrong. Try again.",
+  "errorStorage": "Couldn't read saved data. Try again."
 }

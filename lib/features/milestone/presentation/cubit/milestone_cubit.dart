@@ -15,7 +15,7 @@ class MilestoneCubit extends Cubit<MilestoneState> {
     emit(const MilestoneLoading());
     final result = await _getMilestones(const NoParams());
     result.fold(
-      (failure) => emit(MilestoneError(failure.message)),
+      (failure) => emit(MilestoneError(failure.message, code: failure.code)),
       (progress) => emit(MilestoneLoaded(progress)),
     );
   }

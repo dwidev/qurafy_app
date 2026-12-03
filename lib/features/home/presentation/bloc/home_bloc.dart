@@ -243,15 +243,28 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     KhatamSchedule? schedule;
     KhatamProgress? progress;
     String? error;
+    String? errorCode;
 
-    result.fold((failure) => error = failure.message, (data) {
-      plan = data?.plan;
-      schedule = data?.currentSchedule;
-      progress = data?.progress;
-    });
+    result.fold(
+      (failure) {
+        error = failure.message;
+        errorCode = failure.code;
+      },
+      (data) {
+        plan = data?.plan;
+        schedule = data?.currentSchedule;
+        progress = data?.progress;
+      },
+    );
 
     if (error != null) {
-      emit(latest.copyWith(isPlanLoading: false, planError: error));
+      emit(
+        latest.copyWith(
+          isPlanLoading: false,
+          planError: error,
+          planErrorCode: errorCode,
+        ),
+      );
       return;
     }
 
@@ -428,6 +441,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         current.copyWith(
           isCalendarLoading: false,
           calendarError: failure.message,
+          calendarErrorCode: failure.code,
         ),
       ),
       (day) => emit(
@@ -569,7 +583,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
     var planResolvedToEmpty = false;
     String? planError;
+    String? planErrorCode;
     String? groupError;
+    String? groupErrorCode;
 
     void publish() {
       final resolvedEmpty =
@@ -590,7 +606,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               isPlanLoading: planLoading,
               isGroupLoading: groupLoading,
               planError: planError,
+              planErrorCode: planErrorCode,
               groupError: groupError,
+              groupErrorCode: groupErrorCode,
             );
 
       if (next == state) return;
@@ -606,15 +624,21 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       final result = await _getActivePlan(event.forceRefresh);
       if (isClosed) return;
 
-      result.fold((failure) => planError = failure.message, (data) {
-        if (data == null) {
-          planResolvedToEmpty = true;
-        } else {
-          plan = data.plan;
-          currentSchedule = data.currentSchedule;
-          progress = data.progress;
-        }
-      });
+      result.fold(
+        (failure) {
+          planError = failure.message;
+          planErrorCode = failure.code;
+        },
+        (data) {
+          if (data == null) {
+            planResolvedToEmpty = true;
+          } else {
+            plan = data.plan;
+            currentSchedule = data.currentSchedule;
+            progress = data.progress;
+          }
+        },
+      );
 
       planLoading = false;
       if (isClosed) return;
@@ -626,10 +650,17 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       final result = await _getMyGroup(const NoParams());
       if (isClosed) return;
 
-      result.fold((failure) => groupError = failure.message, (data) {
-        group = data;
-        groupError = null;
-      });
+      result.fold(
+        (failure) {
+          groupError = failure.message;
+          groupErrorCode = failure.code;
+        },
+        (data) {
+          group = data;
+          groupError = null;
+          groupErrorCode = null;
+        },
+      );
       groupLoading = false;
       if (isClosed) return;
 

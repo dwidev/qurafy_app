@@ -27,9 +27,10 @@ class RecitersLoaded extends RecitersState {
 
 class RecitersError extends RecitersState {
   final String message;
+  final String? code;
 
-  const RecitersError(this.message);
+  const RecitersError(this.message, {this.code});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, code];
 }

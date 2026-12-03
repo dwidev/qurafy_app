@@ -38,9 +38,10 @@ class ReadingSessionDraftCleared extends ReadingSessionDraftState {
 
 class ReadingSessionDraftFailure extends ReadingSessionDraftState {
   final String message;
+  final String? code;
 
-  const ReadingSessionDraftFailure(this.message);
+  const ReadingSessionDraftFailure(this.message, {this.code});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, code];
 }

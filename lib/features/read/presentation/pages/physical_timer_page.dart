@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/router/params/physical_route_params.dart';
 import '../../../../core/widgets/physical/physical_timer_shell.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
@@ -111,7 +112,10 @@ class _IndividualPhysicalTimerState extends State<_IndividualPhysicalTimer> {
             QfLoadingDialog.hide(context);
           }
           shell?.handleFailed();
-          QfSnackBar.error(context, state.message);
+          QfSnackBar.error(
+            context,
+            localizedFailureMessage(context, message: state.message),
+          );
         }
       },
       child: PhysicalTimerShell.create(

@@ -7,6 +7,7 @@ import '../../../../core/design_system/habit_icon.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/widgets/sheets/reading_session_formatter.dart';
 import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
@@ -248,6 +249,20 @@ class _HomePageViewState extends State<_HomePageView>
                 final group = loaded?.group;
                 final planError = loaded?.planError;
                 final groupError = loaded?.groupError;
+                final planErrorMessage = planError == null
+                    ? null
+                    : localizedFailureMessage(
+                        context,
+                        code: loaded?.planErrorCode,
+                        message: planError,
+                      );
+                final groupErrorMessage = groupError == null
+                    ? null
+                    : localizedFailureMessage(
+                        context,
+                        code: loaded?.groupErrorCode,
+                        message: groupError,
+                      );
 
                 final showsPlanSection =
                     hasActivePlan || isPlanLoading || planError != null;
@@ -342,7 +357,9 @@ class _HomePageViewState extends State<_HomePageView>
                       ? KhatamGroupProgressCard(
                           group: group,
                           isLoading: isGroupLoading,
-                          errorMessage: group == null ? groupError : null,
+                          errorMessage: group == null
+                              ? groupErrorMessage
+                              : null,
                           onRetry: () => context.read<HomeBloc>().add(
                             const LoadHomeDataEvent(forceRefresh: true),
                           ),
@@ -357,7 +374,7 @@ class _HomePageViewState extends State<_HomePageView>
                       const SizedBox(height: QurafySpacing.space2),
                       QuickReadingCard(
                         isLoading: isPlanLoading,
-                        errorMessage: plan == null ? planError : null,
+                        errorMessage: plan == null ? planErrorMessage : null,
                         onRetry: () => context.read<HomeBloc>().add(
                           const LoadHomeDataEvent(forceRefresh: true),
                         ),

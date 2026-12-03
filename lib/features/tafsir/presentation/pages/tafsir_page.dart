@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/router/params/tafsir_route_params.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
@@ -139,7 +140,11 @@ class _TafsirBodyState extends State<_TafsirBody> {
                 TafsirError() => _TafsirErrorCard(
                   message: state.isUnavailable
                       ? context.l10n.tafsirUnavailable
-                      : state.message,
+                      : localizedFailureMessage(
+                          context,
+                          code: state.code,
+                          message: state.message,
+                        ),
                   onRetry: () => context.read<TafsirBloc>().add(
                     LoadTafsirEvent(_verseKey),
                   ),
