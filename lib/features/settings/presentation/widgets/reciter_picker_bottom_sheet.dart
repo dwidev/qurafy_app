@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/localization/failure_copy.dart';
 import 'package:qurafy_app/core/widgets/pickers/qf_reciter_preview_grid.dart';
 import 'package:qurafy_app/features/quran/domain/entities/reciter.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/reciters/reciters_cubit.dart';
@@ -119,7 +120,11 @@ class ReciterPickerBottomSheet extends StatelessWidget {
                           ),
                           const SizedBox(height: 8.0),
                           Text(
-                            state.message,
+                            localizedFailureMessage(
+                              context,
+                              code: state.code,
+                              message: state.message,
+                            ),
                             style: typography.body.copyWith(
                               color: colors.muted,
                               fontSize: 14.0,

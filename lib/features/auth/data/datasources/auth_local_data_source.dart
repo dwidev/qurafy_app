@@ -42,8 +42,8 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
         StorageKeys.userProfile,
         jsonEncode(user.toJson()),
       );
-    } catch (e) {
-      throw CacheException(message: 'Failed to save auth state locally: $e');
+    } catch (_) {
+      throw const CacheException(code: 'CACHE_ERROR');
     }
   }
 
@@ -69,8 +69,8 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
     try {
       await _secureStorage.clearTokens();
       await _prefs.remove(StorageKeys.userProfile);
-    } catch (e) {
-      throw CacheException(message: 'Failed to clear local auth state: $e');
+    } catch (_) {
+      throw const CacheException(code: 'CACHE_ERROR');
     }
   }
 }

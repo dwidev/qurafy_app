@@ -54,7 +54,7 @@ class GroupSlotSessionsSheet extends StatelessWidget {
     final summary = ReadingSessionSummary(
       sessionCount: slot.sessionSummary?.sessionCount ?? 0,
       totalDurationMinutes: slot.sessionSummary?.totalDurationMinutes ?? 0,
-      lastReadPositionText: _lastReadText(slot.sessionSummary),
+      lastReadPositionText: _lastReadText(context, slot.sessionSummary),
     );
 
     return showModalBottomSheet(
@@ -82,7 +82,7 @@ class GroupSlotSessionsSheet extends StatelessWidget {
                   ? null
                   : [
                       for (var i = 0; i < sessions.length; i++)
-                        _toItem(sessions[i], i + 1),
+                        _toItem(context, sessions[i], i + 1),
                     ],
               isLoading: state is ReadingSessionsLoading,
               isFailed: state is ReadingSessionsFailed,
@@ -126,13 +126,20 @@ class GroupSlotSessionsSheet extends StatelessWidget {
 
   /// Posisi terakhir disentuh; jatuh ke posisi lanjut baca bila kosong (mis.
   /// sesi dibuat tetapi belum ditutup).
-  static String? _lastReadText(RelaySlotSessionSummary? summary) {
+  static String? _lastReadText(
+    BuildContext context,
+    RelaySlotSessionSummary? summary,
+  ) {
     final pos = summary?.lastReadPosition ?? summary?.resumePosition;
     if (pos == null) return null;
-    return ReadingSessionFormatter.positionText(pos);
+    return ReadingSessionFormatter.positionText(pos, context: context);
   }
 
-  static ReadingSessionItem _toItem(ReadingSession s, int number) {
+  static ReadingSessionItem _toItem(
+    BuildContext context,
+    ReadingSession s,
+    int number,
+  ) {
     return ReadingSessionFormatter.item(
       number: number,
       startedAt: s.startedAt.toLocal(),
@@ -140,6 +147,7 @@ class GroupSlotSessionsSheet extends StatelessWidget {
       durationMinutes: s.durationMinutes,
       start: s.startPosition,
       end: s.endPosition,
+      context: context,
     );
   }
 
@@ -154,7 +162,7 @@ class GroupSlotSessionsSheet extends StatelessWidget {
       summary: ReadingSessionSummary(
         sessionCount: slot.sessionSummary?.sessionCount ?? 0,
         totalDurationMinutes: slot.sessionSummary?.totalDurationMinutes ?? 0,
-        lastReadPositionText: _lastReadText(slot.sessionSummary),
+        lastReadPositionText: _lastReadText(context, slot.sessionSummary),
       ),
       actionLabel: slot.isDone
           ? context.l10n.khatamGroupViewReading

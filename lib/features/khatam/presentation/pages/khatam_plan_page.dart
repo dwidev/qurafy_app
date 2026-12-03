@@ -353,14 +353,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     final actionError = state.actionError;
     if (actionError != null) {
       QfLoadingDialog.hide(context);
-      final l10n = context.l10n;
-      final localizedError = switch (state.actionErrorCode) {
-        'PAUSE_DURATION_EXCEEDED' => l10n.khatamPauseDurationExceeded,
-        'PAUSE_COUNT_EXCEEDED' => l10n.khatamPauseCountExceeded,
-        'PAUSE_TOTAL_SHIFT_EXCEEDED' => l10n.khatamPauseTotalShiftExceeded,
-        _ => actionError,
-      };
-      QfSnackBar.error(context, localizedError);
+      QfSnackBar.error(context, actionError);
       context.read<KhatamPlanBloc>().add(const ClearPlanActionFeedbackEvent());
     }
   }

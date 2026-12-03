@@ -350,8 +350,10 @@ class _TrophyRevealState extends State<_TrophyReveal>
     final images = getIt<ShareCardImageService>();
     try {
       final bytes = await images.capture(_cardBoundaryKey);
+      if (!mounted) return;
       final shareText =
-          '$_displayTitle\n${widget.caption}\n$_description\n\n$kShareCardFooter';
+          '$_displayTitle\n${widget.caption}\n$_description\n\n'
+          '${context.l10n.shareCardFooter(kShareCardDomainLabel)}';
       await images.share(bytes, name: _fileName, text: shareText);
     } catch (_) {
       if (mounted) {
@@ -367,7 +369,8 @@ class _TrophyRevealState extends State<_TrophyReveal>
   /// Menyalin judul, status capaian, dan deskripsi ke clipboard sistem.
   Future<void> _onCopyText() async {
     final shareText =
-        '$_displayTitle\n${widget.caption}\n$_description\n\n$kShareCardFooter';
+        '$_displayTitle\n${widget.caption}\n$_description\n\n'
+        '${context.l10n.shareCardFooter(kShareCardDomainLabel)}';
     await Clipboard.setData(ClipboardData(text: shareText));
     if (mounted) {
       QfMiniToast.show(

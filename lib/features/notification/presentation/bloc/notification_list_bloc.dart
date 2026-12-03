@@ -47,7 +47,11 @@ class NotificationListBloc
 
     result.fold(
       (failure) => emit(
-        NotificationListError(failure.message, category: event.category),
+        NotificationListError(
+          failure.message,
+          code: failure.code,
+          category: event.category,
+        ),
       ),
       (page) => emit(
         NotificationListLoaded(
@@ -135,6 +139,7 @@ class NotificationListBloc
             ),
           ),
           actionError: failure.message,
+          actionErrorCode: failure.code,
         ),
       );
     }, (_) {});
@@ -161,7 +166,12 @@ class NotificationListBloc
     result.fold((failure) {
       final latest = state;
       if (latest is! NotificationListLoaded) return;
-      emit(latest.copyWith(actionError: failure.message));
+      emit(
+        latest.copyWith(
+          actionError: failure.message,
+          actionErrorCode: failure.code,
+        ),
+      );
     }, (_) {});
   }
 

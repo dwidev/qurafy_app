@@ -26,12 +26,12 @@ class CalculateZakatUseCase {
   Either<Failure, ZakatCalculation> call(CalculateZakatParams params) {
     if (params.amount <= 0) {
       return const Left(
-        ValidationFailure(message: 'Nilai harta harus lebih dari nol.'),
+        ValidationFailure(message: '', code: 'ZAKAT_AMOUNT_REQUIRED'),
       );
     }
     if (params.goldPricePerGram <= 0) {
       return const Left(
-        ValidationFailure(message: 'Harga emas harus lebih dari nol.'),
+        ValidationFailure(message: '', code: 'ZAKAT_GOLD_PRICE_REQUIRED'),
       );
     }
 

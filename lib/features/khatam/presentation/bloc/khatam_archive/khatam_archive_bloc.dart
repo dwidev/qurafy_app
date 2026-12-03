@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../../core/localization/localized_copy.dart';
 import '../../../../../core/network/error/failures.dart';
 import '../../../../../core/usecase/usecase.dart';
 import '../../../domain/usecases/export_khatam_archives_use_case.dart';
 import '../../../domain/usecases/get_khatam_archive_share_summary_use_case.dart';
 import '../../../domain/usecases/get_khatam_archive_use_case.dart';
 import '../../../domain/usecases/get_khatam_archives_use_case.dart';
+import '../../utils/khatam_error_message.dart';
 import 'khatam_archive_event.dart';
 import 'khatam_archive_state.dart';
 
@@ -59,18 +61,19 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
     }
 
     final result = await _getArchives(const GetKhatamArchivesParams());
+    final l10n = await localizedCopy();
     result.fold(
       (failure) {
         if (current is KhatamArchiveLoaded) {
           emit(
             current.copyWith(
               isRefreshing: false,
-              listError: failure.message,
+              listError: localizeKhatamFailure(l10n, failure),
               listErrorOnNextPage: false,
             ),
           );
         } else {
-          emit(KhatamArchiveError(failure.message));
+          emit(KhatamArchiveError(localizeKhatamFailure(l10n, failure)));
         }
       },
       (pagination) => emit(
@@ -112,11 +115,12 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
     final result = await _getArchives(
       GetKhatamArchivesParams(page: nextPage, limit: 10),
     );
+    final l10n = await localizedCopy();
     result.fold(
       (failure) => emit(
         current.copyWith(
           isLoadingMore: false,
-          listError: failure.message,
+          listError: localizeKhatamFailure(l10n, failure),
           listErrorOnNextPage: true,
         ),
       ),
@@ -161,11 +165,12 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
     );
 
     final result = await _getArchive(event.planId);
+    final l10n = await localizedCopy();
     result.fold(
       (failure) => emit(
         loaded.copyWith(
           isLoadingDetail: false,
-          detailError: failure.message,
+          detailError: localizeKhatamFailure(l10n, failure),
           detailNotFound:
               failure is ServerFailure &&
               failure.statusCode == 404 &&
@@ -203,11 +208,12 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
       final result = await _exportArchives(const NoParams());
       final latest = state;
       if (emit.isDone || latest is! KhatamArchiveLoaded) return;
+      final l10n = await localizedCopy();
       result.fold(
         (failure) => emit(
           latest.copyWith(
             isExporting: false,
-            exportError: failure.message,
+            exportError: localizeKhatamFailure(l10n, failure),
             exportProRequired:
                 failure is ServerFailure &&
                 failure.statusCode == 422 &&
@@ -249,11 +255,12 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
       final result = await _getShareSummary(event.planId);
       final latest = state;
       if (emit.isDone || latest is! KhatamArchiveLoaded) return;
+      final l10n = await localizedCopy();
       result.fold(
         (failure) => emit(
           latest.copyWith(
             isSharing: false,
-            shareError: failure.message,
+            shareError: localizeKhatamFailure(l10n, failure),
             shareProRequired:
                 failure is ServerFailure &&
                 failure.statusCode == 422 &&

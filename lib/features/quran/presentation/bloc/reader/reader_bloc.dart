@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../../core/localization/localized_copy.dart';
+import '../../../../../core/network/error/failures.dart';
 import '../../../../khatam_group/domain/entities/group_relay_slot_verses.dart';
 import '../../../../khatam_group/domain/usecases/get_group_relay_slot_verses_use_case.dart';
 import '../../../domain/entities/schedule_verses.dart';
@@ -51,9 +53,14 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
         recitationId: event.recitationId,
       ),
     );
+    final failureMessage = await _localizedFailureMessage(
+      result.fold<Failure?>((failure) => failure, (_) => null),
+    );
     result.fold(
       (failure) {
-        if (requestId == _requestId) emit(ReaderError(failure.message));
+        if (requestId == _requestId) {
+          emit(ReaderError(failureMessage ?? failure.message));
+        }
       },
       (versePage) {
         if (requestId != _requestId) return;
@@ -124,9 +131,14 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
         recitationId: event.recitationId,
       ),
     );
+    final failureMessage = await _localizedFailureMessage(
+      result.fold<Failure?>((failure) => failure, (_) => null),
+    );
     result.fold(
       (failure) {
-        if (requestId == _requestId) emit(ReaderError(failure.message));
+        if (requestId == _requestId) {
+          emit(ReaderError(failureMessage ?? failure.message));
+        }
       },
       (verses) {
         if (requestId == _requestId) {
@@ -150,9 +162,14 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
         recitationId: event.recitationId,
       ),
     );
+    final failureMessage = await _localizedFailureMessage(
+      result.fold<Failure?>((failure) => failure, (_) => null),
+    );
     result.fold(
       (failure) {
-        if (requestId == _requestId) emit(ReaderError(failure.message));
+        if (requestId == _requestId) {
+          emit(ReaderError(failureMessage ?? failure.message));
+        }
       },
       (scheduleVerses) {
         if (requestId == _requestId) {
@@ -179,9 +196,14 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
     _recitationId = event.params.recitationId;
     emit(const ReaderLoading());
     final result = await _getGroupRelaySlotVerses(event.params);
+    final failureMessage = await _localizedFailureMessage(
+      result.fold<Failure?>((failure) => failure, (_) => null),
+    );
     result.fold(
       (failure) {
-        if (requestId == _requestId) emit(ReaderError(failure.message));
+        if (requestId == _requestId) {
+          emit(ReaderError(failureMessage ?? failure.message));
+        }
       },
       (slotVerses) {
         if (requestId == _requestId) {
@@ -227,5 +249,21 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
       final current = state as ReaderLoaded;
       emit(current.copyWith(isFocusMode: event.isFocus));
     }
+  }
+
+  /// Pesan API yang sudah terlokalisasi dipakai apa adanya; kegagalan klien
+  /// dipetakan ke copy ARB lewat kodenya.
+  Future<String?> _localizedFailureMessage(Failure? failure) async {
+    if (failure == null) return null;
+    if (failure.message.isNotEmpty) return failure.message;
+
+    final l10n = await localizedCopy();
+    return switch (failure.code) {
+      'NETWORK_ERROR' => l10n.errorNetwork,
+      'CACHE_ERROR' => l10n.errorCache,
+      'UNAUTHORIZED' => l10n.errorSessionExpired,
+      'QURAN_PAGE_OUT_OF_RANGE' => l10n.quranPageOutOfRange,
+      _ => l10n.errorGeneric,
+    };
   }
 }

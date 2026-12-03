@@ -19,11 +19,12 @@ class NotificationPreferencesLoading extends NotificationPreferencesState {
 
 class NotificationPreferencesError extends NotificationPreferencesState {
   final String message;
+  final String? code;
 
-  const NotificationPreferencesError(this.message);
+  const NotificationPreferencesError(this.message, {this.code});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, code];
 }
 
 class NotificationPreferencesLoaded extends NotificationPreferencesState {
@@ -33,26 +34,35 @@ class NotificationPreferencesLoaded extends NotificationPreferencesState {
 
   /// Pesan kegagalan aksi terakhir, ditampilkan sekali lalu dibuang.
   final String? actionError;
+  final String? actionErrorCode;
 
   const NotificationPreferencesLoaded({
     required this.preferences,
     this.isActionInProgress = false,
     this.actionError,
+    this.actionErrorCode,
   });
 
   NotificationPreferencesLoaded copyWith({
     NotificationPreferences? preferences,
     bool? isActionInProgress,
     String? actionError,
+    String? actionErrorCode,
     bool clearFeedback = false,
   }) {
     return NotificationPreferencesLoaded(
       preferences: preferences ?? this.preferences,
       isActionInProgress: isActionInProgress ?? this.isActionInProgress,
-      actionError: clearFeedback ? null : (actionError ?? this.actionError),
+      actionError: clearFeedback ? null : actionError,
+      actionErrorCode: clearFeedback ? null : actionErrorCode,
     );
   }
 
   @override
-  List<Object?> get props => [preferences, isActionInProgress, actionError];
+  List<Object?> get props => [
+    preferences,
+    isActionInProgress,
+    actionError,
+    actionErrorCode,
+  ];
 }

@@ -527,17 +527,27 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
     FocusLockState state,
     FocusLockReady? ready,
   ) {
-    if (state is FocusLockFailure) return state.message;
+    if (state is FocusLockFailure) {
+      return switch (state.code) {
+        'PICKER_UNAVAILABLE' => l10n.focusErrorPickerUnavailable,
+        'UNSUPPORTED_OS' => l10n.focusErrorUnsupportedOs,
+        'EMPTY_SELECTION' => l10n.focusErrorEmptySelection,
+        'APPLY_FAILED' => l10n.focusErrorApplyFailed,
+        _ => l10n.focusErrorGeneric,
+      };
+    }
     if (ready == null) return l10n.readAppLockChecking;
 
     final permissionCopy = focusLockPermissionCopy(
       ready.authStatus,
       isAndroid: _isAndroid,
+      l10n: l10n,
     );
     if (permissionCopy != null) return permissionCopy;
 
     return focusLockReadyCopy(
       isAndroid: _isAndroid,
+      l10n: l10n,
       isShieldActive: ready.isShieldActive,
       isSelectionValid: ready.isSelectionValid,
       hasSelection: ready.hasSelection,

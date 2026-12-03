@@ -73,7 +73,7 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
     if (isClosed) return;
 
     final day = result.fold<HabitDay?>((failure) {
-      emit(HabitTrackerFailure(failure.message));
+      emit(HabitTrackerFailure(failure.message, code: failure.code));
       return null;
     }, (data) => cached == null ? data : _withPrayerTimes(data, cached));
     if (day == null) return;
@@ -152,31 +152,33 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
     );
     if (isClosed) return;
 
-    result.fold((failure) => emit(HabitTrackerFailure(failure.message)), (
-      entry,
-    ) {
-      final items = [
-        for (final item in loaded.data.prayers.items)
-          if (item.id == entry.prayerKey)
-            _applyPrayer(item, entry.done, entry.date)
-          else
-            item,
-      ];
+    result.fold(
+      (failure) =>
+          emit(HabitTrackerFailure(failure.message, code: failure.code)),
+      (entry) {
+        final items = [
+          for (final item in loaded.data.prayers.items)
+            if (item.id == entry.prayerKey)
+              _applyPrayer(item, entry.done, entry.date)
+            else
+              item,
+        ];
 
-      emit(
-        HabitTrackerLoaded(
-          HabitDay(
-            prayers: PrayerChecklist(
-              date: entry.date,
-              total: entry.total,
-              doneCount: entry.doneCount,
-              items: items,
+        emit(
+          HabitTrackerLoaded(
+            HabitDay(
+              prayers: PrayerChecklist(
+                date: entry.date,
+                total: entry.total,
+                doneCount: entry.doneCount,
+                items: items,
+              ),
+              habits: loaded.data.habits,
             ),
-            habits: loaded.data.habits,
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   Habit _applyPrayer(Habit habit, bool done, String date) {
@@ -200,9 +202,15 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
       (failure) {
         final current = state;
         if (current is HabitTrackerLoaded) {
-          emit(HabitTrackerLoaded(current.data, errorMessage: failure.message));
+          emit(
+            HabitTrackerLoaded(
+              current.data,
+              errorMessage: failure.message,
+              errorCode: failure.code,
+            ),
+          );
         } else {
-          emit(HabitTrackerFailure(failure.message));
+          emit(HabitTrackerFailure(failure.message, code: failure.code));
         }
       },
       (habit) {
@@ -230,7 +238,13 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
     if (isClosed) return;
 
     final updated = result.fold<Habit?>((failure) {
-      emit(HabitTrackerLoaded(loaded.data, errorMessage: failure.message));
+      emit(
+        HabitTrackerLoaded(
+          loaded.data,
+          errorMessage: failure.message,
+          errorCode: failure.code,
+        ),
+      );
       return null;
     }, (habit) => habit);
     if (updated == null) return;
@@ -272,18 +286,20 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
     );
     if (isClosed) return;
 
-    result.fold((failure) => emit(HabitTrackerFailure(failure.message)), (
-      entry,
-    ) {
-      final habits = [
-        for (final habit in loaded.data.habits)
-          if (habit.id == entry.id) _applyEntry(habit, entry) else habit,
-      ];
+    result.fold(
+      (failure) =>
+          emit(HabitTrackerFailure(failure.message, code: failure.code)),
+      (entry) {
+        final habits = [
+          for (final habit in loaded.data.habits)
+            if (habit.id == entry.id) _applyEntry(habit, entry) else habit,
+        ];
 
-      final day = HabitDay(prayers: loaded.data.prayers, habits: habits);
-      emit(HabitTrackerLoaded(day));
-      unawaited(_syncReminders(day.habits));
-    });
+        final day = HabitDay(prayers: loaded.data.prayers, habits: habits);
+        emit(HabitTrackerLoaded(day));
+        unawaited(_syncReminders(day.habits));
+      },
+    );
   }
 
   Future<void> _onSetHabitPin(
@@ -298,24 +314,26 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
     );
     if (isClosed) return;
 
-    result.fold((failure) => emit(HabitTrackerFailure(failure.message)), (
-      updated,
-    ) {
-      final habits =
-          [
-            for (final habit in loaded.data.habits)
-              if (habit.id == updated.id) updated else habit,
-          ]..sort((a, b) {
-            if (a.isPinned == b.isPinned) return 0;
-            return a.isPinned ? -1 : 1;
-          });
+    result.fold(
+      (failure) =>
+          emit(HabitTrackerFailure(failure.message, code: failure.code)),
+      (updated) {
+        final habits =
+            [
+              for (final habit in loaded.data.habits)
+                if (habit.id == updated.id) updated else habit,
+            ]..sort((a, b) {
+              if (a.isPinned == b.isPinned) return 0;
+              return a.isPinned ? -1 : 1;
+            });
 
-      emit(
-        HabitTrackerLoaded(
-          HabitDay(prayers: loaded.data.prayers, habits: habits),
-        ),
-      );
-    });
+        emit(
+          HabitTrackerLoaded(
+            HabitDay(prayers: loaded.data.prayers, habits: habits),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _onDeleteHabit(
@@ -328,17 +346,21 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
     final result = await _deleteHabit(DeleteHabitParams(event.habitId));
     if (isClosed) return;
 
-    result.fold((failure) => emit(HabitTrackerFailure(failure.message)), (_) {
-      final day = HabitDay(
-        prayers: loaded.data.prayers,
-        habits: [
-          for (final habit in loaded.data.habits)
-            if (habit.id != event.habitId) habit,
-        ],
-      );
-      emit(HabitTrackerLoaded(day));
-      unawaited(_syncReminders(day.habits));
-    });
+    result.fold(
+      (failure) =>
+          emit(HabitTrackerFailure(failure.message, code: failure.code)),
+      (_) {
+        final day = HabitDay(
+          prayers: loaded.data.prayers,
+          habits: [
+            for (final habit in loaded.data.habits)
+              if (habit.id != event.habitId) habit,
+          ],
+        );
+        emit(HabitTrackerLoaded(day));
+        unawaited(_syncReminders(day.habits));
+      },
+    );
   }
 
   Habit _applyEntry(Habit habit, HabitEntryResult entry) {

@@ -82,7 +82,11 @@ class ZakatBloc extends Bloc<ZakatEvent, ZakatState> {
 
     result.fold(
       (failure) => emit(
-        next.copyWith(clearCalculation: true, errorMessage: failure.message),
+        next.copyWith(
+          clearCalculation: true,
+          errorMessage: failure.message,
+          errorCode: failure.code,
+        ),
       ),
       (calculation) =>
           emit(next.copyWith(calculation: calculation, clearError: true)),

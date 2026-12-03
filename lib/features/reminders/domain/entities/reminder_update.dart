@@ -8,7 +8,7 @@ import 'reminder_kind.dart';
 /// Objek ini satu-satunya bentuk yang boleh dikirim ke server, sehingga
 /// "field yang tidak sengaja terkirim" tidak mungkin terjadi.
 ///
-/// [validationErrorFor] hanya menjaga aturan yang bisa diperiksa tanpa server:
+/// [validationErrorCodeFor] hanya menjaga aturan yang bisa diperiksa tanpa server:
 /// rentang jam (termasuk aturan behind minimal `sendHour + 2` dan maksimal 23),
 /// rentang menit, dan larangan awal sama dengan akhir saat jam tenang aktif.
 /// Batas lain — lebar jam tenang minimal 240 menit bebas, batas paket, dan
@@ -71,45 +71,45 @@ class ReminderUpdate extends Equatable {
       quietHoursEndMinutes == null &&
       (kinds == null || kinds!.isEmpty);
 
-  /// Alasan penolakan menurut aturan yang bisa diperiksa di klien, atau null
+  /// Kode penolakan menurut aturan yang bisa diperiksa di klien, atau null
   /// bila request ini layak dikirim.
   ///
   /// [effectiveSendHour] adalah jam kirim harian yang berlaku setelah request
   /// ini (nilai [sendHour] baru bila ikut berubah, selain itu jam yang sedang
   /// berlaku). Dipakai untuk memvalidasi [behindSendHour]: jam behind wajib
   /// minimal `sendHour + 2` dan tidak lebih dari 23.
-  String? validationErrorFor(int? effectiveSendHour) {
+  String? validationErrorCodeFor(int? effectiveSendHour) {
     final hour = sendHour;
     if (hour != null && (hour < 0 || hour > 23)) {
-      return 'Jam kirim harus antara 0 dan 23.';
+      return 'REMINDER_SEND_HOUR_INVALID';
     }
 
     final behindHour = behindSendHour;
     if (behindHour != null) {
       if (behindHour < 0 || behindHour > 23) {
-        return 'Jam kirim pengingat tertinggal harus antara 0 dan 23.';
+        return 'REMINDER_BEHIND_SEND_HOUR_INVALID';
       }
       final base = effectiveSendHour ?? 20;
       if (behindHour < base + 2) {
-        return 'Jam pengingat tertinggal minimal $base + 2 jam.';
+        return 'REMINDER_BEHIND_SEND_HOUR_TOO_EARLY';
       }
     }
 
     final start = quietHoursStartMinutes;
     if (start != null && (start < 0 || start > 1439)) {
-      return 'Jam mulai jam tenang tidak valid.';
+      return 'REMINDER_QUIET_START_INVALID';
     }
 
     final end = quietHoursEndMinutes;
     if (end != null && (end < 0 || end > 1439)) {
-      return 'Jam selesai jam tenang tidak valid.';
+      return 'REMINDER_QUIET_END_INVALID';
     }
 
     if (quietHoursEnabled == true &&
         start != null &&
         end != null &&
         start == end) {
-      return 'Jam mulai dan jam selesai tidak boleh sama.';
+      return 'REMINDER_QUIET_HOURS_SAME';
     }
 
     return null;

@@ -59,11 +59,15 @@ class CompleteScheduleUseCase
     if (page < 1 || page > 604) {
       throw const ServerException(
         message: 'Halaman batas akhir tidak valid (1-604).',
+        code: 'KHATAM_PAGE_OUT_OF_RANGE',
       );
     }
 
     if (params.durationSeconds < minReadingSessionSeconds) {
-      throw const ServerException(message: minReadingSessionMessage);
+      throw const ServerException(
+        message: minReadingSessionMessage,
+        code: 'KHATAM_COMPLETE_SESSION_TOO_SHORT',
+      );
     }
 
     ScheduleReflection? reflection;

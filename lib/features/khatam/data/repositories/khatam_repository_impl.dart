@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:injectable/injectable.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';
 
+import '../../../../core/network/error/exceptions.dart';
 import '../../../../core/storage/qurafy_in_memory_cache_manager.dart';
 
 import '../../domain/entities/complete_schedule_result.dart';
@@ -123,7 +124,10 @@ class KhatamRepositoryImpl implements KhatamRepository {
     }
 
     if (targetId == null || targetId.isEmpty) {
-      throw Exception('Tidak ada target khatam aktif yang ditemukan.');
+      throw const ServerException(
+        message: 'No active khatam plan found.',
+        code: 'KHATAM_PLAN_NOT_FOUND',
+      );
     }
 
     _cacheActivePlanId(targetId);

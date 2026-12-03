@@ -39,15 +39,19 @@ class UserSearchState extends Equatable {
   final List<GroupUser> results;
   final String? error;
 
+  /// Kode error stabil untuk pemetaan copy di UI.
+  final String? errorCode;
+
   const UserSearchState({
     this.status = UserSearchStatus.idle,
     this.query = '',
     this.results = const [],
     this.error,
+    this.errorCode,
   });
 
   @override
-  List<Object?> get props => [status, query, results, error];
+  List<Object?> get props => [status, query, results, error, errorCode];
 }
 
 /// BLoC pencarian pengguna dengan debounce.
@@ -116,6 +120,7 @@ class UserSearchBloc extends Bloc<UserSearchEvent, UserSearchState> {
           status: UserSearchStatus.error,
           query: query,
           error: failure.message,
+          errorCode: failure.code,
         ),
       ),
       (users) => emit(

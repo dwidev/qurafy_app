@@ -14,7 +14,10 @@ class ResumePlanUseCase extends UseCase<ResumeResult, ResumePlanParams> {
   @override
   Future<ResumeResult> processCall(ResumePlanParams params) {
     if (params.planId.trim().isEmpty) {
-      throw const ServerException(message: 'Rencana khatam tidak ditemukan.');
+      throw const ServerException(
+        message: 'Rencana khatam tidak ditemukan.',
+        code: 'KHATAM_PLAN_NOT_FOUND',
+      );
     }
 
     return _repository.resumePlan(params);

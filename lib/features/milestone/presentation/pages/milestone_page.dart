@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/localization/failure_copy.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/qf_info_dialog.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
@@ -70,7 +71,11 @@ class _MilestonePageView extends StatelessWidget {
           }
           if (state is MilestoneError) {
             return _MilestoneErrorView(
-              message: state.message,
+              message: localizedFailureMessage(
+                context,
+                code: state.code,
+                message: state.message,
+              ),
               onRetry: () => context.read<MilestoneCubit>().load(),
             );
           }

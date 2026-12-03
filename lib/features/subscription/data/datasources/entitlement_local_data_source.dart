@@ -71,8 +71,8 @@ class EntitlementLocalDataSourceImpl implements EntitlementLocalDataSource {
         StorageKeys.entitlementsCache(userId),
         jsonEncode(cached.toJson()),
       );
-    } catch (e) {
-      throw CacheException(message: 'Failed to cache entitlements: $e');
+    } catch (_) {
+      throw const CacheException(code: 'CACHE_ERROR');
     }
   }
 
@@ -81,8 +81,8 @@ class EntitlementLocalDataSourceImpl implements EntitlementLocalDataSource {
     if (userId.isEmpty) return;
     try {
       await _prefs.remove(StorageKeys.entitlementsCache(userId));
-    } catch (e) {
-      throw CacheException(message: 'Failed to clear cached entitlements: $e');
+    } catch (_) {
+      throw const CacheException(code: 'CACHE_ERROR');
     }
   }
 

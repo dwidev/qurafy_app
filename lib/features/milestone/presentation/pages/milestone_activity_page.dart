@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/localization/failure_copy.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 
 import '../cubit/milestone_cubit.dart';
@@ -68,7 +69,11 @@ class _MilestoneActivityPageView extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      state.message,
+                      localizedFailureMessage(
+                        context,
+                        code: state.code,
+                        message: state.message,
+                      ),
                       textAlign: TextAlign.center,
                       style: typography.body.copyWith(color: colors.muted),
                     ),

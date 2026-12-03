@@ -28,9 +28,10 @@ class MilestoneLoaded extends MilestoneState {
 
 class MilestoneError extends MilestoneState {
   final String message;
+  final String? code;
 
-  const MilestoneError(this.message);
+  const MilestoneError(this.message, {this.code});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, code];
 }

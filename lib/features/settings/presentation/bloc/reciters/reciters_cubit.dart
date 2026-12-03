@@ -17,7 +17,7 @@ class RecitersCubit extends Cubit<RecitersState> {
       GetRecitationsParams(language: language, hasAyahAudio: true),
     );
     result.fold(
-      (failure) => emit(RecitersError(failure.message)),
+      (failure) => emit(RecitersError(failure.message, code: failure.code)),
       (reciters) => emit(RecitersLoaded(reciters)),
     );
   }

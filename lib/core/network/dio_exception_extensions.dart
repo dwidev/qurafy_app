@@ -12,7 +12,8 @@ extension DioExceptionX on DioException {
 
     return ServerException(
       statusCode: response?.statusCode,
-      message: 'Terjadi kesalahan. Coba lagi.',
+      message: '',
+      code: 'UNEXPECTED_ERROR',
     );
   }
 }

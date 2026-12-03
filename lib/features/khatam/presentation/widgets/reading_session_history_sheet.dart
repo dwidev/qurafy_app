@@ -91,7 +91,7 @@ class ReadingSessionHistorySheet extends StatelessWidget {
                   ? null
                   : [
                       for (var i = 0; i < sessions.length; i++)
-                        _toItem(sessions[i], i + 1),
+                        _toItem(context, sessions[i], i + 1),
                     ],
               isLoading: state is ReadingSessionsLoading,
               isFailed: state is ReadingSessionsFailed,
@@ -104,7 +104,11 @@ class ReadingSessionHistorySheet extends StatelessWidget {
     );
   }
 
-  static ReadingSessionItem _toItem(ReadingSession s, int number) {
+  static ReadingSessionItem _toItem(
+    BuildContext context,
+    ReadingSession s,
+    int number,
+  ) {
     final item = ReadingSessionFormatter.item(
       number: number,
       startedAt: s.startedAt.toLocal(),
@@ -112,6 +116,7 @@ class ReadingSessionHistorySheet extends StatelessWidget {
       durationMinutes: s.durationMinutes,
       start: s.startPosition,
       end: s.endPosition,
+      context: context,
     );
 
     return ReadingSessionItem(

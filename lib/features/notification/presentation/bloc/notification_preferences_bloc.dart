@@ -38,7 +38,9 @@ class NotificationPreferencesBloc
     final result = await _getPreferences(const NoParams());
 
     result.fold(
-      (failure) => emit(NotificationPreferencesError(failure.message)),
+      (failure) => emit(
+        NotificationPreferencesError(failure.message, code: failure.code),
+      ),
       (preferences) =>
           emit(NotificationPreferencesLoaded(preferences: preferences)),
     );
@@ -96,6 +98,7 @@ class NotificationPreferencesBloc
         current.copyWith(
           isActionInProgress: false,
           actionError: failure.message,
+          actionErrorCode: failure.code,
         ),
       ),
       (preferences) => emit(

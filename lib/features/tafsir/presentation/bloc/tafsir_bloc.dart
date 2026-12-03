@@ -23,7 +23,7 @@ class TafsirBloc extends Bloc<TafsirEvent, TafsirState> {
     final result = await _getTafsir(GetTafsirParams(verseKey: event.verseKey));
 
     result.fold(
-      (failure) => emit(TafsirError(failure.message)),
+      (failure) => emit(TafsirError(failure.message, code: failure.code)),
       (sources) => sources.isEmpty
           ? emit(const TafsirError('', isUnavailable: true))
           : emit(

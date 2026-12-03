@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/localization/failure_copy.dart';
 import 'package:qurafy_app/core/router/app_navigator.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_text_field.dart';
@@ -181,7 +182,10 @@ class _SurahPageViewState extends State<_SurahPageView> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          state.message,
+                          localizedFailureMessage(
+                            context,
+                            message: state.message,
+                          ),
                           style: typography.body.copyWith(color: colors.muted),
                           textAlign: TextAlign.center,
                         ),

@@ -21,12 +21,14 @@ class CreateGroupReadingSessionUseCase
 
   const CreateGroupReadingSessionUseCase(this._repository);
 
+  /// Menolak durasi di bawah ambang. Pesan sengaja kosong: presentation
+  /// memetakan [ServerException.code] ke copy sesuai bahasa aktif.
   @override
   Future<GroupSessionCreatedResult> processCall(
     CreateGroupReadingSessionParams params,
   ) {
     if (params.durationSeconds < minReadingSessionSeconds) {
-      throw const ServerException(message: minReadingSessionMessage);
+      throw const ServerException(message: '', code: 'GROUP_SESSION_TOO_SHORT');
     }
 
     return _repository.createGroupReadingSession(params);

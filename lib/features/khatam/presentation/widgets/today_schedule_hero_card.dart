@@ -61,7 +61,10 @@ class TodayScheduleHeroCard extends StatelessWidget {
       totalDurationMinutes: s.totalSessionMinutes,
       lastReadPositionText: s.lastReadPosition == null
           ? null
-          : ReadingSessionFormatter.positionText(s.lastReadPosition),
+          : ReadingSessionFormatter.positionText(
+              s.lastReadPosition,
+              context: context,
+            ),
       onContinueReading: () => onOpenSchedule?.call(s),
     );
   }
@@ -276,6 +279,7 @@ class TodayScheduleHeroCard extends StatelessWidget {
                 sessionCount: schedule!.sessionCount,
                 totalDurationMinutes: schedule!.totalSessionMinutes,
                 lastReadPosition: schedule!.lastReadPosition,
+                context: context,
               ),
               onTap: () => _openSessionHistory(context, schedule!),
             ),

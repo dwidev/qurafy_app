@@ -258,17 +258,29 @@ class _ZakatCalculatorViewState extends State<_ZakatCalculatorView> {
                 BlocSelector<
                   ZakatBloc,
                   ZakatState,
-                  ({bool loading, String? error, bool fetchError})
+                  ({
+                    bool loading,
+                    String? error,
+                    String? errorCode,
+                    bool fetchError,
+                  })
                 >(
                   selector: (state) => (
                     loading: state.isFetchingGoldPrice,
                     error: state.errorMessage,
+                    errorCode: state.errorCode,
                     fetchError: state.hasGoldPriceFetchError,
                   ),
                   builder: (context, status) {
                     if (status.loading) return const SizedBox.shrink();
+                    final localizedError = switch (status.errorCode) {
+                      'ZAKAT_AMOUNT_REQUIRED' => l10n.zakatAmountRequired,
+                      'ZAKAT_GOLD_PRICE_REQUIRED' =>
+                        l10n.zakatGoldPriceRequired,
+                      _ => status.error,
+                    };
                     final errorText =
-                        status.error ??
+                        localizedError ??
                         (status.fetchError
                             ? l10n.zakatGoldPriceFetchError
                             : null);

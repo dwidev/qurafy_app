@@ -36,7 +36,8 @@ class ReadingSessionDraftBloc
 
     final result = await _load(const NoParams());
     result.fold(
-      (failure) => emit(ReadingSessionDraftFailure(failure.message)),
+      (failure) =>
+          emit(ReadingSessionDraftFailure(failure.message, code: failure.code)),
       (draft) => emit(ReadingSessionDraftLoaded(draft)),
     );
   }
@@ -47,7 +48,8 @@ class ReadingSessionDraftBloc
   ) async {
     final result = await _save(event.draft);
     result.fold(
-      (failure) => emit(ReadingSessionDraftFailure(failure.message)),
+      (failure) =>
+          emit(ReadingSessionDraftFailure(failure.message, code: failure.code)),
       (_) => emit(const ReadingSessionDraftSaved()),
     );
   }
@@ -58,7 +60,8 @@ class ReadingSessionDraftBloc
   ) async {
     final result = await _clear(const NoParams());
     result.fold(
-      (failure) => emit(ReadingSessionDraftFailure(failure.message)),
+      (failure) =>
+          emit(ReadingSessionDraftFailure(failure.message, code: failure.code)),
       (_) => emit(const ReadingSessionDraftCleared()),
     );
   }

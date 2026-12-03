@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/inputs/qf_segmented_tabs.dart';
@@ -138,7 +139,11 @@ class _BookmarksPageViewState extends State<_BookmarksPageView> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      state.message,
+                      localizedFailureMessage(
+                        context,
+                        code: state.code,
+                        message: state.message,
+                      ),
                       style: typography.body.copyWith(color: colors.ink),
                       textAlign: TextAlign.center,
                     ),

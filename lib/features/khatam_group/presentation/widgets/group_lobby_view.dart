@@ -161,10 +161,18 @@ class _GroupLobbyViewState extends State<GroupLobbyView> {
           group: group,
           members: state.members,
           startError: state.errorCode == 'GROUP_MEMBERS_PENDING'
-              ? state.error
+              ? localizedKhatamGroupError(
+                  context.l10n,
+                  state.errorCode,
+                  state.error,
+                )
               : null,
           startLockedError: state.errorCode == 'GROUP_START_LOCKED'
-              ? state.error
+              ? localizedKhatamGroupError(
+                  context.l10n,
+                  state.errorCode,
+                  state.error,
+                )
               : null,
           isStarting: state.isActionInProgress,
           onCancelGroup: _cancelGroup,

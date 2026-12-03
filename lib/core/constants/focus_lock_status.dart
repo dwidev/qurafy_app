@@ -1,3 +1,5 @@
+import '../../../l10n/generated/app_localizations.dart';
+
 /// Status otorisasi kunci aplikasi yang dilaporkan sisi native.
 ///
 /// Nilai string di kelas ini adalah kontrak dengan native, bukan pilihan
@@ -32,16 +34,28 @@ enum FocusLockPermissionSettings { overlay, dnd }
 /// Mengembalikan `null` kalau izin sudah lengkap, atau kalau platformnya
 /// menangani sendiri pemberian izin (iOS `notDetermined`: picker sistem yang
 /// meminta izinnya, jadi belum ada yang perlu diberitahukan).
-String? focusLockPermissionCopy(String authStatus, {required bool isAndroid}) {
+String? focusLockPermissionCopy(
+  String authStatus, {
+  required bool isAndroid,
+  AppLocalizations? l10n,
+}) {
   switch (authStatus) {
     case FocusLockAuthStatus.unsupported:
-      return isAndroid ? 'Perlu Android 8 ke atas.' : 'Perlu iOS 16 ke atas.';
+      if (isAndroid) {
+        return l10n?.focusAndroidVersionRequired ?? 'Perlu Android 8 ke atas.';
+      }
+      return l10n?.focusIosVersionRequired ?? 'Perlu iOS 16 ke atas.';
     case FocusLockAuthStatus.denied:
-      return isAndroid
-          ? 'Izin dicabut. Aktifkan di Pengaturan Android.'
-          : 'Izin Screen Time ditolak. Aktifkan di Pengaturan iOS.';
+      if (isAndroid) {
+        return l10n?.focusAndroidPermissionDenied ??
+            'Izin dicabut. Aktifkan di Pengaturan Android.';
+      }
+      return l10n?.focusIosPermissionDenied ??
+          'Izin Screen Time ditolak. Aktifkan di Pengaturan iOS.';
     case FocusLockAuthStatus.notDetermined:
-      return isAndroid ? 'Perlu izin overlay.' : null;
+      return isAndroid
+          ? (l10n?.focusOverlayPermissionRequired ?? 'Perlu izin overlay.')
+          : null;
   }
 
   return null;
@@ -59,19 +73,31 @@ String focusLockReadyCopy({
   required bool isSelectionValid,
   required bool hasSelection,
   required int blockedCount,
+  AppLocalizations? l10n,
 }) {
   if (isAndroid) {
-    return isShieldActive
-        ? 'Aplikasi lain dikunci selama sesi baca berlangsung.'
-        : 'Aplikasi lain akan dikunci saat sesi baca dimulai.';
+    if (isShieldActive) {
+      return l10n?.focusAndroidShieldActive ??
+          'Aplikasi lain dikunci selama sesi baca berlangsung.';
+    }
+    return l10n?.focusAndroidShieldReady ??
+        'Aplikasi lain akan dikunci saat sesi baca dimulai.';
   }
 
-  if (!isSelectionValid) return 'Pilihan sebelumnya tidak valid lagi.';
-  if (!hasSelection) return 'Belum ada aplikasi dipilih.';
+  if (!isSelectionValid) {
+    return l10n?.focusIosSelectionInvalid ??
+        'Pilihan sebelumnya tidak valid lagi.';
+  }
+  if (!hasSelection) {
+    return l10n?.focusIosNoAppsSelected ?? 'Belum ada aplikasi dipilih.';
+  }
 
-  return isShieldActive
-      ? '$blockedCount aplikasi terkunci.'
-      : '$blockedCount aplikasi siap dikunci saat sesi dimulai.';
+  if (isShieldActive) {
+    return l10n?.focusIosAppsLocked(blockedCount) ??
+        '$blockedCount aplikasi terkunci.';
+  }
+  return l10n?.focusIosAppsReady(blockedCount) ??
+      '$blockedCount aplikasi siap dikunci saat sesi dimulai.';
 }
 
 /// Kalimat status Jangan Ganggu untuk baris DND di kartu Kunci Aplikasi.
@@ -87,13 +113,16 @@ String focusLockReadyCopy({
 String focusLockDndCopy({
   required bool isDndGranted,
   required bool isDndActive,
+  AppLocalizations? l10n,
 }) {
-  if (!isDndGranted) return 'Perlu izin Jangan Ganggu.';
-  if (!isDndActive) {
-    return 'Notifikasi akan disenyapkan saat sesi baca dimulai.';
+  if (!isDndGranted) {
+    return l10n?.focusDndPermissionRequired ?? 'Perlu izin Jangan Ganggu.';
   }
-
-  return 'Notifikasi disenyapkan selama sesi baca.';
+  if (!isDndActive) {
+    return l10n?.focusDndWillSilence ??
+        'Notifikasi akan disenyapkan saat sesi baca dimulai.';
+  }
+  return l10n?.focusDndSilenced ?? 'Notifikasi disenyapkan selama sesi baca.';
 }
 
 /// Benar kalau kuncinya sudah siap dipasang.

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/localization/failure_copy.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
@@ -119,7 +120,12 @@ class _ReminderSettingsView extends StatelessWidget {
               return _LoadedView(state: state);
             }
             if (state is ReminderSettingsError) {
-              return _ErrorView(message: state.message);
+              return _ErrorView(
+                message: localizedFailureMessage(
+                  context,
+                  message: state.message,
+                ),
+              );
             }
             return Center(
               child: CircularProgressIndicator(
@@ -174,7 +180,14 @@ class _ReminderSettingsView extends StatelessWidget {
     final bloc = context.read<NotificationPreferencesBloc>();
 
     if (actionError != null) {
-      QfSnackBar.error(context, actionError);
+      QfSnackBar.error(
+        context,
+        localizedFailureMessage(
+          context,
+          code: state.actionErrorCode,
+          message: actionError,
+        ),
+      );
       bloc.add(const NotificationPreferencesClearFeedback());
     }
   }
