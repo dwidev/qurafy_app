@@ -24,14 +24,22 @@ class MushafPageVerse extends Equatable {
   }
 
   /// Terjemahan Indonesia (Kemenag, `resourceId` 33) untuk ayat ini.
-  String get translationIndo {
+  TranslationItem? get displayedTranslation {
     for (final t in translations) {
       if ((t.resourceId == 33 || t.language == 'id') && t.text.isNotEmpty) {
-        return t.text.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), '');
+        return t;
       }
     }
-    return '';
+    return null;
   }
+
+  String get translationIndo {
+    final text = displayedTranslation?.text ?? '';
+    return text.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), '');
+  }
+
+  /// Kredit resource terjemahan yang sedang tampil, kosong bila tidak ada.
+  String get translationCredit => displayedTranslation?.credit ?? '';
 
   /// Merakit [Verse] kanonik untuk subsistem audio dari data ayat halaman.
   ///
@@ -211,6 +219,16 @@ class MushafPage extends Equatable {
 
     if (!foundEnd || parts.isEmpty) return null;
     return parts.join(' ');
+  }
+
+  /// Kredit terjemahan halaman ini — semua ayat memakai resource yang sama,
+  /// jadi cukup satu baris per halaman. Kosong bila tidak ada yang dikirim.
+  String get translationCredit {
+    for (final verse in verses) {
+      final credit = verse.translationCredit;
+      if (credit.isNotEmpty) return credit;
+    }
+    return '';
   }
 
   /// Terjemahan lengkap ayat dari `verses[]`, atau `null` bila tidak tersedia.

@@ -20,6 +20,11 @@ class QfVerseCard extends StatefulWidget {
   final String? tajweedText;
   final bool showTajweed;
   final String translation;
+
+  /// Kredit resource terjemahan (dari server, apa adanya). Kosong = tidak
+  /// ditampilkan; daftar ayat hanya mengirimkannya sekali per section.
+  final String translationCredit;
+
   final String? latinTransliteration;
   final List<WordItem> words;
   final List<AudioSegment> audioSegments;
@@ -67,6 +72,7 @@ class QfVerseCard extends StatefulWidget {
     this.tajweedText,
     this.showTajweed = false,
     required this.translation,
+    this.translationCredit = '',
     this.latinTransliteration,
     this.words = const [],
     this.audioSegments = const [],
@@ -503,6 +509,17 @@ class _QfVerseCardState extends State<QfVerseCard> {
               ),
               colors: colors,
             ),
+            if (widget.translationCredit.trim().isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                context.l10n.quranTranslationCredit(widget.translationCredit),
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  fontSize: 11.0,
+                  height: 1.4,
+                ),
+              ),
+            ],
           ],
         ],
       ),

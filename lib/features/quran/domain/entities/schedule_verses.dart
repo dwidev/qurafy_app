@@ -11,6 +11,11 @@ class NextVerse extends Equatable {
   final String? surahNameArabic;
   final String textUthmani;
   final String? translation;
+
+  /// Kredit resource terjemahan di atas (atribusi lisensi, lalu penulis, lalu
+  /// nama resource). Kosong = tidak ditampilkan.
+  final String translationCredit;
+
   final bool? bismillahPre;
 
   const NextVerse({
@@ -22,6 +27,7 @@ class NextVerse extends Equatable {
     this.surahNameArabic,
     required this.textUthmani,
     this.translation,
+    this.translationCredit = '',
     this.bismillahPre,
   });
 
@@ -35,6 +41,7 @@ class NextVerse extends Equatable {
     surahNameArabic,
     textUthmani,
     translation,
+    translationCredit,
     bismillahPre,
   ];
 }

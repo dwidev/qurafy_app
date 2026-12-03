@@ -11,6 +11,7 @@ class NextVerseModel extends NextVerse {
     super.surahNameArabic,
     required super.textUthmani,
     super.translation,
+    super.translationCredit,
     super.bismillahPre,
   });
 
@@ -25,10 +26,21 @@ class NextVerseModel extends NextVerse {
     final bismillahPre = json['bismillahPre'] as bool?;
 
     String? translation;
+    var translationCredit = '';
     if (json['translations'] is List &&
         (json['translations'] as List).isNotEmpty) {
       final first = (json['translations'] as List).first;
-      translation = first is Map ? (first['text'] as String?) : null;
+      if (first is Map) {
+        translation = first['text'] as String?;
+        final attribution = (first['attribution'] as String?)?.trim() ?? '';
+        final author = (first['author'] as String?)?.trim() ?? '';
+        final resourceName = (first['name'] as String?)?.trim() ?? '';
+        translationCredit = attribution.isNotEmpty
+            ? attribution
+            : author.isNotEmpty
+            ? author
+            : resourceName;
+      }
     }
 
     if (translation != null) {
@@ -44,6 +56,7 @@ class NextVerseModel extends NextVerse {
       surahNameArabic: surahNameArabic,
       textUthmani: textUthmani,
       translation: translation,
+      translationCredit: translationCredit,
       bismillahPre: bismillahPre,
     );
   }

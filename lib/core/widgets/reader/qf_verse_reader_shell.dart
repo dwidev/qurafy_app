@@ -1302,6 +1302,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                             verseNumber: '${nextVerse.verse}',
                             arabicText: nextVerse.textUthmani,
                             translation: nextVerse.translation ?? '',
+                            translationCredit: nextVerse.translationCredit,
                             isInteractive: false,
                             showBottomBorder: false,
                           ),

@@ -335,23 +335,47 @@ class MushafBismillahLine extends StatelessWidget {
 class PageNumberFooter extends StatelessWidget {
   final int pageNumber;
 
-  const PageNumberFooter({super.key, required this.pageNumber});
+  /// Kredit terjemahan halaman ini. Kosong = baris tidak dirender sama sekali.
+  final String translationCredit;
+
+  const PageNumberFooter({
+    super.key,
+    required this.pageNumber,
+    this.translationCredit = '',
+  });
 
   @override
   Widget build(BuildContext context) {
+    final credit = translationCredit.trim();
+
     return Padding(
       padding: const EdgeInsets.only(top: QurafySpacing.space1),
-      child: Center(
-        child: Text(
-          mushafArabicDigits(pageNumber),
-          textDirection: TextDirection.rtl,
-          style: TextStyle(
-            fontSize: 14.0,
-            fontFamily: 'Scheherazade New',
-            fontFamilyFallback: const ['Noto Naskh Arabic', 'serif'],
-            color: context.colors.faint,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            mushafArabicDigits(pageNumber),
+            textDirection: TextDirection.rtl,
+            style: TextStyle(
+              fontSize: 14.0,
+              fontFamily: 'Scheherazade New',
+              fontFamilyFallback: const ['Noto Naskh Arabic', 'serif'],
+              color: context.colors.faint,
+            ),
           ),
-        ),
+          if (credit.isNotEmpty)
+            Text(
+              context.l10n.quranTranslationCredit(credit),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.typography.caption.copyWith(
+                color: context.colors.faint,
+                fontSize: 9.5,
+                height: 1.3,
+              ),
+            ),
+        ],
       ),
     );
   }
