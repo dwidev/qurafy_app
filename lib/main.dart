@@ -16,6 +16,7 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/localization/app_language.dart';
 import 'package:qurafy_app/core/localization/locale_cubit.dart';
+import 'package:qurafy_app/core/localization/localized_copy.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/services/audio/chapter_audio_handler.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
@@ -77,11 +78,12 @@ Future<void> main() async {
 
   // 5. Background audio: satu handler khusus chapter player, sehingga player
   // lain (audio ayat, word audio, suara latar) tidak ikut terikat padanya.
+  final startupCopy = await localizedCopy();
   await AudioService.init(
     builder: () => getIt<ChapterAudioHandler>(),
-    config: const AudioServiceConfig(
+    config: AudioServiceConfig(
       androidNotificationChannelId: AppIdentity.notificationChannelId,
-      androidNotificationChannelName: 'Pemutaran murottal',
+      androidNotificationChannelName: startupCopy.playerChannelName,
       androidNotificationOngoing: true,
       androidStopForegroundOnPause: true,
     ),
@@ -163,39 +165,47 @@ class MyApp extends StatelessWidget {
               themeMode = ThemeMode.system;
             }
 
-            return OverlaySupport.global(
-              child: BlocBuilder<LocaleCubit, AppLanguage>(
-                builder: (context, language) => MaterialApp.router(
-                  debugShowCheckedModeBanner: false,
-                  title: 'Qurafy',
-                  theme: QurafyTheme.light,
-                  darkTheme: QurafyTheme.dark,
-                  themeMode: themeMode,
-                  routerConfig: AppRouter.router,
-                  locale: Locale(language.code),
-                  supportedLocales: AppLocalizations.supportedLocales,
-                  localizationsDelegates:
-                      AppLocalizations.localizationsDelegates,
-                  // Kegagalan kunci aplikasi dipasang/dilepas di luar layar yang
-                  // memicunya, jadi pesannya ditampilkan di akar aplikasi supaya
-                  // tidak ada lagi penolakan native yang lewat tanpa jejak.
-                  // Penyegaran status juga di sini: izin Android hanya berubah di
-                  // Pengaturan sistem, jadi statusnya dibaca ulang tiap aplikasi
-                  // kembali ke depan.
-                  // Listener di akar aplikasi juga menangani penutupan keyboard
-                  // otomatis saat pengguna mengetuk di luar bidang input.
-                  builder: (context, child) => Listener(
-                    onPointerDown: (_) {
-                      final currentFocus = FocusManager.instance.primaryFocus;
-                      if (currentFocus != null && currentFocus.hasFocus) {
-                        currentFocus.unfocus();
-                      }
-                    },
-                    behavior: HitTestBehavior.translucent,
-                    child: HabitReminderListener(
-                      child: FocusLockStatusRefresh(
-                        child: FocusLockFailureListener(
-                          child: child ?? const SizedBox.shrink(),
+            return BlocListener<LocaleCubit, AppLanguage>(
+              listenWhen: (previous, current) => previous != current,
+              listener: (context, _) {
+                getIt<ReminderNotificationPresenter>().initialize();
+                getIt<SystemNotificationPresenter>().initialize();
+                context.read<AdhanBloc>().add(const AdhanLoadRequested());
+              },
+              child: OverlaySupport.global(
+                child: BlocBuilder<LocaleCubit, AppLanguage>(
+                  builder: (context, language) => MaterialApp.router(
+                    debugShowCheckedModeBanner: false,
+                    title: 'Qurafy',
+                    theme: QurafyTheme.light,
+                    darkTheme: QurafyTheme.dark,
+                    themeMode: themeMode,
+                    routerConfig: AppRouter.router,
+                    locale: Locale(language.code),
+                    supportedLocales: AppLocalizations.supportedLocales,
+                    localizationsDelegates:
+                        AppLocalizations.localizationsDelegates,
+                    // Kegagalan kunci aplikasi dipasang/dilepas di luar layar yang
+                    // memicunya, jadi pesannya ditampilkan di akar aplikasi supaya
+                    // tidak ada lagi penolakan native yang lewat tanpa jejak.
+                    // Penyegaran status juga di sini: izin Android hanya berubah di
+                    // Pengaturan sistem, jadi statusnya dibaca ulang tiap aplikasi
+                    // kembali ke depan.
+                    // Listener di akar aplikasi juga menangani penutupan keyboard
+                    // otomatis saat pengguna mengetuk di luar bidang input.
+                    builder: (context, child) => Listener(
+                      onPointerDown: (_) {
+                        final currentFocus = FocusManager.instance.primaryFocus;
+                        if (currentFocus != null && currentFocus.hasFocus) {
+                          currentFocus.unfocus();
+                        }
+                      },
+                      behavior: HitTestBehavior.translucent,
+                      child: HabitReminderListener(
+                        child: FocusLockStatusRefresh(
+                          child: FocusLockFailureListener(
+                            child: child ?? const SizedBox.shrink(),
+                          ),
                         ),
                       ),
                     ),

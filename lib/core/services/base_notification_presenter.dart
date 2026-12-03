@@ -4,11 +4,28 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../../l10n/generated/app_localizations.dart';
+import '../localization/localized_copy.dart';
+
+String _reminderChannelName(AppLocalizations l10n) =>
+    l10n.notifChannelReminderName;
+
+String _reminderChannelDescription(AppLocalizations l10n) =>
+    l10n.notifChannelReminderDescription;
+
+String _systemChannelName(AppLocalizations l10n) => l10n.notifChannelSystemName;
+
+String _systemChannelDescription(AppLocalizations l10n) =>
+    l10n.notifChannelSystemDescription;
+
 /// Konfigurasi kanal notifikasi Android.
+///
+/// Nama dan deskripsi berupa fungsi salinan supaya kanal selalu mengikuti
+/// bahasa aktif saat didaftarkan ulang.
 class PushChannelConfig {
   final String id;
-  final String name;
-  final String description;
+  final String Function(AppLocalizations) name;
+  final String Function(AppLocalizations) description;
 
   const PushChannelConfig({
     required this.id,
@@ -18,14 +35,14 @@ class PushChannelConfig {
 
   static const reminder = PushChannelConfig(
     id: 'qurafy_reminders',
-    name: 'Pengingat Qurafy',
-    description: 'Pengingat membaca Al-Qur’an dari rencana khatam.',
+    name: _reminderChannelName,
+    description: _reminderChannelDescription,
   );
 
   static const system = PushChannelConfig(
     id: 'qurafy_notifications',
-    name: 'Pemberitahuan Qurafy',
-    description: 'Mutiara ayat harian dan kabar pencapaian.',
+    name: _systemChannelName,
+    description: _systemChannelDescription,
   );
 }
 
@@ -84,6 +101,7 @@ abstract class BaseNotificationPresenter {
     await ensurePluginInitialized();
 
     try {
+      final l10n = await localizedCopy();
       final android = _plugin
           ?.resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
@@ -92,8 +110,8 @@ abstract class BaseNotificationPresenter {
       await android?.createNotificationChannel(
         AndroidNotificationChannel(
           channelConfig.id,
-          channelConfig.name,
-          description: channelConfig.description,
+          channelConfig.name(l10n),
+          description: channelConfig.description(l10n),
           importance: Importance.high,
         ),
       );
@@ -115,11 +133,12 @@ abstract class BaseNotificationPresenter {
     if (plugin == null) return;
 
     try {
+      final l10n = await localizedCopy();
       final notifDetail = NotificationDetails(
         android: AndroidNotificationDetails(
           channelConfig.id,
-          channelConfig.name,
-          channelDescription: channelConfig.description,
+          channelConfig.name(l10n),
+          channelDescription: channelConfig.description(l10n),
           importance: Importance.high,
           priority: Priority.high,
           actions: [

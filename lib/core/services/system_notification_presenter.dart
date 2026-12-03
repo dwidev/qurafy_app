@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../features/notification/domain/entities/notification_category.dart';
+import '../localization/localized_copy.dart';
 import 'base_notification_presenter.dart';
 
 /// Jenis aksi dari pemberitahuan sistem.
@@ -29,7 +30,6 @@ class SystemNotificationAction {
 @lazySingleton
 class SystemNotificationPresenter extends BaseNotificationPresenter {
   static const String disableActionId = 'disable_system_notification';
-  static const String disableHikmahActionLabel = 'Matikan mutiara ayat';
 
   final _actionController =
       StreamController<SystemNotificationAction>.broadcast();
@@ -49,8 +49,9 @@ class SystemNotificationPresenter extends BaseNotificationPresenter {
     NotificationCategory? category,
     String? notificationId,
     String? verseKey,
-  }) {
+  }) async {
     final isHikmah = category == NotificationCategory.hikmah;
+    final l10n = await localizedCopy();
 
     return showNotification(
       id: _notificationIdFor(notificationId),
@@ -62,7 +63,7 @@ class SystemNotificationPresenter extends BaseNotificationPresenter {
         'verseKey': verseKey,
       },
       actionId: isHikmah ? disableActionId : null,
-      actionLabel: isHikmah ? disableHikmahActionLabel : null,
+      actionLabel: isHikmah ? l10n.notifActionDisableHikmah : null,
     );
   }
 

@@ -7,7 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../../core/constants/storage_keys.dart';
+import '../../../../core/localization/localized_copy.dart';
 import '../../../../core/services/base_notification_presenter.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../domain/entities/habit.dart';
 import '../../domain/entities/habit_reminder.dart';
 import '../../domain/repositories/habit_reminder_scheduler.dart';
@@ -19,9 +21,6 @@ import '../../domain/repositories/habit_reminder_scheduler.dart';
 @LazySingleton(as: HabitReminderScheduler)
 class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
   static const String channelId = 'qurafy_habit_alarm';
-  static const String channelName = 'Pengingat habit';
-  static const String channelDescription =
-      'Notifikasi bersuara saat waktu pengingat habit tiba.';
 
   static const int _firstId = 7200;
   static const int _lastId = 8199;
@@ -98,12 +97,13 @@ class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
     });
 
     try {
+      final l10n = await localizedCopy();
       await plugin.zonedSchedule(
         id,
         habit.title,
-        habit.category.reminderBody,
+        _reminderBody(l10n, habit.category),
         tz.TZDateTime.from(next, tz.local),
-        _details(),
+        _details(l10n),
         androidScheduleMode: await _scheduleMode(plugin),
         matchDateTimeComponents: DateTimeComponents.time,
         payload: payload,
@@ -129,12 +129,12 @@ class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
         : AndroidScheduleMode.inexactAllowWhileIdle;
   }
 
-  NotificationDetails _details() {
-    return const NotificationDetails(
+  NotificationDetails _details(AppLocalizations l10n) {
+    return NotificationDetails(
       android: AndroidNotificationDetails(
         channelId,
-        channelName,
-        channelDescription: channelDescription,
+        l10n.habitChannelName,
+        channelDescription: l10n.habitChannelDescription,
         importance: Importance.max,
         priority: Priority.high,
         category: AndroidNotificationCategory.alarm,
@@ -156,15 +156,16 @@ class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
     await BaseNotificationPresenter.ensurePluginInitialized();
 
     if (defaultTargetPlatform == TargetPlatform.android) {
+      final l10n = await localizedCopy();
       final android = _plugin
           ?.resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >();
       await android?.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           channelId,
-          channelName,
-          description: channelDescription,
+          l10n.habitChannelName,
+          description: l10n.habitChannelDescription,
           importance: Importance.max,
           playSound: true,
           enableVibration: true,
@@ -172,6 +173,36 @@ class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
       );
     }
     _initialized = true;
+  }
+
+  String _reminderBody(AppLocalizations l10n, HabitCategory category) {
+    return switch (category) {
+      HabitCategory.prayer => l10n.habitReminderBodyPrayer,
+      HabitCategory.worship => l10n.habitReminderBodyWorship,
+      HabitCategory.quran => l10n.habitReminderBodyQuran,
+      HabitCategory.selfCare => l10n.habitReminderBodySelfCare,
+      HabitCategory.learning => l10n.habitReminderBodyLearning,
+      HabitCategory.other => l10n.habitReminderBodyOther,
+      HabitCategory.exercise => l10n.habitReminderBodyExercise,
+      HabitCategory.health => l10n.habitReminderBodyHealth,
+      HabitCategory.sleep => l10n.habitReminderBodySleep,
+      HabitCategory.family => l10n.habitReminderBodyFamily,
+      HabitCategory.work => l10n.habitReminderBodyWork,
+      HabitCategory.social => l10n.habitReminderBodySocial,
+      HabitCategory.morning => l10n.habitReminderBodyMorning,
+      HabitCategory.night => l10n.habitReminderBodyNight,
+      HabitCategory.food => l10n.habitReminderBodyFood,
+      HabitCategory.finance => l10n.habitReminderBodyFinance,
+      HabitCategory.hobby => l10n.habitReminderBodyHobby,
+      HabitCategory.household => l10n.habitReminderBodyHousehold,
+      HabitCategory.creativity => l10n.habitReminderBodyCreativity,
+      HabitCategory.writing => l10n.habitReminderBodyWriting,
+      HabitCategory.hygiene => l10n.habitReminderBodyHygiene,
+      HabitCategory.reflection => l10n.habitReminderBodyReflection,
+      HabitCategory.productivity => l10n.habitReminderBodyProductivity,
+      HabitCategory.cooking => l10n.habitReminderBodyCooking,
+      HabitCategory.language => l10n.habitReminderBodyLanguage,
+    };
   }
 
   Future<void> _cancelMapped(
