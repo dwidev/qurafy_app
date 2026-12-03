@@ -43,7 +43,7 @@ class HifzMurajaahView extends StatefulWidget {
 
   /// Ikon & label aksesibel untuk [onRevealedAction].
   final IconData revealedActionIcon;
-  final String revealedActionTooltip;
+  final String? revealedActionTooltip;
 
   const HifzMurajaahView({
     super.key,
@@ -51,7 +51,7 @@ class HifzMurajaahView extends StatefulWidget {
     required this.onBack,
     this.onRevealedAction,
     this.revealedActionIcon = LucideIcons.arrowRight,
-    this.revealedActionTooltip = 'Lanjut',
+    this.revealedActionTooltip,
   });
 
   @override
@@ -75,9 +75,6 @@ class _HifzMurajaahViewState extends State<HifzMurajaahView> {
   /// Bottom bar bisa disembunyikan ke bawah agar tidak menutupi ayat terakhir.
   bool _barVisible = true;
 
-  static const String _introToast =
-      'Lafalkan dari hafalan, lalu ketuk mikrofon untuk memeriksa.';
-
   /// Perekam mikrofon asli.
   final HifzRecitationRecorder _recorder = HifzRecitationRecorder();
 
@@ -85,7 +82,9 @@ class _HifzMurajaahViewState extends State<HifzMurajaahView> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _toast(_introToast, icon: LucideIcons.info);
+      if (mounted) {
+        _toast(context.l10n.hifzMurajaahIntro, icon: LucideIcons.info);
+      }
     });
   }
 
@@ -114,7 +113,7 @@ class _HifzMurajaahViewState extends State<HifzMurajaahView> {
 
     if (_revealed) {
       setState(() => _revealed = false);
-      _toast(_introToast, icon: LucideIcons.info);
+      _toast(context.l10n.hifzMurajaahIntro, icon: LucideIcons.info);
       return;
     }
 
@@ -122,7 +121,7 @@ class _HifzMurajaahViewState extends State<HifzMurajaahView> {
   }
 
   Future<void> _startRecording() async {
-    _toast('Menyiapkan mikrofon…', icon: LucideIcons.mic);
+    _toast(context.l10n.hifzMurajaahPrepareMic, icon: LucideIcons.mic);
 
     var ok = false;
     try {
@@ -135,10 +134,7 @@ class _HifzMurajaahViewState extends State<HifzMurajaahView> {
 
     if (!ok) {
       setState(() => _audioUnavailable = true);
-      _toast(
-        'Tidak ada input audio. Kamu tetap bisa lanjut.',
-        icon: LucideIcons.alertCircle,
-      );
+      _toast(context.l10n.hifzMurajaahNoAudio, icon: LucideIcons.alertCircle);
       return;
     }
 
@@ -147,7 +143,11 @@ class _HifzMurajaahViewState extends State<HifzMurajaahView> {
       _audioUnavailable = false;
       _micLevel = 0.0;
     });
-    _toast('Merekam… lafalkan ayat.', icon: LucideIcons.mic, accent: true);
+    _toast(
+      context.l10n.hifzMurajaahRecording,
+      icon: LucideIcons.mic,
+      accent: true,
+    );
   }
 
   /// Level mikrofon hanya untuk waveform. Teks tidak digerakkan amplitudo —
@@ -169,7 +169,11 @@ class _HifzMurajaahViewState extends State<HifzMurajaahView> {
       _revealed = true;
       _micLevel = 0.0;
     });
-    _toast('Selesai. Teks ditampilkan.', icon: LucideIcons.check, accent: true);
+    _toast(
+      context.l10n.hifzMurajaahDone,
+      icon: LucideIcons.check,
+      accent: true,
+    );
   }
 
   void _toggleBar() => setState(() => _barVisible = !_barVisible);
@@ -227,7 +231,7 @@ class _HifzMurajaahViewState extends State<HifzMurajaahView> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Halaman mushaf belum dapat dimuat.',
+                context.l10n.hifzMushafLoadFailed,
                 textAlign: TextAlign.center,
                 style: context.typography.body.copyWith(
                   color: context.colors.muted,
@@ -236,7 +240,7 @@ class _HifzMurajaahViewState extends State<HifzMurajaahView> {
               ),
               const SizedBox(height: QurafySpacing.space4),
               QfButton(
-                label: 'Coba lagi',
+                label: context.l10n.commonRetry,
                 variant: QfButtonVariant.secondary,
                 size: QfButtonSize.md,
                 onPressed: () =>
@@ -277,7 +281,7 @@ class _HifzMurajaahViewState extends State<HifzMurajaahView> {
           children: [
             _BarButton(
               icon: LucideIcons.arrowLeft,
-              tooltip: 'Kembali',
+              tooltip: context.l10n.hifzBack,
               onTap: widget.onBack,
             ),
             const SizedBox(width: 6.0),
@@ -300,7 +304,9 @@ class _HifzMurajaahViewState extends State<HifzMurajaahView> {
                       padding: const EdgeInsets.only(left: 6.0),
                       child: _BarButton(
                         icon: widget.revealedActionIcon,
-                        tooltip: widget.revealedActionTooltip,
+                        tooltip:
+                            widget.revealedActionTooltip ??
+                            context.l10n.hifzContinue,
                         emphasized: true,
                         onTap: widget.onRevealedAction!,
                       ),

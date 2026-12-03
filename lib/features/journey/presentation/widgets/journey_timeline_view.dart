@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/habit_icon.dart';
@@ -66,7 +67,7 @@ class JourneyTimelineView extends StatelessWidget {
               ),
               const SizedBox(height: 12.0),
               Text(
-                'Tidak Ada Jadwal',
+                context.l10n.journeyNoScheduleTitle,
                 style: typography.body.copyWith(
                   fontWeight: FontWeight.w700,
                   fontSize: 14.5,
@@ -75,7 +76,7 @@ class JourneyTimelineView extends StatelessWidget {
               ),
               const SizedBox(height: 4.0),
               Text(
-                'Hari tenang tanpa agenda tilawah khusus.',
+                context.l10n.journeyNoScheduleBody,
                 textAlign: TextAlign.center,
                 style: typography.caption.copyWith(
                   fontSize: 12.0,
@@ -104,7 +105,7 @@ class JourneyTimelineView extends StatelessWidget {
                       Icon(LucideIcons.bookOpen, size: 13.0, color: colors.ink),
                       const SizedBox(width: 6.0),
                       Text(
-                        'Buka Al-Qur\'an',
+                        context.l10n.journeyOpenQuran,
                         style: typography.caption.copyWith(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
@@ -173,7 +174,7 @@ class _TimelineRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final timeLabel = _timeLabel(schedule);
-    final periodLabel = _periodLabel(schedule);
+    final periodLabel = _periodLabel(context, schedule);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
@@ -270,13 +271,13 @@ class _TimelineRow extends StatelessWidget {
     return _prayerTime(s.prayerWindow);
   }
 
-  String _periodLabel(CalendarDaySchedule s) {
+  String _periodLabel(BuildContext context, CalendarDaySchedule s) {
     if (s.system == CalendarSystem.group) {
       return s.prayerWindow != null
-          ? _prayerWindowLabel(s.prayerWindow!, startTime: s.startTime)
-          : 'Porsi';
+          ? _prayerWindowLabel(context, s.prayerWindow!, startTime: s.startTime)
+          : context.l10n.journeyPortion;
     }
-    return _prayerWindowLabel(s.prayerWindow, startTime: s.startTime);
+    return _prayerWindowLabel(context, s.prayerWindow, startTime: s.startTime);
   }
 
   /// Jam sholat adalah tanggung jawab klien (§11.0) — server hanya mengirim
@@ -302,36 +303,42 @@ class _TimelineRow extends StatelessWidget {
     }
   }
 
-  String _prayerWindowLabel(String? prayerWindow, {String? startTime}) {
+  String _prayerWindowLabel(
+    BuildContext context,
+    String? prayerWindow, {
+    String? startTime,
+  }) {
+    final l10n = context.l10n;
     final String name;
     switch (prayerWindow) {
       case 'subuh':
-        name = 'Subuh';
+        name = l10n.prayerFajr;
       case 'dhuha':
-        name = 'Dhuha';
+        name = l10n.journeyPrayerDhuha;
       case 'dzuhur':
-        name = 'Dzuhur';
+        name = l10n.prayerDhuhr;
       case 'ashar':
-        name = 'Ashar';
+        name = l10n.prayerAsr;
       case 'maghrib':
-        name = 'Maghrib';
+        name = l10n.prayerMaghrib;
       case 'isya':
       case 'night':
-        name = 'Isya';
+        name = l10n.prayerIsha;
       default:
-        return 'Tilawah';
+        return l10n.journeyTilawah;
     }
 
     // Dhuha adalah jendela pagi (setelah terbit), tidak memakai awalan qabla/ba'da.
-    if (prayerWindow == 'dhuha') return 'Dhuha';
+    if (prayerWindow == 'dhuha') return name;
 
     // Qabla = sebelum waktu sholat, Ba'da = sesudah. Ditentukan dengan
     // membandingkan jam schedule (bila ada) terhadap jam sholat default.
     final prayerMinutes = _prayerMinutes(prayerWindow);
     final scheduleMinutes = _parseMinutes(startTime);
     final isBefore = scheduleMinutes != null && scheduleMinutes < prayerMinutes;
-    final prefix = isBefore ? 'Qabla' : "Ba'da";
-    return '$prefix $name';
+    return isBefore
+        ? l10n.journeyBeforePrayer(name)
+        : l10n.journeyAfterPrayer(name);
   }
 
   /// Menit sejak tengah malam untuk jam sholat default per window (§11.0).
@@ -396,6 +403,7 @@ class _CleanScheduleCard extends StatelessWidget {
                 vertical: 14.0,
               ),
               child: _buildBody(
+                context,
                 colors,
                 typography,
                 isPersonal,
@@ -410,6 +418,7 @@ class _CleanScheduleCard extends StatelessWidget {
   }
 
   Widget _buildBody(
+    BuildContext context,
     dynamic colors,
     dynamic typography,
     bool isPersonal,
@@ -445,7 +454,9 @@ class _CleanScheduleCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    isGroup ? 'Buka' : 'Baca',
+                    isGroup
+                        ? context.l10n.journeyOpen
+                        : context.l10n.journeyRead,
                     style: typography.caption.copyWith(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -536,7 +547,7 @@ class _CleanScheduleCard extends StatelessWidget {
               ),
               const SizedBox(width: 6.0),
               Text(
-                'Hari ke-${schedule.dayNumber}',
+                context.l10n.journeyDayNumber(schedule.dayNumber),
                 style: typography.caption.copyWith(
                   fontSize: 11.0,
                   fontWeight: FontWeight.w600,
@@ -544,7 +555,7 @@ class _CleanScheduleCard extends StatelessWidget {
                 ),
               ),
             ],
-            if (_readingLabel(isDone).isNotEmpty) ...[
+            if (_readingLabel(context, isDone).isNotEmpty) ...[
               const SizedBox(width: 8.0),
               Container(
                 width: 2.5,
@@ -556,7 +567,7 @@ class _CleanScheduleCard extends StatelessWidget {
               ),
               const SizedBox(width: 6.0),
               Text(
-                _readingLabel(isDone),
+                _readingLabel(context, isDone),
                 maxLines: 1,
                 style: typography.caption.copyWith(
                   fontSize: 11.0,
@@ -578,14 +589,14 @@ class _CleanScheduleCard extends StatelessWidget {
   ///
   /// - Selesai & punya durasi aktual → tampilkan hasil ukur (`readingDuration`).
   /// - Belum selesai (atau selesai tanpa durasi) → tampilkan estimasi dengan `±`.
-  String _readingLabel(bool isDone) {
+  String _readingLabel(BuildContext context, bool isDone) {
     final actual = schedule.readingDuration;
     if (isDone && actual != null && actual.seconds > 0) {
       if (actual.hours >= 1) {
         final h = actual.hours.toStringAsFixed(1).replaceAll('.0', '');
-        return '$h jam';
+        return context.l10n.journeyHours(h);
       }
-      return '${actual.minutes} mnt';
+      return context.l10n.journeyMinutes(actual.minutes);
     }
     if (schedule.estimatedReading.isEmpty) return '';
     return '± ${schedule.estimatedReading}';
@@ -636,7 +647,9 @@ class _SystemBadge extends StatelessWidget {
           ),
           const SizedBox(width: 4.0),
           Text(
-            isGroup ? 'Group' : 'Personal',
+            isGroup
+                ? context.l10n.journeySystemGroup
+                : context.l10n.journeySystemPersonal,
             style: typography.caption.copyWith(
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
@@ -692,7 +705,7 @@ class _HabitsSectionState extends State<_HabitsSection> {
           Row(
             children: [
               Text(
-                'Habit',
+                context.l10n.journeyLegendHabit,
                 style: typography.body.copyWith(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
@@ -702,7 +715,7 @@ class _HabitsSectionState extends State<_HabitsSection> {
               ),
               const Spacer(),
               Text(
-                '$doneCount/${habits.length} selesai',
+                context.l10n.journeyDoneOfTotal(doneCount, habits.length),
                 style: typography.caption.copyWith(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w500,
@@ -873,34 +886,14 @@ class _DailySummaryCard extends StatelessWidget {
     required this.typography,
   });
 
-  static const _monthNames = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agt',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-
-  String get _dateLabel {
-    final d = day.date;
-    return '${d.day} ${_monthNames[d.month - 1]} ${d.year}';
-  }
-
   /// Format durasi: "X jam" bila ≥ 1 jam (1 desimal), selain itu "Y mnt".
-  String _formatDuration(CalendarTotals t) {
-    if (t.seconds <= 0) return '0 mnt';
+  String _formatDuration(BuildContext context, CalendarTotals t) {
+    if (t.seconds <= 0) return context.l10n.journeyMinutes(0);
     if (t.hours >= 1) {
       final h = t.hours.toStringAsFixed(1).replaceAll('.0', '');
-      return '$h jam';
+      return context.l10n.journeyHours(h);
     }
-    return '${t.minutes} mnt';
+    return context.l10n.journeyMinutes(t.minutes);
   }
 
   @override
@@ -935,7 +928,7 @@ class _DailySummaryCard extends StatelessWidget {
           Row(
             children: [
               Text(
-                'RINGKASAN',
+                context.l10n.journeySummary,
                 style: typography.caption.copyWith(
                   fontSize: 10.0,
                   fontWeight: FontWeight.w700,
@@ -945,7 +938,10 @@ class _DailySummaryCard extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                _dateLabel,
+                DateFormat(
+                  'd MMM yyyy',
+                  Localizations.localeOf(context).toString(),
+                ).format(day.date),
                 style: typography.caption.copyWith(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w500,
@@ -960,17 +956,21 @@ class _DailySummaryCard extends StatelessWidget {
           // Satu baris metrik: durasi • halaman • tuntas — status di kanan.
           Row(
             children: [
-              _secondary(_formatDuration(totals), colors, typography),
-              _dot(colors),
-              _secondary('${totals.pagesRead} halaman', colors, typography),
+              _secondary(_formatDuration(context, totals), colors, typography),
               _dot(colors),
               _secondary(
-                '${day.completed}/${day.total} tuntas',
+                context.l10n.journeyPagesRead(totals.pagesRead),
+                colors,
+                typography,
+              ),
+              _dot(colors),
+              _secondary(
+                context.l10n.journeyDoneOfTotal(day.completed, day.total),
                 colors,
                 typography,
               ),
               const Spacer(),
-              _targetStatus(hasTarget, colors, typography),
+              _targetStatus(context, hasTarget, colors, typography),
             ],
           ),
         ],
@@ -998,7 +998,12 @@ class _DailySummaryCard extends StatelessWidget {
   );
 
   /// Status target: ceklis kecil hijau + teks, atau jumlah sisa yang informatif.
-  Widget _targetStatus(bool hasTarget, dynamic colors, dynamic typography) {
+  Widget _targetStatus(
+    BuildContext context,
+    bool hasTarget,
+    dynamic colors,
+    dynamic typography,
+  ) {
     if (hasTarget) {
       return Row(
         mainAxisSize: MainAxisSize.min,
@@ -1006,7 +1011,7 @@ class _DailySummaryCard extends StatelessWidget {
           Icon(LucideIcons.check, size: 13.0, color: colors.accent),
           const SizedBox(width: 4.0),
           Text(
-            'Tercapai',
+            context.l10n.journeyReached,
             style: typography.caption.copyWith(
               fontSize: 12.0,
               fontWeight: FontWeight.w600,
@@ -1022,11 +1027,11 @@ class _DailySummaryCard extends StatelessWidget {
     final missed = day.missed;
     final String text;
     if (missed > 0 && remaining > 0) {
-      text = '$remaining tersisa · $missed terlewat';
+      text = context.l10n.journeyRemainingMissed(remaining, missed);
     } else if (missed > 0) {
-      text = '$missed terlewat';
+      text = context.l10n.journeyMissed(missed);
     } else {
-      text = '$remaining tersisa';
+      text = context.l10n.journeyRemaining(remaining);
     }
     return Text(
       text,

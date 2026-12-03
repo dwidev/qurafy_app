@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
@@ -14,7 +15,11 @@ class JourneyDayHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    const daysOfWeek = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    final locale = Localizations.localeOf(context).toString();
+    final daysOfWeek = [
+      for (var weekday = 1; weekday <= 7; weekday++)
+        DateFormat.E(locale).format(DateTime(2024, 1, weekday)),
+    ];
 
     return Container(
       color: colors.paper,
@@ -71,21 +76,21 @@ class JourneyLegendFooter extends StatelessWidget {
         children: [
           _buildLegendItem(
             color: colors.accent,
-            label: 'Khatam Personal',
+            label: context.l10n.journeyLegendPersonal,
             colors: colors,
             typography: typography,
           ),
           const SizedBox(width: 18.0),
           _buildLegendItem(
             color: colors.accentDeep,
-            label: 'Khatam Grup',
+            label: context.l10n.journeyLegendGroup,
             colors: colors,
             typography: typography,
           ),
           const SizedBox(width: 18.0),
           _buildLegendItem(
             color: colors.ink,
-            label: 'Habit',
+            label: context.l10n.journeyLegendHabit,
             colors: colors,
             typography: typography,
           ),
@@ -365,7 +370,7 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
                               context,
                               icon: LucideIcons.bookOpen,
                               iconColor: colors.accent,
-                              label: _chipLabel(personalItem),
+                              label: _chipLabel(context, personalItem),
                               highlight: isCompleted,
                               colors: colors,
                               typography: typography,
@@ -376,7 +381,7 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
                               context,
                               icon: LucideIcons.users,
                               iconColor: colors.accentDeep,
-                              label: _chipLabel(groupItem),
+                              label: _chipLabel(context, groupItem),
                               highlight: false,
                               colors: colors,
                               typography: typography,
@@ -414,11 +419,13 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
     );
   }
 
-  String _chipLabel(CalendarDayMarkSchedule s) {
+  String _chipLabel(BuildContext context, CalendarDayMarkSchedule s) {
     if (s.juz != null && s.juz!.label.isNotEmpty) return s.juz!.label;
     // Hindari nama plan/grup panjang (mis. "Khatam Ramadhan") yang terpotong
     // jadi "Khata..." di sel sempit — pakai label singkat saja.
-    return s.system == CalendarSystem.group ? 'Grup' : 'Khatam';
+    return s.system == CalendarSystem.group
+        ? context.l10n.journeyChipGroup
+        : context.l10n.journeyChipKhatam;
   }
 
   Widget _chip(

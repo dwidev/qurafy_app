@@ -187,7 +187,7 @@ class _HabitTrackerView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Habit Tracker',
+            context.l10n.habitTrackerTitle,
             style: typo.heading.copyWith(
               fontWeight: FontWeight.w500,
               color: colors.ink,
@@ -196,7 +196,7 @@ class _HabitTrackerView extends StatelessWidget {
             ),
           ),
           Text(
-            'Konsistensi amalan & kebiasaan harian',
+            context.l10n.habitTrackerSubtitle,
             style: typo.caption.copyWith(color: colors.muted, fontSize: 12.0),
           ),
         ],
@@ -209,7 +209,7 @@ class _HabitTrackerView extends StatelessWidget {
       ),
       actions: [
         IconButton(
-          tooltip: 'Tambah kebiasaan',
+          tooltip: context.l10n.habitAddTooltip,
           icon: Icon(LucideIcons.plus, color: colors.ink, size: 20.0),
           onPressed: () => _openCreate(context),
         ),
@@ -234,10 +234,11 @@ class _HabitTrackerView extends StatelessWidget {
   }
 
   Future<void> _confirmDelete(BuildContext context, Habit habit) async {
+    final l10n = context.l10n;
     final streak = habit.streak ?? habit.streakAsOf(_today);
     final message = streak >= 1
-        ? '"${habit.title}" punya runtunan $streak hari. Menghapusnya akan menghilangkan seluruh riwayat secara permanen.'
-        : '"${habit.title}" akan dihapus permanen.';
+        ? l10n.habitDeleteBodyStreak(habit.title, streak)
+        : l10n.habitDeleteBody(habit.title);
 
     final platform = Theme.of(context).platform;
     final isApple =
@@ -249,19 +250,19 @@ class _HabitTrackerView extends StatelessWidget {
       confirmed = await showCupertinoModalPopup<bool>(
         context: context,
         builder: (sheetContext) => CupertinoActionSheet(
-          title: const Text('Hapus kebiasaan?'),
+          title: Text(l10n.habitDeleteTitle),
           message: Text(message),
           actions: [
             CupertinoActionSheetAction(
               isDestructiveAction: true,
               onPressed: () => Navigator.of(sheetContext).pop(true),
-              child: const Text('Hapus'),
+              child: Text(l10n.habitDeleteAction),
             ),
           ],
           cancelButton: CupertinoActionSheetAction(
             isDefaultAction: true,
             onPressed: () => Navigator.of(sheetContext).pop(false),
-            child: const Text('Batal'),
+            child: Text(l10n.commonCancel),
           ),
         ),
       );
@@ -269,16 +270,16 @@ class _HabitTrackerView extends StatelessWidget {
       confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Hapus kebiasaan?'),
+          title: Text(l10n.habitDeleteTitle),
           content: Text(message),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Batal'),
+              child: Text(l10n.commonCancel),
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Hapus'),
+              child: Text(l10n.habitDeleteAction),
             ),
           ],
         ),
@@ -321,7 +322,7 @@ class _SectionHeader extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          'Amalan & kebiasaan',
+          context.l10n.habitSectionTitle,
           style: typo.heading.copyWith(
             fontSize: 14.0,
             fontWeight: FontWeight.w500,
@@ -330,7 +331,7 @@ class _SectionHeader extends StatelessWidget {
           ),
         ),
         Text(
-          '$done dari $total selesai',
+          context.l10n.habitDoneOfTotal(done, total),
           style: typo.caption.copyWith(
             fontSize: 12.0,
             fontWeight: FontWeight.w400,
@@ -362,7 +363,7 @@ class _AddHabitButton extends StatelessWidget {
           Icon(LucideIcons.plus, color: colors.body, size: 15.0),
           const SizedBox(width: 6.0),
           Text(
-            'Tambah kebiasaan',
+            context.l10n.habitAdd,
             style: typo.body.copyWith(
               fontSize: 13.0,
               fontWeight: FontWeight.w500,
@@ -398,7 +399,10 @@ class _FailureBody extends StatelessWidget {
               style: typo.body.copyWith(fontSize: 13.0, color: colors.body),
             ),
             const SizedBox(height: QurafySpacing.space3),
-            TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
+            TextButton(
+              onPressed: onRetry,
+              child: Text(context.l10n.commonRetry),
+            ),
           ],
         ),
       ),

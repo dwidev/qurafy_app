@@ -62,7 +62,7 @@ class _RecordButtonState extends State<RecordButton>
 
     return Semantics(
       button: widget.state == MicState.idle || widget.state == MicState.error,
-      label: _semanticLabel,
+      label: _semanticLabel(context),
       child: GestureDetector(
         onTap: widget.onTap,
         behavior: HitTestBehavior.opaque,
@@ -95,14 +95,15 @@ class _RecordButtonState extends State<RecordButton>
     );
   }
 
-  String get _semanticLabel {
+  String _semanticLabel(BuildContext context) {
+    final l10n = context.l10n;
     return switch (widget.state) {
-      MicState.idle => 'Mulai merekam',
-      MicState.recording => 'Sedang merekam',
-      MicState.processing => 'Sedang menilai bacaan',
-      MicState.result => 'Rekaman selesai',
-      MicState.permissionDenied => 'Mikrofon tidak diizinkan',
-      MicState.error => 'Coba rekam lagi',
+      MicState.idle => l10n.hifzMicIdle,
+      MicState.recording => l10n.hifzMicRecording,
+      MicState.processing => l10n.hifzMicProcessing,
+      MicState.result => l10n.hifzMicResult,
+      MicState.permissionDenied => l10n.hifzMicDenied,
+      MicState.error => l10n.hifzMicError,
     };
   }
 

@@ -55,7 +55,7 @@ class HiddenWordPlaceholder extends StatelessWidget {
 
     return Semantics(
       button: onTap != null,
-      label: 'Kata tersembunyi',
+      label: context.l10n.hifzHiddenWord,
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,

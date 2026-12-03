@@ -51,7 +51,7 @@ class _HifzSessionPageState extends State<HifzSessionPage> {
       _finalMurajaah = true;
     });
     _toast(
-      'Muraja\'ah terakhir: rekam dari hafalan.',
+      context.l10n.hifzMurajaahIntroToast,
       icon: LucideIcons.mic,
       accent: true,
     );
@@ -87,13 +87,13 @@ class _HifzSessionPageState extends State<HifzSessionPage> {
       leading: IconButton(
         icon: Icon(LucideIcons.arrowLeft, color: colors.ink, size: 20.0),
         onPressed: () => setState(() => _step = 0),
-        tooltip: 'Kembali ke muraja\'ah',
+        tooltip: context.l10n.hifzSessionBackToMurajaah,
       ),
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Hafalan baru',
+            context.l10n.hifzSessionTitle,
             style: typo.heading.copyWith(
               fontWeight: FontWeight.w500,
               color: colors.ink,
@@ -102,7 +102,7 @@ class _HifzSessionPageState extends State<HifzSessionPage> {
             ),
           ),
           Text(
-            'Ayat $newAyah · ${widget.title}',
+            context.l10n.hifzVerseWithSurah(newAyah, widget.title),
             style: typo.caption.copyWith(color: colors.muted, fontSize: 12.0),
           ),
         ],
@@ -122,15 +122,15 @@ class _HifzSessionPageState extends State<HifzSessionPage> {
           ? LucideIcons.listChecks
           : LucideIcons.arrowRight,
       revealedActionTooltip: _finalMurajaah
-          ? 'Tandai hafalan hari ini selesai'
-          : 'Lanjut ke hafalan baru',
+          ? context.l10n.hifzMarkTodayDone
+          : context.l10n.hifzContinueToNew,
     );
   }
 
   /// Checklist di muraja'ah terakhir menandakan target hari ini beres.
   void _markHafalanDone() {
     _toast(
-      'Hafalan hari ini selesai.',
+      context.l10n.hifzTodayDoneToast,
       icon: LucideIcons.circleCheck,
       accent: true,
     );
@@ -246,7 +246,7 @@ class _HifzNewAyahFlowState extends State<HifzNewAyahFlow> {
           children: [
             Expanded(
               child: Text(
-                'Ayat ${widget.ayah}',
+                context.l10n.hifzVerseSingle(widget.ayah),
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 12.0,
@@ -287,7 +287,7 @@ class _HifzNewAyahFlowState extends State<HifzNewAyahFlow> {
         ),
         const SizedBox(height: QurafySpacing.space6),
         if (step == HifzStep.dengar)
-          _Hint(text: 'Dengarkan sekali tanpa membaca, lalu ikuti pelan-pelan.')
+          _Hint(text: context.l10n.hifzListenOnceHint)
         else if (step == HifzStep.ikuti)
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -301,7 +301,7 @@ class _HifzNewAyahFlowState extends State<HifzNewAyahFlow> {
             ],
           )
         else
-          _Hint(text: 'Baca dari hafalan. Ketuk kata untuk melihatnya.'),
+          _Hint(text: context.l10n.hifzReciteHint),
       ],
     );
   }
@@ -313,9 +313,12 @@ class _HifzNewAyahFlowState extends State<HifzNewAyahFlow> {
     final increment = step == HifzStep.ikuti && !h.repeatDone;
 
     final label = switch (step) {
-      HifzStep.dengar => 'Lanjut ke ikuti',
-      HifzStep.ikuti => h.repeatDone ? 'Lanjut ke uji' : 'Tambah bacaan',
-      _ => 'Muraja\'ah di mushaf',
+      HifzStep.dengar => context.l10n.hifzContinueToFollow,
+      HifzStep.ikuti =>
+        h.repeatDone
+            ? context.l10n.hifzContinueToTest
+            : context.l10n.hifzAddRecitation,
+      _ => context.l10n.hifzMurajaahInMushaf,
     };
 
     final icon = switch (step) {
@@ -362,7 +365,10 @@ class _HifzNewAyahFlowState extends State<HifzNewAyahFlow> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${h.repeatCount} dari ${h.repeatTarget} bacaan',
+                      context.l10n.hifzRepeatProgress(
+                        h.repeatCount,
+                        h.repeatTarget,
+                      ),
                       style: typography.caption.copyWith(
                         color: colors.muted,
                         fontSize: 12.0,
@@ -404,7 +410,7 @@ class _HideToggle extends StatelessWidget {
         size: 18.0,
         color: hidden ? colors.ink : colors.muted,
       ),
-      tooltip: hidden ? 'Tampilkan ayat' : 'Sembunyikan ayat',
+      tooltip: hidden ? context.l10n.hifzShowVerse : context.l10n.hifzHideVerse,
       visualDensity: VisualDensity.compact,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 36.0, minHeight: 36.0),
@@ -417,8 +423,6 @@ class _HideToggle extends StatelessWidget {
 /// Bukan tab bar — hanya satu langkah yang tampil, jadi mata tidak memindai
 /// empat label sekaligus.
 class _StepHeader extends StatelessWidget {
-  static const List<String> _names = ['Dengar', 'Ikuti', 'Uji'];
-
   final int index;
 
   const _StepHeader({required this.index});
@@ -427,7 +431,12 @@ class _StepHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final safeIndex = index.clamp(0, _names.length - 1);
+    final names = [
+      context.l10n.hifzStepListen,
+      context.l10n.hifzStepFollow,
+      context.l10n.hifzStepTest,
+    ];
+    final safeIndex = index.clamp(0, names.length - 1);
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 240);
@@ -436,7 +445,7 @@ class _StepHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Langkah ${safeIndex + 1} dari ${_names.length}',
+          context.l10n.hifzStepOf(safeIndex + 1, names.length),
           style: typography.caption.copyWith(
             color: colors.muted,
             fontSize: 12.0,
@@ -444,7 +453,7 @@ class _StepHeader extends StatelessWidget {
         ),
         const SizedBox(height: 2.0),
         Text(
-          _names[safeIndex],
+          names[safeIndex],
           style: typography.heading.copyWith(
             color: colors.ink,
             fontWeight: FontWeight.w600,
@@ -456,7 +465,7 @@ class _StepHeader extends StatelessWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
           child: TweenAnimationBuilder<double>(
-            tween: Tween(end: (safeIndex + 1) / _names.length),
+            tween: Tween(end: (safeIndex + 1) / names.length),
             duration: duration,
             curve: Curves.easeOutCubic,
             builder: (context, value, _) => LinearProgressIndicator(
@@ -490,7 +499,7 @@ class _TargetChoice extends StatelessWidget {
       children: [
         Expanded(
           child: Text(
-            'Jumlah ulangan',
+            context.l10n.hifzRepeatCount,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: typography.caption.copyWith(
@@ -506,7 +515,7 @@ class _TargetChoice extends StatelessWidget {
             child: Semantics(
               button: true,
               selected: value == target,
-              label: 'Ulangi $value kali',
+              label: context.l10n.hifzRepeatTimes(value),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: QurafySpacing.space2,
@@ -592,7 +601,9 @@ class _PlayCircle extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: playing ? 'Jeda audio contoh' : 'Putar audio contoh',
+      label: playing
+          ? context.l10n.hifzPauseSample
+          : context.l10n.hifzPlaySample,
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
@@ -644,7 +655,7 @@ class _SpeedText extends StatelessWidget {
             child: Semantics(
               button: true,
               selected: value == speed,
-              label: 'Kecepatan ${_label(value)}',
+              label: context.l10n.hifzSpeed(_label(value)),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: QurafySpacing.space2,

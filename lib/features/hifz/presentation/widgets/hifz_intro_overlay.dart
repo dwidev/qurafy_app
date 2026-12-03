@@ -35,7 +35,7 @@ class HifzIntroOverlay extends StatefulWidget {
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: false,
-      barrierLabel: 'Pengantar mode hafalan',
+      barrierLabel: context.l10n.hifzIntroBarrier,
       barrierColor: Colors.black.withValues(alpha: 0.62),
       transitionDuration: const Duration(milliseconds: 360),
       pageBuilder: (_, _, _) => const HifzIntroOverlay(),
@@ -151,7 +151,7 @@ class _HifzIntroOverlayState extends State<HifzIntroOverlay>
                             ),
                             const SizedBox(height: QurafySpacing.space1),
                             Text(
-                              'Mode hafalan',
+                              context.l10n.hifzModeBadge,
                               textAlign: TextAlign.center,
                               style: typography.caption.copyWith(
                                 color: colors.muted,
@@ -188,8 +188,8 @@ class _HifzIntroOverlayState extends State<HifzIntroOverlay>
                               duration: const Duration(milliseconds: 300),
                               child: Text(
                                 listening
-                                    ? 'Dengarkan murottal, kenali bacaannya.'
-                                    : 'Lafalkan, lalu teksnya tersingkap perlahan.',
+                                    ? context.l10n.hifzIntroListening
+                                    : context.l10n.hifzIntroReciting,
                                 key: ValueKey(listening),
                                 textAlign: TextAlign.center,
                                 style: typography.caption.copyWith(
@@ -204,8 +204,7 @@ class _HifzIntroOverlayState extends State<HifzIntroOverlay>
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: QfChip(
-                                  label:
-                                      'Mode hafalan masih dalam pengembangan',
+                                  label: context.l10n.hifzIntroWip,
                                   variant: QfChipVariant.completed,
                                   icon: Icon(
                                     LucideIcons.hourglass,
@@ -301,7 +300,7 @@ class _PhaseIndicator extends StatelessWidget {
       children: [
         _StepMarker(active: dengarActive, done: ujiActive),
         const SizedBox(width: 7.0),
-        _StepLabel(text: 'Dengar', active: dengarActive),
+        _StepLabel(text: context.l10n.hifzStepListen, active: dengarActive),
         const SizedBox(width: 12.0),
         AnimatedContainer(
           duration: const Duration(milliseconds: 350),
@@ -315,7 +314,7 @@ class _PhaseIndicator extends StatelessWidget {
         const SizedBox(width: 12.0),
         _StepMarker(active: ujiActive, done: false),
         const SizedBox(width: 7.0),
-        _StepLabel(text: 'Uji', active: ujiActive),
+        _StepLabel(text: context.l10n.hifzStepTest, active: ujiActive),
       ],
     );
   }

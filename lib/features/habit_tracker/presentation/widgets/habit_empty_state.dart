@@ -45,7 +45,7 @@ class HabitEmptyState extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Belum ada kebiasaan',
+                    context.l10n.habitEmptyTitle,
                     style: typo.body.copyWith(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w500,
@@ -55,7 +55,7 @@ class HabitEmptyState extends StatelessWidget {
                   ),
                   const SizedBox(height: 4.0),
                   Text(
-                    'Tambah yang pertama',
+                    context.l10n.habitEmptySubtitle,
                     style: typo.caption.copyWith(
                       fontSize: 11.5,
                       height: 1.3,
