@@ -944,6 +944,13 @@
   },
   "khatamConflictMessage": "You still have a Khatam plan in progress. Finish or cancel that active plan before creating a new one.",
   "khatamConflictTitle": "Khatam plan still active",
+  "khatamErrorDateRequired": "Start and target dates are required.",
+  "khatamErrorPageOutOfRange": "The ending page isn't valid (1–604).",
+  "khatamErrorPauseEndDatePast": "The pause end date can't be before today.",
+  "khatamErrorPauseNoteTooLong": "The pause note is too long.",
+  "khatamErrorPauseReasonRequired": "Choose a pause reason before writing a note.",
+  "khatamErrorPlanNotFound": "This Khatam plan wasn't found. Reload the page.",
+  "khatamErrorTargetDateRequired": "The new target date is required.",
   "khatamConsistencyTitleUpper": "READING CONSISTENCY",
   "khatamCreateCustomDuration": "Set your own",
   "khatamCreateDetailsSection": "Plan details",
@@ -5545,5 +5552,7 @@
   "habitReminderBodyCooking": "Cook something simple. No need to fuss.",
   "habitReminderBodyLanguage": "Learn one word. A little still adds up.",
   "playerChannelName": "Murottal playback",
+  "errorNetwork": "No internet connection. Check your network and try again.",
+  "errorSessionExpired": "Your session has ended. Sign in again to continue.",
   "errorGeneric": "Something went wrong. Try again."
 }

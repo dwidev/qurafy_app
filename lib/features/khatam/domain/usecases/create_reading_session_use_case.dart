@@ -16,7 +16,10 @@ class CreateReadingSessionUseCase
   @override
   Future<ReadingSession> processCall(CreateReadingSessionParams params) {
     if (params.durationSeconds < minReadingSessionSeconds) {
-      throw const ServerException(message: minReadingSessionMessage);
+      throw const ServerException(
+        message: minReadingSessionMessage,
+        code: 'KHATAM_SESSION_TOO_SHORT',
+      );
     }
 
     return _repository.createReadingSession(params);

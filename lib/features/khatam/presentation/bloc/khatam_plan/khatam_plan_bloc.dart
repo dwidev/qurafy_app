@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
-import '../../../../../core/network/error/failures.dart';
+import '../../../../../core/localization/localized_copy.dart';
 import '../../../../../core/services/system_notification_presenter.dart';
 import '../../../domain/entities/khatam_overview.dart';
 import '../../../domain/entities/khatam_plan.dart';
@@ -22,6 +22,7 @@ import '../../../domain/usecases/watch_plan_cancelled_use_case.dart';
 import '../../../domain/usecases/watch_plan_updated_use_case.dart';
 import '../../../domain/usecases/watch_schedule_completed_use_case.dart';
 import '../../../domain/usecases/watch_session_created_use_case.dart';
+import '../../utils/khatam_error_message.dart';
 import 'khatam_plan_event.dart';
 import 'khatam_plan_state.dart';
 
@@ -119,9 +120,61 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       }
 
       final overviewResult = await _getPlanOverview(null);
-      overviewResult.fold((failure) => emit(KhatamPlanError(failure.message)), (
-        overview,
-      ) {
+      final l10n = await localizedCopy();
+      overviewResult.fold(
+        (failure) => emit(
+          KhatamPlanError(
+            localizeKhatamFailure(l10n, failure),
+            code: failure.code,
+          ),
+        ),
+        (overview) {
+          final plan = overview.plan;
+          if (plan == null) {
+            emit(const KhatamPlanEmpty());
+          } else {
+            final firstPage = _firstPage(overview);
+
+            emit(
+              KhatamPlanLoaded(
+                plan: plan,
+                currentSchedule: overview.todaySchedule,
+                overview: overview,
+                paginatedSchedules: firstPage.schedules,
+                activeFilter: _defaultFilter(plan),
+                activeFrom: _defaultFrom(plan),
+                currentPage: 1,
+                hasNextPage: firstPage.hasNextPage,
+              ),
+            );
+          }
+        },
+      );
+    } finally {
+      if (event.completer != null && !event.completer!.isCompleted) {
+        event.completer!.complete();
+      }
+    }
+  }
+
+  Future<void> _onLoadPlanOverview(
+    LoadPlanOverviewEvent event,
+    Emitter<KhatamPlanState> emit,
+  ) async {
+    if (state is! KhatamPlanLoaded) {
+      emit(const KhatamPlanLoading());
+    }
+    final result = await _getPlanOverview(event.planId);
+    final l10n = await localizedCopy();
+
+    result.fold(
+      (failure) => emit(
+        KhatamPlanError(
+          localizeKhatamFailure(l10n, failure),
+          code: failure.code,
+        ),
+      ),
+      (overview) {
         final plan = overview.plan;
         if (plan == null) {
           emit(const KhatamPlanEmpty());
@@ -141,46 +194,8 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
             ),
           );
         }
-      });
-    } finally {
-      if (event.completer != null && !event.completer!.isCompleted) {
-        event.completer!.complete();
-      }
-    }
-  }
-
-  Future<void> _onLoadPlanOverview(
-    LoadPlanOverviewEvent event,
-    Emitter<KhatamPlanState> emit,
-  ) async {
-    if (state is! KhatamPlanLoaded) {
-      emit(const KhatamPlanLoading());
-    }
-    final result = await _getPlanOverview(event.planId);
-
-    result.fold((failure) => emit(KhatamPlanError(failure.message)), (
-      overview,
-    ) {
-      final plan = overview.plan;
-      if (plan == null) {
-        emit(const KhatamPlanEmpty());
-      } else {
-        final firstPage = _firstPage(overview);
-
-        emit(
-          KhatamPlanLoaded(
-            plan: plan,
-            currentSchedule: overview.todaySchedule,
-            overview: overview,
-            paginatedSchedules: firstPage.schedules,
-            activeFilter: _defaultFilter(plan),
-            activeFrom: _defaultFrom(plan),
-            currentPage: 1,
-            hasNextPage: firstPage.hasNextPage,
-          ),
-        );
-      }
-    });
+      },
+    );
   }
 
   /// Filter yang menyala sendiri saat layar dibuka.
@@ -448,9 +463,15 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
   ) async {
     emit(const KhatamPlanLoading());
     final result = await _createPlan(event.params);
+    final l10n = await localizedCopy();
 
     await result.fold(
-      (failure) async => emit(KhatamPlanError(failure.message)),
+      (failure) async => emit(
+        KhatamPlanError(
+          localizeKhatamFailure(l10n, failure),
+          code: failure.code,
+        ),
+      ),
       (data) async {
         // `firstPlanNotification` hanya hadir saat ini plan pertama pengguna;
         // ketiadaannya berarti tidak ada notifikasi yang perlu dimunculkan.
@@ -481,11 +502,18 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       ),
     );
 
+    final l10n = await localizedCopy();
+
     // Smart Recovery bebas untuk semua paket — tidak ada lagi penolakan kuota
     // (`docs/api-contract.md` §3.6). Counter/lastSmartRecoveryAt tetap dikirim
     // server sebagai telemetri saja, bukan dasar gating.
     await result.fold(
-      (failure) async => emit(KhatamPlanError(failure.message)),
+      (failure) async => emit(
+        KhatamPlanError(
+          localizeKhatamFailure(l10n, failure),
+          code: failure.code,
+        ),
+      ),
       (plan) async {
         await _notificationCenter.smartRecoveryApplied(
           newTargetDate: plan.targetDate,
@@ -515,13 +543,11 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
         requestId: event.requestId,
       ),
     );
+    final l10n = await localizedCopy();
 
     await result.fold(
       (failure) async => emit(
-        current.copyWith(
-          actionError: _pauseErrorMessage(failure),
-          actionErrorCode: failure.code,
-        ),
+        current.copyWith(actionError: localizeKhatamFailure(l10n, failure)),
       ),
       (pause) async {
         emit(
@@ -539,10 +565,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     );
   }
 
-  /// Pesan penolakan kuota jeda diterjemahkan di widget dari
-  /// [Failure.code]; BLoC tidak menyimpan teks yang terlihat pengguna.
-  String _pauseErrorMessage(Failure failure) => failure.message;
-
   Future<void> _onResumePlan(
     ResumeKhatamPlanEvent event,
     Emitter<KhatamPlanState> emit,
@@ -555,12 +577,13 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     final result = await _resumePlan(
       ResumePlanParams(planId: event.planId, requestId: event.requestId),
     );
+    final l10n = await localizedCopy();
 
     await result.fold(
       (failure) async => emit(
         current.copyWith(
           isActionInProgress: false,
-          actionError: failure.message,
+          actionError: localizeKhatamFailure(l10n, failure),
         ),
       ),
       (resume) async {
@@ -598,9 +621,18 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
   ) async {
     emit(const KhatamPlanLoading());
     final result = await _cancelPlan(event.planId);
+    final l10n = await localizedCopy();
 
-    result.fold((failure) => emit(KhatamPlanError(failure.message)), (_) {
-      emit(const KhatamPlanEmpty());
-    });
+    result.fold(
+      (failure) => emit(
+        KhatamPlanError(
+          localizeKhatamFailure(l10n, failure),
+          code: failure.code,
+        ),
+      ),
+      (_) {
+        emit(const KhatamPlanEmpty());
+      },
+    );
   }
 }

@@ -34,11 +34,13 @@ class CreateKhatamPlanUseCase
     if (params.name.trim().isEmpty) {
       throw const ServerException(
         message: 'Nama target khatam tidak boleh kosong.',
+        code: 'KHATAM_NAME_REQUIRED',
       );
     }
     if (params.startDate.trim().isEmpty || params.targetDate.trim().isEmpty) {
       throw const ServerException(
         message: 'Tanggal mulai dan target harus diisi.',
+        code: 'KHATAM_DATE_REQUIRED',
       );
     }
     return _repository.createPlan(params);

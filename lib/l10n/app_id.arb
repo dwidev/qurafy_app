@@ -409,6 +409,13 @@
   "khatamCompletionSubtitle": "Alhamdulillah, target bacaanmu tuntas dalam {daysDone} hari.",
   "khatamConflictMessage": "Kamu masih memiliki rencana khatam yang sedang berjalan. Selesaikan atau batalkan rencana aktif tersebut terlebih dahulu sebelum membuat rencana baru.",
   "khatamConflictTitle": "Rencana Khatam Masih Aktif",
+  "khatamErrorDateRequired": "Tanggal mulai dan target harus diisi.",
+  "khatamErrorPageOutOfRange": "Halaman batas akhir tidak valid (1–604).",
+  "khatamErrorPauseEndDatePast": "Tanggal selesai jeda tidak boleh sebelum hari ini.",
+  "khatamErrorPauseNoteTooLong": "Catatan jeda terlalu panjang.",
+  "khatamErrorPauseReasonRequired": "Pilih alasan menjeda sebelum menulis catatan.",
+  "khatamErrorPlanNotFound": "Rencana khatam tidak ditemukan. Muat ulang halamannya.",
+  "khatamErrorTargetDateRequired": "Target tanggal baru tidak boleh kosong.",
   "khatamConsistencyTitleUpper": "KONSISTENSI BACAAN",
   "khatamCreateCustomDuration": "Atur sendiri",
   "khatamCreateDetailsSection": "Detail rencana",
@@ -2359,5 +2366,7 @@
   "habitReminderBodyCooking": "Masak yang simpel aja. Nggak usah ribet.",
   "habitReminderBodyLanguage": "Hafal satu kata, yuk. Sedikit juga nambah.",
   "playerChannelName": "Pemutaran murottal",
+  "errorNetwork": "Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.",
+  "errorSessionExpired": "Sesi kamu sudah berakhir. Masuk lagi untuk melanjutkan.",
   "errorGeneric": "Terjadi kesalahan. Coba lagi."
 }
