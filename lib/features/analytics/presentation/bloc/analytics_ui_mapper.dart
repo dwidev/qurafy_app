@@ -526,9 +526,7 @@ class AnalyticsUiMapper {
     final pausedDays = monthly.calendar
         .where((d) => d.status == 'paused')
         .length;
-    final activeDays = monthly.calendar
-        .where((d) => d.duration.minutes > 0 || d.pagesRead > 0)
-        .length;
+    final activeDays = monthly.activeDays;
 
     return [
       AnalyticsMetric(

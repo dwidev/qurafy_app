@@ -573,7 +573,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
             _monthYear,
             l10n.localeName,
           ),
-          streakDays: monthly?.completionPercentage ?? 0,
+          streakDays: monthly?.activeDays ?? 0,
           targetDays: daysInMonth,
           weeks: calendarWeeks,
           isLoading: isCalendarLoading,
