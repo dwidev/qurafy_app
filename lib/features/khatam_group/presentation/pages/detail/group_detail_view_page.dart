@@ -228,12 +228,17 @@ class _GroupDetailBody extends StatelessWidget {
           listenWhen: (previous, current) =>
               previous.isRegenerating && !current.isRegenerating,
           listener: (context, state) {
-            final message = state.error ?? state.message;
+            final message = state.error != null
+                ? localizedKhatamGroupError(
+                    context.l10n,
+                    state.errorCode,
+                    state.error,
+                  )
+                : state.message == null
+                ? null
+                : localizedKhatamGroupMessage(context.l10n, state.message!);
             if (message == null || message.isEmpty) return;
-            QfSnackBar.show(
-              context,
-              localizedKhatamGroupMessage(context.l10n, message),
-            );
+            QfSnackBar.show(context, message);
           },
         ),
       ],
@@ -241,7 +246,11 @@ class _GroupDetailBody extends StatelessWidget {
         builder: (context, state) {
           if (state.error != null && state.group == null) {
             return DetailError(
-              message: state.error!,
+              message: localizedKhatamGroupError(
+                context.l10n,
+                state.errorCode,
+                state.error,
+              ),
               onRetry: () => context.read<GroupDetailBloc>().add(
                 const RefreshGroupDetail(),
               ),

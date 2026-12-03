@@ -94,7 +94,13 @@ class _MemberAnalyticsView extends StatelessWidget {
           }
 
           if (state.error != null && state.analytics == null) {
-            return _ErrorView(message: state.error!);
+            return _ErrorView(
+              message: localizedKhatamGroupError(
+                context.l10n,
+                state.errorCode,
+                state.error,
+              ),
+            );
           }
 
           final analytics = state.analytics;

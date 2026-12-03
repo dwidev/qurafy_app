@@ -10,6 +10,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../domain/entities/group_invite_code.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../bloc/my_group/my_group_bloc.dart';
+import '../l10n/khatam_group_labels.dart';
 
 /// Panjang kode undangan (`docs/api-contract.md` §3.20.7): 6 karakter base32.
 const int _codeLength = kInviteCodeLength;
@@ -104,10 +105,10 @@ class _JoinByCodeDialogState extends State<JoinByCodeDialog> {
         switch (state) {
           case MyGroupLoaded(:final group):
             Navigator.of(context).pop(group);
-          case MyGroupFailure(:final message):
+          case MyGroupFailure(:final message, :final code):
             setState(() {
               _isSubmitting = false;
-              _error = message;
+              _error = localizedKhatamGroupError(context.l10n, code, message);
             });
           default:
             break;

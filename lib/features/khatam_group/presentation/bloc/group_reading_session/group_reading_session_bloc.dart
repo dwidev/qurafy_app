@@ -28,7 +28,8 @@ class GroupReadingSessionBloc
     emit(const GroupReadingSessionSaving());
     final result = await _createSession(event.params);
     result.fold(
-      (failure) => emit(GroupReadingSessionError(failure.message)),
+      (failure) =>
+          emit(GroupReadingSessionError(failure.message, code: failure.code)),
       (result) => emit(GroupReadingSessionSaved(result)),
     );
   }

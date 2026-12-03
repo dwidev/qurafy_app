@@ -157,7 +157,11 @@ class _GroupAnalyticsView extends StatelessWidget {
             // ada pesan + tombol coba lagi.
             if (analyticsState.error != null && !analyticsState.isLoading) {
               return _AnalyticsError(
-                message: analyticsState.error!,
+                message: localizedKhatamGroupError(
+                  context.l10n,
+                  analyticsState.errorCode,
+                  analyticsState.error,
+                ),
                 onRetry: () => context.read<GroupAnalyticsBloc>().add(
                   const LoadGroupAnalytics(),
                 ),

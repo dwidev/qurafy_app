@@ -32,12 +32,18 @@ class GroupInvitationsBlock extends StatelessWidget {
           (next.acceptedGroup != null && prev.acceptedGroup == null),
       listener: (context, state) {
         if (state.message != null) {
-          QfSnackBar.success(context, state.message!);
+          QfSnackBar.success(
+            context,
+            localizedKhatamGroupMessage(context.l10n, state.message!),
+          );
           context.read<GroupInvitationsBloc>().add(
             const ClearInvitationsMessage(),
           );
         } else if (state.errorMessage != null) {
-          QfSnackBar.error(context, state.errorMessage!);
+          QfSnackBar.error(
+            context,
+            localizedKhatamGroupMessage(context.l10n, state.errorMessage!),
+          );
         }
         if (state.acceptedGroup != null) {
           onAccepted(context);

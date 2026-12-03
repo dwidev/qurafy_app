@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/physical/physical_timer_shell.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
@@ -12,6 +13,7 @@ import '../bloc/group_reading_session/group_reading_session_bloc.dart';
 import '../bloc/group_reading_session/group_reading_session_state.dart';
 import '../reader/group_physical_completion_policy.dart';
 import '../reader/group_reader_save_policy.dart';
+import '../l10n/khatam_group_labels.dart';
 
 /// Host page for a Khatam Bareng (group/relay) physical (mushaf) session.
 ///
@@ -84,7 +86,14 @@ class _GroupPhysicalTimerPageState extends State<GroupPhysicalTimerPage> {
           } else if (state is GroupReadingSessionError) {
             QfLoadingDialog.hide(context);
             _shellKey.currentState?.handleFailed();
-            QfSnackBar.error(context, state.message);
+            QfSnackBar.error(
+              context,
+              localizedKhatamGroupError(
+                context.l10n,
+                state.code,
+                state.message,
+              ),
+            );
           }
         },
         child: PhysicalTimerShell.create(

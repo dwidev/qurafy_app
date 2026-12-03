@@ -63,7 +63,7 @@ class GroupInvitationsBloc
       (failure) => emit(
         state.copyWith(
           status: GroupInvitationsStatus.error,
-          errorMessage: failure.message,
+          errorMessage: _messageForFailure(failure.code, failure.message),
         ),
       ),
       (invitations) => emit(
@@ -86,7 +86,7 @@ class GroupInvitationsBloc
       (failure) => emit(
         state.copyWith(
           isActionInProgress: false,
-          errorMessage: _messageForAcceptFailure(failure.code, failure.message),
+          errorMessage: _messageForFailure(failure.code, failure.message),
         ),
       ),
       (group) => emit(
@@ -113,7 +113,7 @@ class GroupInvitationsBloc
       (failure) => emit(
         state.copyWith(
           isActionInProgress: false,
-          errorMessage: failure.message,
+          errorMessage: _messageForFailure(failure.code, failure.message),
         ),
       ),
       (_) => emit(
@@ -138,8 +138,8 @@ class GroupInvitationsBloc
     }
   }
 
-  /// Memetakan kode error Terima ke copy layar (§3.20.18).
-  String _messageForAcceptFailure(String? code, String fallback) {
+  /// Memetakan kode error undangan ke kunci copy layar (§3.20.18).
+  String _messageForFailure(String? code, String fallback) {
     switch (code) {
       case 'GROUP_FULL':
         return KhatamGroupMessage.groupFull;
@@ -147,8 +147,14 @@ class GroupInvitationsBloc
         return KhatamGroupMessage.alreadyInActiveGroup;
       case 'INVITATION_NOT_FOUND':
         return KhatamGroupMessage.invitationNotFound;
+      case 'NETWORK_ERROR':
+        return KhatamGroupMessage.networkError;
+      case 'CACHE_ERROR' || 'VALIDATION_ERROR' || 'UNEXPECTED_ERROR':
+        return KhatamGroupMessage.errorGeneric;
       default:
-        return fallback;
+        return fallback.trim().isEmpty
+            ? KhatamGroupMessage.errorGeneric
+            : fallback;
     }
   }
 }

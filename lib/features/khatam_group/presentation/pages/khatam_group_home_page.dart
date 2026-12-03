@@ -121,7 +121,11 @@ class _KhatamGroupHomeView extends StatelessWidget {
         }
         if (state is MyGroupFailure && group == null) {
           return _HomeError(
-            message: state.message,
+            message: localizedKhatamGroupError(
+              context.l10n,
+              state.code,
+              state.message,
+            ),
             onRetry: () => context.read<MyGroupBloc>().add(const LoadMyGroup()),
           );
         }

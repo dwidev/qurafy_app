@@ -30,8 +30,11 @@ class GroupReadingSessionSaved extends GroupReadingSessionState {
 class GroupReadingSessionError extends GroupReadingSessionState {
   final String message;
 
-  const GroupReadingSessionError(this.message);
+  /// Kode error stabil untuk pemetaan copy di UI.
+  final String? code;
+
+  const GroupReadingSessionError(this.message, {this.code});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, code];
 }
