@@ -18,7 +18,10 @@ class UnregisterDeviceUseCase extends UseCase<void, String> {
   @override
   Future<void> processCall(String params) {
     if (params.trim().isEmpty) {
-      throw const ServerException(message: 'Token perangkat kosong.');
+      throw const ServerException(
+        message: '',
+        code: 'REMINDER_DEVICE_TOKEN_MISSING',
+      );
     }
 
     return _repository.unregisterDevice(token: params);

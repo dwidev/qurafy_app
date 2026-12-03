@@ -23,10 +23,7 @@ class UnauthorizedException implements Exception {
   final String message;
   final String? code;
 
-  const UnauthorizedException({
-    this.message = 'Unauthorized access',
-    this.code = 'UNAUTHORIZED',
-  });
+  const UnauthorizedException({this.message = '', this.code = 'UNAUTHORIZED'});
 
   @override
   String toString() => 'UnauthorizedException(code: $code, message: $message)';
@@ -34,21 +31,20 @@ class UnauthorizedException implements Exception {
 
 class NetworkException implements Exception {
   final String message;
+  final String? code;
 
-  const NetworkException({
-    this.message =
-        'Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.',
-  });
+  const NetworkException({this.message = '', this.code = 'NETWORK_ERROR'});
 
   @override
-  String toString() => 'NetworkException(message: $message)';
+  String toString() => 'NetworkException(code: $code, message: $message)';
 }
 
 class CacheException implements Exception {
   final String message;
+  final String? code;
 
-  const CacheException({this.message = 'Cache error'});
+  const CacheException({this.message = '', this.code = 'CACHE_ERROR'});
 
   @override
-  String toString() => 'CacheException(message: $message)';
+  String toString() => 'CacheException(code: $code, message: $message)';
 }

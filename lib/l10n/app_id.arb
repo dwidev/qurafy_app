@@ -2359,5 +2359,16 @@
   "habitReminderBodyCooking": "Masak yang simpel aja. Nggak usah ribet.",
   "habitReminderBodyLanguage": "Hafal satu kata, yuk. Sedikit juga nambah.",
   "playerChannelName": "Pemutaran murottal",
+  "errorNetwork": "Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.",
+  "errorCache": "Gagal membaca data tersimpan. Coba lagi.",
+  "errorSessionExpired": "Sesi kamu sudah berakhir. Masuk lagi untuk melanjutkan.",
+  "quranPageOutOfRange": "Nomor halaman harus antara 1 dan 604.",
+  "zakatAmountRequired": "Nilai harta harus lebih dari nol.",
+  "zakatGoldPriceRequired": "Harga emas harus lebih dari nol.",
+  "reminderSendHourInvalid": "Jam kirim harus antara 0 dan 23.",
+  "reminderBehindSendHourInvalid": "Jam pengingat tertinggal harus antara 0 dan 23.",
+  "reminderQuietStartInvalid": "Jam mulai jam tenang tidak valid.",
+  "reminderQuietEndInvalid": "Jam selesai jam tenang tidak valid.",
+  "reminderQuietHoursSame": "Jam mulai dan jam selesai tidak boleh sama.",
   "errorGeneric": "Terjadi kesalahan. Coba lagi."
 }

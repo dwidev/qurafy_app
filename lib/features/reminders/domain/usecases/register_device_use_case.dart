@@ -36,7 +36,10 @@ class RegisterDeviceUseCase extends UseCase<void, ReminderDeviceParams> {
   @override
   Future<void> processCall(ReminderDeviceParams params) {
     if (params.token.trim().isEmpty) {
-      throw const ServerException(message: 'Token perangkat kosong.');
+      throw const ServerException(
+        message: '',
+        code: 'REMINDER_DEVICE_TOKEN_MISSING',
+      );
     }
 
     return _repository.registerDevice(

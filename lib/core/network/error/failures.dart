@@ -29,25 +29,15 @@ class ServerFailure extends Failure {
 }
 
 class UnauthorizedFailure extends Failure {
-  const UnauthorizedFailure({
-    super.message = 'Sesi kamu sudah berakhir. Masuk lagi untuk melanjutkan.',
-    super.code = 'UNAUTHORIZED',
-  });
+  const UnauthorizedFailure({super.message = '', super.code = 'UNAUTHORIZED'});
 }
 
 class NetworkFailure extends Failure {
-  const NetworkFailure({
-    super.message =
-        'Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.',
-    super.code = 'NETWORK_ERROR',
-  });
+  const NetworkFailure({super.message = '', super.code = 'NETWORK_ERROR'});
 }
 
 class CacheFailure extends Failure {
-  const CacheFailure({
-    super.message = 'Gagal membaca data dari penyimpanan lokal.',
-    super.code = 'CACHE_ERROR',
-  });
+  const CacheFailure({super.message = '', super.code = 'CACHE_ERROR'});
 }
 
 class ValidationFailure extends Failure {

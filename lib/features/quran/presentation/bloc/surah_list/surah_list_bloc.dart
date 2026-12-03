@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../../core/localization/localized_copy.dart';
+import '../../../../../core/network/error/failures.dart';
 import '../../../../../core/usecase/usecase.dart';
 import '../../../domain/usecases/get_chapters_use_case.dart';
 import '../../../domain/usecases/get_juz_list_use_case.dart';
@@ -27,19 +29,38 @@ class SurahListBloc extends Bloc<SurahListEvent, SurahListState> {
 
     final chaptersResult = await _getChapters(const NoParams());
     final juzResult = await _getJuzList(const NoParams());
+    final failureMessage = await _localizedFailureMessage(
+      chaptersResult.fold<Failure?>((failure) => failure, (_) => null),
+    );
 
-    chaptersResult.fold((failure) => emit(SurahListError(failure.message)), (
-      surahs,
-    ) {
-      final juzList = juzResult.getOrElse((_) => []);
-      emit(
-        SurahListLoaded(
-          allSurahs: surahs,
-          filteredSurahs: surahs,
-          juzList: juzList,
-        ),
-      );
-    });
+    chaptersResult.fold(
+      (failure) => emit(SurahListError(failureMessage ?? failure.message)),
+      (surahs) {
+        final juzList = juzResult.getOrElse((_) => []);
+        emit(
+          SurahListLoaded(
+            allSurahs: surahs,
+            filteredSurahs: surahs,
+            juzList: juzList,
+          ),
+        );
+      },
+    );
+  }
+
+  /// Pesan API yang sudah terlokalisasi dipakai apa adanya; kegagalan klien
+  /// dipetakan ke copy ARB lewat kodenya.
+  Future<String?> _localizedFailureMessage(Failure? failure) async {
+    if (failure == null) return null;
+    if (failure.message.isNotEmpty) return failure.message;
+
+    final l10n = await localizedCopy();
+    return switch (failure.code) {
+      'NETWORK_ERROR' => l10n.errorNetwork,
+      'CACHE_ERROR' => l10n.errorCache,
+      'UNAUTHORIZED' => l10n.errorSessionExpired,
+      _ => l10n.errorGeneric,
+    };
   }
 
   void _onSearchSurah(SearchSurahEvent event, Emitter<SurahListState> emit) {

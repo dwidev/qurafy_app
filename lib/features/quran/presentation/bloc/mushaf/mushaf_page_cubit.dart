@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../../core/localization/localized_copy.dart';
+import '../../../../../core/network/error/failures.dart';
 import '../../../domain/entities/mushaf_page.dart';
 import '../../../domain/usecases/get_cached_mushaf_page_use_case.dart';
 import '../../../domain/usecases/get_mushaf_page_use_case.dart';
@@ -44,11 +46,24 @@ class MushafPageCubit extends Cubit<MushafPageState> {
     final result = await _getMushafPage(
       GetMushafPageParams(page: page, recitationId: _currentRecitationId),
     );
-    result.fold((failure) => emit(MushafPageError(failure)), (data) {
-      if (_currentPage == page) {
-        emit(MushafPageLoaded(data));
-      }
-    });
+    await result.fold(
+      (failure) async {
+        final l10n = await localizedCopy();
+        if (isClosed) return;
+        final message = switch (failure.code) {
+          'QURAN_PAGE_OUT_OF_RANGE' => l10n.quranPageOutOfRange,
+          _ => failure.message.isNotEmpty ? failure.message : l10n.errorGeneric,
+        };
+        emit(
+          MushafPageError(ServerFailure(message: message, code: failure.code)),
+        );
+      },
+      (data) async {
+        if (_currentPage == page) {
+          emit(MushafPageLoaded(data));
+        }
+      },
+    );
   }
 
   /// Halaman yang sudah ada di cache repository, untuk render sinkron

@@ -12,6 +12,9 @@ class ZakatState extends Equatable {
   /// Pesan galat isian manual; `null` bila isian valid.
   final String? errorMessage;
 
+  /// Kode galat isian manual, dipakai UI untuk memilih pesan terlokalisasi.
+  final String? errorCode;
+
   final bool isFetchingGoldPrice;
 
   /// Menandai kegagalan mengambil harga emas otomatis agar pesan bisa dilokalkan di UI.
@@ -22,6 +25,7 @@ class ZakatState extends Equatable {
     this.goldPricePerGram = 0,
     this.calculation,
     this.errorMessage,
+    this.errorCode,
     this.isFetchingGoldPrice = false,
     this.hasGoldPriceFetchError = false,
   });
@@ -31,6 +35,7 @@ class ZakatState extends Equatable {
     int? goldPricePerGram,
     ZakatCalculation? calculation,
     String? errorMessage,
+    String? errorCode,
     bool? isFetchingGoldPrice,
     bool? hasGoldPriceFetchError,
     bool clearCalculation = false,
@@ -42,6 +47,7 @@ class ZakatState extends Equatable {
       goldPricePerGram: goldPricePerGram ?? this.goldPricePerGram,
       calculation: clearCalculation ? null : calculation ?? this.calculation,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+      errorCode: clearError ? null : errorCode ?? this.errorCode,
       isFetchingGoldPrice: isFetchingGoldPrice ?? this.isFetchingGoldPrice,
       hasGoldPriceFetchError: clearGoldPriceFetchError
           ? false
@@ -55,6 +61,7 @@ class ZakatState extends Equatable {
     goldPricePerGram,
     calculation,
     errorMessage,
+    errorCode,
     isFetchingGoldPrice,
     hasGoldPriceFetchError,
   ];

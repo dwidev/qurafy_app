@@ -16,8 +16,8 @@ class GetMushafPageUseCase extends UseCase<MushafPage, GetMushafPageParams> {
   Future<MushafPage> processCall(GetMushafPageParams params) {
     if (params.page < 1 || params.page > 604) {
       throw const ServerException(
-        message: 'Nomor halaman harus antara 1 dan 604.',
-        code: 'INVALID_REQUEST',
+        message: '',
+        code: 'QURAN_PAGE_OUT_OF_RANGE',
         statusCode: 400,
       );
     }

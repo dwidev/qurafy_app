@@ -60,7 +60,10 @@ class _LoginPageState extends State<LoginPage> {
       'AUTH_SESSION_EXPIRED' => l10n.authSessionExpired,
       'AUTH_ID_TOKEN_MISSING' => l10n.authIdTokenMissing,
       'AUTH_SIGN_IN_FAILED' => l10n.authSignInFailed,
-      _ => state.message,
+      'NETWORK_ERROR' => l10n.errorNetwork,
+      'CACHE_ERROR' => l10n.errorCache,
+      'UNAUTHORIZED' => l10n.errorSessionExpired,
+      _ => state.message.isNotEmpty ? state.message : l10n.errorGeneric,
     };
   }
 
