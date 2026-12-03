@@ -2631,5 +2631,501 @@
         "type": "String"
       }
     }
-  }
+  },
+  "analyticsPageTitle": "Statistics",
+  "analyticsLoadFailedTitle": "Failed to Load Statistics",
+  "analyticsPreviousMonthTooltip": "Previous month",
+  "analyticsNextMonthTooltip": "Next month",
+  "analyticsWeeklyBreakdownTitle": "Weekly breakdown",
+  "analyticsYearlyUnavailable": "Yearly details are not available yet.",
+  "analyticsYearLabel": "Year {year}",
+  "@analyticsYearLabel": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsSessionHistoryTitle": "Session history",
+  "analyticsSessionScopeSummary": "{personal} Personal · {group} Group",
+  "@analyticsSessionScopeSummary": {
+    "placeholders": {
+      "personal": {
+        "type": "int"
+      },
+      "group": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsEmptyTitle": "No Reading History Yet",
+  "analyticsEmptyBody": "Reading speed, weekly trends, and your consistency calendar appear automatically once you finish a reading session.",
+  "analyticsEmptyCta": "Start Reading Now",
+  "analyticsPaywallCloseLabel": "Close statistics preview",
+  "analyticsPaywallBackTooltip": "Back",
+  "analyticsPaywallTitle": "Know your best reading rhythm and time",
+  "analyticsPaywallBody": "Track weekly to yearly reading trends, your most focused hours, and Khatam progress.",
+  "analyticsPaywallFeatureChartsTitle": "Weekly, monthly & yearly charts",
+  "analyticsPaywallFeatureChartsSubtitle": "Track page consistency over time",
+  "analyticsPaywallFeatureTimeTitle": "Reading hours & page speed",
+  "analyticsPaywallFeatureTimeSubtitle": "Find your most focused reading time each day",
+  "analyticsPaywallFeatureJourneyTitle": "Journey recap & history export",
+  "analyticsPaywallFeatureJourneySubtitle": "Keep a CSV archive and share Khatam milestones",
+  "analyticsPaywallCta": "Unlock with Qurafy Pro",
+  "analyticsPaywallLater": "Maybe later",
+  "analyticsPaywallFootnote": "Mushaf reading and daily Khatam plans stay free",
+  "analyticsHeroWeeklySubtitle": "This week's total reading time",
+  "analyticsHeroMonthlySubtitle": "This month's total reading time",
+  "analyticsHeroYearlySubtitle": "{count, plural, =1{1 active day this year} other{{count} active days this year}}",
+  "@analyticsHeroYearlySubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsHeroAllTimeDateRange": "History Since the Start",
+  "analyticsHeroAllTimeSubtitle": "Total reading time accumulated on Qurafy",
+  "analyticsUnitHours": "hrs",
+  "analyticsUnitMinutes": "min",
+  "analyticsMinutesValue": "{count} min",
+  "@analyticsMinutesValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsPagesValue": "{count, plural, =1{1 page} other{{count} pages}}",
+  "@analyticsPagesValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsSessionsValue": "{count, plural, =1{1 session} other{{count} sessions}}",
+  "@analyticsSessionsValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsVersesValue": "{count, plural, =1{1 verse} other{{count} verses}}",
+  "@analyticsVersesValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsDaysValue": "{count, plural, =1{1 day} other{{count} days}}",
+  "@analyticsDaysValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsTimesValue": "{count, plural, =1{1 time} other{{count} times}}",
+  "@analyticsTimesValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsJuzValue": "Juz {number}",
+  "@analyticsJuzValue": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsPageShort": "Pg {page}",
+  "@analyticsPageShort": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsPageRangeShort": "Pg {start} - {end}",
+  "@analyticsPageRangeShort": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsDayNumber": "Day {day}",
+  "@analyticsDayNumber": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsCountOfTotal": "{value} of {total}",
+  "@analyticsCountOfTotal": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsToday": "Today",
+  "analyticsYesterday": "Yesterday",
+  "analyticsDaysAgo": "{count, plural, =1{1 day ago} other{{count} days ago}}",
+  "@analyticsDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsWeeksAgo": "{count, plural, =1{1 week ago} other{{count} weeks ago}}",
+  "@analyticsWeeksAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsComparisonWeeklyTitle": "Weekly comparison",
+  "analyticsComparisonWeeklySubtitle": "This week compared to last week",
+  "analyticsComparisonMonthlyTitle": "Monthly comparison",
+  "analyticsComparisonMonthlySubtitle": "This month compared to last month",
+  "analyticsComparisonPrevious": "Prev",
+  "analyticsComparisonCurrent": "Now",
+  "analyticsComparisonDifference": "Diff",
+  "analyticsMetricDuration": "Duration",
+  "analyticsMetricPages": "Pages",
+  "analyticsMetricSessions": "Sessions",
+  "analyticsMetricConsistency": "Consistency",
+  "analyticsMetricVerses": "Verses",
+  "analyticsMetricActiveDays": "Active days",
+  "analyticsMetricTargetReached": "Target met",
+  "analyticsMetricAvgPerDay": "Average per day",
+  "analyticsMetricAvgPerActiveDay": "Average per active day",
+  "analyticsMetricAvgPerActiveMonth": "Average per active month",
+  "analyticsMetricLastActive": "Last active",
+  "analyticsMetricTotalTime": "Total time",
+  "analyticsMetricPagesRead": "Pages read",
+  "analyticsMetricReadingSessions": "Reading sessions",
+  "analyticsMetricVersesRead": "Verses read",
+  "analyticsMetricEstimatedJuz": "Estimated juz",
+  "analyticsMetricTargetDays": "Target days",
+  "analyticsMetricPartialDays": "Partial days",
+  "analyticsMetricPausedDays": "Plan pause days",
+  "analyticsMetricActiveMonths": "Active months",
+  "analyticsMetricBusiestMonth": "Busiest month",
+  "analyticsMetricKhatamCompleted": "Khatam completed",
+  "analyticsMetricTotalPages": "Total pages",
+  "analyticsMetricTotalSessions": "Total sessions",
+  "analyticsMetricAveragePerKhatam": "Average per Khatam",
+  "analyticsMonthProgressLabel": "MONTHLY PROGRESS",
+  "analyticsMonthPagesRead": "{count, plural, =1{1 page read this month} other{{count} pages read this month}}",
+  "@analyticsMonthPagesRead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsWeekCount": "{count, plural, =1{1 week} other{{count} weeks}}",
+  "@analyticsWeekCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsWeekNumber": "Week {number}",
+  "@analyticsWeekNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsYearlyBreakdownLabel": "MONTHLY BREAKDOWN",
+  "analyticsYearlyBreakdownHint": "Tap a month to see details",
+  "analyticsYearlyActiveCount": "{active} / 12 active",
+  "@analyticsYearlyActiveCount": {
+    "placeholders": {
+      "active": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsKhatamJourneyTitle": "Khatam Journey",
+  "analyticsKhatamJourneySubtitle": "Recap of completed Khatam",
+  "analyticsKhatamJourneyHistoryLabel": "Khatam history",
+  "analyticsKhatamJourneyEmptyTitle": "No completed Khatam yet",
+  "analyticsKhatamJourneyEmptyBody": "Finish your Khatam plan to see its history here.",
+  "analyticsKhatamCompletedLine": "Finished {date} · {duration} · {readingTime}",
+  "@analyticsKhatamCompletedLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      },
+      "readingTime": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsStreakCurrent": "Current streak",
+  "analyticsStreakLongest": "Longest streak",
+  "analyticsReadingSpeed": "Reading speed",
+  "analyticsFavoriteTime": "Favorite time",
+  "analyticsMinutesPerPage": "{value} min/page",
+  "@analyticsMinutesPerPage": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "analyticsPrayerSubuh": "Fajr",
+  "analyticsPrayerDhuha": "Dhuha",
+  "analyticsPrayerDzuhur": "Dhuhr",
+  "analyticsPrayerAshar": "Asr",
+  "analyticsPrayerMaghrib": "Maghrib",
+  "analyticsPrayerIsya": "Isha",
+  "analyticsPrayerNight": "Night",
+  "analyticsNoTimeData": "Not enough data to show the time distribution yet.",
+  "analyticsReadingTimeHeading": "Reading time",
+  "analyticsReadingTimeSubtitle": "Reading distribution by prayer time",
+  "analyticsChartTitle": "This week's activity",
+  "analyticsChartMinutesPerDay": "Minutes / Day",
+  "analyticsChartPersonal": "Personal",
+  "analyticsChartGroup": "Group",
+  "analyticsChartTargetPerDay": "Target {minutes} min / day",
+  "@analyticsChartTargetPerDay": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsCalendarDayStreak": "{done} / {total} reading days",
+  "@analyticsCalendarDayStreak": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsLegendCompleted": "Completed",
+  "analyticsLegendPartial": "Partial",
+  "analyticsLegendToday": "Today",
+  "analyticsLegendEmpty": "Empty",
+  "analyticsLegendPaused": "Paused",
+  "analyticsDayDetailTargetMet": "Target met",
+  "analyticsDayDetailTargetMissed": "Target not met",
+  "analyticsDayDetailPersonal": "Personal",
+  "analyticsDayDetailGroup": "Group",
+  "analyticsDayDetailTotalMinutes": "Total {minutes} minutes",
+  "@analyticsDayDetailTotalMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsDayDetailTargetMinutes": "Target {minutes} min",
+  "@analyticsDayDetailTargetMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsDayDetailNoReading": "No reading",
+  "analyticsActivityTitle": "Reading Activity",
+  "analyticsActivityTargetReached": "Today's reading target reached!",
+  "analyticsActivityInProgress": "Reading activity found, target not reached yet",
+  "analyticsActivityNone": "No reading recorded today",
+  "analyticsActivitySessionsHeader": "SESSIONS ({count})",
+  "@analyticsActivitySessionsHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsActivityNoSessions": "No reading session details recorded",
+  "analyticsHistoryCompleted": "Completed",
+  "analyticsHistoryIncomplete": "Not finished",
+  "analyticsHistoryGroup": "Group Khatam",
+  "analyticsHistoryPersonal": "Personal",
+  "analyticsDummyThisWeekRange": "Monday - this week",
+  "analyticsDummyThisMonth": "This month",
+  "analyticsDummyMonthlySummary": "Monthly Summary",
+  "analyticsDummyAfterFajr": "After Fajr (05:00 - 06:30)",
+  "analyticsDummyGroupTitle": "Group Khatam",
+  "analyticsDummyPlanRamadhan": "Ramadhan Khatam 1445H",
+  "analyticsDummyPlanConsistency": "60-Day Consistency Khatam",
+  "shareCardPageTitleVerse": "Share card",
+  "shareCardPageTitleSession": "Share reading",
+  "shareCardShareTooltip": "Share",
+  "shareCardToolRatio": "Ratio",
+  "shareCardToolFont": "Font",
+  "shareCardToolInk": "Color",
+  "shareCardToolElements": "Elements",
+  "shareCardToolBackdrop": "Background",
+  "shareCardToolCorners": "Corners",
+  "shareCardToolRatioTitle": "Card ratio",
+  "shareCardToolFontTitle": "Verse font",
+  "shareCardToolInkTitle": "Text color",
+  "shareCardToolElementsTitle": "Card elements",
+  "shareCardToolBackdropTitle": "Card background",
+  "shareCardToolCornersTitle": "Card corners",
+  "shareCardFontTypeLabel": "Font type",
+  "shareCardFontSizeLabel": "Font size",
+  "shareCardInkLabel": "Text color",
+  "shareCardAuto": "Auto",
+  "shareCardTransparent": "Transparent",
+  "shareCardTransparentHint": "Only card elements are drawn. The PNG exports without a background.",
+  "shareCardPhotoLabel": "Photo",
+  "shareCardOpacityLabel": "Photo opacity",
+  "shareCardBlurLabel": "Photo blur",
+  "shareCardOff": "Off",
+  "shareCardGradientLabel": "Gradient",
+  "shareCardNoGradient": "No gradient",
+  "shareCardGradientStrength": "Gradient intensity",
+  "shareCardGlow": "Light effect",
+  "shareCardNone": "None",
+  "shareCardPickTextColor": "Pick text color",
+  "shareCardElementWatermark": "Qurafy logo",
+  "shareCardElementSurah": "Surah name",
+  "shareCardElementVerse": "Verse text",
+  "shareCardElementTranslation": "Translation",
+  "shareCardElementPlan": "Plan name",
+  "shareCardElementDay": "Day",
+  "shareCardElementStreak": "Streak",
+  "shareCardExportSize": "Exported at 1080 × {height} px",
+  "@shareCardExportSize": {
+    "placeholders": {
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "shareCardCornersRounded": "Rounded",
+  "shareCardCornersFlat": "Square",
+  "shareCardActionsTitle": "Card ready to share",
+  "shareCardActionsBody": "Save to Gallery, or share directly to Instagram, WhatsApp, and other apps.",
+  "shareCardActionSave": "Save to Gallery",
+  "shareCardActionShareImage": "Share image",
+  "shareCardActionCopyText": "Copy text",
+  "shareCardToastCopied": "Card text copied",
+  "shareCardToastSaved": "Card saved to Gallery",
+  "shareCardToastCreateFailed": "Could not create the card. Try again.",
+  "shareCardGalPermissionDenied": "Gallery permission denied. Enable it in Settings.",
+  "shareCardGalNotEnoughSpace": "Not enough storage space.",
+  "shareCardGalNotSupported": "This image format is not supported.",
+  "shareCardGalSaveFailed": "Could not save the card. Try again.",
+  "shareCardMissingTitle": "This card cannot be opened.",
+  "shareCardBack": "Back",
+  "shareCardSubjectSession": "Reading session",
+  "shareCardFooter": "──────────────────────\nKhatam is easier and more enjoyable with Qurafy.\nA complete Muslim app: Qur'an, reading schedules, and reminders in one place.\nDownload at {domain}",
+  "@shareCardFooter": {
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "shareCardPositionLabel": "Page {page} · Juz {juz}",
+  "@shareCardPositionLabel": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "juz": {
+        "type": "int"
+      }
+    }
+  },
+  "shareCardStatMinutes": "minutes",
+  "shareCardStatPages": "pages",
+  "shareCardStatStreak": "days in a row",
+  "shareCardDayOfTotal": "Day {day}/{total}",
+  "@shareCardDayOfTotal": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shareCardStreakDays": "{count, plural, =1{1 day in a row} other{{count} days in a row}}",
+  "@shareCardStreakDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareCardDemoTranslation": "Indeed, with hardship comes ease. Indeed, with hardship comes ease.",
+  "shareCardFilenameFallback": "qurafy-card",
+  "shareCardBackdropNone": "None",
+  "shareCardBackdropKaaba": "Ka'bah",
+  "shareCardBackdropMakkah": "Makkah",
+  "shareCardBackdropMadinah": "Madinah",
+  "shareCardBackdropUmbrella": "Umbrella",
+  "shareCardBackdropMosque": "Mosque",
+  "shareCardBackdropDesert": "Desert",
+  "shareCardBackdropMountain": "Mountain",
+  "shareCardBackdropForest": "Forest",
+  "shareCardBackdropSea": "Sea",
+  "shareCardBackdropNight": "Night",
+  "shareCardGradientEmerald": "Emerald",
+  "shareCardGradientNight": "Night",
+  "shareCardGradientLeaf": "Leaf",
+  "shareCardGradientGreen": "Green",
+  "shareCardGradientCharcoal": "Charcoal",
+  "shareCardGradientRose": "Rose",
+  "shareCardGradientDusk": "Dusk",
+  "shareCardGradientLavender": "Lavender",
+  "shareCardGradientCream": "Cream",
+  "shareCardGradientOcean": "Ocean",
+  "shareCardGradientTeal": "Teal",
+  "shareCardGradientIndigo": "Indigo",
+  "shareCardGradientGrape": "Grape",
+  "shareCardGradientOlive": "Olive",
+  "shareCardGradientHoney": "Honey",
+  "shareCardGradientCotton": "Cotton",
+  "shareCardSessionStyleCompact": "Compact",
+  "shareCardSessionStyleSpotlight": "Spotlight",
+  "shareCardSessionStyleColumn": "Column",
+  "shareCardSessionStyleRibbon": "Ribbon",
+  "shareCardSessionStyleLayer": "Layer",
+  "shareCardSessionStyleCenter": "Center",
+  "shareCardSessionStyleNight": "Night",
+  "shareCardSessionStyleOrnament": "Ornament",
+  "shareCardSessionStyleSeal": "Seal",
+  "shareCardSessionStyleCrescent": "Crescent",
+  "shareCardSessionStyleBeam": "Beam",
+  "shareCardSessionStyleFolio": "Folio",
+  "analyticsFallbackPlanTitle": "Khatam Plan",
+  "analyticsFallbackSessionTitle": "Reading Session"
 }

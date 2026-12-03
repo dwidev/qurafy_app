@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
@@ -187,10 +188,16 @@ class QurafyConsistencyCalendar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
 
-    final daysOfWeek = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
+    final daysOfWeek = List.generate(
+      7,
+      (index) => DateFormat.E()
+          .format(DateTime(2024, 1, 1).add(Duration(days: index)))
+          .substring(0, 1),
+    );
 
     return QfSurfaceCard(
       radius: 20.0,
@@ -243,7 +250,7 @@ class QurafyConsistencyCalendar extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  '$streakDays / $targetDays hari tilawah',
+                  l10n.analyticsCalendarDayStreak(streakDays, targetDays),
                   style: typography.caption.copyWith(
                     color: colors.accentDeep,
                     fontWeight: FontWeight.w600,
@@ -323,21 +330,27 @@ class QurafyConsistencyCalendar extends StatelessWidget {
           // membuat barisnya selalu rata dan sejajar antar perangkat.
           _LegendGrid(
             items: [
-              _LegendSpec(color: colors.accent, label: 'Selesai'),
+              _LegendSpec(
+                color: colors.accent,
+                label: l10n.analyticsLegendCompleted,
+              ),
               if (showPartialLegend)
                 _LegendSpec(
                   color: colors.accent.withValues(alpha: 0.55),
-                  label: 'Sebagian',
+                  label: l10n.analyticsLegendPartial,
                   marker: _LegendMarker.hollow,
                 ),
               _LegendSpec(
                 color: colors.accentDeep,
-                label: 'Hari ini',
+                label: l10n.analyticsLegendToday,
                 marker: _LegendMarker.ring,
               ),
-              _LegendSpec(color: colors.edge, label: 'Kosong'),
+              _LegendSpec(color: colors.edge, label: l10n.analyticsLegendEmpty),
               if (showPausedLegend)
-                _LegendSpec(color: colors.edge, label: 'Jeda'),
+                _LegendSpec(
+                  color: colors.edge,
+                  label: l10n.analyticsLegendPaused,
+                ),
             ],
           ),
 

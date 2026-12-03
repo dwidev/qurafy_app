@@ -55,10 +55,8 @@ class DailyReadingDetailCard extends StatelessWidget {
 
     // Nama hari lengkap + tanggal, mis. "Senin, 12 Oktober 2026". Batang hanya
     // berlabel satu huruf hari, yang tak bisa dibedakan antar pekan.
-    final label = DateFormat(
-      'EEEE, d MMMM yyyy',
-      'id_ID',
-    ).format(date.toLocal());
+    final l10n = context.l10n;
+    final label = DateFormat('EEEE, d MMMM yyyy').format(date.toLocal());
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,11 +79,13 @@ class DailyReadingDetailCard extends StatelessWidget {
             ),
             if (isToday) ...[
               const SizedBox(width: 6.0),
-              _Tag(label: 'Hari ini', accent: true),
+              _Tag(label: l10n.analyticsToday, accent: true),
             ] else if (targetMinutes > 0) ...[
               const SizedBox(width: 6.0),
               _Tag(
-                label: isTargetMet ? 'Target tercapai' : 'Belum target',
+                label: isTargetMet
+                    ? l10n.analyticsDayDetailTargetMet
+                    : l10n.analyticsDayDetailTargetMissed,
                 accent: isTargetMet,
               ),
             ],
@@ -101,7 +101,7 @@ class DailyReadingDetailCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _MinutesColumn(
-                  label: 'Pribadi',
+                  label: l10n.analyticsDayDetailPersonal,
                   minutes: personalMinutes,
                   pages: personalPages,
                   emphasized: personalMinutes >= groupMinutes,
@@ -114,7 +114,7 @@ class DailyReadingDetailCard extends StatelessWidget {
               ),
               Expanded(
                 child: _MinutesColumn(
-                  label: 'Grup',
+                  label: l10n.analyticsDayDetailGroup,
                   minutes: groupMinutes,
                   pages: groupPages,
                   emphasized: groupMinutes > personalMinutes,
@@ -132,7 +132,7 @@ class DailyReadingDetailCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Total $_totalMinutes menit',
+                  l10n.analyticsDayDetailTotalMinutes(_totalMinutes),
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.0,
@@ -141,7 +141,7 @@ class DailyReadingDetailCard extends StatelessWidget {
               ),
               if (targetMinutes > 0)
                 Text(
-                  'Target $targetMinutes mnt',
+                  l10n.analyticsDayDetailTargetMinutes(targetMinutes),
                   style: typography.caption.copyWith(
                     color: colors.faint,
                     fontSize: 10.5,
@@ -212,7 +212,7 @@ class _MinutesColumn extends StatelessWidget {
             ),
             const SizedBox(width: 3.0),
             Text(
-              'mnt',
+              context.l10n.analyticsUnitMinutes,
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 10.5,
@@ -222,7 +222,9 @@ class _MinutesColumn extends StatelessWidget {
         ),
         const SizedBox(height: 2.0),
         Text(
-          pages > 0 ? '$pages halaman' : 'tanpa bacaan',
+          pages > 0
+              ? context.l10n.analyticsPagesValue(pages)
+              : context.l10n.analyticsDayDetailNoReading,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: typography.caption.copyWith(

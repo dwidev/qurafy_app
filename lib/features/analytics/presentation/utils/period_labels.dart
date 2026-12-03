@@ -1,50 +1,24 @@
-String weekRangeLabel(DateTime weekStart) {
+import 'package:intl/intl.dart';
+
+String weekRangeLabel(DateTime weekStart, String locale) {
   final end = weekStart.add(const Duration(days: 6));
   if (weekStart.month == end.month && weekStart.year == end.year) {
-    return '${weekStart.day} - ${end.day} ${_shortMonth(end.month)} ${end.year}';
+    return '${weekStart.day} - ${end.day} ${_shortMonth(end.month, locale)} ${end.year}';
   }
   if (weekStart.year == end.year) {
-    return '${weekStart.day} ${_shortMonth(weekStart.month)} - '
-        '${end.day} ${_shortMonth(end.month)} ${end.year}';
+    return '${weekStart.day} ${_shortMonth(weekStart.month, locale)} - '
+        '${end.day} ${_shortMonth(end.month, locale)} ${end.year}';
   }
-  return '${weekStart.day} ${_shortMonth(weekStart.month)} ${weekStart.year} - '
-      '${end.day} ${_shortMonth(end.month)} ${end.year}';
+  return '${weekStart.day} ${_shortMonth(weekStart.month, locale)} ${weekStart.year} - '
+      '${end.day} ${_shortMonth(end.month, locale)} ${end.year}';
 }
 
-String monthYearLabel(int month, int year) {
-  const names = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-  ];
-  return '${names[month - 1]} $year';
+String monthYearLabel(int month, int year, String locale) {
+  return DateFormat('MMMM yyyy', locale).format(DateTime(year, month));
 }
 
-String _shortMonth(int month) {
-  const names = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-  return names[month - 1];
+String _shortMonth(int month, String locale) {
+  return DateFormat('MMM', locale).format(DateTime(2020, month));
 }
 
 DateTime startOfWeek(DateTime date) {

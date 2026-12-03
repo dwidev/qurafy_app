@@ -33,6 +33,7 @@ class MonthlyBreakdownCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
 
@@ -87,7 +88,7 @@ class MonthlyBreakdownCard extends StatelessWidget {
                   child: Text(
                     // Jumlah minggu mengikuti data, bukan dipatok 4: bulan
                     // bisa terbagi 4–6 minggu tergantung harinya.
-                    '${weeks.length} Minggu',
+                    l10n.analyticsWeekCount(weeks.length),
                     style: typography.caption.copyWith(
                       color: colors.muted,
                       fontWeight: FontWeight.w600,
@@ -147,7 +148,7 @@ class MonthlyBreakdownCard extends StatelessWidget {
                       const Spacer(),
                       // Stats: Pages
                       Text(
-                        '${week.pagesRead} hal',
+                        l10n.analyticsPagesValue(week.pagesRead),
                         style: typography.body.copyWith(
                           fontWeight: FontWeight.bold,
                           color: colors.ink,

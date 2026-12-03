@@ -276,6 +276,7 @@ class _ScopeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Container(
       margin: const EdgeInsets.only(left: QurafySpacing.space2),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -293,7 +294,9 @@ class _ScopeBadge extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Text(
-            isGroup ? 'Khatam Bareng' : 'Pribadi',
+            isGroup
+                ? l10n.analyticsHistoryGroup
+                : l10n.analyticsHistoryPersonal,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 10.5,
@@ -333,7 +336,7 @@ class _DurationChip extends StatelessWidget {
           Icon(LucideIcons.clock, size: 12, color: colors.muted),
           const SizedBox(width: 5),
           Text(
-            '$minutes mnt',
+            context.l10n.analyticsMinutesValue(minutes),
             style: typography.caption.copyWith(
               fontWeight: FontWeight.bold,
               color: colors.ink,
@@ -362,6 +365,7 @@ class _StatusLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     // Hanya status "Selesai" yang memakai hijau aksen — sisanya netral, jadi
     // hijau tetap bermakna (penanda tuntas), bukan hiasan.
+    final l10n = context.l10n;
     final color = isCompleted ? colors.accent : colors.faint;
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -373,7 +377,9 @@ class _StatusLabel extends StatelessWidget {
         ),
         const SizedBox(width: 4),
         Text(
-          isCompleted ? 'Selesai' : 'Belum selesai',
+          isCompleted
+              ? l10n.analyticsHistoryCompleted
+              : l10n.analyticsHistoryIncomplete,
           style: typography.caption.copyWith(
             color: color,
             fontSize: 11.0,

@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import '../../../khatam/domain/usecases/get_schedule_share_summary_use_case.dart';
 import '../../domain/entities/share_card_session_reference.dart';
@@ -17,7 +18,10 @@ class ShareCardSessionCubit extends Cubit<ShareCardSessionState> {
   ShareCardSessionCubit(this._getSummary)
     : super(const ShareCardSessionLoading());
 
-  Future<void> load(ShareCardSessionReference reference) async {
+  Future<void> load(
+    ShareCardSessionReference reference,
+    AppLocalizations l10n,
+  ) async {
     emit(const ShareCardSessionLoading());
 
     final params = switch (reference) {
@@ -30,8 +34,9 @@ class ShareCardSessionCubit extends Cubit<ShareCardSessionState> {
     final result = await _getSummary(params);
     result.fold(
       (failure) => emit(ShareCardSessionFailed(failure.message)),
-      (summary) =>
-          emit(ShareCardSessionLoaded(shareCardSessionFromSummary(summary))),
+      (summary) => emit(
+        ShareCardSessionLoaded(shareCardSessionFromSummary(summary, l10n)),
+      ),
     );
   }
 }

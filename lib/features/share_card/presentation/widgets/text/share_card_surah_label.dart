@@ -22,6 +22,6 @@ class ShareCardSurahLabel extends StatelessWidget {
     if (!ShareCardCanvasScope.showsSurahName(context)) {
       return const SizedBox.shrink();
     }
-    return Text(shareCardSubjectLabel(subject, data), style: style);
+    return Text(shareCardSubjectLabel(context, subject, data), style: style);
   }
 }

@@ -41,26 +41,6 @@ final class ShareCardSessionData extends ShareCardData {
     required super.dateLabel,
   });
 
-  /// Baris meta ringkas: nama plan · hari xx/xx · streak (bila > 1).
-  String? get metaText {
-    final parts = <String>[
-      ?(planName?.isNotEmpty ?? false ? planName : null),
-      if (dayNumber != null && totalDays != null) 'Hari $dayNumber/$totalDays',
-      if ((streakDays ?? 0) > 1) '$streakDays hari beruntun',
-    ];
-    return parts.isEmpty ? null : parts.join(' · ');
-  }
-
-  @override
-  String get shareText => [
-    sourceLabel,
-    ?metaText,
-    if (sessionRange.isNotEmpty) sessionRange,
-    if (stats.isNotEmpty)
-      stats.map((stat) => '${stat.value} ${stat.label}').join(' · '),
-    kShareCardFooter,
-  ].join('\n\n');
-
   /// Kartu ringkasan satu sesi tilawah yang baru selesai.
   factory ShareCardSessionData.fromSession({
     required int minutes,
@@ -71,6 +51,8 @@ final class ShareCardSessionData extends ShareCardData {
     required String verseLabel,
     required String positionLabel,
     required String planName,
+    required String minutesLabel,
+    required String pagesLabel,
     String sessionRange = '',
     int? dayNumber,
     int? totalDays,
@@ -83,8 +65,8 @@ final class ShareCardSessionData extends ShareCardData {
       verseLabel: verseLabel,
       sessionRange: sessionRange,
       stats: [
-        ShareCardStat('$minutes', 'menit'),
-        ShareCardStat('$pages', 'halaman'),
+        ShareCardStat('$minutes', minutesLabel),
+        ShareCardStat('$pages', pagesLabel),
       ],
       planName: planName,
       dayNumber: dayNumber,

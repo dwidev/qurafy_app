@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import '../../domain/entities/analytics_data.dart';
 import '../../domain/entities/analytics_duration.dart';
@@ -21,11 +22,11 @@ class AnalyticsUiMapper {
   /// Hero kosong untuk cabang `overview` yang tidak terkirim. Dipakai agar
   /// pemanggil tidak perlu null-check berlapis; kartunya tetap tampil dengan
   /// angka nol, bukan melempar.
-  static AnalyticsHeroCardData _emptyHero() {
-    return const AnalyticsHeroCardData(
+  static AnalyticsHeroCardData _emptyHero(AppLocalizations l10n) {
+    return AnalyticsHeroCardData(
       dateRange: '',
       primaryValue: '0',
-      primaryUnit: 'Jam',
+      primaryUnit: l10n.analyticsUnitHours,
       subtitle: '',
       metrics: [],
     );
@@ -33,12 +34,15 @@ class AnalyticsUiMapper {
 
   // --- WEEKLY MAPPERS ---
 
-  static AnalyticsHeroCardData mapWeeklyHero(AnalyticsData data) {
+  static AnalyticsHeroCardData mapWeeklyHero(
+    AnalyticsData data,
+    AppLocalizations l10n,
+  ) {
     // Tab mingguan selalu membawa cabang `overview.weekly`; bila tidak ada
     // (mis. dipanggil dari tab lain), kembalikan hero kosong alih-alih
     // melempar — UI tetap tenang.
     final weeklyOverview = data.weekly;
-    if (weeklyOverview == null) return _emptyHero();
+    if (weeklyOverview == null) return _emptyHero(l10n);
     final dateRange = weeklyOverview.weekRange;
 
     // Pakai `hours` langsung dari backend (contract §8.1) — tanpa konversi.
@@ -64,32 +68,37 @@ class AnalyticsUiMapper {
     return AnalyticsHeroCardData(
       dateRange: dateRange,
       primaryValue: primaryHours,
-      primaryUnit: 'Jam',
-      subtitle: 'Total waktu tilawah minggu ini',
+      primaryUnit: l10n.analyticsUnitHours,
+      subtitle: l10n.analyticsHeroWeeklySubtitle,
       percentageDeltaText: percentageDeltaText,
       isPositiveDelta: isPositiveDelta,
       metrics: [
         AnalyticsMetricItem(
-          label: 'Halaman',
-          value: '${weeklyOverview.totalPagesRead} Hal',
+          label: l10n.analyticsMetricPages,
+          value: l10n.analyticsPagesValue(weeklyOverview.totalPagesRead),
         ),
         AnalyticsMetricItem(
-          label: 'Sesi',
-          value: '${data.comparison?.thisWeek.sessionCount ?? 0} Sesi',
+          label: l10n.analyticsMetricSessions,
+          value: l10n.analyticsSessionsValue(
+            data.comparison?.thisWeek.sessionCount ?? 0,
+          ),
         ),
         AnalyticsMetricItem(
-          label: 'Konsistensi',
-          value: '$consistencyDays Hari',
+          label: l10n.analyticsMetricConsistency,
+          value: l10n.analyticsDaysValue(consistencyDays),
         ),
       ],
     );
   }
 
-  static List<DailyReadingPoint> mapWeeklyChart(AnalyticsData data) {
+  static List<DailyReadingPoint> mapWeeklyChart(
+    AnalyticsData data,
+    AppLocalizations l10n,
+  ) {
     return (data.weekly?.bars ?? const [])
         .map(
           (bar) => DailyReadingPoint(
-            dayLabel: bar.day,
+            dayLabel: DateFormat.E(l10n.localeName).format(bar.date),
             minutesRead: bar.duration.minutes,
             isToday: bar.isToday,
             isTargetMet: bar.isTargetMet,
@@ -107,7 +116,10 @@ class AnalyticsUiMapper {
         .toList();
   }
 
-  static List<WeeklyMetricComparison> mapWeeklyComparison(AnalyticsData data) {
+  static List<WeeklyMetricComparison> mapWeeklyComparison(
+    AnalyticsData data,
+    AppLocalizations l10n,
+  ) {
     // `comparison` hanya ada di tab week & month; tab lain tidak punya
     // pembanding, jadi kartunya tidak dirender.
     final comparison = data.comparison;
@@ -115,57 +127,64 @@ class AnalyticsUiMapper {
     final thisWeek = comparison.thisWeek;
     final lastWeek = comparison.lastWeek;
 
-    final thisDurationText = _formatDurationAdaptive(thisWeek.duration);
-    final lastDurationText = _formatDurationAdaptive(lastWeek.duration);
+    final thisDurationText = _formatDurationAdaptive(thisWeek.duration, l10n);
+    final lastDurationText = _formatDurationAdaptive(lastWeek.duration, l10n);
     final deltaSeconds = thisWeek.duration.seconds - lastWeek.duration.seconds;
     final deltaDurationText = _formatDeltaDurationAdaptive(
       thisWeek.duration,
       lastWeek.duration,
+      l10n,
     );
 
     final deltaPages = thisWeek.pagesRead - lastWeek.pagesRead;
-    final deltaPagesText = '${deltaPages >= 0 ? '+' : ''}$deltaPages hal';
+    final deltaPagesText =
+        '${deltaPages >= 0 ? '+' : ''}${l10n.analyticsPagesValue(deltaPages)}';
 
     final deltaSessions = thisWeek.sessionCount - lastWeek.sessionCount;
     final deltaSessionsText =
-        '${deltaSessions >= 0 ? '+' : ''}$deltaSessions sesi';
+        '${deltaSessions >= 0 ? '+' : ''}${l10n.analyticsSessionsValue(deltaSessions)}';
 
     return [
       WeeklyMetricComparison(
-        label: 'Durasi',
+        label: l10n.analyticsMetricDuration,
         currentValue: thisDurationText,
         previousValue: lastDurationText,
         deltaText: deltaDurationText,
         isPositive: deltaSeconds >= 0,
       ),
       WeeklyMetricComparison(
-        label: 'Halaman',
-        currentValue: '${thisWeek.pagesRead} Hal',
-        previousValue: '${lastWeek.pagesRead} Hal',
+        label: l10n.analyticsMetricPages,
+        currentValue: l10n.analyticsPagesValue(thisWeek.pagesRead),
+        previousValue: l10n.analyticsPagesValue(lastWeek.pagesRead),
         deltaText: deltaPagesText,
         isPositive: deltaPages >= 0,
       ),
       WeeklyMetricComparison(
-        label: 'Sesi',
-        currentValue: '${thisWeek.sessionCount} Sesi',
-        previousValue: '${lastWeek.sessionCount} Sesi',
+        label: l10n.analyticsMetricSessions,
+        currentValue: l10n.analyticsSessionsValue(thisWeek.sessionCount),
+        previousValue: l10n.analyticsSessionsValue(lastWeek.sessionCount),
         deltaText: deltaSessionsText,
         isPositive: deltaSessions >= 0,
       ),
     ];
   }
 
-  static List<ReadingHistoryItem> mapRecentSessions(AnalyticsData data) {
+  static List<ReadingHistoryItem> mapRecentSessions(
+    AnalyticsData data,
+    AppLocalizations l10n,
+  ) {
     return data.recentSessions.map((session) {
       String pagesOrVerses;
       if (session.startPosition != null && session.endPosition != null) {
         final startP = session.startPosition!.page;
         final endP = session.endPosition!.page;
-        pagesOrVerses = startP == endP ? 'Hal $startP' : 'Hal $startP - $endP';
+        pagesOrVerses = startP == endP
+            ? l10n.analyticsPageShort(startP)
+            : l10n.analyticsPageRangeShort(startP, endP);
       } else if (session.pagesRead > 0) {
-        pagesOrVerses = '${session.pagesRead} Halaman';
+        pagesOrVerses = l10n.analyticsPagesValue(session.pagesRead);
       } else {
-        pagesOrVerses = '${session.versesRead} Ayat';
+        pagesOrVerses = l10n.analyticsVersesValue(session.versesRead);
       }
 
       // Juz diambil dari posisi awal; keduanya hampir selalu sama dalam satu
@@ -174,22 +193,24 @@ class AnalyticsUiMapper {
       final juz = session.startPosition?.juz;
 
       return ReadingHistoryItem(
-        title: session.title,
-        dateText: _formatSessionDateRange(session),
+        title: session.title.isEmpty
+            ? l10n.analyticsFallbackSessionTitle
+            : session.title,
+        dateText: _formatSessionDateRange(session, l10n),
         durationMinutes: session.duration.minutes,
         pagesOrVerses: pagesOrVerses,
         isCompleted: session.isCompleted,
         scope: session.scope,
         positionRange: _formatPositionRange(session),
         pagesReadText: session.pagesRead > 0
-            ? '${session.pagesRead} hal'
+            ? l10n.analyticsPagesValue(session.pagesRead)
             : null,
         // Sesi grup tidak terikat jadwal rencana, jadi `dayNumber` bernilai 0
         // dan tidak ditampilkan.
         dayLabel: (session.dayNumber ?? 0) > 0
-            ? 'Hari ke-${session.dayNumber}'
+            ? l10n.analyticsDayNumber(session.dayNumber ?? 0)
             : null,
-        juzLabel: (juz ?? 0) > 0 ? 'Juz $juz' : null,
+        juzLabel: (juz ?? 0) > 0 ? l10n.analyticsJuzValue('$juz') : null,
         scheduleId: session.scheduleId,
         groupId: session.groupId,
         slotId: session.slotId,
@@ -202,8 +223,11 @@ class AnalyticsUiMapper {
   /// Sebelumnya hanya jam mulai yang tampil, sehingga durasi sesi tidak bisa
   /// dicocokkan dengan waktunya. Bila `endedAt` tidak dikirim, tampilkan jam
   /// mulai saja seperti dulu.
-  static String _formatSessionDateRange(RecentSessionItem session) {
-    final date = _formatSessionDate(session.startedAt);
+  static String _formatSessionDateRange(
+    RecentSessionItem session,
+    AppLocalizations l10n,
+  ) {
+    final date = _formatSessionDate(session.startedAt, l10n);
     final endedAt = session.endedAt;
     if (endedAt == null) return date;
 
@@ -231,9 +255,12 @@ class AnalyticsUiMapper {
 
   // --- MONTHLY MAPPERS ---
 
-  static AnalyticsHeroCardData mapMonthlyHero(AnalyticsData data) {
+  static AnalyticsHeroCardData mapMonthlyHero(
+    AnalyticsData data,
+    AppLocalizations l10n,
+  ) {
     final monthlyOverview = data.monthly;
-    if (monthlyOverview == null) return _emptyHero();
+    if (monthlyOverview == null) return _emptyHero(l10n);
     final dateRange = monthlyOverview.monthLabel;
     final totalSeconds = monthlyOverview.totalDuration.seconds;
     final primaryHours = monthlyOverview.totalDuration.hours.toStringAsFixed(1);
@@ -253,21 +280,21 @@ class AnalyticsUiMapper {
     return AnalyticsHeroCardData(
       dateRange: dateRange,
       primaryValue: primaryHours,
-      primaryUnit: 'Jam',
-      subtitle: 'Total waktu tilawah bulan ini',
+      primaryUnit: l10n.analyticsUnitHours,
+      subtitle: l10n.analyticsHeroMonthlySubtitle,
       percentageDeltaText: percentageDeltaText,
       isPositiveDelta: isPositiveDelta,
       metrics: [
         AnalyticsMetricItem(
-          label: 'Halaman',
-          value: '${monthlyOverview.totalPagesRead} Hal',
+          label: l10n.analyticsMetricPages,
+          value: l10n.analyticsPagesValue(monthlyOverview.totalPagesRead),
         ),
         AnalyticsMetricItem(
-          label: 'Ayat',
-          value: '${monthlyOverview.totalVersesRead} Ayat',
+          label: l10n.analyticsMetricVerses,
+          value: l10n.analyticsVersesValue(monthlyOverview.totalVersesRead),
         ),
         AnalyticsMetricItem(
-          label: 'Juz',
+          label: l10n.analyticsMetricEstimatedJuz,
           value: '~${monthlyOverview.juzEstimate.toStringAsFixed(1)} Juz',
         ),
       ],
@@ -351,10 +378,13 @@ class AnalyticsUiMapper {
     );
   }
 
-  static List<MonthWeekStat> mapMonthlyBreakdown(AnalyticsData data) {
+  static List<MonthWeekStat> mapMonthlyBreakdown(
+    AnalyticsData data,
+    AppLocalizations l10n,
+  ) {
     return (data.monthly?.weeksBreakdown ?? const []).map((item) {
       return MonthWeekStat(
-        weekLabel: 'Minggu ${item.weekNumber}',
+        weekLabel: l10n.analyticsWeekNumber(item.weekNumber),
         dateRange: item.label,
         minutesRead: item.duration.minutes,
         pagesRead: item.pagesRead,
@@ -367,6 +397,7 @@ class AnalyticsUiMapper {
 
   static List<MonthlyMetricComparison> mapMonthlyComparison(
     AnalyticsData data,
+    AppLocalizations l10n,
   ) {
     // Sama seperti tab mingguan: tanpa `comparison` tidak ada yang dibandingkan.
     final comparison = data.comparison;
@@ -374,41 +405,43 @@ class AnalyticsUiMapper {
     final thisMonth = comparison.thisMonth;
     final lastMonth = comparison.lastMonth;
 
-    final thisDurationText = _formatDurationAdaptive(thisMonth.duration);
-    final lastDurationText = _formatDurationAdaptive(lastMonth.duration);
+    final thisDurationText = _formatDurationAdaptive(thisMonth.duration, l10n);
+    final lastDurationText = _formatDurationAdaptive(lastMonth.duration, l10n);
     final deltaSeconds =
         thisMonth.duration.seconds - lastMonth.duration.seconds;
     final deltaDurationText = _formatDeltaDurationAdaptive(
       thisMonth.duration,
       lastMonth.duration,
+      l10n,
     );
 
     final deltaPages = thisMonth.pagesRead - lastMonth.pagesRead;
-    final deltaPagesText = '${deltaPages >= 0 ? '+' : ''}$deltaPages hal';
+    final deltaPagesText =
+        '${deltaPages >= 0 ? '+' : ''}${l10n.analyticsPagesValue(deltaPages)}';
 
     final deltaSessions = thisMonth.sessionCount - lastMonth.sessionCount;
     final deltaSessionsText =
-        '${deltaSessions >= 0 ? '+' : ''}$deltaSessions sesi';
+        '${deltaSessions >= 0 ? '+' : ''}${l10n.analyticsSessionsValue(deltaSessions)}';
 
     return [
       MonthlyMetricComparison(
-        label: 'Durasi',
+        label: l10n.analyticsMetricDuration,
         currentValue: thisDurationText,
         previousValue: lastDurationText,
         deltaText: deltaDurationText,
         isPositive: deltaSeconds >= 0,
       ),
       MonthlyMetricComparison(
-        label: 'Halaman',
-        currentValue: '${thisMonth.pagesRead} Hal',
-        previousValue: '${lastMonth.pagesRead} Hal',
+        label: l10n.analyticsMetricPages,
+        currentValue: l10n.analyticsPagesValue(thisMonth.pagesRead),
+        previousValue: l10n.analyticsPagesValue(lastMonth.pagesRead),
         deltaText: deltaPagesText,
         isPositive: deltaPages >= 0,
       ),
       MonthlyMetricComparison(
-        label: 'Sesi',
-        currentValue: '${thisMonth.sessionCount} Sesi',
-        previousValue: '${lastMonth.sessionCount} Sesi',
+        label: l10n.analyticsMetricSessions,
+        currentValue: l10n.analyticsSessionsValue(thisMonth.sessionCount),
+        previousValue: l10n.analyticsSessionsValue(lastMonth.sessionCount),
         deltaText: deltaSessionsText,
         isPositive: deltaSessions >= 0,
       ),
@@ -423,7 +456,10 @@ class AnalyticsUiMapper {
   // karena kebetulan ada widget-nya.
 
   /// Metrik tab mingguan: durasi, halaman, sesi, konsistensi, ayat, hari aktif.
-  static List<AnalyticsMetric> mapWeeklyMetrics(AnalyticsData data) {
+  static List<AnalyticsMetric> mapWeeklyMetrics(
+    AnalyticsData data,
+    AppLocalizations l10n,
+  ) {
     final weekly = data.weekly;
     if (weekly == null) return const [];
     final summary = data.summary;
@@ -436,42 +472,48 @@ class AnalyticsUiMapper {
 
     return [
       AnalyticsMetric(
-        label: 'Total waktu',
-        value: '${weekly.totalDuration.minutes} mnt',
+        label: l10n.analyticsMetricTotalTime,
+        value: l10n.analyticsMinutesValue(weekly.totalDuration.minutes),
       ),
       AnalyticsMetric(
-        label: 'Halaman dibaca',
+        label: l10n.analyticsMetricPagesRead,
         // Halaman personal + Khatam Bareng; server sudah menjumlahkannya.
-        value: '${weekly.totalPagesRead} hal',
+        value: l10n.analyticsPagesValue(weekly.totalPagesRead),
       ),
       AnalyticsMetric(
-        label: 'Sesi tilawah',
-        value: '${summary.totalSessionsCount} sesi',
+        label: l10n.analyticsMetricReadingSessions,
+        value: l10n.analyticsSessionsValue(summary.totalSessionsCount),
       ),
       AnalyticsMetric(
-        label: 'Hari aktif',
-        value: '${_activeDaysWeekly(weekly)} dari 7',
+        label: l10n.analyticsMetricActiveDays,
+        value: l10n.analyticsCountOfTotal('${_activeDaysWeekly(weekly)}', '7'),
       ),
       AnalyticsMetric(
-        label: 'Ayat dibaca',
-        value: '${_formatNumber(summary.totalVersesRead)} ayat',
+        label: l10n.analyticsMetricVersesRead,
+        value: l10n.analyticsVersesValue((summary.totalVersesRead)),
       ),
       if (targetDays != null)
-        AnalyticsMetric(label: 'Target tercapai', value: '$targetDays dari 7'),
+        AnalyticsMetric(
+          label: l10n.analyticsMetricTargetReached,
+          value: l10n.analyticsCountOfTotal('$targetDays', '7'),
+        ),
       AnalyticsMetric(
-        label: 'Rata-rata per hari',
-        value: _formatMinutesPerDay(weekly.totalDuration, 7),
+        label: l10n.analyticsMetricAvgPerDay,
+        value: _formatMinutesPerDay(weekly.totalDuration, 7, l10n),
       ),
       AnalyticsMetric(
-        label: 'Terakhir aktif',
-        value: _formatLastActive(summary.lastActiveDate),
+        label: l10n.analyticsMetricLastActive,
+        value: _formatLastActive(summary.lastActiveDate, l10n),
       ),
     ];
   }
 
   /// Metrik tab bulanan: durasi, halaman, ayat, juz, sesi, hari aktif,
   /// penyelesaian, dan hari capai target.
-  static List<AnalyticsMetric> mapMonthlyMetrics(AnalyticsData data) {
+  static List<AnalyticsMetric> mapMonthlyMetrics(
+    AnalyticsData data,
+    AppLocalizations l10n,
+  ) {
     final monthly = data.monthly;
     if (monthly == null) return const [];
 
@@ -490,52 +532,67 @@ class AnalyticsUiMapper {
 
     return [
       AnalyticsMetric(
-        label: 'Total waktu',
-        value: '${monthly.totalDuration.minutes} mnt',
+        label: l10n.analyticsMetricTotalTime,
+        value: l10n.analyticsMinutesValue(monthly.totalDuration.minutes),
       ),
       AnalyticsMetric(
-        label: 'Halaman dibaca',
-        value: '${_formatNumber(monthly.totalPagesRead)} hal',
+        label: l10n.analyticsMetricPagesRead,
+        value: l10n.analyticsPagesValue((monthly.totalPagesRead)),
       ),
       AnalyticsMetric(
-        label: 'Ayat dibaca',
-        value: '${_formatNumber(monthly.totalVersesRead)} ayat',
+        label: l10n.analyticsMetricVersesRead,
+        value: l10n.analyticsVersesValue((monthly.totalVersesRead)),
       ),
       AnalyticsMetric(
-        label: 'Perkiraan juz',
-        value: '~${monthly.juzEstimate.toStringAsFixed(1)} juz',
+        label: l10n.analyticsMetricEstimatedJuz,
+        value: '~${monthly.juzEstimate.toStringAsFixed(1)} Juz',
       ),
       AnalyticsMetric(
-        label: 'Sesi tilawah',
-        value: '${data.summary.totalSessionsCount} sesi',
+        label: l10n.analyticsMetricReadingSessions,
+        value: l10n.analyticsSessionsValue(data.summary.totalSessionsCount),
       ),
       AnalyticsMetric(
-        label: 'Hari aktif',
-        value: '$activeDays dari ${monthly.calendar.length}',
+        label: l10n.analyticsMetricActiveDays,
+        value: l10n.analyticsCountOfTotal(
+          '$activeDays',
+          '${monthly.calendar.length}',
+        ),
       ),
-      AnalyticsMetric(label: 'Hari capai target', value: '$completedDays hari'),
+      AnalyticsMetric(
+        label: l10n.analyticsMetricTargetDays,
+        value: l10n.analyticsDaysValue(completedDays),
+      ),
       // `partial` = ada bacaan tapi target harian belum penuh. Ditampilkan
       // terpisah supaya tidak tersembunyi di antara hari tuntas dan hari gagal.
       if (partialDays > 0)
-        AnalyticsMetric(label: 'Hari belum penuh', value: '$partialDays hari'),
+        AnalyticsMetric(
+          label: l10n.analyticsMetricPartialDays,
+          value: l10n.analyticsDaysValue(partialDays),
+        ),
       if (pausedDays > 0)
-        AnalyticsMetric(label: 'Hari jeda rencana', value: '$pausedDays hari'),
+        AnalyticsMetric(
+          label: l10n.analyticsMetricPausedDays,
+          value: l10n.analyticsDaysValue(pausedDays),
+        ),
       AnalyticsMetric(
-        label: 'Rata-rata per hari aktif',
+        label: l10n.analyticsMetricAvgPerActiveDay,
         value: activeDays > 0
-            ? _formatMinutesPerDay(monthly.totalDuration, activeDays)
+            ? _formatMinutesPerDay(monthly.totalDuration, activeDays, l10n)
             : '-',
       ),
       AnalyticsMetric(
-        label: 'Terakhir aktif',
-        value: _formatLastActive(data.summary.lastActiveDate),
+        label: l10n.analyticsMetricLastActive,
+        value: _formatLastActive(data.summary.lastActiveDate, l10n),
       ),
     ];
   }
 
   /// Metrik tab tahunan: durasi, halaman, sesi, hari aktif, bulan aktif,
   /// rata-rata, dan bulan tersibuk.
-  static List<AnalyticsMetric> mapYearlyMetrics(AnalyticsData data) {
+  static List<AnalyticsMetric> mapYearlyMetrics(
+    AnalyticsData data,
+    AppLocalizations l10n,
+  ) {
     final yearly = data.yearly;
     if (yearly == null) return const [];
 
@@ -559,88 +616,107 @@ class AnalyticsUiMapper {
 
     return [
       AnalyticsMetric(
-        label: 'Total waktu',
-        value: '${_formatNumber(totals.totalDuration.minutes)} mnt',
+        label: l10n.analyticsMetricTotalTime,
+        value: l10n.analyticsMinutesValue((totals.totalDuration.minutes)),
       ),
       AnalyticsMetric(
-        label: 'Halaman dibaca',
-        value: '${_formatNumber(totals.totalPagesRead)} hal',
+        label: l10n.analyticsMetricPagesRead,
+        value: l10n.analyticsPagesValue((totals.totalPagesRead)),
       ),
       AnalyticsMetric(
-        label: 'Sesi tilawah',
-        value: '${_formatNumber(totals.totalSessionsCount)} sesi',
+        label: l10n.analyticsMetricReadingSessions,
+        value: l10n.analyticsSessionsValue((totals.totalSessionsCount)),
       ),
-      AnalyticsMetric(label: 'Hari aktif', value: '${totals.activeDays} hari'),
       AnalyticsMetric(
-        label: 'Bulan aktif',
-        value: '$activeMonths dari ${available.length}',
+        label: l10n.analyticsMetricActiveDays,
+        value: '${totals.activeDays} hari',
+      ),
+      AnalyticsMetric(
+        label: l10n.analyticsMetricActiveMonths,
+        value: l10n.analyticsCountOfTotal(
+          '$activeMonths',
+          '${available.length}',
+        ),
       ),
       if (busiest != null)
-        AnalyticsMetric(label: 'Bulan tersibuk', value: busiest.month),
+        AnalyticsMetric(
+          label: l10n.analyticsMetricBusiestMonth,
+          value: busiest.month,
+        ),
       AnalyticsMetric(
-        label: 'Rata-rata per bulan aktif',
+        label: l10n.analyticsMetricAvgPerActiveMonth,
         value: activeMonths > 0
-            ? '${_formatNumber((totals.totalDuration.minutes / activeMonths).round())} mnt'
+            ? l10n.analyticsMinutesValue(
+                (totals.totalDuration.minutes / activeMonths).round(),
+              )
             : '-',
       ),
       AnalyticsMetric(
-        label: 'Rata-rata per hari aktif',
+        label: l10n.analyticsMetricAvgPerActiveDay,
         value: totals.activeDays > 0
-            ? _formatMinutesPerDay(totals.totalDuration, totals.activeDays)
+            ? _formatMinutesPerDay(
+                totals.totalDuration,
+                totals.activeDays,
+                l10n,
+              )
             : '-',
       ),
       AnalyticsMetric(
-        label: 'Ayat dibaca',
-        value: '${_formatNumber(data.summary.totalVersesRead)} ayat',
+        label: l10n.analyticsMetricVersesRead,
+        value: l10n.analyticsVersesValue((data.summary.totalVersesRead)),
       ),
       AnalyticsMetric(
-        label: 'Terakhir aktif',
-        value: _formatLastActive(data.summary.lastActiveDate),
+        label: l10n.analyticsMetricLastActive,
+        value: _formatLastActive(data.summary.lastActiveDate, l10n),
       ),
     ];
   }
 
   /// Metrik tab sepanjang waktu: akumulasi seluruh riwayat.
-  static List<AnalyticsMetric> mapAllTimeMetrics(AnalyticsData data) {
+  static List<AnalyticsMetric> mapAllTimeMetrics(
+    AnalyticsData data,
+    AppLocalizations l10n,
+  ) {
     final summary = data.summary;
 
     return [
       AnalyticsMetric(
-        label: 'Total waktu',
-        value: '${_formatNumber(summary.totalReading.minutes)} mnt',
+        label: l10n.analyticsMetricTotalTime,
+        value: l10n.analyticsMinutesValue((summary.totalReading.minutes)),
       ),
       AnalyticsMetric(
-        label: 'Halaman dibaca',
-        value: '${_formatNumber(summary.totalPagesRead)} hal',
+        label: l10n.analyticsMetricPagesRead,
+        value: l10n.analyticsPagesValue((summary.totalPagesRead)),
       ),
       AnalyticsMetric(
-        label: 'Ayat dibaca',
-        value: '${_formatNumber(summary.totalVersesRead)} ayat',
+        label: l10n.analyticsMetricVersesRead,
+        value: l10n.analyticsVersesValue((summary.totalVersesRead)),
       ),
       AnalyticsMetric(
-        label: 'Sesi tilawah',
-        value: '${_formatNumber(summary.totalSessionsCount)} sesi',
+        label: l10n.analyticsMetricReadingSessions,
+        value: l10n.analyticsSessionsValue((summary.totalSessionsCount)),
       ),
       AnalyticsMetric(
-        label: 'Hari aktif',
-        value: '${_formatNumber(summary.totalActiveDays)} hari',
+        label: l10n.analyticsMetricActiveDays,
+        value: l10n.analyticsDaysValue((summary.totalActiveDays)),
       ),
       AnalyticsMetric(
-        label: 'Khatam selesai',
-        value: '${summary.totalKhatamCompleted} kali',
+        label: l10n.analyticsMetricKhatamCompleted,
+        value: l10n.analyticsTimesValue(summary.totalKhatamCompleted),
       ),
       AnalyticsMetric(
-        label: 'Rata-rata per hari aktif',
+        label: l10n.analyticsMetricAvgPerActiveDay,
         value: summary.totalActiveDays > 0
             ? _formatMinutesPerDay(
                 summary.totalReading,
                 summary.totalActiveDays,
+                l10n,
               )
             : '-',
       ),
       AnalyticsMetric(
-        label: 'Terakhir aktif',
-        value: _formatLastActive(summary.lastActiveDate),
+        label: l10n.analyticsMetricLastActive,
+        value: _formatLastActive(summary.lastActiveDate, l10n),
       ),
     ];
   }
@@ -655,37 +731,42 @@ class AnalyticsUiMapper {
 
   /// "12 mnt" — rata-rata menit per hari aktif. Sengaja tidak memakai
   /// desimal; pada skala menit, pecahan tidak menambah makna.
-  static String _formatMinutesPerDay(AnalyticsDuration total, int days) {
+  static String _formatMinutesPerDay(
+    AnalyticsDuration total,
+    int days,
+    AppLocalizations l10n,
+  ) {
     if (days <= 0) return '-';
     final perDay = total.minutes / days;
     if (perDay >= 60) {
-      return '${(perDay / 60).toStringAsFixed(1)} jam';
+      return '${(perDay / 60).toStringAsFixed(1)} ${l10n.analyticsUnitHours}';
     }
-    return '${perDay.round()} mnt';
+    return l10n.analyticsMinutesValue(perDay.round());
   }
 
   /// Tanggal aktif terakhir dalam bahasa ringkas, mis. "3 hari lalu".
   ///
   /// Kosong bila server tidak mengirimnya — lebih baik tidak menampilkan
   /// apa pun daripada menampilkan tanggal yang salah tebak.
-  static String _formatLastActive(DateTime? date) {
+  static String _formatLastActive(DateTime? date, AppLocalizations l10n) {
     if (date == null) return '-';
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final target = DateTime(date.year, date.month, date.day);
     final diff = today.difference(target).inDays;
 
-    if (diff <= 0) return 'Hari ini';
-    if (diff == 1) return 'Kemarin';
-    if (diff < 7) return '$diff hari lalu';
-    if (diff < 30) return '${(diff / 7).floor()} minggu lalu';
-    return DateFormat('d MMM yyyy', 'id_ID').format(date);
+    if (diff <= 0) return l10n.analyticsToday;
+    if (diff == 1) return l10n.analyticsYesterday;
+    if (diff < 7) return l10n.analyticsDaysAgo(diff);
+    if (diff < 30) return l10n.analyticsWeeksAgo((diff / 7).floor());
+    return DateFormat('d MMM yyyy', l10n.localeName).format(date);
   }
 
   // --- YEARLY MAPPERS ---
 
   static AnalyticsHeroCardData mapYearlyHero(
-    YearlyAnalytics yearly, {
+    YearlyAnalytics yearly,
+    AppLocalizations l10n, {
     YearlyAnalytics? previousYear,
   }) {
     final totals = yearly.totals;
@@ -708,24 +789,24 @@ class AnalyticsUiMapper {
     final availableMonths = yearly.months.where((m) => m.isAvailable).length;
 
     return AnalyticsHeroCardData(
-      dateRange: 'Tahun ${yearly.year}',
+      dateRange: l10n.analyticsYearLabel('${yearly.year}'),
       primaryValue: primaryHours,
-      primaryUnit: 'Jam',
-      subtitle: '${totals.activeDays} hari aktif dalam setahun',
+      primaryUnit: l10n.analyticsUnitHours,
+      subtitle: l10n.analyticsHeroYearlySubtitle(totals.activeDays),
       percentageDeltaText: percentageDeltaText,
       isPositiveDelta: isPositiveDelta,
       metrics: [
         AnalyticsMetricItem(
-          label: 'Halaman',
-          value: '${_formatNumber(totals.totalPagesRead)} Hal',
+          label: l10n.analyticsMetricPages,
+          value: l10n.analyticsPagesValue((totals.totalPagesRead)),
         ),
         AnalyticsMetricItem(
-          label: 'Sesi',
-          value: '${_formatNumber(totals.totalSessionsCount)} Sesi',
+          label: l10n.analyticsMetricSessions,
+          value: l10n.analyticsSessionsValue((totals.totalSessionsCount)),
         ),
         AnalyticsMetricItem(
-          label: 'Bulan Aktif',
-          value: '$availableMonths Bln',
+          label: l10n.analyticsMetricActiveMonths,
+          value: l10n.analyticsCountOfTotal('$availableMonths', '12'),
         ),
       ],
     );
@@ -734,46 +815,59 @@ class AnalyticsUiMapper {
   static List<MonthlyMetricComparison> mapYearlyComparison(
     YearlyAnalytics current,
     YearlyAnalytics previous,
+    AppLocalizations l10n,
   ) {
     final thisTotals = current.totals;
     final lastTotals = previous.totals;
 
-    final thisDurationText = _formatDurationAdaptive(thisTotals.totalDuration);
-    final lastDurationText = _formatDurationAdaptive(lastTotals.totalDuration);
+    final thisDurationText = _formatDurationAdaptive(
+      thisTotals.totalDuration,
+      l10n,
+    );
+    final lastDurationText = _formatDurationAdaptive(
+      lastTotals.totalDuration,
+      l10n,
+    );
     final deltaSeconds =
         thisTotals.totalDuration.seconds - lastTotals.totalDuration.seconds;
     final deltaDurationText = _formatDeltaDurationAdaptive(
       thisTotals.totalDuration,
       lastTotals.totalDuration,
+      l10n,
     );
 
     final deltaPages = thisTotals.totalPagesRead - lastTotals.totalPagesRead;
-    final deltaPagesText = '${deltaPages >= 0 ? '+' : ''}$deltaPages hal';
+    final deltaPagesText =
+        '${deltaPages >= 0 ? '+' : ''}${l10n.analyticsPagesValue(deltaPages)}';
 
     final deltaSessions =
         thisTotals.totalSessionsCount - lastTotals.totalSessionsCount;
     final deltaSessionsText =
-        '${deltaSessions >= 0 ? '+' : ''}$deltaSessions sesi';
+        '${deltaSessions >= 0 ? '+' : ''}${l10n.analyticsSessionsValue(deltaSessions)}';
 
     return [
       MonthlyMetricComparison(
-        label: 'Durasi',
+        label: l10n.analyticsMetricDuration,
         currentValue: thisDurationText,
         previousValue: lastDurationText,
         deltaText: deltaDurationText,
         isPositive: deltaSeconds >= 0,
       ),
       MonthlyMetricComparison(
-        label: 'Halaman',
-        currentValue: '${thisTotals.totalPagesRead} Hal',
-        previousValue: '${lastTotals.totalPagesRead} Hal',
+        label: l10n.analyticsMetricPages,
+        currentValue: l10n.analyticsPagesValue(thisTotals.totalPagesRead),
+        previousValue: l10n.analyticsPagesValue(lastTotals.totalPagesRead),
         deltaText: deltaPagesText,
         isPositive: deltaPages >= 0,
       ),
       MonthlyMetricComparison(
-        label: 'Sesi',
-        currentValue: '${thisTotals.totalSessionsCount} Sesi',
-        previousValue: '${lastTotals.totalSessionsCount} Sesi',
+        label: l10n.analyticsMetricSessions,
+        currentValue: l10n.analyticsSessionsValue(
+          thisTotals.totalSessionsCount,
+        ),
+        previousValue: l10n.analyticsSessionsValue(
+          lastTotals.totalSessionsCount,
+        ),
         deltaText: deltaSessionsText,
         isPositive: deltaSessions >= 0,
       ),
@@ -782,41 +876,49 @@ class AnalyticsUiMapper {
 
   // --- ALL-TIME MAPPERS ---
 
-  static AnalyticsHeroCardData mapAllTimeHero(AnalyticsData data) {
+  static AnalyticsHeroCardData mapAllTimeHero(
+    AnalyticsData data,
+    AppLocalizations l10n,
+  ) {
     final summary = data.summary;
     final totalHours = summary.totalReading.hours.toStringAsFixed(1);
 
     return AnalyticsHeroCardData(
-      dateRange: 'Riwayat Sejak Awal',
+      dateRange: l10n.analyticsHeroAllTimeDateRange,
       primaryValue: totalHours,
-      primaryUnit: 'Jam',
-      subtitle: 'Akumulasi waktu tilawah di Qurafy',
+      primaryUnit: l10n.analyticsUnitHours,
+      subtitle: l10n.analyticsHeroAllTimeSubtitle,
       metrics: [
         AnalyticsMetricItem(
-          label: 'Khatam Selesai',
-          value: '${summary.totalKhatamCompleted} Kali',
+          label: l10n.analyticsMetricKhatamCompleted,
+          value: l10n.analyticsTimesValue(summary.totalKhatamCompleted),
         ),
         AnalyticsMetricItem(
-          label: 'Total Halaman',
-          value: '${_formatNumber(summary.totalPagesRead)} Hal',
+          label: l10n.analyticsMetricTotalPages,
+          value: l10n.analyticsPagesValue((summary.totalPagesRead)),
         ),
         AnalyticsMetricItem(
-          label: 'Total Sesi',
-          value: '${_formatNumber(summary.totalSessionsCount)} Sesi',
+          label: l10n.analyticsMetricTotalSessions,
+          value: l10n.analyticsSessionsValue((summary.totalSessionsCount)),
         ),
       ],
     );
   }
 
-  static List<CompletedPlanRecord> mapCompletedPlans(AnalyticsData data) {
+  static List<CompletedPlanRecord> mapCompletedPlans(
+    AnalyticsData data,
+    AppLocalizations l10n,
+  ) {
     return data.completedPlans.map((plan) {
       return CompletedPlanRecord(
         id: plan.id,
-        title: plan.title,
-        durationText: '${plan.totalDays} Hari',
+        title: plan.title.isEmpty
+            ? l10n.analyticsFallbackPlanTitle
+            : plan.title,
+        durationText: l10n.analyticsDaysValue(plan.totalDays),
         finishedDate: DateFormat(
           'd MMM yyyy',
-          'id_ID',
+          l10n.localeName,
         ).format(plan.completedAt),
         totalMinutes: plan.totalReading.minutes,
         totalHours: plan.totalReading.hours,
@@ -826,30 +928,34 @@ class AnalyticsUiMapper {
 
   // --- HELPERS ---
 
-  static String _formatDurationAdaptive(AnalyticsDuration duration) {
+  static String _formatDurationAdaptive(
+    AnalyticsDuration duration,
+    AppLocalizations l10n,
+  ) {
     if (duration.minutes > 60) {
-      return '${duration.hours.toStringAsFixed(1)} Jam';
+      return '${duration.hours.toStringAsFixed(1)} ${l10n.analyticsUnitHours}';
     }
-    return '${duration.minutes} mnt';
+    return l10n.analyticsMinutesValue(duration.minutes);
   }
 
   static String _formatDeltaDurationAdaptive(
     AnalyticsDuration thisDuration,
     AnalyticsDuration lastDuration,
+    AppLocalizations l10n,
   ) {
     final deltaMinutes = thisDuration.minutes - lastDuration.minutes;
     final deltaHours = thisDuration.hours - lastDuration.hours;
     final sign = deltaMinutes >= 0 ? '+' : '';
     if (deltaMinutes.abs() > 60) {
-      return '$sign${deltaHours.toStringAsFixed(1)} Jam';
+      return '$sign${deltaHours.toStringAsFixed(1)} ${l10n.analyticsUnitHours}';
     }
-    return '$sign$deltaMinutes mnt';
+    return '$sign${l10n.analyticsMinutesValue(deltaMinutes)}';
   }
 
   static DateTime _stripTime(DateTime dt) =>
       DateTime(dt.year, dt.month, dt.day);
 
-  static String _formatSessionDate(DateTime dt) {
+  static String _formatSessionDate(DateTime dt, AppLocalizations l10n) {
     final localDt = dt.toLocal();
     final now = DateTime.now();
     final today = _stripTime(now);
@@ -857,21 +963,16 @@ class AnalyticsUiMapper {
     final timeStr = DateFormat('HH:mm').format(localDt);
 
     if (target == today) {
-      return 'Hari ini, $timeStr';
+      return '${l10n.analyticsToday}, $timeStr';
     } else if (target == today.subtract(const Duration(days: 1))) {
-      return 'Kemarin, $timeStr';
+      return '${l10n.analyticsYesterday}, $timeStr';
     } else {
       final daysAgo = today.difference(target).inDays;
       if (daysAgo < 7) {
-        return '$daysAgo hari lalu, $timeStr';
+        return '${l10n.analyticsDaysAgo(daysAgo)}, $timeStr';
       }
-      return '${DateFormat('d MMM yyyy', 'id_ID').format(localDt)}, $timeStr';
+      return '${DateFormat('d MMM yyyy', l10n.localeName).format(localDt)}, $timeStr';
     }
-  }
-
-  static String _formatNumber(int number) {
-    final formatter = NumberFormat('#,###', 'id_ID');
-    return formatter.format(number).replaceAll(',', '.');
   }
 }
 

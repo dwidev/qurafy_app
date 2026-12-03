@@ -26,6 +26,7 @@ import '../widgets/controls/share_card_tool_bar.dart';
 import '../widgets/controls/share_card_tool_id.dart';
 import '../widgets/controls/share_card_tool_panel.dart';
 import '../share_card_data.dart';
+import '../share_card_labels.dart';
 import '../share_card_pro_access.dart';
 import '../widgets/stage/share_card_alpha_backdrop.dart';
 import '../widgets/stage/share_card_card_frame.dart';
@@ -43,7 +44,7 @@ class ShareCardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => getIt<ShareCardToolSettingsCubit>(),
-    child: _ShareCardView(data: data ?? kDemoShareCardVerse),
+    child: _ShareCardView(data: data ?? shareCardDemoVerse(context.l10n)),
   );
 }
 
@@ -132,12 +133,12 @@ class _ShareCardViewState extends State<_ShareCardView> {
   }
 
   String get _activeToolTitle => switch (_activeTool) {
-    ShareCardToolId.ratio => 'Rasio kartu',
-    ShareCardToolId.font => 'Font & warna',
-    ShareCardToolId.ink => 'Warna huruf',
-    ShareCardToolId.elements => 'Elemen kartu',
-    ShareCardToolId.backdrop => 'Latar kartu',
-    ShareCardToolId.corners => 'Sudut kartu',
+    ShareCardToolId.ratio => context.l10n.shareCardToolRatioTitle,
+    ShareCardToolId.font => context.l10n.shareCardToolFontTitle,
+    ShareCardToolId.ink => context.l10n.shareCardToolInkTitle,
+    ShareCardToolId.elements => context.l10n.shareCardToolElementsTitle,
+    ShareCardToolId.backdrop => context.l10n.shareCardToolBackdropTitle,
+    ShareCardToolId.corners => context.l10n.shareCardToolCornersTitle,
     null => '',
   };
 
@@ -151,13 +152,13 @@ class _ShareCardViewState extends State<_ShareCardView> {
       appBar: AppBar(
         backgroundColor: colors.surface,
         title: Text(
-          'Bagikan kartu',
+          context.l10n.shareCardPageTitleVerse,
           style: typography.heading.copyWith(fontSize: 17.0),
         ),
         centerTitle: false,
         actions: [
           IconButton(
-            tooltip: 'Bagikan',
+            tooltip: context.l10n.shareCardShareTooltip,
             icon: const Icon(LucideIcons.share2),
             onPressed: _openActions,
           ),
@@ -261,31 +262,31 @@ class _ShareCardViewState extends State<_ShareCardView> {
       tools: [
         ShareCardTool(
           icon: LucideIcons.crop,
-          label: 'Rasio',
+          label: context.l10n.shareCardToolRatio,
           active: _activeTool == ShareCardToolId.ratio,
           onTap: () => _toggleTool(ShareCardToolId.ratio),
         ),
         ShareCardTool(
           icon: LucideIcons.type,
-          label: 'Font',
+          label: context.l10n.shareCardToolFont,
           active: _activeTool == ShareCardToolId.font,
           onTap: () => _toggleTool(ShareCardToolId.font),
         ),
         ShareCardTool(
           icon: LucideIcons.eyeOff,
-          label: 'Elemen',
+          label: context.l10n.shareCardToolElements,
           active: _activeTool == ShareCardToolId.elements,
           onTap: () => _toggleTool(ShareCardToolId.elements),
         ),
         ShareCardTool(
           icon: LucideIcons.image,
-          label: 'Latar',
+          label: context.l10n.shareCardToolBackdrop,
           active: _activeTool == ShareCardToolId.backdrop,
           onTap: () => _toggleTool(ShareCardToolId.backdrop),
         ),
         ShareCardTool(
           icon: LucideIcons.squareRoundCorner,
-          label: 'Sudut',
+          label: context.l10n.shareCardToolCorners,
           active: _activeTool == ShareCardToolId.corners,
           onTap: () => _toggleTool(ShareCardToolId.corners),
         ),
@@ -301,7 +302,7 @@ class _ShareCardViewState extends State<_ShareCardView> {
     ShareCardToolId.font => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const ShareCardSectionLabel(text: 'Jenis huruf'),
+        ShareCardSectionLabel(text: context.l10n.shareCardFontTypeLabel),
         const SizedBox(height: QurafySpacing.space2),
         ShareCardFontPicker(
           selected: _settings.font,
@@ -309,7 +310,7 @@ class _ShareCardViewState extends State<_ShareCardView> {
         ),
         const SizedBox(height: QurafySpacing.space2),
         ShareCardBackdropSlider(
-          label: 'Ukuran huruf',
+          label: context.l10n.shareCardFontSizeLabel,
           value: _settings.fontScale,
           min: 0.8,
           max: 1.6,
@@ -318,8 +319,10 @@ class _ShareCardViewState extends State<_ShareCardView> {
         ),
         const SizedBox(height: QurafySpacing.space3),
         ShareCardSectionLabel(
-          text: 'Warna huruf',
-          value: _settings.textColor == null ? 'Otomatis' : null,
+          text: context.l10n.shareCardInkLabel,
+          value: _settings.textColor == null
+              ? context.l10n.shareCardAuto
+              : null,
         ),
         const SizedBox(height: QurafySpacing.space2),
         ShareCardColorPicker(

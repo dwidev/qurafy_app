@@ -61,7 +61,7 @@ class ShareCardBingkaiCard extends StatelessWidget {
             if (ShareCardCanvasScope.showsSurahName(context)) ...[
               Center(
                 child: Text(
-                  '${shareCardSubjectLabel(subject, data)} · '
+                  '${shareCardSubjectLabel(context, subject, data)} · '
                   '${data.surahNumber}:${data.verseLabel}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

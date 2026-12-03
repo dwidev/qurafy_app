@@ -1,4 +1,3 @@
-import '../constants/share_card_constants.dart';
 import '../utils/share_card_date_label.dart';
 import 'share_card_stat.dart';
 
@@ -17,9 +16,6 @@ sealed class ShareCardData {
 
   /// Kalimat kecil di footer kartu.
   String get sourceLabel;
-
-  /// Teks yang dikirim lewat aksi "Bagikan".
-  String get shareText;
 }
 
 /// Kartu satu ayat: teks Arab + terjemahan.
@@ -50,14 +46,6 @@ final class ShareCardVerseData extends ShareCardData {
 
   @override
   String get sourceLabel => 'QS. $surahName · $surahNumber:$verseLabel';
-
-  @override
-  String get shareText => [
-    if (arabicText.isNotEmpty) '﴿ $arabicText ﴾',
-    sourceLabel,
-    if (translation.isNotEmpty) translation,
-    kShareCardFooter,
-  ].join('\n\n');
 
   /// Salinan dengan teks Arab yang sudah dipilih untuk font aktif.
   ShareCardVerseData withArabicText(String arabic) => ShareCardVerseData(
