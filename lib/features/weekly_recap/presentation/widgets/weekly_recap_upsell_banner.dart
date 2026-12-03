@@ -41,6 +41,7 @@ class WeeklyRecapUpsellBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return HomeCard(
       onTap: onTapUpgrade,
@@ -53,7 +54,7 @@ class WeeklyRecapUpsellBanner extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Rekap pekan lalu',
+                  l10n.recapBannerTitle,
                   style: typography.body.copyWith(
                     color: colors.ink,
                     fontWeight: FontWeight.bold,
@@ -75,7 +76,7 @@ class WeeklyRecapUpsellBanner extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space3),
           Text(
-            'Lihat ringkasan bacaan mingguanmu.',
+            l10n.recapUpsellSubtitle,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 12.5,

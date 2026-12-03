@@ -40,10 +40,11 @@ class DayActivitySheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
 
-    final formattedDate = DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(date);
+    final formattedDate = DateFormat('EEEE, d MMMM yyyy').format(date);
     final totalDurationMins = calendarDay?.duration.minutes ?? 0;
     final pagesRead = calendarDay?.pagesRead ?? 0;
     final sessionCount = sessions.length;
@@ -95,7 +96,7 @@ class DayActivitySheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Aktivitas Tilawah',
+                      l10n.analyticsActivityTitle,
                       style: typography.caption.copyWith(color: colors.muted),
                     ),
                   ],
@@ -139,10 +140,10 @@ class DayActivitySheet extends StatelessWidget {
                       Expanded(
                         child: Text(
                           isTargetMet
-                              ? 'Target tilawah hari ini tercapai!'
+                              ? l10n.analyticsActivityTargetReached
                               : (totalDurationMins > 0
-                                    ? 'Ada aktivitas tilawah, target belum tercapai'
-                                    : 'Belum ada tilawah tercatat di hari ini'),
+                                    ? l10n.analyticsActivityInProgress
+                                    : l10n.analyticsActivityNone),
                           style: typography.caption.copyWith(
                             fontWeight: FontWeight.w600,
                             color: isTargetMet ? colors.accent : colors.muted,
@@ -166,22 +167,22 @@ class DayActivitySheet extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
                       _buildStatTile(
-                        label: 'Durasi',
-                        value: '$totalDurationMins mnt',
+                        label: l10n.analyticsMetricDuration,
+                        value: l10n.analyticsMinutesValue(totalDurationMins),
                         colors: colors,
                         typography: typography,
                       ),
                       Container(width: 1, height: 28, color: colors.edgeSoft),
                       _buildStatTile(
-                        label: 'Halaman',
-                        value: '$pagesRead Hal',
+                        label: l10n.analyticsMetricPages,
+                        value: l10n.analyticsPagesValue(pagesRead),
                         colors: colors,
                         typography: typography,
                       ),
                       Container(width: 1, height: 28, color: colors.edgeSoft),
                       _buildStatTile(
-                        label: 'Sesi',
-                        value: '$sessionCount Sesi',
+                        label: l10n.analyticsMetricSessions,
+                        value: l10n.analyticsSessionsValue(sessionCount),
                         colors: colors,
                         typography: typography,
                       ),
@@ -192,7 +193,7 @@ class DayActivitySheet extends StatelessWidget {
 
                 // Session list
                 Text(
-                  'DAFTAR SESI (${sessions.length})',
+                  l10n.analyticsActivitySessionsHeader(sessions.length),
                   style: typography.caption.copyWith(
                     color: colors.faint,
                     fontWeight: FontWeight.bold,
@@ -208,7 +209,7 @@ class DayActivitySheet extends StatelessWidget {
                     ),
                     child: Center(
                       child: Text(
-                        'Tidak ada rincian sesi tilawah tercatat',
+                        l10n.analyticsActivityNoSessions,
                         style: typography.caption.copyWith(color: colors.muted),
                       ),
                     ),
@@ -227,14 +228,18 @@ class DayActivitySheet extends StatelessWidget {
                       final startP = session.startPosition!.page;
                       final endP = session.endPosition!.page;
                       pagesOrVerses = startP == endP
-                          ? 'Hal $startP'
-                          : 'Hal $startP - $endP';
+                          ? l10n.analyticsPageShort(startP)
+                          : l10n.analyticsPageRangeShort(startP, endP);
                     } else if (session.pagesRead > 0) {
-                      pagesOrVerses = '${session.pagesRead} Halaman';
+                      pagesOrVerses = l10n.analyticsPagesValue(
+                        session.pagesRead,
+                      );
                     } else if (session.versesRead > 0) {
-                      pagesOrVerses = '${session.versesRead} Ayat';
+                      pagesOrVerses = l10n.analyticsVersesValue(
+                        session.versesRead,
+                      );
                     } else {
-                      pagesOrVerses = '$durationMins mnt';
+                      pagesOrVerses = l10n.analyticsMinutesValue(durationMins);
                     }
 
                     final item = ReadingHistoryItem(

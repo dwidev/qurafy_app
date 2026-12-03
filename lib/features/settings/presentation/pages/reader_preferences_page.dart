@@ -96,8 +96,8 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
     QfSnackBar.success(
       context,
       _isGuest
-          ? 'Preferensi disimpan untuk sesi ini.'
-          : 'Preferensi bacaan berhasil disimpan.',
+          ? context.l10n.settingsReaderPrefsSavedSession
+          : context.l10n.settingsReaderPrefsSaved,
     );
   }
 
@@ -162,7 +162,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
               }
             }
             if (reciterName.isEmpty) {
-              reciterName = 'Qari (ID: $recitationId)';
+              reciterName = context.l10n.settingsReciterFallback(recitationId);
             }
 
             return Scaffold(
@@ -178,7 +178,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                 ),
                 titleSpacing: 0,
                 title: Text(
-                  'Preferensi Bacaan',
+                  context.l10n.settingsReaderPreferences,
                   style: typography.heading.copyWith(
                     fontWeight: FontWeight.w500,
                     fontSize: 18.0,
@@ -195,7 +195,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
                       child: Text(
-                        'Simpan',
+                        context.l10n.settingsSave,
                         style: typography.body.copyWith(
                           fontWeight: FontWeight.w600,
                           color: colors.accent,
@@ -214,7 +214,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                 ),
                 children: [
                   Text(
-                    'Sesuaikan bacaanmu',
+                    context.l10n.settingsReaderPrefsHeadline,
                     style: typography.heading.copyWith(
                       color: colors.ink,
                       fontSize: 22.0,
@@ -225,8 +225,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                   ),
                   const SizedBox(height: 6.0),
                   Text(
-                    'Atur tampilan ayat, konten, dan qari murottal. '
-                    'Perubahan langsung terlihat di pratinjau.',
+                    context.l10n.settingsReaderPrefsSubtitle,
                     style: typography.body.copyWith(
                       color: colors.muted,
                       fontSize: 13.5,
@@ -236,7 +235,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                   const SizedBox(height: QurafySpacing.space5),
 
                   QfFormCard(
-                    title: 'Audio murottal',
+                    title: context.l10n.settingsSectionMurottalAudio,
                     children: [
                       AudioMurottalSection(
                         reciterName: reciterName,
@@ -249,8 +248,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                       if (widget.lockMode) ...[
                         const SizedBox(height: QurafySpacing.space2),
                         Text(
-                          'Qari dikunci selama membaca. Untuk mengganti, '
-                          'ubah sebelum membuka halaman atau surah.',
+                          context.l10n.settingsReciterLockedNote,
                           style: typography.caption.copyWith(
                             color: colors.muted,
                             fontSize: 12.0,
@@ -271,7 +269,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                   const SizedBox(height: QurafySpacing.space5),
 
                   QfFormCard(
-                    title: 'Mode bacaan',
+                    title: context.l10n.settingsSectionReaderMode,
                     children: [
                       ReaderModeSelector(
                         currentMode: currentMode,
@@ -283,9 +281,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                       if (widget.lockMode) ...[
                         const SizedBox(height: QurafySpacing.space2),
                         Text(
-                          'Mode bacaan dikunci selama membaca. Untuk '
-                          'mengganti mode, ubah sebelum membuka halaman '
-                          'atau surah.',
+                          context.l10n.settingsReaderModeLockedNote,
                           style: typography.caption.copyWith(
                             color: colors.muted,
                             fontSize: 12.0,
@@ -296,8 +292,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                       if (isPageMode) ...[
                         const SizedBox(height: QurafySpacing.space3),
                         Text(
-                          'Jenis khat dan ukuran teks hanya berlaku di mode '
-                          'Per Ayat.',
+                          context.l10n.settingsFontVerseModeOnlyNote,
                           style: typography.caption.copyWith(
                             color: colors.muted,
                             fontSize: 12.0,
@@ -310,7 +305,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                   if (isPageMode) ...[
                     const SizedBox(height: QurafySpacing.space4),
                     QfFormCard(
-                      title: 'Tema mushaf',
+                      title: context.l10n.settingsSectionMushafTheme,
                       children: [
                         BlocBuilder<EntitlementCubit, EntitlementState>(
                           builder: (context, entitlement) {
@@ -333,7 +328,9 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                   const SizedBox(height: QurafySpacing.space4),
 
                   QfFormCard(
-                    title: isPageMode ? 'Tampilan mushaf' : 'Teks ayat',
+                    title: isPageMode
+                        ? context.l10n.settingsSectionMushafDisplay
+                        : context.l10n.settingsSectionVerseText,
                     children: [
                       if (!isPageMode) ...[
                         ArabicFontSizeSlider(
@@ -348,8 +345,8 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                       ],
                       ReaderToggleItem(
                         icon: LucideIcons.palette,
-                        title: 'Tajwid berwarna',
-                        subtitle: 'Beri warna pada huruf sesuai hukum tajwid',
+                        title: context.l10n.settingsTajweedTitle,
+                        subtitle: context.l10n.settingsTajweedSubtitle,
                         value: showTajweed,
                         onChanged: (val) {
                           _updateSettings(settings.copyWith(showTajweed: val));
@@ -381,7 +378,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                   const SizedBox(height: QurafySpacing.space4),
 
                   QfFormCard(
-                    title: 'Konten ayat',
+                    title: context.l10n.settingsSectionVerseContent,
                     children: [
                       ReaderContentToggles(
                         showTranslation: showTranslation,

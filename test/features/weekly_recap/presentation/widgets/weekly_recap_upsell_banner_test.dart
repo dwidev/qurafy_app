@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
@@ -7,6 +8,9 @@ import 'package:qurafy_app/features/weekly_recap/presentation/widgets/weekly_rec
 
 Widget _wrap(Widget child) {
   return MaterialApp(
+    locale: const Locale('id'),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
     theme: QurafyTheme.light,
     home: Scaffold(body: child),
   );

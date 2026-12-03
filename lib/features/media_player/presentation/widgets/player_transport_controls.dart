@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/extensions/context_extension.dart';
@@ -8,9 +9,10 @@ import '../../domain/entities/player_repeat_mode.dart';
 import 'player_gradient_track_shape.dart';
 
 /// Label kecepatan putar yang dipakai tombol transport dan lembar pengaturan.
-String formatPlayerSpeed(double speed) {
+String formatPlayerSpeed(BuildContext context, double speed) {
   if (speed == speed.roundToDouble()) return '${speed.toInt()}×';
-  return '${speed.toString().replaceAll('.', ',')}×';
+  final locale = Localizations.localeOf(context).toString();
+  return '${NumberFormat.decimalPattern(locale).format(speed)}×';
 }
 
 /// Deret kendali utama: ulangi, sebelumnya, putar/jeda, berikutnya, kecepatan.
@@ -43,6 +45,7 @@ class PlayerTransportControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     final repeatActive = repeatMode != PlayerRepeatMode.off;
 
     return Row(
@@ -50,8 +53,8 @@ class PlayerTransportControls extends StatelessWidget {
       children: [
         _Pressable(
           tooltip: repeatMode == PlayerRepeatMode.one
-              ? 'Ulangi satu surah'
-              : 'Ulangi antrean',
+              ? l10n.playerRepeatOneTooltip
+              : l10n.playerRepeatQueueTooltip,
           onTap: onRepeat,
           child: Padding(
             padding: const EdgeInsets.all(10.0),
@@ -65,7 +68,7 @@ class PlayerTransportControls extends StatelessWidget {
           ),
         ),
         _Pressable(
-          tooltip: 'Surah sebelumnya',
+          tooltip: l10n.playerPreviousTooltip,
           onTap: onPrevious,
           child: Padding(
             padding: const EdgeInsets.all(10.0),
@@ -74,7 +77,9 @@ class PlayerTransportControls extends StatelessWidget {
         ),
         _Pressable(
           isPrimary: true,
-          semanticLabel: isPlaying ? 'Jeda murottal' : 'Putar murottal',
+          semanticLabel: isPlaying
+              ? l10n.playerPauseSemantic
+              : l10n.playerPlaySemantic,
           onTap: onPlayPause,
           child: Container(
             width: 64.0,
@@ -107,7 +112,7 @@ class PlayerTransportControls extends StatelessWidget {
           ),
         ),
         _Pressable(
-          tooltip: 'Surah berikutnya',
+          tooltip: l10n.playerNextTooltip,
           onTap: onNext,
           child: Padding(
             padding: const EdgeInsets.all(10.0),
@@ -115,7 +120,7 @@ class PlayerTransportControls extends StatelessWidget {
           ),
         ),
         _Pressable(
-          tooltip: 'Kecepatan putar',
+          tooltip: l10n.playerPlaybackSpeed,
           onTap: onSpeedTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(
@@ -123,7 +128,7 @@ class PlayerTransportControls extends StatelessWidget {
               vertical: 10.0,
             ),
             child: Text(
-              formatPlayerSpeed(speed),
+              formatPlayerSpeed(context, speed),
               style: typography.label.copyWith(
                 color: colors.muted,
                 fontWeight: FontWeight.w600,

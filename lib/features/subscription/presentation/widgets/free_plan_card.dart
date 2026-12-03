@@ -72,7 +72,7 @@ class FreePlanCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999.0),
                       ),
                       child: Text(
-                        'Dasar',
+                        context.l10n.subFreeTierPill,
                         style: typo.caption.copyWith(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w600,
@@ -103,7 +103,7 @@ class FreePlanCard extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 2.5),
                       child: Text(
-                        '/selamanya',
+                        context.l10n.subFreeForever,
                         style: typo.body.copyWith(
                           fontSize: 13.0,
                           color: colors.muted,
@@ -114,7 +114,7 @@ class FreePlanCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6.0),
                 Text(
-                  'Bacaan mushaf, terjemahan, dan satu rencana khatam aktif',
+                  context.l10n.subFreeCardDesc,
                   style: typo.caption.copyWith(
                     fontSize: 12.0,
                     color: colors.muted,
@@ -202,7 +202,7 @@ class FreePlanCard extends StatelessWidget {
                       const SizedBox(width: 6.0),
                       Flexible(
                         child: Text(
-                          'Paket Aktif Saat Ini',
+                          context.l10n.subCurrentActivePlanButton,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: typo.label.copyWith(

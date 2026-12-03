@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/nav/qf_settings_tile.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import '../../domain/entities/adhan_settings.dart';
 import '../../domain/entities/prayer_schedule.dart';
@@ -21,6 +23,7 @@ class PrayerAlarmToggles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final prayers = PrayerType.values
         .where((prayer) => AdhanSettings.fivePrayers.contains(prayer))
         .toList();
@@ -29,7 +32,7 @@ class PrayerAlarmToggles extends StatelessWidget {
       children: [
         for (final prayer in prayers)
           QfSettingsTile(
-            title: PrayerSchedule.getPrayerName(prayer),
+            title: _prayerLabel(l10n, prayer),
             trailing: Switch.adaptive(
               value: settings.activePrayers.contains(prayer),
               onChanged: settings.enabled
@@ -41,6 +44,17 @@ class PrayerAlarmToggles extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  String _prayerLabel(AppLocalizations l10n, PrayerType prayer) {
+    return switch (prayer) {
+      PrayerType.subuh => l10n.prayerFajr,
+      PrayerType.terbit => l10n.prayerSunrise,
+      PrayerType.dzuhur => l10n.prayerDhuhr,
+      PrayerType.ashar => l10n.prayerAsr,
+      PrayerType.maghrib => l10n.prayerMaghrib,
+      PrayerType.isya => l10n.prayerIsha,
+    };
   }
 
   Set<PrayerType> _toggle(PrayerType prayer, bool active) {

@@ -156,6 +156,12 @@ class _LegalPageState extends State<LegalPage> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
+    final title = switch (widget.path) {
+      LegalPage.privacyPath => l10n.legalPrivacyTitle,
+      LegalPage.termsPath => l10n.legalTermsTitle,
+      _ => widget.title,
+    };
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -165,11 +171,11 @@ class _LegalPageState extends State<LegalPage> {
         centerTitle: false,
         leading: IconButton(
           icon: Icon(LucideIcons.arrowLeft, color: colors.ink, size: 20),
-          tooltip: 'Kembali',
+          tooltip: context.l10n.legalBackTooltip,
           onPressed: _goBack,
         ),
         title: Text(
-          widget.title,
+          title,
           style: typography.heading.copyWith(
             fontWeight: FontWeight.bold,
             color: colors.ink,
@@ -228,7 +234,7 @@ class _ErrorView extends StatelessWidget {
             Icon(LucideIcons.cloudOff, size: 32, color: colors.faint),
             const SizedBox(height: QurafySpacing.space3),
             Text(
-              'Halaman gagal dimuat',
+              context.l10n.legalLoadFailedTitle,
               style: typography.body.copyWith(
                 color: colors.ink,
                 fontWeight: FontWeight.w600,
@@ -237,7 +243,7 @@ class _ErrorView extends StatelessWidget {
             ),
             const SizedBox(height: QurafySpacing.space1),
             Text(
-              'Periksa koneksi internet, lalu coba lagi.',
+              context.l10n.legalLoadFailedSubtitle,
               textAlign: TextAlign.center,
               style: typography.body.copyWith(
                 color: colors.muted,
@@ -245,7 +251,7 @@ class _ErrorView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: QurafySpacing.space5),
-            QfButton(label: 'Coba lagi', onPressed: onRetry),
+            QfButton(label: context.l10n.commonRetry, onPressed: onRetry),
           ],
         ),
       ),

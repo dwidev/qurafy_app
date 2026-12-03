@@ -21,24 +21,6 @@ class QfHeatmapDay {
   });
 }
 
-const List<String> _kHeatmapMonthNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agt',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
-
-/// Inisial hari, urut Minggu → Sabtu: M, S, S, R, K, J, S.
-const List<String> _kHeatmapWeekdayLabels = ['M', 'S', 'S', 'R', 'K', 'J', 'S'];
-
 /// Widget ritme konsistensi tilawah bergaya stamp card minimalis.
 ///
 /// Bersih, bernapas (tanpa divider kaku), ramah, dan memicu rasa puas
@@ -172,10 +154,42 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
     return target.isBefore(months.first) ? 0 : months.length - 1;
   }
 
+  List<String> _monthNames(BuildContext context) {
+    final l10n = context.l10n;
+    return [
+      l10n.coreMonthShortJan,
+      l10n.coreMonthShortFeb,
+      l10n.coreMonthShortMar,
+      l10n.coreMonthShortApr,
+      l10n.coreMonthShortMay,
+      l10n.coreMonthShortJun,
+      l10n.coreMonthShortJul,
+      l10n.coreMonthShortAug,
+      l10n.coreMonthShortSep,
+      l10n.coreMonthShortOct,
+      l10n.coreMonthShortNov,
+      l10n.coreMonthShortDec,
+    ];
+  }
+
+  List<String> _weekdayLabels(BuildContext context) {
+    final l10n = context.l10n;
+    return [
+      l10n.coreWeekdayInitialSun,
+      l10n.coreWeekdayInitialMon,
+      l10n.coreWeekdayInitialTue,
+      l10n.coreWeekdayInitialWed,
+      l10n.coreWeekdayInitialThu,
+      l10n.coreWeekdayInitialFri,
+      l10n.coreWeekdayInitialSat,
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     final isDark = context.theme.brightness == Brightness.dark;
 
     final completedCount = widget.days
@@ -223,7 +237,10 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
                     const SizedBox(height: 2.0),
                     Text(
                       widget.subtitle ??
-                          '$completedCount dari $totalDays hari tuntas',
+                          l10n.coreHeatmapCompletedSummary(
+                            completedCount,
+                            totalDays,
+                          ),
                       style: typography.caption.copyWith(
                         color: colors.muted,
                         fontSize: 11.5,
@@ -261,7 +278,7 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
                         borderRadius: BorderRadius.circular(100.0),
                       ),
                       child: Text(
-                        '$pct% tuntas',
+                        l10n.coreHeatmapCompletedPercent(pct),
                         style: typography.caption.copyWith(
                           color: colors.muted,
                           fontWeight: FontWeight.w600,
@@ -278,7 +295,7 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
 
           // Label hari dalam seminggu (M S S R K J S)
           Row(
-            children: _kHeatmapWeekdayLabels.map((weekday) {
+            children: _weekdayLabels(context).map((weekday) {
               return Expanded(
                 child: Center(
                   child: Text(
@@ -483,30 +500,34 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
     String statusText;
     Color statusColor;
 
+    final l10n = context.l10n;
+    final monthNames = _monthNames(context);
     final dateStr = day.date != null
-        ? '${day.date!.day} ${_kHeatmapMonthNames[day.date!.month - 1]}'
+        ? '${day.date!.day} ${monthNames[day.date!.month - 1]}'
         : null;
     final dayLabel = day.dayNumber != null
-        ? 'Hari ke-${day.dayNumber}'
-        : (day.label ?? (day.isToday ? 'Hari ini' : ''));
+        ? l10n.coreHeatmapDayNumber(day.dayNumber!)
+        : (day.label ?? (day.isToday ? l10n.coreTodayLabel : ''));
 
     final prefix = [if (dayLabel.isNotEmpty) dayLabel, ?dateStr].join(' • ');
 
     switch (day.status) {
       case QfHeatmapDayStatus.completed:
-        statusText = 'Tuntas ✨';
+        statusText = l10n.coreHeatmapStatusCompleted;
         statusColor = colors.accent;
         break;
       case QfHeatmapDayStatus.missed:
-        statusText = 'Terlewat';
+        statusText = l10n.coreHeatmapStatusMissed;
         statusColor = colors.muted;
         break;
       case QfHeatmapDayStatus.paused:
-        statusText = 'Dijeda';
+        statusText = l10n.coreHeatmapStatusPaused;
         statusColor = colors.muted;
         break;
       case QfHeatmapDayStatus.upcoming:
-        statusText = day.isToday ? 'Jadwal hari ini 📖' : 'Mendatang';
+        statusText = day.isToday
+            ? l10n.coreHeatmapStatusTodaySchedule
+            : l10n.coreHeatmapStatusUpcoming;
         statusColor = day.isToday ? colors.accent : colors.faint;
         break;
     }
@@ -599,7 +620,7 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
             ),
             const SizedBox(width: 4.0),
             Text(
-              'Tuntas ($completedCount)',
+              context.l10n.coreHeatmapLegendCompleted(completedCount),
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 10.5,
@@ -631,7 +652,9 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
             ),
             const SizedBox(width: 4.0),
             Text(
-              missedCount > 0 ? 'Terlewat ($missedCount)' : 'Terlewat',
+              missedCount > 0
+                  ? context.l10n.coreHeatmapLegendMissed(missedCount)
+                  : context.l10n.coreHeatmapStatusMissed,
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 10.5,
@@ -655,7 +678,7 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
             ),
             const SizedBox(width: 4.0),
             Text(
-              'Hari ini',
+              context.l10n.coreTodayLabel,
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 10.5,
@@ -678,7 +701,7 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
             ),
             const SizedBox(width: 4.0),
             Text(
-              'Mendatang',
+              context.l10n.coreHeatmapStatusUpcoming,
               style: typography.caption.copyWith(
                 color: colors.faint,
                 fontSize: 10.5,
@@ -840,7 +863,7 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
           ),
           const SizedBox(width: 3.0),
           Text(
-            'hari',
+            context.l10n.coreStreakDaysUnit(streak),
             style: typography.caption.copyWith(
               color: colors.accent.withValues(alpha: 0.85),
               fontWeight: FontWeight.w600,
@@ -861,6 +884,7 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
     final months = _months;
     if (months.isEmpty) return const SizedBox.shrink();
     final month = months[_currentPage.clamp(0, months.length - 1)];
+    final monthNames = _monthNames(context);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9.0, vertical: 4.0),
@@ -869,7 +893,7 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
         borderRadius: BorderRadius.circular(100.0),
       ),
       child: Text(
-        '${_kHeatmapMonthNames[month.month - 1]} ${month.year}',
+        '${monthNames[month.month - 1]} ${month.year}',
         style: typography.caption.copyWith(
           color: colors.muted,
           fontWeight: FontWeight.bold,

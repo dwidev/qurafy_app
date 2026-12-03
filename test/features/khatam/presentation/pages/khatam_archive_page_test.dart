@@ -2,6 +2,7 @@ import 'package:qurafy_app/core/utils/reading_duration.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
@@ -94,6 +95,9 @@ void main() {
       BlocProvider<EntitlementCubit>.value(
         value: sl<EntitlementCubit>(),
         child: MaterialApp(
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           theme: QurafyTheme.light,
           home: const KhatamArchivePage(),
         ),
@@ -117,7 +121,9 @@ void main() {
     // 1. Judul seksi + keterangannya.
     expect(find.text('Perjalanan yang telah selesai'), findsOneWidget);
     expect(
-      find.text('Ringkasan setiap khatam yang berhasil dituntaskan.'),
+      find.text(
+        'Setiap khatam yang sudah kamu tuntaskan, tersimpan di satu tempat.',
+      ),
       findsOneWidget,
     );
 

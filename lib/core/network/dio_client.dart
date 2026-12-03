@@ -2,12 +2,15 @@ import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 
 import '../constants/api_endpoints.dart';
+import '../di/injection.dart';
+import '../localization/locale_cubit.dart';
 import '../monitoring/alice_service.dart';
 import '../storage/secure_storage_service.dart';
 import 'auth_interceptor.dart';
 import 'basic_auth_interceptor.dart';
 import 'dio_exception_extensions.dart';
 import 'error_interceptor.dart';
+import 'language_interceptor.dart';
 import 'timezone_interceptor.dart';
 
 @lazySingleton
@@ -25,10 +28,12 @@ class DioClient {
       responseType: ResponseType.json,
     );
 
-    // 1. Header & Auth Interceptors (menambahkan X-Basic-Auth, X-Timezone, Authorization)
+    // 1. Header & Auth Interceptors (menambahkan X-Basic-Auth, X-Timezone,
+    //    Accept-Language, Authorization)
     _dio.interceptors.addAll([
       BasicAuthInterceptor(),
       TimezoneInterceptor(),
+      LanguageInterceptor(() => getIt<LocaleCubit>().state),
       AuthInterceptor(_storageService, _aliceService),
     ]);
 

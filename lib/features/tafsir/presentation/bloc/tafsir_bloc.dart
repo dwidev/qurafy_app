@@ -25,7 +25,7 @@ class TafsirBloc extends Bloc<TafsirEvent, TafsirState> {
     result.fold(
       (failure) => emit(TafsirError(failure.message)),
       (sources) => sources.isEmpty
-          ? emit(const TafsirError('Tafsir untuk ayat ini belum tersedia.'))
+          ? emit(const TafsirError('', isUnavailable: true))
           : emit(
               TafsirLoaded(
                 sources: sources,

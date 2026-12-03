@@ -90,6 +90,7 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
   ) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final t = maxExtent > minExtent
         ? ((shrinkOffset) / (maxExtent - minExtent)).clamp(0.0, 1.0)
@@ -123,7 +124,7 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
               child: Opacity(
                 opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
                 child: Text(
-                  'MODE KHATAM · TARGET BACAAN',
+                  l10n.khatamReaderModeBadge,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontWeight: FontWeight.bold,
@@ -170,7 +171,7 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
             child: Opacity(
               opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
               child: Text(
-                'TARGET HARI INI',
+                l10n.khatamReaderTodayTargetUpper,
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontWeight: FontWeight.bold,
@@ -215,7 +216,7 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
                                 size: 17.0,
                               ),
                               onPressed: onPreferencesPressed,
-                              tooltip: 'Preferensi bacaan',
+                              tooltip: l10n.khatamReaderPreferencesTooltip,
                               visualDensity: VisualDensity.compact,
                             )
                           : SizedBox.shrink(),
@@ -277,7 +278,7 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
                                         size: 20.0,
                                       ),
                                       onPressed: onTajweedInfoPressed,
-                                      tooltip: 'Panduan warna tajwid',
+                                      tooltip: l10n.khatamReaderTajweedTooltip,
                                       visualDensity: VisualDensity.compact,
                                     ),
                                   ),
@@ -370,14 +371,17 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Ayat $currentVerseNumber dari $totalVersesCount',
+                    l10n.khatamReaderVerseProgress(
+                      currentVerseNumber,
+                      totalVersesCount,
+                    ),
                     style: typography.caption.copyWith(
                       color: colors.muted,
                       fontSize: 11.0,
                     ),
                   ),
                   Text(
-                    '$pctCompleted% selesai',
+                    l10n.khatamReaderPercentCompleted(pctCompleted),
                     style: typography.caption.copyWith(
                       color: colors.muted,
                       fontSize: 11.0,

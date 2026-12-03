@@ -74,7 +74,8 @@ class ReaderPreviewCard extends StatelessWidget {
     final typography = context.typography;
     final isPageMode =
         settings.readerMode == 'mushaf' || settings.readerMode == 'page';
-    final fontTitle = ReaderPreferencesConstants.getFontTitle(
+    final fontTitle = ReaderPreferencesConstants.getLocalizedFontTitle(
+      context,
       settings.arabicFontFamily,
     );
 
@@ -97,7 +98,7 @@ class ReaderPreviewCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Pratinjau bacaan',
+                  context.l10n.settingsReadingPreview,
                   style: typography.body.copyWith(
                     color: colors.ink,
                     fontWeight: FontWeight.w500,
@@ -107,8 +108,11 @@ class ReaderPreviewCard extends StatelessWidget {
               ),
               Text(
                 isPageMode
-                    ? 'Mushaf'
-                    : '$fontTitle · ${settings.arabicFontSize.toInt()} pt',
+                    ? context.l10n.settingsReaderModeMushaf
+                    : context.l10n.settingsPreviewFontMeta(
+                        fontTitle,
+                        settings.arabicFontSize.toInt(),
+                      ),
                 style: metaStyle,
               ),
             ],
@@ -190,7 +194,7 @@ class ReaderPreviewCard extends StatelessWidget {
             if (settings.showTranslation) ...[
               const SizedBox(height: 4.0),
               Text(
-                'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.',
+                context.l10n.settingsPreviewBismillahTranslation,
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   height: 1.5,
@@ -210,7 +214,12 @@ class ReaderPreviewCard extends StatelessWidget {
                 color: colors.muted,
               ),
               const SizedBox(width: 6.0),
-              Text(isPageMode ? 'Per halaman' : 'Per ayat', style: metaStyle),
+              Text(
+                isPageMode
+                    ? context.l10n.settingsPreviewPerPage
+                    : context.l10n.settingsPreviewPerVerse,
+                style: metaStyle,
+              ),
               const SizedBox(width: 16.0),
               if (reciterId != null) ...[
                 ClipOval(

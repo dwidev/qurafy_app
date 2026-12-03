@@ -7,6 +7,7 @@ import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_segmented_tabs.dart';
 import 'package:qurafy_app/core/widgets/pickers/qf_inline_time_picker.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_feature_wrapper.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import '../../domain/entities/ambient_sound.dart';
 import '../../domain/entities/media_settings.dart';
@@ -122,12 +123,12 @@ class _PlayerSettingsSheetState extends State<PlayerSettingsSheet> {
     context.read<MediaSettingsCubit>().setSleepTimer(_customMinutes);
   }
 
-  String _formatSleep(int minutes) {
+  String _formatSleep(AppLocalizations l10n, int minutes) {
     final hours = minutes ~/ 60;
     final rest = minutes % 60;
-    if (hours == 0) return '$rest mnt';
-    if (rest == 0) return '$hours jam';
-    return '$hours j $rest mnt';
+    if (hours == 0) return l10n.playerDurationMinutes(rest);
+    if (rest == 0) return l10n.playerDurationHours(hours);
+    return l10n.playerDurationHoursMinutes(hours, rest);
   }
 
   String _formatClock(int totalMinutes) {
@@ -141,6 +142,7 @@ class _PlayerSettingsSheetState extends State<PlayerSettingsSheet> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return SafeArea(
       top: false,
@@ -170,55 +172,59 @@ class _PlayerSettingsSheetState extends State<PlayerSettingsSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       PlayerSheetHeader(
-                        title: 'Pengaturan pemutaran',
-                        subtitle:
-                            'Sesuaikan cara murottal diputar di perangkat ini.',
+                        title: l10n.playerSettingsTitle,
+                        subtitle: l10n.playerSettingsSubtitle,
                         onClose: () => Navigator.of(context).pop(),
                       ),
                       const SizedBox(height: 28.0),
-                      const QfSectionLabel('Kecepatan putar'),
+                      QfSectionLabel(l10n.playerPlaybackSpeed),
                       const SizedBox(height: 10.0),
                       QfSegmentedTabs(
                         labels: [
-                          for (final speed in _speeds) formatPlayerSpeed(speed),
+                          for (final speed in _speeds)
+                            formatPlayerSpeed(context, speed),
                         ],
                         selectedIndex: speedIndex == -1 ? 1 : speedIndex,
                         onChanged: (index) =>
                             settingsCubit.setSpeed(_speeds[index]),
                       ),
                       const SizedBox(height: 24.0),
-                      const QfSectionLabel('Ulangi'),
+                      QfSectionLabel(l10n.playerRepeat),
                       const SizedBox(height: 10.0),
                       QfSegmentedTabs(
-                        labels: const ['Mati', 'Semua', 'Satu'],
+                        labels: [
+                          l10n.playerRepeatOff,
+                          l10n.playerRepeatAll,
+                          l10n.playerRepeatOne,
+                        ],
                         selectedIndex: settings.repeatMode.index,
                         onChanged: (index) => settingsCubit.setRepeatMode(
                           PlayerRepeatMode.values[index],
                         ),
                       ),
                       const SizedBox(height: 24.0),
-                      const QfSectionLabel('Volume'),
+                      QfSectionLabel(l10n.playerVolume),
                       const SizedBox(height: 6.0),
                       PlayerVolumeSlider(
-                        label: 'Murottal',
+                        label: l10n.playerVolumeMurottal,
                         value: playback.quranVolume,
                         onChanged: playbackCubit.setQuranVolume,
                         onChangeEnd: (_) => playbackCubit.persistVolumes(),
                       ),
                       const SizedBox(height: 8.0),
                       PlayerVolumeSlider(
-                        label: 'Suara latar',
+                        label: l10n.playerAmbientSound,
                         value: playback.ambientVolume,
                         onChanged: playbackCubit.setAmbientVolume,
                         onChangeEnd: (_) => playbackCubit.persistVolumes(),
                       ),
                       const SizedBox(height: 24.0),
                       QfSectionLabel(
-                        'Suara latar',
+                        l10n.playerAmbientSound,
                         trailing: playback.ambient == AmbientSound.none
                             ? null
                             : Text(
-                                playback.ambient.label,
+                                ambientSoundLabel(l10n, playback.ambient),
                                 style: typography.caption.copyWith(
                                   color: colors.accent,
                                   fontWeight: FontWeight.w500,
@@ -244,7 +250,7 @@ class _PlayerSettingsSheetState extends State<PlayerSettingsSheet> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Audio di latar belakang',
+                                    l10n.playerBackgroundAudioTitle,
                                     style: typography.body.copyWith(
                                       color: colors.ink,
                                       fontSize: 14.0,
@@ -253,7 +259,7 @@ class _PlayerSettingsSheetState extends State<PlayerSettingsSheet> {
                                   ),
                                   const SizedBox(height: 2.0),
                                   Text(
-                                    'Murottal tetap diputar saat aplikasi ditinggalkan. Khusus Pro.',
+                                    l10n.playerBackgroundAudioSubtitle,
                                     style: typography.caption.copyWith(
                                       color: colors.muted,
                                     ),
@@ -278,7 +284,7 @@ class _PlayerSettingsSheetState extends State<PlayerSettingsSheet> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Lanjut otomatis',
+                                  l10n.playerAutoNextTitle,
                                   style: typography.body.copyWith(
                                     color: colors.ink,
                                     fontSize: 14.0,
@@ -287,7 +293,7 @@ class _PlayerSettingsSheetState extends State<PlayerSettingsSheet> {
                                 ),
                                 const SizedBox(height: 2.0),
                                 Text(
-                                  'Pindah ke surah berikutnya setelah track habis.',
+                                  l10n.playerAutoNextSubtitle,
                                   style: typography.caption.copyWith(
                                     color: colors.muted,
                                   ),
@@ -311,7 +317,7 @@ class _PlayerSettingsSheetState extends State<PlayerSettingsSheet> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Timer tidur',
+                                  l10n.playerSleepTimerTitle,
                                   style: typography.body.copyWith(
                                     color: colors.ink,
                                     fontSize: 14.0,
@@ -327,6 +333,7 @@ class _PlayerSettingsSheetState extends State<PlayerSettingsSheet> {
                                                 settings.sleepTimerMinutes!,
                                           )
                                         : _formatSleep(
+                                            l10n,
                                             settings.sleepTimerMinutes!,
                                           ),
                                     style: typography.caption.copyWith(
@@ -350,11 +357,11 @@ class _PlayerSettingsSheetState extends State<PlayerSettingsSheet> {
                       if (sleepEnabled) ...[
                         const SizedBox(height: 10.0),
                         QfSegmentedTabs(
-                          labels: const [
-                            '15 mnt',
-                            '30 mnt',
-                            '60 mnt',
-                            'Custom',
+                          labels: [
+                            l10n.playerDurationMinutes(15),
+                            l10n.playerDurationMinutes(30),
+                            l10n.playerDurationMinutes(60),
+                            l10n.playerSleepTimerCustom,
                           ],
                           selectedIndex: sleepIndex,
                           onChanged: (index) =>

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
@@ -19,6 +20,10 @@ Future<void> _openCard(WidgetTester tester, {bool share = true}) async {
 
   await tester.pumpWidget(
     MaterialApp(
+      locale: const Locale('id'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+
       theme: QurafyTheme.light,
       home: Builder(
         builder: (context) => Scaffold(

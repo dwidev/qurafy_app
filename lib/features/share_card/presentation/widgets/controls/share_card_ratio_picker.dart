@@ -31,7 +31,9 @@ class ShareCardRatioPicker extends StatelessWidget {
         ),
         const SizedBox(height: QurafySpacing.space2),
         Text(
-          'Diekspor 1080 × ${(1080 / selected.aspectRatio).round()} px',
+          context.l10n.shareCardExportSize(
+            (1080 / selected.aspectRatio).round(),
+          ),
           style: typography.caption.copyWith(
             fontSize: 10.5,
             color: colors.faint,

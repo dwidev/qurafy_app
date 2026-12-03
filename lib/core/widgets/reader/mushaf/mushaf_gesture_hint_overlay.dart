@@ -142,9 +142,12 @@ class MushafGestureHintOverlayState extends State<MushafGestureHintOverlay>
                       children: [
                         Text(
                           switch (phase) {
-                            _GesturePhase.swipe => 'Pindah Halaman',
-                            _GesturePhase.pinch => 'Perbesar Halaman',
-                            _GesturePhase.doubleTap => 'Fokus ke Baris',
+                            _GesturePhase.swipe =>
+                              context.l10n.coreMushafHintSwipeTitle,
+                            _GesturePhase.pinch =>
+                              context.l10n.coreMushafHintPinchTitle,
+                            _GesturePhase.doubleTap =>
+                              context.l10n.coreMushafHintDoubleTapTitle,
                           },
                           textAlign: TextAlign.center,
                           style: typography.heading.copyWith(
@@ -160,9 +163,12 @@ class MushafGestureHintOverlayState extends State<MushafGestureHintOverlay>
                           ),
                           child: Text(
                             switch (phase) {
-                              _GesturePhase.swipe => 'Geser ke kanan atau kiri untuk pindah\nke halaman mushaf berikutnya.',
-                              _GesturePhase.pinch => 'Cubit 2 jari untuk memperbesar ayat,\nagar bacaan lebih jelas.',
-                              _GesturePhase.doubleTap => 'Ketuk 2× untuk fokus langsung\nke baris yang ingin dibaca.',
+                              _GesturePhase.swipe =>
+                                context.l10n.coreMushafHintSwipeBody,
+                              _GesturePhase.pinch =>
+                                context.l10n.coreMushafHintPinchBody,
+                              _GesturePhase.doubleTap =>
+                                context.l10n.coreMushafHintDoubleTapBody,
                             },
                             textAlign: TextAlign.center,
                             style: typography.body.copyWith(
@@ -200,7 +206,9 @@ class MushafGestureHintOverlayState extends State<MushafGestureHintOverlay>
                       ],
                     ),
                     child: Text(
-                      _loopDone ? 'Mulai Membaca' : 'Menyiapkan panduan…',
+                      _loopDone
+                          ? context.l10n.coreMushafHintStartReading
+                          : context.l10n.coreMushafHintPreparing,
                       style: typography.body.copyWith(
                         color: Colors.black,
                         fontWeight: FontWeight.w600,

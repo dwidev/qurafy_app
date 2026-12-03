@@ -115,6 +115,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
     final pageBg = colors.paper;
@@ -136,7 +137,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
               onPressed: () => context.pop(),
             ),
             title: Text(
-              'Statistik',
+              l10n.analyticsPageTitle,
               style: typography.heading.copyWith(
                 fontWeight: FontWeight.bold,
                 color: colors.ink,
@@ -156,7 +157,9 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                       children: [
                         _buildPeriodSelector(canLoadHistorical: false),
                         const SizedBox(height: QurafySpacing.space3),
-                        _buildWeeklyView(AnalyticsDummyData.sample),
+                        _buildWeeklyView(
+                          AnalyticsDummyData.sample(context.l10n),
+                        ),
                         const SizedBox(height: QurafySpacing.space6),
                       ],
                     ),
@@ -194,7 +197,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                                 ),
                                 const SizedBox(height: QurafySpacing.space3),
                                 Text(
-                                  'Gagal Memuat Statistik',
+                                  l10n.analyticsLoadFailedTitle,
                                   style: typography.heading.copyWith(
                                     fontWeight: FontWeight.bold,
                                     color: colors.ink,
@@ -210,7 +213,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                                 ),
                                 const SizedBox(height: QurafySpacing.space4),
                                 QfButton(
-                                  label: 'Coba Lagi',
+                                  label: l10n.commonRetry,
                                   onPressed: () {
                                     context.read<AnalyticsBloc>().add(
                                       const LoadAnalyticsEvent(),
@@ -380,12 +383,13 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
 
   // --- 1. MINGGU INI VIEW ---
   Widget _buildWeeklyView(AnalyticsData data) {
-    final hero = AnalyticsUiMapper.mapWeeklyHero(data);
-    final weeklyPoints = AnalyticsUiMapper.mapWeeklyChart(data);
+    final l10n = context.l10n;
+    final hero = AnalyticsUiMapper.mapWeeklyHero(data, l10n);
+    final weeklyPoints = AnalyticsUiMapper.mapWeeklyChart(data, l10n);
     final weeklyGroupMinutes = AnalyticsUiMapper.mapWeeklyGroupMinutes(data);
-    final comparisons = AnalyticsUiMapper.mapWeeklyComparison(data);
-    final historyItems = AnalyticsUiMapper.mapRecentSessions(data);
-    final metrics = AnalyticsUiMapper.mapWeeklyMetrics(data);
+    final comparisons = AnalyticsUiMapper.mapWeeklyComparison(data, l10n);
+    final historyItems = AnalyticsUiMapper.mapRecentSessions(data, l10n);
+    final metrics = AnalyticsUiMapper.mapWeeklyMetrics(data, l10n);
     final weekly = data.weekly;
 
     return Column(
@@ -401,7 +405,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
             // tap memutasi offset, request (setelah debounce) mengirim offset
             // final yang sudah terakumulasi.
             return PeriodNavigatorHeader(
-              label: weekRangeLabel(weekStart),
+              label: weekRangeLabel(weekStart, l10n.localeName),
               onPreviousTap: () => _applyWeek(_weekOffset + 1),
               onPrevious: () => _requestWeek(ctx, _weekOffset),
               onNextTap: () => _applyWeek(_weekOffset - 1),
@@ -501,12 +505,16 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
 
   // --- 2. BULAN INI VIEW ---
   Widget _buildMonthlyView(AnalyticsData data) {
-    final hero = AnalyticsUiMapper.mapMonthlyHero(data);
+    final l10n = context.l10n;
+    final hero = AnalyticsUiMapper.mapMonthlyHero(data, l10n);
     final calendarWeeks = AnalyticsUiMapper.mapConsistencyCalendar(data);
-    final monthlyWeeks = AnalyticsUiMapper.mapMonthlyBreakdown(data);
-    final monthlyComparisons = AnalyticsUiMapper.mapMonthlyComparison(data);
-    final historyItems = AnalyticsUiMapper.mapRecentSessions(data);
-    final metrics = AnalyticsUiMapper.mapMonthlyMetrics(data);
+    final monthlyWeeks = AnalyticsUiMapper.mapMonthlyBreakdown(data, l10n);
+    final monthlyComparisons = AnalyticsUiMapper.mapMonthlyComparison(
+      data,
+      l10n,
+    );
+    final historyItems = AnalyticsUiMapper.mapRecentSessions(data, l10n);
+    final metrics = AnalyticsUiMapper.mapMonthlyMetrics(data, l10n);
 
     final monthly = data.monthly;
     final calendar = monthly?.calendar ?? const <MonthlyCalendarDayItem>[];
@@ -531,9 +539,9 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         PeriodNavigatorHeader(
-          label: monthYearLabel(_selectedMonth, _monthYear),
-          previousTooltip: 'Bulan sebelumnya',
-          nextTooltip: 'Bulan berikutnya',
+          label: monthYearLabel(_selectedMonth, _monthYear, l10n.localeName),
+          previousTooltip: l10n.analyticsPreviousMonthTooltip,
+          nextTooltip: l10n.analyticsNextMonthTooltip,
           isNextDisabled: isCurrentMonth,
           onPreviousTap: () => _applyMonth(prevMonth, prevYear),
           onPrevious: () => _requestMonth(context, prevMonth, prevYear),
@@ -560,7 +568,11 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
         ),
         const SizedBox(height: QurafySpacing.space5),
         QurafyConsistencyCalendar(
-          monthTitle: monthYearLabel(_selectedMonth, _monthYear),
+          monthTitle: monthYearLabel(
+            _selectedMonth,
+            _monthYear,
+            l10n.localeName,
+          ),
           streakDays: monthly?.completionPercentage ?? 0,
           targetDays: daysInMonth,
           weeks: calendarWeeks,
@@ -597,7 +609,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
         ),
         const SizedBox(height: QurafySpacing.space5),
         MonthlyBreakdownCard(
-          monthTitle: 'Rincian per minggu',
+          monthTitle: l10n.analyticsWeeklyBreakdownTitle,
           fullPeriodRange: hero.dateRange,
           weeks: monthlyWeeks,
         ),
@@ -619,9 +631,10 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
 
   // --- 3. SEPANJANG WAKTU VIEW ---
   Widget _buildAllTimeView(AnalyticsData data) {
-    final hero = AnalyticsUiMapper.mapAllTimeHero(data);
-    final completedPlans = AnalyticsUiMapper.mapCompletedPlans(data);
-    final metrics = AnalyticsUiMapper.mapAllTimeMetrics(data);
+    final l10n = context.l10n;
+    final hero = AnalyticsUiMapper.mapAllTimeHero(data, l10n);
+    final completedPlans = AnalyticsUiMapper.mapCompletedPlans(data, l10n);
+    final metrics = AnalyticsUiMapper.mapAllTimeMetrics(data, l10n);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -673,7 +686,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
         child: Padding(
           padding: const EdgeInsets.all(QurafySpacing.space6),
           child: Text(
-            'Rincian tahunan belum tersedia.',
+            context.l10n.analyticsYearlyUnavailable,
             textAlign: TextAlign.center,
             style: context.typography.caption.copyWith(
               color: context.colors.muted,
@@ -683,8 +696,9 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
       );
     }
 
-    final hero = AnalyticsUiMapper.mapYearlyHero(yearly);
-    final metrics = AnalyticsUiMapper.mapYearlyMetrics(data);
+    final l10n = context.l10n;
+    final hero = AnalyticsUiMapper.mapYearlyHero(yearly, l10n);
+    final metrics = AnalyticsUiMapper.mapYearlyMetrics(data, l10n);
 
     // Sama seperti navigasi bulan: hitung tahun target sekali saja agar callback
     // request (setelah debounce) tidak double-decrement/double-increment setelah
@@ -696,7 +710,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         PeriodNavigatorHeader(
-          label: 'Tahun $_selectedYear',
+          label: l10n.analyticsYearLabel('$_selectedYear'),
           onPreviousTap: _selectedYear > 2000
               ? () => _applyYear(prevYearValue)
               : null,
@@ -830,6 +844,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   /// Section "Riwayat Sesi": header dengan ringkasan jumlah pribadi/grup, lalu
   /// daftar kartu. Dipakai tab Mingguan & Bulanan.
   List<Widget> _buildHistorySection(List<ReadingHistoryItem> items) {
+    final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
     final groupCount = items.where((i) => i.isGroup).length;
@@ -839,7 +854,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          QfSectionLabel('Riwayat sesi'),
+          QfSectionLabel(l10n.analyticsSessionHistoryTitle),
           if (groupCount > 0)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -848,7 +863,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                 borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
               ),
               child: Text(
-                '$personalCount Pribadi · $groupCount Grup',
+                l10n.analyticsSessionScopeSummary(personalCount, groupCount),
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 10.5,

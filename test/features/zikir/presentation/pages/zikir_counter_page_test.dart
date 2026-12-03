@@ -6,6 +6,7 @@ import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/features/zikir/domain/entities/tasflow.dart';
 import 'package:qurafy_app/features/zikir/presentation/cubit/zikir_counter_cubit.dart';
 import 'package:qurafy_app/features/zikir/presentation/pages/zikir_counter_page.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 void main() {
   setUp(() {
@@ -18,7 +19,13 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(theme: QurafyTheme.light, home: const ZikirCounterPage()),
+      MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: QurafyTheme.light,
+        home: const ZikirCounterPage(),
+      ),
     );
     await tester.pump();
 

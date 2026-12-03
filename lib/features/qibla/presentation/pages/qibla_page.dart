@@ -44,7 +44,7 @@ class _QiblaView extends StatelessWidget {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Arah Kiblat',
+          context.l10n.qiblaTitle,
           style: typography.heading.copyWith(
             fontWeight: FontWeight.bold,
             color: colors.ink,
@@ -58,9 +58,7 @@ class _QiblaView extends StatelessWidget {
           builder: (context, state) {
             return switch (state) {
               QiblaLoaded() => _LoadedView(state: state),
-              QiblaError(message: final message) => _ErrorView(
-                message: message,
-              ),
+              QiblaError() => _ErrorView(error: state),
               _ => const _LoadingView(),
             };
           },
@@ -79,12 +77,16 @@ class _LoadedView extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     final heading = state.heading;
     final aligned = state.isAligned;
     final turn = heading == null ? 0.0 : state.direction.turnFrom(heading);
+    final degrees = turn.abs().round();
     final hint = aligned
-        ? 'Tepat menghadap kiblat'
-        : 'Putar ${turn.abs().round()}° ke ${turn.isNegative ? 'kiri' : 'kanan'}';
+        ? l10n.qiblaAligned
+        : turn.isNegative
+        ? l10n.qiblaTurnLeft(degrees)
+        : l10n.qiblaTurnRight(degrees);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return Column(
@@ -117,18 +119,20 @@ class _LoadedView extends StatelessWidget {
           ),
           child: Column(
             children: [
-              _MetaRow(label: 'Lokasi', value: state.direction.locationName),
+              _MetaRow(
+                label: l10n.qiblaLocationLabel,
+                value: state.direction.locationName,
+              ),
               const SizedBox(height: QurafySpacing.space3),
               _MetaRow(
-                label: 'Sudut kiblat',
-                value:
-                    '${state.direction.bearing.toStringAsFixed(2)}° dari utara',
+                label: l10n.qiblaAngleLabel,
+                value: l10n.qiblaAngleFromNorth(
+                  state.direction.bearing.toStringAsFixed(2),
+                ),
               ),
               const SizedBox(height: QurafySpacing.space4),
               Text(
-                'Letakkan ponsel mendatar. Jauhkan dari logam dan magnet. '
-                'Bila arah terasa melenceng, gerakkan ponsel membentuk '
-                'angka 8 untuk mengkalibrasi kompas.',
+                l10n.qiblaCalibrationHint,
                 textAlign: TextAlign.center,
                 style: typography.caption.copyWith(
                   color: colors.faint,
@@ -166,7 +170,7 @@ class _LoadingView extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space4),
           Text(
-            'Menghitung arah kiblat…',
+            context.l10n.qiblaCalculating,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 12.5,
@@ -179,14 +183,21 @@ class _LoadingView extends StatelessWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  final String message;
+  final QiblaError error;
 
-  const _ErrorView({required this.message});
+  const _ErrorView({required this.error});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
+    final message = switch (error.kind) {
+      QiblaErrorKind.sensorTimeout => l10n.qiblaSensorTimeout,
+      QiblaErrorKind.sensorUnavailable => l10n.qiblaSensorUnavailable,
+      QiblaErrorKind.locationUnavailable => l10n.qiblaLocationUnavailable,
+      QiblaErrorKind.custom => error.message,
+    };
 
     return Center(
       child: Padding(
@@ -207,7 +218,7 @@ class _ErrorView extends StatelessWidget {
             ),
             const SizedBox(height: QurafySpacing.space5),
             QfButton(
-              label: 'Coba lagi',
+              label: l10n.commonRetry,
               variant: QfButtonVariant.secondary,
               onPressed: () =>
                   context.read<QiblaBloc>().add(const QiblaStarted()),

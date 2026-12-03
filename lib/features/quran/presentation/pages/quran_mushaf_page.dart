@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/data/quran_data.dart';
 import '../../../../core/di/injection.dart';
+import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/router/params/tafsir_route_params.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_ayah_save_actions.dart';
@@ -230,7 +231,7 @@ class _QuranMushafViewState extends State<_QuranMushafView> {
             verseLabel: '$ayahNumber',
             arabicText: ayahText ?? '',
             translation: translation ?? '',
-            positionLabel: 'Juz $juzNumber',
+            positionLabel: context.l10n.quranJuzLabel(juzNumber),
           ),
         );
       case null:

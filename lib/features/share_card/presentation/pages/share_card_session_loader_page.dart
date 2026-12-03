@@ -28,7 +28,7 @@ class ShareCardSessionLoaderPage extends StatelessWidget {
     if (ref == null) return const _ShareCardMissingView();
 
     return BlocProvider(
-      create: (_) => getIt<ShareCardSessionCubit>()..load(ref),
+      create: (_) => getIt<ShareCardSessionCubit>()..load(ref, context.l10n),
       child: BlocBuilder<ShareCardSessionCubit, ShareCardSessionState>(
         builder: (context, state) => switch (state) {
           ShareCardSessionLoaded(:final data) => ShareCardSessionPage(
@@ -36,7 +36,8 @@ class ShareCardSessionLoaderPage extends StatelessWidget {
           ),
           ShareCardSessionFailed(:final message) => _ShareCardErrorView(
             message: message,
-            onRetry: () => context.read<ShareCardSessionCubit>().load(ref),
+            onRetry: () =>
+                context.read<ShareCardSessionCubit>().load(ref, context.l10n),
           ),
           ShareCardSessionLoading() => const _ShareCardLoadingView(),
         },
@@ -63,7 +64,7 @@ class _ShareCardMissingView extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Kartu ini tidak bisa dibuka.',
+                  context.l10n.shareCardMissingTitle,
                   textAlign: TextAlign.center,
                   style: typography.body.copyWith(
                     fontSize: 14.0,
@@ -75,7 +76,7 @@ class _ShareCardMissingView extends StatelessWidget {
                 QfButton(
                   onPressed: () => Navigator.of(context).maybePop(),
                   variant: QfButtonVariant.secondary,
-                  label: 'Kembali',
+                  label: context.l10n.shareCardBack,
                 ),
               ],
             ),
@@ -135,7 +136,7 @@ class _ShareCardErrorView extends StatelessWidget {
                     QfButton(
                       onPressed: onRetry,
                       variant: QfButtonVariant.primary,
-                      label: 'Coba lagi',
+                      label: context.l10n.commonRetry,
                     ),
                   ],
                 ),

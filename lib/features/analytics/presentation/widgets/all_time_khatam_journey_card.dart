@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
@@ -21,14 +20,6 @@ class CompletedPlanRecord {
 
   final int totalMinutes;
   final double totalHours;
-
-  /// Total waktu yang dipakai, mis. "12,5 jam" atau "45 mnt".
-  ///
-  /// Dihitung sekali di sini supaya widget tidak perlu memilih antara
-  /// `totalMinutes`/`totalHours` di dalam build.
-  String get readingTimeText => totalMinutes > 60
-      ? '${totalHours.toStringAsFixed(1)} jam'
-      : '$totalMinutes mnt';
 
   const CompletedPlanRecord({
     required this.id,
@@ -66,38 +57,37 @@ class AllTimeKhatamJourneyCard extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    final formattedVerses = NumberFormat(
-      '#,###',
-      'id_ID',
-    ).format(totalVersesRead).replaceAll(',', '.');
+    final l10n = context.l10n;
 
     return AnalyticsSectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AnalyticsCardHeading(
-            title: "Perjalanan Khatam Al-Qur'an",
-            subtitle: 'Rekap khatam yang sudah tuntas',
+            title: l10n.analyticsKhatamJourneyTitle,
+            subtitle: l10n.analyticsKhatamJourneySubtitle,
           ),
           const AnalyticsCardRule(),
           AnalyticsMetricGrid(
             metrics: [
               AnalyticsMetric(
-                label: 'Khatam selesai',
-                value: '$totalKhatamCount kali',
+                label: l10n.analyticsMetricKhatamCompleted,
+                value: l10n.analyticsTimesValue(totalKhatamCount),
               ),
               AnalyticsMetric(
-                label: 'Total ayat dibaca',
-                value: '$formattedVerses ayat',
+                label: l10n.analyticsMetricVersesRead,
+                value: l10n.analyticsVersesValue(totalVersesRead),
               ),
               AnalyticsMetric(
-                label: 'Hari aktif',
-                value: '$activePlanDays hari',
+                label: l10n.analyticsMetricActiveDays,
+                value: l10n.analyticsDaysValue(activePlanDays),
               ),
               AnalyticsMetric(
-                label: 'Rata-rata per khatam',
+                label: l10n.analyticsMetricAveragePerKhatam,
                 value: totalKhatamCount > 0
-                    ? '${(activePlanDays / totalKhatamCount).round()} hari'
+                    ? l10n.analyticsDaysValue(
+                        (activePlanDays / totalKhatamCount).round(),
+                      )
                     : '-',
               ),
             ],
@@ -107,7 +97,7 @@ class AllTimeKhatamJourneyCard extends StatelessWidget {
             _EmptyJourney(colors: colors, typography: typography)
           else ...[
             Text(
-              'Riwayat khatam',
+              l10n.analyticsKhatamJourneyHistoryLabel,
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 11.0,
@@ -169,8 +159,15 @@ class _PlanRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 1),
                   Text(
-                    'Selesai ${plan.finishedDate} · ${plan.durationText} · '
-                    '${plan.readingTimeText}',
+                    context.l10n.analyticsKhatamCompletedLine(
+                      plan.finishedDate,
+                      plan.durationText,
+                      plan.totalMinutes > 60
+                          ? '${plan.totalHours.toStringAsFixed(1)} ${context.l10n.analyticsUnitHours}'
+                          : context.l10n.analyticsMinutesValue(
+                              plan.totalMinutes,
+                            ),
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: typography.caption.copyWith(
@@ -213,7 +210,7 @@ class _EmptyJourney extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Belum ada khatam yang selesai',
+                  context.l10n.analyticsKhatamJourneyEmptyTitle,
                   style: typography.body.copyWith(
                     color: colors.ink,
                     fontSize: 13.0,
@@ -222,7 +219,7 @@ class _EmptyJourney extends StatelessWidget {
                 ),
                 const SizedBox(height: 1),
                 Text(
-                  'Selesaikan plan khatammu untuk melihat riwayat di sini.',
+                  context.l10n.analyticsKhatamJourneyEmptyBody,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.0,

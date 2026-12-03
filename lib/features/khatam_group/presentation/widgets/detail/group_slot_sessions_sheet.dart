@@ -86,7 +86,9 @@ class GroupSlotSessionsSheet extends StatelessWidget {
                     ],
               isLoading: state is ReadingSessionsLoading,
               isFailed: state is ReadingSessionsFailed,
-              actionLabel: slot.isDone ? 'Lihat Bacaan' : 'Lanjutkan Membaca',
+              actionLabel: slot.isDone
+                  ? context.l10n.khatamGroupViewReading
+                  : context.l10n.khatamGroupContinueReading,
               onAction: onContinueReading == null
                   ? null
                   : () => onContinueReading(_resumeAfterLastSession(sessions)),
@@ -154,7 +156,9 @@ class GroupSlotSessionsSheet extends StatelessWidget {
         totalDurationMinutes: slot.sessionSummary?.totalDurationMinutes ?? 0,
         lastReadPositionText: _lastReadText(slot.sessionSummary),
       ),
-      actionLabel: slot.isDone ? 'Lihat Bacaan' : 'Lanjutkan Membaca',
+      actionLabel: slot.isDone
+          ? context.l10n.khatamGroupViewReading
+          : context.l10n.khatamGroupContinueReading,
       onAction: onContinueReading == null
           ? null
           : () => onContinueReading!(null),

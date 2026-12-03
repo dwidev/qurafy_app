@@ -14,8 +14,8 @@ class ZakatState extends Equatable {
 
   final bool isFetchingGoldPrice;
 
-  /// Pesan galat saat mengambil harga emas otomatis.
-  final String? goldPriceFetchError;
+  /// Menandai kegagalan mengambil harga emas otomatis agar pesan bisa dilokalkan di UI.
+  final bool hasGoldPriceFetchError;
 
   const ZakatState({
     this.amount = 0,
@@ -23,7 +23,7 @@ class ZakatState extends Equatable {
     this.calculation,
     this.errorMessage,
     this.isFetchingGoldPrice = false,
-    this.goldPriceFetchError,
+    this.hasGoldPriceFetchError = false,
   });
 
   ZakatState copyWith({
@@ -32,7 +32,7 @@ class ZakatState extends Equatable {
     ZakatCalculation? calculation,
     String? errorMessage,
     bool? isFetchingGoldPrice,
-    String? goldPriceFetchError,
+    bool? hasGoldPriceFetchError,
     bool clearCalculation = false,
     bool clearError = false,
     bool clearGoldPriceFetchError = false,
@@ -43,9 +43,9 @@ class ZakatState extends Equatable {
       calculation: clearCalculation ? null : calculation ?? this.calculation,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
       isFetchingGoldPrice: isFetchingGoldPrice ?? this.isFetchingGoldPrice,
-      goldPriceFetchError: clearGoldPriceFetchError
-          ? null
-          : goldPriceFetchError ?? this.goldPriceFetchError,
+      hasGoldPriceFetchError: clearGoldPriceFetchError
+          ? false
+          : hasGoldPriceFetchError ?? this.hasGoldPriceFetchError,
     );
   }
 
@@ -56,6 +56,6 @@ class ZakatState extends Equatable {
     calculation,
     errorMessage,
     isFetchingGoldPrice,
-    goldPriceFetchError,
+    hasGoldPriceFetchError,
   ];
 }

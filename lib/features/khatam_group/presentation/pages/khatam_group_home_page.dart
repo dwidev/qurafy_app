@@ -22,6 +22,7 @@ import '../../domain/entities/khatam_group_archive_summary.dart';
 import '../bloc/history/group_history_bloc.dart';
 import '../bloc/invitations/group_invitations_bloc.dart';
 import '../bloc/my_group/my_group_bloc.dart';
+import '../l10n/khatam_group_labels.dart';
 import '../widgets/group_history_card.dart';
 import '../widgets/group_invitations_block.dart';
 import '../widgets/group_mode_info_sheet.dart';
@@ -69,14 +70,20 @@ class _KhatamGroupHomeView extends StatelessWidget {
     // BLoC tab ini. Seed langsung dari respons — tanpa GET /groups/me. Lobby
     // lalu memakai group ini apa adanya.
     context.read<MyGroupBloc>().add(SeedMyGroup(group));
-    QfSnackBar.success(context, 'Grup "${group.name}" dibuat.');
+    QfSnackBar.success(
+      context,
+      context.l10n.khatamGroupCreatedSnack(group.name),
+    );
   }
 
   Future<void> _joinByCode(BuildContext context) async {
     final group = await JoinByCodeDialog.show(context);
     if (group == null || !context.mounted) return;
     _reload(context);
-    QfSnackBar.success(context, 'Kamu bergabung ke "${group.name}".');
+    QfSnackBar.success(
+      context,
+      context.l10n.khatamGroupJoinedSnack(group.name),
+    );
   }
 
   /// Pindai QR → langsung konfirmasi grup tanpa lewat dialog kode, karena QR
@@ -88,7 +95,10 @@ class _KhatamGroupHomeView extends StatelessWidget {
     switch (outcome) {
       case ScanQrJoined(:final group):
         _reload(context);
-        QfSnackBar.success(context, 'Kamu bergabung ke "${group.name}".');
+        QfSnackBar.success(
+          context,
+          context.l10n.khatamGroupJoinedSnack(group.name),
+        );
       case ScanQrManualRequested():
         await _joinByCode(context);
       case null:
@@ -284,6 +294,7 @@ class _NoGroupYet extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return BlocProvider(
       create: (_) => GetIt.I<GroupHistoryBloc>()..add(const LoadGroupHistory()),
@@ -312,7 +323,7 @@ class _NoGroupYet extends StatelessWidget {
               const SizedBox(height: QurafySpacing.space6),
 
               // Dua cara membaca — baris ringkas berikon, tanpa kartu.
-              const QfSectionLabel('Dua cara membaca'),
+              QfSectionLabel(context.l10n.khatamGroupTwoWays),
               const SizedBox(height: QurafySpacing.space1),
               _ModeRow(
                 icon: LucideIcons.repeat2,
@@ -336,13 +347,13 @@ class _NoGroupYet extends StatelessWidget {
               // Satu-satunya urusan lain: gabung. Disajikan ringan, bukan deretan
               // tombol — tautan undangan bahkan tidak perlu di sini karena ia membuka
               // aplikasi sendiri lalu langsung menggabungkan pengguna.
-              const QfSectionLabel('Punya undangan?'),
+              QfSectionLabel(context.l10n.khatamGroupHaveInvite),
               const SizedBox(height: QurafySpacing.space3),
               _JoinStrip(onJoin: onJoinByCode, onScanQr: onScanQr),
               const SizedBox(height: QurafySpacing.space3),
               Center(
                 child: Text(
-                  'Atau ketuk tautan undangan — kamu langsung masuk.',
+                  l10n.khatamGroupInviteTapHint,
                   textAlign: TextAlign.center,
                   style: typography.caption.copyWith(
                     color: colors.faint,
@@ -380,6 +391,7 @@ class _HistorySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return BlocBuilder<GroupHistoryBloc, GroupHistoryState>(
       builder: (context, state) {
@@ -394,9 +406,9 @@ class _HistorySection extends StatelessWidget {
           children: [
             const SizedBox(height: QurafySpacing.space8),
             QfSectionLabel(
-              'Riwayat grup',
+              l10n.khatamGroupHistoryTitle,
               trailing: Text(
-                '${groups.length} grup',
+                l10n.khatamGroupGroupCount(groups.length),
                 style: typography.caption.copyWith(
                   color: colors.faint,
                   fontSize: 11.0,
@@ -451,7 +463,7 @@ class _SeeAllHistory extends StatelessWidget {
       variant: QfButtonVariant.secondary,
       size: QfButtonSize.md,
       icon: LucideIcons.history,
-      label: 'Lihat semua riwayat',
+      label: context.l10n.khatamGroupSeeAllHistory,
       expand: true,
     );
   }
@@ -479,7 +491,7 @@ class _JoinStrip extends StatelessWidget {
           Expanded(
             child: _JoinCell(
               icon: LucideIcons.keyRound,
-              label: 'Masukkan kode',
+              label: context.l10n.khatamGroupEnterCode,
               onTap: onJoin,
             ),
           ),
@@ -487,7 +499,7 @@ class _JoinStrip extends StatelessWidget {
           Expanded(
             child: _JoinCell(
               icon: LucideIcons.qrCode,
-              label: 'Scan QR',
+              label: context.l10n.khatamGroupScanQr,
               onTap: onScanQr,
             ),
           ),
@@ -555,6 +567,7 @@ class _EmptyHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return QfPlanSurface(
       padding: const EdgeInsets.all(20.0),
@@ -570,8 +583,8 @@ class _EmptyHero extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
             ),
-            child: const Text(
-              'Khatam bareng',
+            child: Text(
+              l10n.khatamGroupHeroTitle,
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 11.0,
@@ -582,7 +595,7 @@ class _EmptyHero extends StatelessWidget {
           ),
           const SizedBox(height: 16.0),
           Text(
-            'Satu khatam,\nbersama orang terdekat',
+            l10n.khatamGroupHeroSubtitle,
             style: typography.heading.copyWith(
               color: Colors.white,
               fontSize: 24.0,
@@ -593,8 +606,7 @@ class _EmptyHero extends StatelessWidget {
           ),
           const SizedBox(height: 10.0),
           Text(
-            'Tiap orang membaca di waktu dan ritmenya sendiri. Kemajuan '
-            'kelompok terlihat tanpa harus saling mengawasi.',
+            l10n.khatamGroupHeroBody,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.62),
               fontSize: 13.0,
@@ -634,7 +646,7 @@ class _HeroCta extends StatelessWidget {
       variant: QfButtonVariant.light,
       size: QfButtonSize.lg,
       icon: LucideIcons.plus,
-      label: 'Buat grup baru',
+      label: context.l10n.khatamGroupCreateNew,
       expand: true,
     );
   }
@@ -661,6 +673,7 @@ class _GroupPreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Container(
       width: double.infinity,
@@ -719,7 +732,7 @@ class _GroupPreviewCard extends StatelessWidget {
               const SizedBox(width: 10.0),
               Expanded(
                 child: Text(
-                  '4 anggota, porsi terbagi',
+                  l10n.khatamGroupExampleMembers,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
@@ -736,7 +749,7 @@ class _GroupPreviewCard extends StatelessWidget {
             children: [
               Flexible(
                 child: Text(
-                  'Kemajuan kelompok',
+                  l10n.khatamGroupGroupProgress,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
@@ -825,7 +838,7 @@ class _ModeRow extends StatelessWidget {
                   children: [
                     const SizedBox(height: 1.0),
                     Text(
-                      mode.label,
+                      mode.localizedLabel(context.l10n),
                       style: typography.body.copyWith(
                         color: colors.ink,
                         fontWeight: FontWeight.w600,
@@ -834,7 +847,7 @@ class _ModeRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 3.0),
                     Text(
-                      mode.description,
+                      mode.localizedDescription(context.l10n),
                       style: typography.caption.copyWith(
                         color: colors.muted,
                         fontSize: 12.5,
@@ -868,6 +881,7 @@ class _HomeError extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Center(
       child: Padding(
@@ -878,7 +892,7 @@ class _HomeError extends StatelessWidget {
             Icon(LucideIcons.cloudOff, size: 30.0, color: colors.muted),
             const SizedBox(height: QurafySpacing.space4),
             Text(
-              'Grup belum dapat dimuat',
+              l10n.khatamGroupLoadFailed,
               textAlign: TextAlign.center,
               style: typography.heading.copyWith(
                 color: colors.ink,
@@ -900,7 +914,7 @@ class _HomeError extends StatelessWidget {
               onPressed: onRetry,
               variant: QfButtonVariant.secondary,
               size: QfButtonSize.md,
-              label: 'Coba lagi',
+              label: context.l10n.commonRetry,
             ),
           ],
         ),

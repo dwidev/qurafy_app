@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/tajweed_colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
@@ -10,6 +11,11 @@ import 'package:qurafy_app/core/widgets/reader/qf_word_tooltip.dart';
 import 'package:qurafy_app/features/quran/domain/entities/verse.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
+  locale: const Locale('id'),
+
+  supportedLocales: AppLocalizations.supportedLocales,
+
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
   theme: QurafyTheme.light,
   home: Scaffold(body: child),
 );

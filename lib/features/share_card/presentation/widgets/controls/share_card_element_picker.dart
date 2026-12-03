@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../core/extensions/context_extension.dart';
+
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/widgets/chips/qf_pill.dart';
 
@@ -48,43 +50,48 @@ class ShareCardElementPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Wrap(
       spacing: QurafySpacing.space2,
       runSpacing: QurafySpacing.space2,
       children: [
-        QfPill(label: 'Logo Qurafy', isSelected: true, onTap: () {}),
         QfPill(
-          label: 'Nama surah',
+          label: l10n.shareCardElementWatermark,
+          isSelected: true,
+          onTap: () {},
+        ),
+        QfPill(
+          label: l10n.shareCardElementSurah,
           isSelected: surahName,
           onTap: () => onSurahNameChanged(!surahName),
         ),
         if (arabic != null && onArabicChanged != null)
           QfPill(
-            label: 'Teks ayat',
+            label: l10n.shareCardElementVerse,
             isSelected: arabic!,
             onTap: () => onArabicChanged!(!arabic!),
           ),
         if (translation != null && onTranslationChanged != null)
           QfPill(
-            label: 'Terjemahan',
+            label: l10n.shareCardElementTranslation,
             isSelected: translation!,
             onTap: () => onTranslationChanged!(!translation!),
           ),
         if (plan != null && onPlanChanged != null)
           QfPill(
-            label: 'Nama plan',
+            label: l10n.shareCardElementPlan,
             isSelected: plan!,
             onTap: () => onPlanChanged!(!plan!),
           ),
         if (day != null && onDayChanged != null)
           QfPill(
-            label: 'Hari',
+            label: l10n.shareCardElementDay,
             isSelected: day!,
             onTap: () => onDayChanged!(!day!),
           ),
         if (streak != null && onStreakChanged != null)
           QfPill(
-            label: 'Streak',
+            label: l10n.shareCardElementStreak,
             isSelected: streak!,
             onTap: () => onStreakChanged!(!streak!),
           ),

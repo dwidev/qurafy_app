@@ -41,6 +41,7 @@ class PlayerSourceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = context.l10n;
 
     return QfSurfaceCard(
       radius: 16.0,
@@ -48,8 +49,8 @@ class PlayerSourceCard extends StatelessWidget {
         children: [
           _SourceRow(
             leading: _ReciterAvatar(reciter: reciter),
-            title: 'Qari murottal',
-            value: reciter?.displayName ?? 'Pilih qari',
+            title: l10n.playerSourceReciterTitle,
+            value: reciter?.displayName ?? l10n.playerSelectReciter,
             badge: reciter?.style,
             onTap: onSelectQari,
           ),
@@ -68,9 +69,9 @@ class PlayerSourceCard extends StatelessWidget {
                 color: colors.muted,
               ),
             ),
-            title: 'Surah',
-            value: 'Pilih surah',
-            badge: '$surahCount surah',
+            title: l10n.playerSourceSurahTitle,
+            value: l10n.playerSelectSurah,
+            badge: l10n.playerSurahCount(surahCount),
             onTap: onSelectSurah,
           ),
           Divider(height: 1.0, thickness: 1.0, color: colors.edgeSoft),
@@ -92,8 +93,10 @@ class PlayerSourceCard extends StatelessWidget {
                     : colors.accent,
               ),
             ),
-            title: 'Suara latar',
-            value: ambientLoading ? 'Memuat...' : ambient.label,
+            title: l10n.playerAmbientSound,
+            value: ambientLoading
+                ? l10n.playerLoading
+                : ambientSoundLabel(l10n, ambient),
             badge:
                 sleepTimerLabel ??
                 (ambientLoading || ambient == AmbientSound.none

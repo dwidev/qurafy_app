@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_reciter_audio_avatar.dart';
 import 'package:qurafy_app/features/quran/presentation/pages/quran_reader_header_delegate.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 Widget _buildHeader({
   required bool isAudioPlaying,
@@ -12,6 +13,9 @@ Widget _buildHeader({
   VoidCallback? onTajweedInfoPressed,
 }) {
   return MaterialApp(
+    locale: const Locale('id'),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
     theme: QurafyTheme.light,
     home: Scaffold(
       body: CustomScrollView(

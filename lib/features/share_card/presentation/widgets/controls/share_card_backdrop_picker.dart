@@ -8,6 +8,7 @@ import '../../../../../core/widgets/qf_pro_badge.dart';
 import '../../../domain/constants/share_card_pro_catalog.dart';
 import '../../share_card_data.dart';
 import '../../share_card_pro_access.dart';
+import '../../share_card_labels.dart';
 import '../share_card_gradient.dart';
 import 'share_card_backdrop_slider.dart';
 import 'share_card_section_label.dart';
@@ -60,6 +61,7 @@ class ShareCardBackdropPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colors = context.colors;
 
     return Column(
@@ -68,7 +70,9 @@ class ShareCardBackdropPicker extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: ShareCardSectionLabel(text: 'Transparan')),
+            Expanded(
+              child: ShareCardSectionLabel(text: l10n.shareCardTransparent),
+            ),
             Switch(
               value: transparent,
               onChanged: onTransparentChanged,
@@ -83,11 +87,14 @@ class ShareCardBackdropPicker extends StatelessWidget {
         if (transparent) ...[
           const SizedBox(height: QurafySpacing.space2),
           Text(
-            'Hanya komponen kartu yang digambar. PNG diekspor tanpa latar.',
+            l10n.shareCardTransparentHint,
             style: context.typography.caption.copyWith(color: colors.faint),
           ),
         ] else ...[
-          ShareCardSectionLabel(text: 'Foto', value: selected.label),
+          ShareCardSectionLabel(
+            text: l10n.shareCardPhotoLabel,
+            value: shareCardBackdropLabel(selected, l10n),
+          ),
           const SizedBox(height: QurafySpacing.space2),
           SizedBox(
             height: 58.0,
@@ -108,7 +115,7 @@ class ShareCardBackdropPicker extends StatelessWidget {
                 return Semantics(
                   button: true,
                   selected: isSelected,
-                  label: backdrop.label,
+                  label: shareCardBackdropLabel(backdrop, l10n),
                   child: GestureDetector(
                     key: ValueKey(backdrop),
                     onTap: isLocked
@@ -170,7 +177,7 @@ class ShareCardBackdropPicker extends StatelessWidget {
           if (selected != ShareCardBackdrop.none) ...[
             const SizedBox(height: QurafySpacing.space3),
             ShareCardBackdropSlider(
-              label: 'Opasitas foto',
+              label: l10n.shareCardOpacityLabel,
               value: opacity,
               min: 0.15,
               max: 0.95,
@@ -179,18 +186,22 @@ class ShareCardBackdropPicker extends StatelessWidget {
             ),
             const SizedBox(height: QurafySpacing.space4),
             ShareCardBackdropSlider(
-              label: 'Blur foto',
+              label: l10n.shareCardBlurLabel,
               value: blur,
               min: 0.0,
               max: 24.0,
-              valueLabel: blur < 0.5 ? 'Mati' : blur.round().toString(),
+              valueLabel: blur < 0.5
+                  ? l10n.shareCardOff
+                  : blur.round().toString(),
               onChanged: onBlurChanged,
             ),
           ],
           const SizedBox(height: QurafySpacing.space3),
           ShareCardSectionLabel(
-            text: 'Gradien',
-            value: gradient?.label ?? 'Tanpa',
+            text: l10n.shareCardGradientLabel,
+            value: gradient == null
+                ? l10n.shareCardNone
+                : shareCardGradientLabel(gradient!, l10n),
           ),
           const SizedBox(height: QurafySpacing.space2),
           SizedBox(
@@ -217,7 +228,9 @@ class ShareCardBackdropPicker extends StatelessWidget {
                 return Semantics(
                   button: true,
                   selected: isSelected,
-                  label: item?.label ?? 'Tanpa gradien',
+                  label: item == null
+                      ? l10n.shareCardNoGradient
+                      : shareCardGradientLabel(item, l10n),
                   child: GestureDetector(
                     key: isNone
                         ? const ValueKey('gradient-none')
@@ -293,7 +306,7 @@ class ShareCardBackdropPicker extends StatelessWidget {
           const SizedBox(height: QurafySpacing.space3),
           if (gradient != null && selected != ShareCardBackdrop.none)
             ShareCardBackdropSlider(
-              label: 'Kepekatan gradien',
+              label: l10n.shareCardGradientStrength,
               value: gradientOpacity,
               min: 0.1,
               max: 1.0,
@@ -302,11 +315,13 @@ class ShareCardBackdropPicker extends StatelessWidget {
             ),
           const SizedBox(height: QurafySpacing.space4),
           ShareCardBackdropSlider(
-            label: 'Efek cahaya',
+            label: l10n.shareCardGlow,
             value: glow,
             min: 0.0,
             max: 1.0,
-            valueLabel: glow < 0.01 ? 'Mati' : '${(glow * 100).round()}%',
+            valueLabel: glow < 0.01
+                ? l10n.shareCardOff
+                : '${(glow * 100).round()}%',
             onChanged: onGlowChanged,
           ),
         ],

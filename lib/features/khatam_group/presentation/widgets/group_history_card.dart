@@ -3,10 +3,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/utils/date_formatters.dart';
 
 import '../../domain/entities/khatam_group_archive_summary.dart';
 import '../../domain/entities/khatam_group_member.dart';
+import '../l10n/khatam_group_labels.dart';
 import 'group_member_avatar.dart';
 
 /// Kartu riwayat satu grup — dipakai bersama oleh seksi ringkas di layar
@@ -90,8 +90,11 @@ class GroupHistoryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3.0),
                 Text(
-                  '${group.mode.label} · ${summary.memberCount} anggota · '
-                  '${formatShortDate(group.targetDate)}',
+                  context.l10n.khatamGroupHistoryCardMeta(
+                    group.mode.localizedLabel(context.l10n),
+                    summary.memberCount,
+                    khatamGroupShortDate(context.l10n, group.targetDate),
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
@@ -196,7 +199,7 @@ class _ProgressLine extends StatelessWidget {
           children: [
             Flexible(
               child: Text(
-                '$done dari $total porsi',
+                context.l10n.khatamGroupPortionsOf(done, total),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: typography.caption.copyWith(
@@ -269,7 +272,7 @@ class _StatusBadge extends StatelessWidget {
           Icon(icon, size: 12.0, color: fg),
           const SizedBox(width: 4.0),
           Text(
-            summary.statusLabel,
+            summary.localizedStatusLabel(context.l10n),
             style: typography.caption.copyWith(
               color: fg,
               fontWeight: FontWeight.w700,

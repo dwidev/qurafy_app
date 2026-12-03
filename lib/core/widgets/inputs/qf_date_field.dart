@@ -71,9 +71,9 @@ class QfDateField extends StatelessWidget {
                   ),
                   if (isToday) ...[
                     const SizedBox(width: 5.0),
-                    const Flexible(
+                    Flexible(
                       child: QfDateBadge(
-                        text: 'Hari ini',
+                        text: context.l10n.coreTodayLabel,
                         tone: QfDateBadgeTone.accent,
                       ),
                     ),

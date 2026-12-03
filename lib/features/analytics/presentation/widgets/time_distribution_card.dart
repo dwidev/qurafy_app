@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/extensions/context_extension.dart';
+
 import 'prayer_time_card.dart';
 import '../../domain/entities/analytics_speed_insight.dart';
 
@@ -23,6 +25,7 @@ class TimeDistributionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final hasSpeed = averageMinutesPerPage > 0;
     final hasPrimeTime =
         primeTimeWindow.trim().isNotEmpty && primeTimeWindow.trim() != '-';
@@ -33,23 +36,46 @@ class TimeDistributionCard extends StatelessWidget {
       // antar periode sehingga perbandingan antar waktu terbaca tanpa baris
       // yang tiba-tiba hilang.
       buckets: [
-        PrayerTimeBucket(label: 'Subuh', percent: timeDistribution.subuh),
-        PrayerTimeBucket(label: 'Dhuha', percent: timeDistribution.dhuha),
-        PrayerTimeBucket(label: 'Dzuhur', percent: timeDistribution.dzuhur),
-        PrayerTimeBucket(label: 'Ashar', percent: timeDistribution.ashar),
-        PrayerTimeBucket(label: 'Maghrib', percent: timeDistribution.maghrib),
-        PrayerTimeBucket(label: 'Isya', percent: timeDistribution.isya),
-        PrayerTimeBucket(label: 'Malam', percent: timeDistribution.night),
+        PrayerTimeBucket(
+          label: l10n.analyticsPrayerSubuh,
+          percent: timeDistribution.subuh,
+        ),
+        PrayerTimeBucket(
+          label: l10n.analyticsPrayerDhuha,
+          percent: timeDistribution.dhuha,
+        ),
+        PrayerTimeBucket(
+          label: l10n.analyticsPrayerDzuhur,
+          percent: timeDistribution.dzuhur,
+        ),
+        PrayerTimeBucket(
+          label: l10n.analyticsPrayerAshar,
+          percent: timeDistribution.ashar,
+        ),
+        PrayerTimeBucket(
+          label: l10n.analyticsPrayerMaghrib,
+          percent: timeDistribution.maghrib,
+        ),
+        PrayerTimeBucket(
+          label: l10n.analyticsPrayerIsya,
+          percent: timeDistribution.isya,
+        ),
+        PrayerTimeBucket(
+          label: l10n.analyticsPrayerNight,
+          percent: timeDistribution.night,
+        ),
       ],
       stats: [
         PrayerTimeStat(
-          label: 'Kecepatan baca',
+          label: l10n.analyticsReadingSpeed,
           value: hasSpeed
-              ? '${_trimDecimal(averageMinutesPerPage)} mnt/hal'
+              ? l10n.analyticsMinutesPerPage(
+                  _trimDecimal(averageMinutesPerPage),
+                )
               : '-',
         ),
         PrayerTimeStat(
-          label: 'Waktu favorit',
+          label: l10n.analyticsFavoriteTime,
           value: hasPrimeTime ? primeTimeWindow : '-',
         ),
       ],

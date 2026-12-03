@@ -64,7 +64,7 @@ class _GroupPrivacyView extends StatelessWidget {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Privasi',
+          context.l10n.khatamGroupPrivacyTitle,
           style: typography.heading.copyWith(
             color: colors.ink,
             fontWeight: FontWeight.w600,
@@ -105,7 +105,7 @@ class _GroupPrivacyView extends StatelessWidget {
                         children: [
                           Text(
                             // Label aksi tetap: sakelar ON = menyembunyikan.
-                            'Sembunyikan kemajuanku dari grup',
+                            context.l10n.khatamGroupHideProgress,
                             style: typography.body.copyWith(
                               color: colors.ink,
                               fontWeight: FontWeight.w600,
@@ -116,8 +116,8 @@ class _GroupPrivacyView extends StatelessWidget {
                           Text(
                             // Sub-teks menyatakan keadaan saat ini dengan jujur.
                             !state.visibilityOn
-                                ? 'Anggota lain tidak bisa melihat progresmu.'
-                                : 'Saat ini anggota lain bisa melihat progresmu.',
+                                ? context.l10n.khatamGroupHiddenBody
+                                : context.l10n.khatamGroupVisibleBody,
                             style: typography.caption.copyWith(
                               color: colors.muted,
                               fontSize: 12.0,

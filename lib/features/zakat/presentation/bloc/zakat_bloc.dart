@@ -53,7 +53,7 @@ class ZakatBloc extends Bloc<ZakatEvent, ZakatState> {
       (failure) => emit(
         state.copyWith(
           isFetchingGoldPrice: false,
-          goldPriceFetchError: 'Harga emas gagal dimuat. Isi manual saja.',
+          hasGoldPriceFetchError: true,
         ),
       ),
       (goldPrice) => _recalculate(

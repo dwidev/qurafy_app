@@ -38,7 +38,8 @@ class StepIndicator extends StatelessWidget {
                 child: Semantics(
                   button: onTap != null,
                   selected: i == currentIndex,
-                  label: 'Langkah ${i + 1}: ${labels[i]}',
+                  label:
+                      '${context.l10n.hifzStepOf(i + 1, count)}: ${labels[i]}',
                   child: GestureDetector(
                     onTap: onTap == null ? null : () => onTap!(i),
                     behavior: HitTestBehavior.opaque,

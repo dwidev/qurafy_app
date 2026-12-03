@@ -63,3 +63,7 @@ fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output/
 vendor/bundle/
+
+# Generated localization output (flutter gen-l10n)
+lib/l10n/generated/
+l10n_untranslated.json

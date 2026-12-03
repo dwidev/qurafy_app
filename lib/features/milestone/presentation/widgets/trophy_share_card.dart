@@ -63,7 +63,7 @@ class TrophyShareCardTopBar extends StatelessWidget {
                         ),
                         const SizedBox(width: 6.0),
                         Text(
-                          'Kembali',
+                          context.l10n.milestoneBack,
                           style: typography.caption.copyWith(
                             fontSize: 12.0,
                             fontWeight: FontWeight.w600,
@@ -126,7 +126,7 @@ class TrophyShareCardHeader extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'PENCAPAIAN',
+                context.l10n.milestoneShareHeader,
                 style: typography.caption.copyWith(
                   fontSize: 9.0,
                   fontWeight: FontWeight.w600,
@@ -383,6 +383,7 @@ class TrophyShareCardBottomActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return SizedBox(
       width: cardWidth,
       height: 76.0 * morph,
@@ -400,22 +401,22 @@ class TrophyShareCardBottomActions extends StatelessWidget {
                 children: [
                   QfCircleButton(
                     icon: LucideIcons.palette,
-                    label: 'Edit',
+                    label: l10n.milestoneActionEdit,
                     onTap: onEdit,
                   ),
                   QfCircleButton(
                     icon: LucideIcons.download,
-                    label: 'Simpan',
+                    label: l10n.milestoneActionSave,
                     onTap: onSave,
                   ),
                   QfCircleButton(
                     icon: LucideIcons.share2,
-                    label: 'Bagikan',
+                    label: l10n.milestoneShare,
                     onTap: onShare,
                   ),
                   QfCircleButton(
                     icon: LucideIcons.copy,
-                    label: 'Salin Teks',
+                    label: l10n.milestoneActionCopyText,
                     onTap: onCopyText,
                   ),
                 ],
@@ -524,7 +525,7 @@ class TrophyShareCardEditBar extends StatelessWidget {
                   TextButton(
                     onPressed: onDone,
                     child: Text(
-                      'Selesai',
+                      context.l10n.milestoneActionDone,
                       style: typography.body.copyWith(
                         fontSize: 13.0,
                         fontWeight: FontWeight.w600,

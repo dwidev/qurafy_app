@@ -37,6 +37,7 @@ class KhatamEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = context.l10n;
 
     final listView = ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -55,8 +56,8 @@ class KhatamEmptyState extends StatelessWidget {
         // Jalan tercepat masuk: satu ketukan, form langsung sesuai. Karena itu
         // ia tampil tepat di bawah hero, sebelum penjelasan apa pun.
         _SectionLabel(
-          text: 'MULAI DARI TEMPLATE',
-          trailing: '${KhatamPlanTemplate.all.length} pilihan',
+          text: l10n.khatamEmptyTemplatesSection,
+          trailing: l10n.khatamTemplateChoices(KhatamPlanTemplate.all.length),
         ),
         const SizedBox(height: QurafySpacing.space1),
         for (var i = 0; i < KhatamPlanTemplate.all.length; i++) ...[
@@ -77,21 +78,21 @@ class KhatamEmptyState extends StatelessWidget {
         // Penjelasan, bukan aksi — jadi disajikan sebagai tiga baris tenang
         // berikon, bukan kartu atau daftar bernomor yang berebut perhatian
         // dengan tombol utama.
-        _SectionLabel(text: 'CARA KERJANYA'),
+        _SectionLabel(text: l10n.khatamEmptyHowItWorksSection),
         const SizedBox(height: QurafySpacing.space3),
-        const _HowItWorksRow(
+        _HowItWorksRow(
           icon: LucideIcons.compass,
-          text: 'Tentukan titik mulai: Juz, Surah:Ayat, atau Halaman.',
+          text: l10n.khatamEmptyHowStart,
         ),
         const SizedBox(height: QurafySpacing.space3),
-        const _HowItWorksRow(
+        _HowItWorksRow(
           icon: LucideIcons.calendarRange,
-          text: 'Pilih durasi atau tanggal selesai — sisanya dihitung Qurafy.',
+          text: l10n.khatamEmptyHowDuration,
         ),
         const SizedBox(height: QurafySpacing.space3),
-        const _HowItWorksRow(
+        _HowItWorksRow(
           icon: LucideIcons.bookOpenCheck,
-          text: 'Ikuti porsi harian sampai khatam. Bacaanmu tercatat rapi.',
+          text: l10n.khatamEmptyHowDaily,
         ),
       ],
     );
@@ -160,6 +161,7 @@ class _PlanEmptyHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return QfPlanSurface(
       padding: const EdgeInsets.all(20.0),
@@ -175,9 +177,9 @@ class _PlanEmptyHero extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
             ),
-            child: const Text(
-              'KHATAM PLANNER',
-              style: TextStyle(
+            child: Text(
+              l10n.khatamPlannerTitle.toUpperCase(),
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 10.0,
                 fontWeight: FontWeight.bold,
@@ -187,7 +189,7 @@ class _PlanEmptyHero extends StatelessWidget {
           ),
           const SizedBox(height: 16.0),
           Text(
-            'Khatam sekali,\nsatu ayat tiap hari',
+            l10n.khatamEmptyHeroHeadline,
             style: typography.heading.copyWith(
               color: Colors.white,
               fontSize: 24.0,
@@ -198,8 +200,7 @@ class _PlanEmptyHero extends StatelessWidget {
           ),
           const SizedBox(height: 10.0),
           Text(
-            'Buat targetmu, dan Qurafy menyusun jadwal bacaan harian sampai '
-            'kamu khatam.',
+            l10n.khatamEmptyHeroSubtitle,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.62),
               fontSize: 13.0,
@@ -233,7 +234,7 @@ class _HeroCta extends StatelessWidget {
       variant: QfButtonVariant.light,
       size: QfButtonSize.lg,
       icon: LucideIcons.plus,
-      label: 'Buat rencana khatam',
+      label: context.l10n.khatamCreateSubmitCta,
       expand: true,
     );
   }
@@ -251,6 +252,7 @@ class _PlanPreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Container(
       width: double.infinity,
@@ -276,7 +278,7 @@ class _PlanPreviewCard extends StatelessWidget {
               const SizedBox(width: 8.0),
               Expanded(
                 child: Text(
-                  'Juz 12 · Hal. 231',
+                  l10n.khatamEmptyPreviewPosition,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
@@ -294,7 +296,7 @@ class _PlanPreviewCard extends StatelessWidget {
             children: [
               Flexible(
                 child: Text(
-                  'JADWAL HARIAN',
+                  l10n.khatamEmptyPreviewSchedule,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
@@ -307,7 +309,7 @@ class _PlanPreviewCard extends StatelessWidget {
               ),
               const SizedBox(width: QurafySpacing.space2),
               Text(
-                'Hari 12',
+                l10n.khatamEmptyPreviewDay,
                 style: typography.heading.copyWith(
                   color: Colors.white,
                   fontSize: 14.0,
@@ -341,7 +343,7 @@ class _PlanPreviewCard extends StatelessWidget {
           ),
           const SizedBox(height: 8.0),
           Text(
-            'Hari 12 dari 30 · sekitar 20 halaman hari ini',
+            l10n.khatamEmptyPreviewProgress,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: typography.caption.copyWith(
@@ -397,7 +399,7 @@ class _TemplateRow extends StatelessWidget {
                   children: [
                     const SizedBox(height: 1.0),
                     Text(
-                      template.title,
+                      template.localizedTitle(context),
                       style: typography.body.copyWith(
                         color: colors.ink,
                         fontWeight: FontWeight.w600,
@@ -406,7 +408,7 @@ class _TemplateRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 3.0),
                     Text(
-                      template.subtitle,
+                      template.localizedSubtitle(context),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: typography.caption.copyWith(

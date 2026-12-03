@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
+import '../../../../core/localization/app_language.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/cards/qf_section_label.dart';
@@ -21,6 +23,7 @@ import '../../domain/entities/user_settings.dart';
 import '../bloc/settings_bloc.dart';
 import '../bloc/settings_event.dart';
 import '../bloc/settings_state.dart';
+import '../widgets/language_picker.dart';
 import '../widgets/reader_preferences_constants.dart';
 import '../widgets/settings_widgets.dart';
 
@@ -50,20 +53,22 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
     }
   }
 
-  String _getThemeLabel(String theme) {
+  String _getThemeLabel(BuildContext context, String theme) {
+    final l10n = context.l10n;
     switch (theme) {
       case 'light':
-        return 'Terang';
+        return l10n.settingsThemeLight;
       case 'dark':
-        return 'Gelap';
+        return l10n.settingsThemeDark;
       case 'system':
       default:
-        return 'Sistem';
+        return l10n.settingsThemeSystem;
     }
   }
 
   void _showThemePicker(BuildContext context, UserSettings currentSettings) {
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+    final l10n = context.l10n;
 
     void updateTheme(String theme) {
       context.read<SettingsBloc>().add(
@@ -75,8 +80,8 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
       showCupertinoModalPopup(
         context: context,
         builder: (dialogContext) => CupertinoActionSheet(
-          title: const Text('Pilih Tema Tampilan'),
-          message: const Text('Sesuaikan tema antarmuka aplikasi Qurafy.'),
+          title: Text(l10n.settingsThemePickerTitle),
+          message: Text(l10n.settingsThemePickerMessage),
           actions: [
             CupertinoActionSheetAction(
               onPressed: () {
@@ -86,7 +91,7 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('Terang (Light)'),
+                  Text(l10n.settingsThemeOptionLight),
                   if (currentSettings.theme == 'light') ...[
                     const SizedBox(width: 8),
                     const Icon(CupertinoIcons.checkmark_alt, size: 18),
@@ -102,7 +107,7 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('Gelap (Dark)'),
+                  Text(l10n.settingsThemeOptionDark),
                   if (currentSettings.theme == 'dark') ...[
                     const SizedBox(width: 8),
                     const Icon(CupertinoIcons.checkmark_alt, size: 18),
@@ -118,7 +123,7 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('Mengikuti Sistem (System)'),
+                  Text(l10n.settingsThemeOptionSystem),
                   if (currentSettings.theme == 'system') ...[
                     const SizedBox(width: 8),
                     const Icon(CupertinoIcons.checkmark_alt, size: 18),
@@ -130,7 +135,7 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
           cancelButton: CupertinoActionSheetAction(
             isDefaultAction: true,
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Batal'),
+            child: Text(l10n.commonCancel),
           ),
         ),
       );
@@ -156,11 +161,11 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
               Row(
                 children: [
                   Text(
-                    'Pilih Tema Tampilan',
+                    l10n.settingsThemePickerTitle,
                     style: typography.body.copyWith(
                       fontWeight: FontWeight.bold,
                       color: colors.ink,
-                      fontSize: 18,
+                      fontSize: 18.0,
                     ),
                   ),
                   const Spacer(),
@@ -172,7 +177,7 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
               ),
               const SizedBox(height: 12),
               ListTile(
-                title: const Text('Terang (Light)'),
+                title: Text(l10n.settingsThemeOptionLight),
                 trailing: currentSettings.theme == 'light'
                     ? Icon(Icons.check_circle, color: colors.accent)
                     : null,
@@ -182,7 +187,7 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                 },
               ),
               ListTile(
-                title: const Text('Gelap (Dark)'),
+                title: Text(l10n.settingsThemeOptionDark),
                 trailing: currentSettings.theme == 'dark'
                     ? Icon(Icons.check_circle, color: colors.accent)
                     : null,
@@ -192,7 +197,7 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                 },
               ),
               ListTile(
-                title: const Text('Mengikuti Sistem (System)'),
+                title: Text(l10n.settingsThemeOptionSystem),
                 trailing: currentSettings.theme == 'system'
                     ? Icon(Icons.check_circle, color: colors.accent)
                     : null,
@@ -209,12 +214,13 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
   }
 
   Future<void> _showLogoutDialog(BuildContext context) async {
+    final l10n = context.l10n;
     final confirmed = await QfNativeConfirmDialog.show(
       context: context,
-      title: 'Keluar dari Akun',
-      message: 'Apakah Anda yakin ingin keluar? Anda perlu login kembali untuk mengakses target khatam Anda.',
-      confirmLabel: 'Keluar',
-      cancelLabel: 'Batal',
+      title: l10n.settingsLogoutTitle,
+      message: l10n.settingsLogoutMessage,
+      confirmLabel: l10n.settingsLogoutConfirm,
+      cancelLabel: l10n.commonCancel,
       isDestructive: true,
     );
 
@@ -228,6 +234,7 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return BlocConsumer<AuthBloc, AuthState>(
       listener: (context, state) {
@@ -240,11 +247,11 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
         final userName =
             (authState is Authenticated && authState.user.name.isNotEmpty)
             ? authState.user.name
-            : 'Pengguna Qurafy';
+            : l10n.settingsGuestName;
         final userEmail =
             (authState is Authenticated && authState.user.email.isNotEmpty)
             ? authState.user.email
-            : 'Belum masuk';
+            : l10n.settingsGuestEmail;
         // Foto profil dari `/auth` (§1.1). `null` sah — kartu menampilkan
         // inisial selama pengguna belum punya foto.
         final userPhoto = authState is Authenticated
@@ -282,7 +289,7 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       // bukan 28sp bold: bobot hanya w500 dan penekanan datang
                       // dari warna `ink` serta ruang kosong di sekitarnya.
                       Text(
-                        'Pengaturan',
+                        l10n.settingsTitle,
                         style: typography.heading.copyWith(
                           fontWeight: FontWeight.w500,
                           color: colors.ink,
@@ -322,34 +329,34 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       // 3. Aktivitas & Pengingat
                       // Label seksi memakai `QfSectionLabel` — satu bentuk untuk
                       // seluruh app (sentence case, `muted`, w500, 13px).
-                      const QfSectionLabel('Aktivitas'),
+                      QfSectionLabel(l10n.settingsSectionActivity),
                       const SizedBox(height: QurafySpacing.space1),
                       SettingsGroup(
                         children: [
                           SettingsItem(
                             icon: LucideIcons.barChart2,
-                            title: 'Statistik & Analisis',
+                            title: l10n.settingsAnalytics,
                             onTap: () {
                               context.push(AppRouter.analyticsPath);
                             },
                           ),
                           SettingsItem(
                             icon: LucideIcons.calendarDays,
-                            title: 'Kalender Journey',
+                            title: l10n.settingsJourneyCalendar,
                             onTap: () {
                               context.push(AppRouter.journeyCalendarPath);
                             },
                           ),
                           SettingsItem(
                             icon: LucideIcons.bell,
-                            title: 'Pemberitahuan & Pengingat',
+                            title: l10n.settingsNotifications,
                             onTap: () {
                               context.push(AppRouter.notificationSettingsPath);
                             },
                           ),
                           SettingsItem(
                             icon: LucideIcons.volume2,
-                            title: 'Suara adzan',
+                            title: l10n.settingsAdhanSound,
                             onTap: () {
                               context.push(AppRouter.adhanSettingsPath);
                             },
@@ -359,13 +366,13 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       const SizedBox(height: QurafySpacing.space4 + 4),
 
                       // 4. Preferensi Baca
-                      const QfSectionLabel('Preferensi Baca'),
+                      QfSectionLabel(l10n.settingsSectionReading),
                       const SizedBox(height: QurafySpacing.space1),
                       SettingsGroup(
                         children: [
                           SettingsItem(
                             icon: LucideIcons.slidersHorizontal,
-                            title: 'Preferensi Bacaan',
+                            title: l10n.settingsReaderPreferences,
                             trailingText:
                                 '$currentFontTitle · ${currentFontSize}pt',
                             onTap: () {
@@ -374,38 +381,49 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                           ),
                           SettingsItem(
                             icon: LucideIcons.moon,
-                            title: 'Tema',
-                            trailingText: _getThemeLabel(settings.theme),
+                            title: l10n.settingsTheme,
+                            trailingText: _getThemeLabel(
+                              context,
+                              settings.theme,
+                            ),
                             onTap: () {
                               _showThemePicker(context, settings);
                             },
+                          ),
+                          BlocBuilder<LocaleCubit, AppLanguage>(
+                            builder: (context, language) => SettingsItem(
+                              icon: LucideIcons.languages,
+                              title: l10n.settingsLanguage,
+                              trailingText: language.nativeName,
+                              onTap: () => showLanguagePicker(context),
+                            ),
                           ),
                         ],
                       ),
                       const SizedBox(height: QurafySpacing.space4 + 4),
 
                       // 5. Alat Bantu
-                      const QfSectionLabel('Alat Bantu'),
+                      QfSectionLabel(l10n.settingsSectionTools),
                       const SizedBox(height: QurafySpacing.space1),
                       SettingsGroup(
                         children: [
                           SettingsItem(
                             icon: LucideIcons.compass,
-                            title: 'Arah Kiblat',
+                            title: l10n.settingsQibla,
                             onTap: () {
                               context.push(AppRouter.qiblaPath);
                             },
                           ),
                           SettingsItem(
                             icon: LucideIcons.calculator,
-                            title: 'Kalkulator Zakat',
+                            title: l10n.settingsZakat,
                             onTap: () {
                               context.push(AppRouter.zakatCalculatorPath);
                             },
                           ),
                           SettingsItem(
                             icon: LucideIcons.circleDot,
-                            title: 'Tasbih digital',
+                            title: l10n.settingsTasbih,
                             onTap: () {
                               context.push(AppRouter.zikirCounterPath);
                             },
@@ -415,45 +433,45 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       const SizedBox(height: QurafySpacing.space4 + 4),
 
                       // 6. Lainnya Group
-                      const QfSectionLabel('Lainnya'),
+                      QfSectionLabel(l10n.settingsSectionOther),
                       const SizedBox(height: QurafySpacing.space1),
                       SettingsGroup(
                         children: [
                           SettingsItem(
                             icon: LucideIcons.creditCard,
-                            title: 'Kelola Langganan',
+                            title: l10n.settingsManageSubscription,
                             onTap: () {
                               context.push(AppRouter.manageSubscriptionPath);
                             },
                           ),
                           SettingsItem(
                             icon: LucideIcons.shieldAlert,
-                            title: 'Kebijakan Privasi',
+                            title: l10n.settingsPrivacyPolicy,
                             onTap: () {
                               context.push(LegalPage.privacyPath);
                             },
                           ),
                           SettingsItem(
                             icon: LucideIcons.fileText,
-                            title: 'Syarat & Ketentuan',
+                            title: l10n.settingsTerms,
                             onTap: () {
                               context.push(LegalPage.termsPath);
                             },
                           ),
                           SettingsItem(
                             icon: LucideIcons.info,
-                            title: 'Versi aplikasi',
+                            title: l10n.settingsAppVersion,
                           ),
                         ],
                       ),
                       const SizedBox(height: QurafySpacing.space4 + 4.0),
-                      const QfSectionLabel('Dukungan'),
+                      QfSectionLabel(l10n.settingsSectionSupport),
                       const SizedBox(height: QurafySpacing.space1),
                       SettingsGroup(
                         children: [
                           SettingsItem(
                             icon: LucideIcons.heartHandshake,
-                            title: 'Dukung Qurafy',
+                            title: l10n.settingsSupportQurafy,
                             onTap: () {
                               context.push(AppRouter.supportQurafyPath);
                             },

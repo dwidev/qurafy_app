@@ -44,6 +44,31 @@ String formatReadingDurationVerbose(ReadingDuration duration) {
   return formatKhatamDuration(hours, minutes);
 }
 
+/// Versi terlokalisasi dari [formatKhatamDuration].
+String formatKhatamDurationLocalized(
+  BuildContext context,
+  int hours,
+  int minutes,
+) {
+  final l10n = context.l10n;
+  if (hours == 0) return l10n.khatamDurationMinutesOnly(minutes);
+  if (minutes == 0) return l10n.khatamDurationHoursOnly(hours);
+  return l10n.khatamDurationHoursMinutes(hours, minutes);
+}
+
+/// Versi terlokalisasi dari [formatReadingDurationVerbose].
+String formatReadingDurationVerboseLocalized(
+  BuildContext context,
+  ReadingDuration duration,
+) {
+  if (duration.minutes <= 0) {
+    return context.l10n.khatamDurationMinutesOnly(0);
+  }
+  final hours = duration.minutes ~/ 60;
+  final minutes = duration.minutes % 60;
+  return formatKhatamDurationLocalized(context, hours, minutes);
+}
+
 /// Satu kartu ringkasan arsip: tanggal, durasi, seluruh angka, dan titik mulai.
 ///
 /// Semuanya dalam **satu permukaan**. Dua kartu terpisah (pembuka + rincian)
@@ -81,17 +106,21 @@ class KhatamArchiveHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final metrics = <KhatamSummaryMetric>[
       KhatamSummaryMetric(
         icon: Icons.menu_book_outlined,
-        label: 'Halaman dibaca',
+        label: l10n.khatamArchivePagesReadLabel,
         value: '${archive.pagesRead}',
       ),
       KhatamSummaryMetric(
         icon: Icons.schedule_outlined,
-        label: 'Waktu baca',
-        value: formatReadingDurationVerbose(archive.totalReading),
+        label: l10n.khatamLabelReadingTime,
+        value: formatReadingDurationVerboseLocalized(
+          context,
+          archive.totalReading,
+        ),
       ),
       ...extraMetrics,
     ];
@@ -107,7 +136,6 @@ class KhatamArchiveHeroCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Konteks: rentang tanggal ─────────────────────────────────
           Text(
             dateRange,
             style: typography.caption.copyWith(
@@ -120,7 +148,6 @@ class KhatamArchiveHeroCard extends StatelessWidget {
           ),
           const SizedBox(height: 5.0),
 
-          // ── Durasi sebagai fokus tunggal ─────────────────────────────
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -129,9 +156,6 @@ class KhatamArchiveHeroCard extends StatelessWidget {
                 primaryValue,
                 style: typography.fontVoice.copyWith(
                   fontSize: 42.0,
-                  // Satu-satunya elemen tebal di kartu ini. Huruf suara sudah
-                  // punya karakter kuat, jadi w600 cukup — bold penuh membuat
-                  // kartu terasa berat.
                   fontWeight: FontWeight.w600,
                   color: colors.ink,
                   height: 1.0,
@@ -158,7 +182,6 @@ class KhatamArchiveHeroCard extends StatelessWidget {
             child: QfCardDivider(),
           ),
 
-          // ── Seluruh angka dalam grid ─────────────────────────────────
           KhatamMetricGrid(metrics: metrics),
 
           const Padding(
@@ -166,11 +189,8 @@ class KhatamArchiveHeroCard extends StatelessWidget {
             child: QfCardDivider(),
           ),
 
-          // ── Titik mulai ──────────────────────────────────────────────
-          // Dibaca sebagai keterangan, bukan angka: isinya gabungan halaman +
-          // surah + juz yang tidak pas bila dipaksa jadi sel grid.
           Text(
-            'Titik mulai',
+            l10n.khatamArchiveStartPointLabel,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 11.0,
@@ -190,11 +210,9 @@ class KhatamArchiveHeroCard extends StatelessWidget {
             ),
           ),
 
-          // Asal-usul titik mulai: satu baris tenang, bukan dua sel grid.
-          // "manual" dan "estimated" dibaca manusia, bukan diteruskan mentah.
           const SizedBox(height: 4.0),
           Text(
-            _sourceCaption(archive),
+            _sourceCaption(context, archive),
             style: typography.caption.copyWith(
               color: colors.faint,
               fontSize: 11.0,
@@ -209,17 +227,18 @@ class KhatamArchiveHeroCard extends StatelessWidget {
   /// Satu kalimat tentang asal titik mulai, termasuk penyesuaian jadwal bila
   /// angkanya diketahui. Arsip lama (`adjustmentCount == null`) tidak diberi
   /// angka palsu — hanya sumbernya yang ditulis.
-  static String _sourceCaption(KhatamArchive archive) {
+  static String _sourceCaption(BuildContext context, KhatamArchive archive) {
+    final l10n = context.l10n;
     final source = switch (archive.startSource.toLowerCase()) {
-      'manual' => 'Ditentukan sendiri',
-      'estimated' || 'estimate' => 'Diperkirakan dari posisi terakhir',
+      'manual' => l10n.khatamSourceManual,
+      'estimated' || 'estimate' => l10n.khatamSourceEstimated,
       _ => archive.startSource,
     };
 
     final adjustments = archive.adjustmentCount;
     if (adjustments == null) return source;
-    if (adjustments == 0) return '$source · tanpa penyesuaian';
-    return '$source · $adjustments kali penyesuaian';
+    if (adjustments == 0) return l10n.khatamSourceNoAdjustments(source);
+    return l10n.khatamSourceWithAdjustments(source, adjustments);
   }
 }
 

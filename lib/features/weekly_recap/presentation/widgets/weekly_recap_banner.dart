@@ -46,16 +46,20 @@ class WeeklyRecapBanner extends StatelessWidget {
   /// Bareng. Kartu ini sengaja satu baris: menambahkan baris kedua untuk
   /// pecahan akan mengubahnya dari ringkasan menjadi tabel, padahal rincian
   /// lengkapnya sudah ada di halaman rekap.
-  String get _subtitle {
-    if (!recap.hasGroupReading) return 'menit baca \u00b7 ${recap.weekLabel}';
+  String _subtitle(BuildContext context) {
+    final l10n = context.l10n;
+    if (!recap.hasGroupReading) {
+      return l10n.recapBannerSubtitle(recap.weekLabel);
+    }
     final group = recap.totalGroupReading.minutes;
-    return 'menit baca \u00b7 $group mnt bersama grup \u00b7 ${recap.weekLabel}';
+    return l10n.recapBannerSubtitleWithGroup(group, recap.weekLabel);
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return HomeCard(
       onTap: onTapDetail,
@@ -70,7 +74,7 @@ class WeeklyRecapBanner extends StatelessWidget {
               const SizedBox(width: QurafySpacing.space2),
               Expanded(
                 child: Text(
-                  'Rekap pekan lalu',
+                  l10n.recapBannerTitle,
                   style: typography.caption.copyWith(
                     color: colors.accent,
                     fontWeight: FontWeight.w600,
@@ -108,7 +112,7 @@ class WeeklyRecapBanner extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  _subtitle,
+                  _subtitle(context),
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 12.5,

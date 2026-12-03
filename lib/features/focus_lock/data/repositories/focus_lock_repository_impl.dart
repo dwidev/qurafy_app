@@ -113,7 +113,7 @@ class FocusLockRepositoryImpl implements FocusLockRepository {
     final blob = config.selectionBlob;
     if (blob == null || blob.isEmpty) {
       throw PlatformException(
-        code: 'INVALID_SELECTION',
+        code: 'EMPTY_SELECTION',
         message: 'Pilihan aplikasi kosong, pilih ulang aplikasi yang dikunci.',
       );
     }
@@ -126,7 +126,7 @@ class FocusLockRepositoryImpl implements FocusLockRepository {
   /// `false` sudah dipakai untuk "user belum memilih apa pun", sedangkan sesi
   /// baca yang berjalan tanpa shield adalah kegagalan fitur.
   PlatformException _applyFailed() => PlatformException(
-    code: 'INVALID_SELECTION',
+    code: 'APPLY_FAILED',
     message: 'Kunci aplikasi tidak bisa dipasang. Coba lagi sebentar lagi.',
   );
 }

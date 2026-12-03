@@ -6,9 +6,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/di/injection.dart';
 import '../../../../../core/extensions/context_extension.dart';
+
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+
 import '../../../../../core/widgets/qf_mini_toast.dart';
 import '../../../domain/entities/share_card_data.dart';
 import '../../services/share_card_image_service.dart';
+import '../../share_card_labels.dart';
 
 enum _ShareCardAction { save, share, copyText }
 
@@ -51,15 +55,18 @@ class ShareCardActionsSheet extends StatelessWidget {
     GlobalKey cardKey,
   ) async {
     final images = getIt<ShareCardImageService>();
+    final l10n = context.l10n;
 
     try {
       switch (action) {
         case _ShareCardAction.copyText:
-          await Clipboard.setData(ClipboardData(text: data.shareText));
+          await Clipboard.setData(
+            ClipboardData(text: shareCardShareText(data, l10n)),
+          );
           if (context.mounted) {
             _toast(
               context,
-              'Teks kartu disalin',
+              l10n.shareCardToastCopied,
               LucideIcons.copy,
               accent: true,
             );
@@ -70,7 +77,7 @@ class ShareCardActionsSheet extends StatelessWidget {
           if (context.mounted) {
             _toast(
               context,
-              'Kartu tersimpan di Galeri',
+              l10n.shareCardToastSaved,
               LucideIcons.circleCheck,
               accent: true,
             );
@@ -80,31 +87,31 @@ class ShareCardActionsSheet extends StatelessWidget {
           await images.share(
             bytes,
             name: images.fileName(data),
-            text: data.shareText,
+            text: shareCardShareText(data, l10n),
           );
       }
     } on GalException catch (error) {
       if (context.mounted) {
-        _toast(context, _galMessage(error.type), LucideIcons.circleAlert);
+        _toast(context, _galMessage(error.type, l10n), LucideIcons.circleAlert);
       }
     } catch (_) {
       if (context.mounted) {
         _toast(
           context,
-          'Kartu gagal dibuat. Coba lagi.',
+          l10n.shareCardToastCreateFailed,
           LucideIcons.circleAlert,
         );
       }
     }
   }
 
-  static String _galMessage(GalExceptionType type) => switch (type) {
-    GalExceptionType.permissionDenied =>
-      'Izin Galeri ditolak. Aktifkan lewat Pengaturan.',
-    GalExceptionType.notEnoughSpace => 'Ruang penyimpanan tidak cukup.',
-    GalExceptionType.notSupportedFormat => 'Format gambar tidak didukung.',
-    GalExceptionType.unexpected => 'Kartu gagal disimpan. Coba lagi.',
-  };
+  static String _galMessage(GalExceptionType type, AppLocalizations l10n) =>
+      switch (type) {
+        GalExceptionType.permissionDenied => l10n.shareCardGalPermissionDenied,
+        GalExceptionType.notEnoughSpace => l10n.shareCardGalNotEnoughSpace,
+        GalExceptionType.notSupportedFormat => l10n.shareCardGalNotSupported,
+        GalExceptionType.unexpected => l10n.shareCardGalSaveFailed,
+      };
 
   static void _toast(
     BuildContext context,
@@ -118,6 +125,7 @@ class ShareCardActionsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
 
@@ -151,7 +159,7 @@ class ShareCardActionsSheet extends StatelessWidget {
               ),
               const SizedBox(height: QurafySpacing.space4),
               Text(
-                'Kartu siap dibagikan',
+                l10n.shareCardActionsTitle,
                 style: typography.heading.copyWith(
                   fontWeight: FontWeight.bold,
                   color: colors.ink,
@@ -160,7 +168,7 @@ class ShareCardActionsSheet extends StatelessWidget {
               ),
               const SizedBox(height: QurafySpacing.space1),
               Text(
-                'Simpan ke Galeri, atau bagikan langsung ke Instagram, WhatsApp, dan aplikasi lain.',
+                l10n.shareCardActionsBody,
                 style: typography.body.copyWith(
                   color: colors.muted,
                   height: 1.5,
@@ -169,17 +177,17 @@ class ShareCardActionsSheet extends StatelessWidget {
               const SizedBox(height: QurafySpacing.space3),
               _ActionRow(
                 icon: LucideIcons.download,
-                label: 'Simpan ke Galeri',
+                label: l10n.shareCardActionSave,
                 onTap: () => Navigator.of(context).pop(_ShareCardAction.save),
               ),
               _ActionRow(
                 icon: LucideIcons.share2,
-                label: 'Bagikan gambar',
+                label: l10n.shareCardActionShareImage,
                 onTap: () => Navigator.of(context).pop(_ShareCardAction.share),
               ),
               _ActionRow(
                 icon: LucideIcons.copy,
-                label: 'Salin teks',
+                label: l10n.shareCardActionCopyText,
                 onTap: () =>
                     Navigator.of(context).pop(_ShareCardAction.copyText),
               ),

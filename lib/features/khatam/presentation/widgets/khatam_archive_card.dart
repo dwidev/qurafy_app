@@ -34,25 +34,26 @@ class KhatamArchiveCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
 
     final startDate = DateFormat(
       'd MMM yyyy',
-      'id_ID',
+      locale,
     ).format(archive.startDate);
     final completedDate = DateFormat(
       'd MMM yyyy',
-      'id_ID',
+      locale,
     ).format(archive.completedAt.toLocal());
 
     return Semantics(
       button: true,
-      label: 'Buka arsip ${archive.title}',
+      label: l10n.khatamOpenArchiveSemantic(archive.title),
       child: AnalyticsSectionCard(
         onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Kepala: judul + chevron ────────────────────────────────
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -86,30 +87,27 @@ class KhatamArchiveCard extends StatelessWidget {
 
             const AnalyticsCardRule(),
 
-            // ── Metrik: hari, halaman, durasi, surah ───────────────────
-            //
-            // Empat metrik = dua baris penuh, jadi tak ada sel menggantung di
-            // kanan yang membuat kartu terlihat timpang.
             AnalyticsMetricGrid(
               metrics: [
-                AnalyticsMetric(label: 'Hari', value: '${archive.totalDays}'),
                 AnalyticsMetric(
-                  label: 'Halaman',
+                  label: l10n.khatamStatDays,
+                  value: '${archive.totalDays}',
+                ),
+                AnalyticsMetric(
+                  label: l10n.khatamLabelPages,
                   value: '${archive.pagesRead}',
                 ),
                 AnalyticsMetric(
-                  label: 'Waktu baca',
-                  value: _formatDuration(archive.totalReading),
+                  label: l10n.khatamLabelReadingTime,
+                  value: _formatDuration(context, archive.totalReading),
                 ),
                 AnalyticsMetric(
-                  label: 'Surah awal',
+                  label: l10n.khatamLabelStartSurah,
                   value: archive.startingSurah.name,
                 ),
               ],
             ),
 
-            // Catatan penyesuaian target, bila ada. Diletakkan sebagai kaki
-            // kartu — informasi tambahan, bukan metrik utama.
             if ((archive.adjustmentCount ?? 0) > 0) ...[
               const AnalyticsCardRule(verticalPadding: 8.0),
               Row(
@@ -121,7 +119,7 @@ class KhatamArchiveCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 5.0),
                   Text(
-                    'Target disesuaikan ${archive.adjustmentCount}×',
+                    l10n.khatamTargetAdjustedCount(archive.adjustmentCount!),
                     style: typography.caption.copyWith(
                       color: colors.faint,
                       fontSize: 10.5,
@@ -141,13 +139,15 @@ class KhatamArchiveCard extends StatelessWidget {
   /// Kurang dari satu jam → menit ("42 mnt"); selebihnya jam dengan satu
   /// desimal ("3,5 jam"). Nol ditulis "—" supaya tak terlihat seperti data
   /// yang gagal dimuat.
-  /// Durasi ringkas untuk kartu: "45 mnt" atau "12,5 jam".
-  ///
-  /// Jam & menit dibaca dari objek durasi server; klien tidak membagi detik
-  /// sendiri.
-  static String _formatDuration(ReadingDuration duration) {
+  static String _formatDuration(
+    BuildContext context,
+    ReadingDuration duration,
+  ) {
+    final l10n = context.l10n;
     if (duration.isEmpty) return '—';
-    if (duration.minutes < 60) return '${duration.minutes} mnt';
-    return '${duration.hours.toStringAsFixed(1).replaceAll('.', ',')} jam';
+    if (duration.minutes < 60) return l10n.khatamMinutesShort(duration.minutes);
+    final locale = Localizations.localeOf(context).toString();
+    final formatted = NumberFormat('#,##0.0', locale).format(duration.hours);
+    return l10n.khatamHoursDecimal(formatted);
   }
 }

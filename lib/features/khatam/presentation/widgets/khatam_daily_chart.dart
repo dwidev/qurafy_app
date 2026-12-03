@@ -164,12 +164,13 @@ class _KhatamDailyChartState extends State<KhatamDailyChart> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     if (widget.days.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(QurafySpacing.space4),
         child: Text(
-          'Belum ada aktivitas bacaan untuk digambarkan.',
+          l10n.khatamDailyChartEmpty,
           style: typography.caption.copyWith(color: colors.muted),
         ),
       );
@@ -183,9 +184,6 @@ class _KhatamDailyChartState extends State<KhatamDailyChart> {
     );
     final activeDays = points.where((p) => p.minutesRead > 0).length;
 
-    // Radius & padding mengikuti kartu form (Habit Baru / Buat Rencana
-    // Khatam): 20 dan 18, bukan 16 dan 16, supaya kedua kartu di halaman ini
-    // terbaca sebagai satu keluarga.
     return QfSurfaceCard(
       radius: 20.0,
       padding: EdgeInsets.zero,
@@ -202,7 +200,7 @@ class _KhatamDailyChartState extends State<KhatamDailyChart> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Aktivitas harian',
+                        l10n.khatamDailyChartTitle,
                         style: typography.body.copyWith(
                           color: colors.ink,
                           fontWeight: FontWeight.w500,
@@ -212,7 +210,7 @@ class _KhatamDailyChartState extends State<KhatamDailyChart> {
                       ),
                       const SizedBox(height: 2.0),
                       Text(
-                        'Geser grafik, ketuk batang untuk melihat sesinya.',
+                        l10n.khatamDailyChartSubtitle,
                         style: typography.body.copyWith(
                           color: colors.muted,
                           fontSize: 12.5,
@@ -237,7 +235,7 @@ class _KhatamDailyChartState extends State<KhatamDailyChart> {
                     ),
                     const SizedBox(height: 2.0),
                     Text(
-                      'menit \u00b7 $activeDays hari',
+                      l10n.khatamDailyChartTotalMeta(activeDays),
                       style: typography.caption.copyWith(
                         color: colors.muted,
                         fontSize: 11.0,
@@ -379,9 +377,10 @@ class _SelectedDayDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     final date = DateFormat(
       'EEEE, d MMMM yyyy',
-      'id_ID',
+      Localizations.localeOf(context).toString(),
     ).format(day.scheduledDate);
 
     return Padding(
@@ -394,7 +393,6 @@ class _SelectedDayDetail extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Identitas hari ────────────────────────────────────────────
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -416,7 +414,10 @@ class _SelectedDayDetail extends StatelessWidget {
                     ),
                     const SizedBox(height: 1.0),
                     Text(
-                      '${point.minutesRead} menit · ${point.sessionCount} sesi',
+                      l10n.khatamDailyDetailMeta(
+                        point.minutesRead,
+                        point.sessionCount,
+                      ),
                       style: typography.caption.copyWith(
                         color: colors.muted,
                         fontSize: 11.5,
@@ -429,24 +430,16 @@ class _SelectedDayDetail extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space3),
 
-          // ── Rentang halaman hari itu ──────────────────────────────────
-          // Selalu tampil: ini ringkasan jadwal hari tersebut.
           _DayRangeStrip(day: day),
           const SizedBox(height: QurafySpacing.space3),
 
-          // ── Sesi sebagai timeline ────────────────────────────────────
           if (day.sessions.isEmpty)
             Text(
-              'Tidak ada sesi membaca yang tercatat untuk hari ini.',
+              l10n.khatamDailyNoSessions,
               style: typography.caption.copyWith(color: colors.muted),
             )
           else
             for (var i = 0; i < day.sessions.length; i++)
-              // Refleksi menempel di level **hari**, jadi ia digambar di dalam
-              // baris sesi terakhir: di situlah ia ditulis — begitu bacaan
-              // hari itu selesai. Bila hari tidak punya sesi sama sekali,
-              // refleksinya tetap ditampilkan di bawah (lihat blok setelah
-              // daftar sesi).
               _SessionTimelineRow(
                 session: day.sessions[i],
                 isFirst: i == 0,
@@ -457,7 +450,6 @@ class _SelectedDayDetail extends StatelessWidget {
                     : null,
               ),
 
-          // Hari tanpa sesi tetapi punya refleksi: tampilkan tanpa timeline.
           if (day.sessions.isEmpty)
             if (day.reflection case final reflection?) ...[
               const SizedBox(height: QurafySpacing.space3),
@@ -508,7 +500,7 @@ class _ReflectionStrip extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Tadabbur',
+                  context.l10n.khatamTadabburLabel,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 9.5,
@@ -520,7 +512,7 @@ class _ReflectionStrip extends StatelessWidget {
                 const SizedBox(height: 3.0),
                 Text(
                   reflection.feelingLabel.isEmpty
-                      ? 'Tanpa keterangan perasaan'
+                      ? context.l10n.khatamReflectionNoFeeling
                       : reflection.feelingLabel,
                   style: typography.caption.copyWith(
                     color: colors.ink,
@@ -573,7 +565,7 @@ class _DayBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'HARI',
+            context.l10n.khatamDayBadgeUpper,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 8.5,
@@ -609,6 +601,7 @@ class _DayRangeStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final start = _PositionSummary.of(day.startPosition);
     final end = day.endPosition == null
@@ -628,7 +621,7 @@ class _DayRangeStrip extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: _RangeEnd(label: 'Dari', summary: start),
+            child: _RangeEnd(label: l10n.khatamRangeFrom, summary: start),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(
@@ -643,14 +636,18 @@ class _DayRangeStrip extends StatelessWidget {
           Expanded(
             child: end == null
                 ? Text(
-                    'Tidak tercatat',
+                    l10n.khatamNotRecorded,
                     textAlign: TextAlign.end,
                     style: typography.caption.copyWith(
                       color: colors.faint,
                       fontSize: 11.0,
                     ),
                   )
-                : _RangeEnd(label: 'Sampai', summary: end, alignEnd: true),
+                : _RangeEnd(
+                    label: l10n.khatamRangeTo,
+                    summary: end,
+                    alignEnd: true,
+                  ),
           ),
         ],
       ),
@@ -692,7 +689,7 @@ class _RangeEnd extends StatelessWidget {
         ),
         const SizedBox(height: 3.0),
         Text(
-          summary.surahVerse,
+          summary.surahVerse(context),
           textAlign: alignEnd ? TextAlign.end : TextAlign.start,
           style: typography.caption.copyWith(
             color: colors.ink,
@@ -705,7 +702,7 @@ class _RangeEnd extends StatelessWidget {
         if (summary.page > 0) ...[
           const SizedBox(height: 1.0),
           Text(
-            summary.pageOnly,
+            summary.pageOnly(context),
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 10.5,
@@ -756,8 +753,8 @@ class _SessionTimelineRow extends StatelessWidget {
     // durasi (`omitempty`) dibedakan dari sesi berdurasi nol.
     final sessionDuration = session.duration;
     final duration = sessionDuration == null
-        ? 'durasi tidak tercatat'
-        : '${sessionDuration.minutes} menit';
+        ? context.l10n.khatamDurationNotRecorded
+        : context.l10n.khatamDurationMinutesOnly(sessionDuration.minutes);
 
     final start = _PositionSummary.of(session.startPosition);
     final end = session.endPosition == null
@@ -826,7 +823,7 @@ class _SessionTimelineRow extends StatelessWidget {
                         ),
                         const SizedBox(width: 5.0),
                         Text(
-                          _prayerWindowLabel(window),
+                          _prayerWindowLabel(context, window),
                           style: typography.caption.copyWith(
                             // Netral, bukan hijau: hijau di panel ini sudah
                             // dipakai batang grafik. Window sholat cukup
@@ -877,17 +874,18 @@ class _SessionTimelineRow extends StatelessWidget {
 ///
 /// Ditulis sebagai teks biasa di dalam baris jam, bukan badge berwarna: panel
 /// ini sudah punya cukup penanda, dan chip membuat satu baris terasa ramai.
-String _prayerWindowLabel(String window) {
-  const labels = <String, String>{
-    'subuh': 'Subuh',
-    'dhuha': 'Dhuha',
-    'dzuhur': 'Dzuhur',
-    'ashar': 'Ashar',
-    'maghrib': 'Maghrib',
-    'isya': 'Isya',
-    'night': 'Malam',
+String _prayerWindowLabel(BuildContext context, String window) {
+  final l10n = context.l10n;
+  return switch (window) {
+    'subuh' => l10n.prayerFajr,
+    'dhuha' => l10n.khatamPrayerDhuha,
+    'dzuhur' => l10n.prayerDhuhr,
+    'ashar' => l10n.prayerAsr,
+    'maghrib' => l10n.prayerMaghrib,
+    'isya' => l10n.prayerIsha,
+    'night' => l10n.khatamPrayerNight,
+    _ => window,
   };
-  return labels[window] ?? window;
 }
 
 /// Baris posisi satu sesi: "Hal. 12 · Al-Baqarah: 45 → Hal. 18 · Al-Baqarah: 51".
@@ -919,12 +917,15 @@ class _SessionJourneyLine extends StatelessWidget {
     return Text.rich(
       TextSpan(
         children: [
-          TextSpan(text: start.short, style: bodyStyle),
+          TextSpan(text: start.short(context), style: bodyStyle),
           if (end == null)
-            TextSpan(text: ' → tidak tercatat', style: mutedStyle)
+            TextSpan(
+              text: context.l10n.khatamSessionEndNotRecorded,
+              style: mutedStyle,
+            )
           else ...[
             TextSpan(text: '  →  ', style: mutedStyle),
-            TextSpan(text: end!.short, style: bodyStyle),
+            TextSpan(text: end!.short(context), style: bodyStyle),
           ],
         ],
       ),
@@ -966,32 +967,35 @@ class _PositionSummary {
 
   /// Nama surah terlengkap yang tersedia: nama latin, lalu nomor surah, lalu
   /// nama Arab sebagai upaya terakhir.
-  String get surahLabel {
+  String surahLabel(BuildContext context) {
     if (surahNameId.isNotEmpty) return surahNameId;
-    if (surah > 0) return 'Surah $surah';
+    if (surah > 0) return context.l10n.khatamSurahNumber(surah);
     if (surahNameArabic.isNotEmpty) return surahNameArabic;
-    return 'Surah tidak tercatat';
+    return context.l10n.khatamSurahNotRecorded;
   }
 
   /// Nama surah + ayat, mis. "Al-Baqarah: 45".
-  String get surahVerse {
-    if (verse > 0) return '$surahLabel: $verse';
-    return surahLabel;
+  String surahVerse(BuildContext context) {
+    final label = surahLabel(context);
+    if (verse > 0) return '$label: $verse';
+    return label;
   }
 
   /// Halaman saja, mis. "Hal. 12 · Juz 3".
-  String get pageOnly {
+  String pageOnly(BuildContext context) {
+    final l10n = context.l10n;
     final parts = <String>[];
-    if (page > 0) parts.add('Hal. $page');
-    if (juz > 0) parts.add('Juz $juz');
+    if (page > 0) parts.add(l10n.khatamPageShort(page));
+    if (juz > 0) parts.add(l10n.khatamJuzNumber(juz));
     return parts.join(' · ');
   }
 
   /// Satu baris pendek untuk rentang: "Hal. 12 · Al-Baqarah: 45".
-  String get short {
+  String short(BuildContext context) {
+    final l10n = context.l10n;
     final parts = <String>[];
-    if (page > 0) parts.add('Hal. $page');
-    if (hasSurah) parts.add(surahVerse);
-    return parts.isEmpty ? 'Posisi tidak tercatat' : parts.join(' · ');
+    if (page > 0) parts.add(l10n.khatamPageShort(page));
+    if (hasSurah) parts.add(surahVerse(context));
+    return parts.isEmpty ? l10n.khatamPositionNotRecorded : parts.join(' · ');
   }
 }

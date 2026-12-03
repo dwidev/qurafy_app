@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../bloc/focus_lock_bloc.dart';
 import '../bloc/focus_lock_state.dart';
+import 'focus_lock_failure_message.dart';
 
 /// Menampilkan kegagalan kunci aplikasi sebagai pesan yang terlihat user.
 ///
@@ -32,13 +33,14 @@ class FocusLockFailureListener extends StatelessWidget {
       listenWhen: (previous, current) =>
           current is FocusLockFailure &&
           (previous is! FocusLockFailure ||
+              previous.code != current.code ||
               previous.message != current.message),
       listener: (context, state) {
         if (state is! FocusLockFailure) return;
 
         // Kegagalan shield ditampilkan lewat toast mengambang agar terlihat
         // meski dipasang di akar aplikasi.
-        QfSnackBar.error(context, state.message);
+        QfSnackBar.error(context, focusLockFailureMessage(context, state));
       },
       child: child,
     );

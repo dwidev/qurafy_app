@@ -133,6 +133,7 @@ class _HeroBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Container(
       width: double.infinity,
@@ -161,11 +162,8 @@ class _HeroBanner extends StatelessWidget {
                   border: Border.all(color: colors.edgeSoft, width: 1.0),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                // Badge kategori (§7.7): sentence case, w500, tanpa tracking —
-                // bentuk yang sama dengan QfSectionLabel, supaya label kecil di
-                // semua layar punya tinggi baris dan nada yang sama.
                 child: Text(
-                  'Khatam selesai',
+                  l10n.khatamCompletedBadge,
                   style: typography.label.copyWith(
                     color: colors.muted,
                     fontSize: 12.0,
@@ -179,7 +177,7 @@ class _HeroBanner extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space4),
           Text(
-            planTitle ?? 'Perjalanan Khatam',
+            planTitle ?? l10n.khatamDefaultJourneyTitle,
             style: typography.fontVoice.copyWith(
               color: colors.ink,
               fontSize: 24.0,
@@ -188,7 +186,7 @@ class _HeroBanner extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Alhamdulillah, target bacaanmu tuntas dalam $daysDone hari.',
+            l10n.khatamCompletionSubtitle(daysDone),
             style: typography.body.copyWith(
               color: colors.muted,
               fontSize: 13.0,
@@ -258,10 +256,12 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
+    final formattedDate = DateFormat(
+      'd MMMM yyyy',
+      Localizations.localeOf(context).toString(),
+    ).format(completedAt.toLocal());
 
-    // Kartu putih standar (§5/§7.2) — bukan salinan `BoxDecoration` sendiri,
-    // supaya bayangan, radius, dan border kartu ini tidak menyimpang dari
-    // kartu lain saat token berubah.
     return QfSurfaceCard(
       padding: const EdgeInsets.all(QurafySpacing.space4),
       child: Column(
@@ -272,21 +272,21 @@ class _SummaryCard extends StatelessWidget {
               Expanded(
                 child: _StatTile(
                   icon: LucideIcons.calendarCheck,
-                  label: 'Hari',
+                  label: l10n.khatamStatDays,
                   value: '$daysDone',
                 ),
               ),
               Expanded(
                 child: _StatTile(
                   icon: LucideIcons.percent,
-                  label: 'Progres',
+                  label: l10n.khatamStatProgress,
                   value: '$percentCompleted%',
                 ),
               ),
               Expanded(
                 child: _StatTile(
                   icon: LucideIcons.flame,
-                  label: 'Streak',
+                  label: l10n.khatamStatStreak,
                   value: '$streakDays',
                 ),
               ),
@@ -301,7 +301,7 @@ class _SummaryCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Selesai $_formattedDate · dari $totalDays hari rencana',
+                  l10n.khatamCompletionFooter(formattedDate, totalDays),
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.0,
@@ -315,10 +315,6 @@ class _SummaryCard extends StatelessWidget {
       ),
     );
   }
-
-  /// Tanggal lengkap dengan nama bulan Indonesia, sama seperti layar statistik.
-  String get _formattedDate =>
-      DateFormat('d MMMM yyyy', 'id_ID').format(completedAt.toLocal());
 }
 
 /// Satu tile metrik di dalam [_SummaryCard] (§7.8).
@@ -390,7 +386,7 @@ class _NewPlanButton extends StatelessWidget {
       onPressed: onPressed,
       variant: QfButtonVariant.dark,
       size: QfButtonSize.lg,
-      label: 'Mulai Plan Baru',
+      label: context.l10n.khatamStartNewPlanCta,
       expand: true,
     );
   }
@@ -409,7 +405,7 @@ class _AnalyticsButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return QfButton(
       onPressed: onPressed,
-      label: 'Lihat Statistik',
+      label: context.l10n.khatamViewAnalyticsCta,
       variant: QfButtonVariant.secondary,
       size: QfButtonSize.lg,
       expand: true,

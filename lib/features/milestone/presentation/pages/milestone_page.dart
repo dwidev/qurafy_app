@@ -55,7 +55,7 @@ class _MilestonePageView extends StatelessWidget {
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: Text(
-          'Pencapaian',
+          context.l10n.milestoneTitle,
           style: typography.heading.copyWith(
             fontWeight: FontWeight.w500,
             color: colors.ink,
@@ -91,6 +91,7 @@ class _MilestoneShelfList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final unlockedCodes = progress.unlockedSpecialCodes;
 
     return SingleChildScrollView(
@@ -104,67 +105,70 @@ class _MilestoneShelfList extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _TrophyShelf(
-            title: 'Kegiatan',
+            title: l10n.milestoneCategoryActivity,
             trophies: kActivityTrophies,
             progress: progress.schedulesCompleted,
-            unit: 'jadwal',
+            unit: l10n.milestoneUnitSchedules,
             size: 64.0,
             perRow: 3,
             windowSize: 6,
-            info: _kegiatanInfo,
+            info: [QfInfoSection(l10n.milestoneInfoActivity)],
             onSeeAll: () => context.push(AppRouter.milestoneActivitiesPath),
           ),
           const SizedBox(height: QurafySpacing.space6),
           _TrophyShelf(
-            title: 'Istiqamah',
+            title: l10n.milestoneCategoryStreak,
             trophies: kStreakTrophies,
             progress: progress.longestStreakDays,
-            unit: 'hari',
+            unit: l10n.milestoneUnitDays,
             size: 64.0,
             perRow: 3,
-            info: _istiqamahInfo,
+            info: [QfInfoSection(l10n.milestoneInfoStreak)],
           ),
           const SizedBox(height: QurafySpacing.space6),
           _TrophyShelf(
-            title: 'Juz',
+            title: l10n.milestoneCategoryJuz,
             trophies: kJuzTrophies,
             progress: progress.juzCompleted,
-            unit: 'juz',
+            unit: l10n.milestoneUnitJuz,
             size: 64.0,
             perRow: 3,
-            info: _juzInfo,
+            info: [QfInfoSection(l10n.milestoneInfoJuz)],
           ),
           const SizedBox(height: QurafySpacing.space6),
           _TrophyShelf(
-            title: 'Khatam',
+            title: l10n.milestoneCategoryKhatam,
             trophies: kKhatamTrophies,
             progress: progress.khatamCount,
-            unit: 'khatam',
+            unit: l10n.milestoneUnitKhatam,
             size: 64.0,
             perRow: 3,
-            info: _khatamInfo,
+            info: [
+              QfInfoSection(l10n.milestoneInfoKhatam1),
+              QfInfoSection(l10n.milestoneInfoKhatam2),
+            ],
           ),
           const SizedBox(height: QurafySpacing.space6),
           _TrophyShelf(
-            title: 'Koleksi Langka',
+            title: l10n.milestoneCategorySpecial,
             trophies: kSpecialTrophies,
             progress: 0,
             unit: '',
             size: 64.0,
             perRow: 2,
-            info: _koleksiLangkaInfo,
+            info: [QfInfoSection(l10n.milestoneInfoSpecial)],
             isAchieved: (t) => t.code != null && unlockedCodes.contains(t.code),
             captionBuilder: (t, achieved) {
-              if (achieved) return 'Tercapai';
-              return switch (t.title) {
-                'Perintis Qurafy' => 'Akun tahun rilis Qurafy',
-                'Khatam Ramadan 2027' => 'Khatam di Ramadan',
-                'Penjaga Fajar' => 'Tilawah saat Subuh',
-                'Penjaga Malam' => 'Sepertiga malam',
-                'Ramadan 2027' => 'Aktif di Ramadan',
-                'Pendukung Qurafy' => 'Dukung Qurafy',
-                'Anggota Pro' => 'Langganan Pro perdana',
-                _ => 'Terkunci',
+              if (achieved) return l10n.milestoneAchieved;
+              return switch (t.code) {
+                'pioneer_qurafy' => l10n.milestoneSpecialPioneer,
+                'ramadan_khatam_2027' => l10n.milestoneSpecialKhatamRamadan,
+                'dawn_guard' => l10n.milestoneSpecialDawnGuardian,
+                'night_guard' => l10n.milestoneSpecialNightGuardian,
+                'ramadan_presence_2027' => l10n.milestoneSpecialRamadan,
+                'supporter_qurafy' => l10n.milestoneSpecialSupporter,
+                'first_pro_member' => l10n.milestoneSpecialProMember,
+                _ => l10n.milestoneLocked,
               };
             },
           ),
@@ -228,7 +232,7 @@ class _MilestoneErrorView extends StatelessWidget {
             TextButton(
               onPressed: onRetry,
               child: Text(
-                'Coba lagi',
+                context.l10n.commonRetry,
                 style: typography.body.copyWith(
                   color: colors.accent,
                   fontWeight: FontWeight.w600,
@@ -241,47 +245,6 @@ class _MilestoneErrorView extends StatelessWidget {
     );
   }
 }
-
-const _kegiatanInfo = [
-  QfInfoSection(
-    'Lencana bertambah setiap jadwal tilawah harian yang kamu tuntaskan. '
-    'Angkanya dihitung seumur hidup, lintas semua rencana khatam.',
-  ),
-];
-
-const _istiqamahInfo = [
-  QfInfoSection(
-    'Tangga hari membaca berturut-turut dari bacaan personal. '
-    'Bacaan Khatam Bareng tidak memutus atau menambah streak pribadi.',
-  ),
-];
-
-const _juzInfo = [
-  QfInfoSection(
-    'Satu juz dianggap tuntas bila seluruh halamannya sudah tercakup '
-    'jadwal yang selesai, boleh dari beberapa rencana. Membaca sebagian '
-    'halaman belum menuntaskan juz itu.',
-  ),
-];
-
-const _khatamInfo = [
-  QfInfoSection(
-    'Lencana Khatam hanya terbuka bila kamu menuntaskan khatam penuh 30 juz '
-    'dari Al-Fatihah ayat 1 dalam satu rencana Qurafy.',
-  ),
-  QfInfoSection(
-    'Rencana yang dimulai dari tengah mushaf — misalnya juz 14 sampai 30 — '
-    'tidak dihitung sebagai khatam, tetapi juz yang selesai tetap menambah '
-    'lencana Juz.',
-  ),
-];
-
-const _koleksiLangkaInfo = [
-  QfInfoSection(
-    'Lencana momen khusus yang tidak memakai tangga angka. Sekali terbuka, '
-    'lencana ini tetap tercapai selamanya.',
-  ),
-];
 
 /// Satu keluarga trofi: judul kecil, lalu deret lencana dengan lebar tetap.
 class _TrophyShelf extends StatelessWidget {
@@ -346,7 +309,10 @@ class _TrophyShelf extends StatelessWidget {
                 ),
           trailing: onSeeAll == null
               ? Text(
-                  '$achievedCount dari ${trophies.length}',
+                  context.l10n.milestoneProgressOf(
+                    achievedCount,
+                    trophies.length,
+                  ),
                   style: typography.caption.copyWith(
                     fontSize: 12.0,
                     color: colors.muted,
@@ -364,7 +330,10 @@ class _TrophyShelf extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          '$achievedCount dari ${trophies.length}',
+                          context.l10n.milestoneProgressOf(
+                            achievedCount,
+                            trophies.length,
+                          ),
                           style: typography.caption.copyWith(
                             fontSize: 12.0,
                             color: colors.muted,
@@ -404,8 +373,11 @@ class _TrophyShelf extends StatelessWidget {
                         final caption = captionBuilder != null
                             ? captionBuilder!(trophy, achieved)
                             : (achieved
-                                  ? 'Tercapai'
-                                  : '${trophy.target - progress} $unit lagi');
+                                  ? context.l10n.milestoneAchieved
+                                  : context.l10n.milestoneRemainingToGo(
+                                      trophy.target - progress,
+                                      unit,
+                                    ));
 
                         return MilestoneTrophyTile(
                           trophy: trophy,

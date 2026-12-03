@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/design_system/habit_icon.dart';
 import '../../../../core/design_system/spacing.dart';
@@ -67,21 +68,6 @@ class HomePage extends StatelessWidget {
       ..add(const NotificationBadgeLoadRequested());
   }
 }
-
-const List<String> _homeMonthNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agt',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
 
 /// Lima baris ringkas untuk kartu habit di Home, selalu berisi maksimal lima.
 ///
@@ -275,23 +261,26 @@ class _HomePageViewState extends State<_HomePageView>
                 final isUpcoming =
                     schedule?.isUpcoming ?? (schedule?.status == 'upcoming');
 
+                final l10n = context.l10n;
+                final locale = Localizations.localeOf(context).toString();
                 final isPaused = plan?.isPaused ?? false;
                 final pausedUntil = plan?.pausedUntil;
 
                 final scheduleTag = isPaused
                     ? pausedUntil != null
-                          ? 'Sedang dijeda • Sampai ${pausedUntil.day} ${_homeMonthNames[pausedUntil.month - 1]}'
-                          : 'Sedang dijeda'
+                          ? l10n.homeSchedulePausedUntil(
+                              DateFormat('d MMM', locale).format(pausedUntil),
+                            )
+                          : l10n.homeSchedulePaused
                     : isLocked
-                    ? 'Perlu penyesuaian'
+                    ? l10n.homeScheduleNeedsAdjustment
                     : isUpcoming
-                    ? 'Jadwal hari esok • Hari ke-${schedule?.dayNumber ?? 1}'
-                    : schedule != null
-                    ? 'Hari ke-${schedule.dayNumber}'
-                    : 'Hari ke-1';
+                    ? l10n.homeScheduleTomorrowDay(schedule?.dayNumber ?? 1)
+                    : l10n.homeScheduleDay(schedule?.dayNumber ?? 1);
 
                 final scheduleRange =
-                    schedule?.formattedVerseRange ?? 'Al-Baqarah 1 → 10';
+                    schedule?.formattedVerseRange ??
+                    l10n.homeScheduleRangeFallback;
 
                 final scheduleLastReadText = schedule?.lastReadPosition == null
                     ? null
@@ -383,14 +372,15 @@ class _HomePageViewState extends State<_HomePageView>
                         percent: progress?.percentCompleted.toInt(),
                         currentDay: progress?.exactDaysDone,
                         totalDays: progress?.totalDays,
-                        streak: progress?.streak != null
-                            ? '${progress?.streak} Hari'
-                            : '0 Hari',
-                        sisaHari: progress != null
-                            ? '${progress.daysRemaining} Hari'
-                            : '${plan?.targetDays ?? 30} Hari',
+                        streak: l10n.homeDaysCount(progress?.streak ?? 0),
+                        sisaHari: l10n.homeDaysCount(
+                          progress?.daysRemaining ?? plan?.targetDays ?? 30,
+                        ),
                         targetKhatam: plan != null
-                            ? '${plan.targetDate.day} ${_homeMonthNames[plan.targetDate.month - 1]}'
+                            ? DateFormat(
+                                'd MMM',
+                                locale,
+                              ).format(plan.targetDate)
                             : '',
                         onTap: (isUpcoming || isLocked || isPaused)
                             ? null
@@ -404,14 +394,25 @@ class _HomePageViewState extends State<_HomePageView>
                         onPausedTap: () => context.go(AppRouter.planPath),
                         pageText:
                             '${schedule?.startPosition.page ?? 1}–${schedule?.endPosition.page ?? 1}',
-                        juzText: 'Juz ${schedule?.startPosition.juz ?? 1}',
+                        juzText: l10n.homeJuzNumber(
+                          schedule?.startPosition.juz ?? 1,
+                        ),
                         timeText: schedule?.estimatedReading != null
                             ? '~${schedule!.estimatedReading}'
-                            : '~15 mnt',
+                            : l10n.homeEstimatedMinutesDefault,
                         sessionCount: schedule?.sessionCount ?? 0,
                         totalSessionMinutes: schedule?.totalSessionMinutes ?? 0,
                         lastReadDescription: schedule?.lastReadPosition != null
-                            ? 'Hal ${schedule!.lastReadPosition!.page} (${schedule.lastReadPosition!.surahNameId.isNotEmpty ? schedule.lastReadPosition!.surahNameId : 'Ayat'}: ${schedule.lastReadPosition!.verse})'
+                            ? l10n.homeLastReadPosition(
+                                schedule!.lastReadPosition!.page,
+                                schedule
+                                        .lastReadPosition!
+                                        .surahNameId
+                                        .isNotEmpty
+                                    ? schedule.lastReadPosition!.surahNameId
+                                    : l10n.homeAyahLabel,
+                                schedule.lastReadPosition!.verse,
+                              )
                             : null,
                         onViewSessions: schedule != null && schedule.hasSessions
                             ? () {

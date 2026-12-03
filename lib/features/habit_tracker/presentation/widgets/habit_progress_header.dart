@@ -2,36 +2,12 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../domain/entities/habit.dart';
-
-const List<String> _dayNames = [
-  'Senin',
-  'Selasa',
-  'Rabu',
-  'Kamis',
-  'Jumat',
-  'Sabtu',
-  'Minggu',
-];
-
-const List<String> _monthNames = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
 
 /// Fokal point halaman: ring progres di kanan, kalimat sisa amalan di kiri,
 /// lalu grid tiga metrik pendukung di kaki kartu.
@@ -83,7 +59,10 @@ class HabitProgressHeader extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${_dayNames[date.weekday - 1]}, ${date.day} ${_monthNames[date.month - 1]}',
+                  DateFormat(
+                    'EEEE, d MMMM',
+                    Localizations.localeOf(context).toString(),
+                  ).format(date),
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
@@ -93,7 +72,7 @@ class HabitProgressHeader extends StatelessWidget {
               ),
               if (bestStreak > 0)
                 Text(
-                  '$bestStreak hari beruntun',
+                  context.l10n.habitStreakDays(bestStreak),
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w400,
@@ -114,8 +93,8 @@ class HabitProgressHeader extends StatelessWidget {
                   children: [
                     Text(
                       allDone
-                          ? 'Hari ini tuntas'
-                          : '$doneToday dari $total selesai',
+                          ? context.l10n.habitTodayComplete
+                          : context.l10n.habitDoneOfTotal(doneToday, total),
                       style: typo.heading.copyWith(
                         fontSize: 22.0,
                         fontWeight: FontWeight.w500,
@@ -126,8 +105,8 @@ class HabitProgressHeader extends StatelessWidget {
                     const SizedBox(height: 4.0),
                     Text(
                       allDone
-                          ? 'Semua amalan hari ini sudah ditandai.'
-                          : '$remaining amalan lagi untuk hari ini.',
+                          ? context.l10n.habitAllDoneBody
+                          : context.l10n.habitRemainingBody(remaining),
                       style: TextStyle(
                         fontSize: 12.5,
                         height: 1.35,
@@ -151,22 +130,24 @@ class HabitProgressHeader extends StatelessWidget {
             children: [
               Expanded(
                 child: _StatCell(
-                  label: 'Sholat fardu',
+                  label: context.l10n.habitPrayers,
                   value: '$prayerDone/${prayers.length}',
                 ),
               ),
               _StatDivider(),
               Expanded(
                 child: _StatCell(
-                  label: 'Kebiasaan',
+                  label: context.l10n.habitHabits,
                   value: '$habitDone/${habitOnly.length}',
                 ),
               ),
               _StatDivider(),
               Expanded(
                 child: _StatCell(
-                  label: 'Konsistensi',
-                  value: bestStreak > 0 ? '$bestStreak hari' : '0',
+                  label: context.l10n.habitConsistency,
+                  value: bestStreak > 0
+                      ? context.l10n.habitStreakShort(bestStreak)
+                      : '0',
                 ),
               ),
             ],

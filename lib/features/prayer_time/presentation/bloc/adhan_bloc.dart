@@ -78,7 +78,7 @@ class AdhanBloc extends Bloc<AdhanEvent, AdhanState> {
         settings: settings,
         audioAvailable: audioAvailable,
         needsExactAlarm: needsExactAlarm,
-        notice: _audioNotice(settings, audioAvailable),
+        noticeType: _audioNoticeType(settings, audioAvailable),
       ),
     );
 
@@ -129,9 +129,7 @@ class AdhanBloc extends Bloc<AdhanEvent, AdhanState> {
     emit(
       state.copyWith(
         clearPlaying: true,
-        notice: played
-            ? null
-            : 'Berkas suara adzan belum tersedia di build ini.',
+        noticeType: played ? null : AdhanNoticeType.audioMissingOnPlay,
       ),
     );
   }
@@ -185,13 +183,7 @@ class AdhanBloc extends Bloc<AdhanEvent, AdhanState> {
       audibleInForeground: true,
     );
 
-    emit(
-      state.copyWith(
-        notice:
-            'Notifikasi uji dijadwalkan 1 menit lagi. Kunci layar atau '
-            'tinggalkan aplikasi untuk mendengar bunyinya.',
-      ),
-    );
+    emit(state.copyWith(noticeType: AdhanNoticeType.testScheduled));
   }
 
   /// Memasang timer ke waktu sholat aktif berikutnya, bila ada.
@@ -226,12 +218,14 @@ class AdhanBloc extends Bloc<AdhanEvent, AdhanState> {
     result.fold((failure) => add(const AdhanLoadRequested()), (_) {});
   }
 
-  String? _audioNotice(AdhanSettings settings, bool audioAvailable) {
+  AdhanNoticeType? _audioNoticeType(
+    AdhanSettings settings,
+    bool audioAvailable,
+  ) {
     if (!settings.enabled) return null;
     if (settings.mode != PrayerSoundMode.adhan) return null;
     if (audioAvailable) return null;
-    return 'Berkas suara adzan belum tersedia di build ini. '
-        'Notifikasi tetap muncul tanpa suara.';
+    return AdhanNoticeType.audioMissingOnLoad;
   }
 
   ({PrayerType prayer, DateTime? scheduledAt})? _alarmFromPayload(

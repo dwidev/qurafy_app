@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/qf_consistency_heatmap.dart';
 
@@ -10,6 +11,9 @@ void main() {
     DateTime? initialMonth,
   }) {
     return MaterialApp(
+      locale: const Locale('id'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: QurafyTheme.light,
       home: Scaffold(
         body: SingleChildScrollView(
@@ -187,6 +191,10 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+
           theme: QurafyTheme.light,
           home: Scaffold(
             body: SingleChildScrollView(
@@ -223,6 +231,10 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+
           theme: QurafyTheme.light,
           home: Scaffold(
             body: SingleChildScrollView(
@@ -269,6 +281,10 @@ void main() {
     testWidgets('dot berada di atas angka tanggal', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+
           theme: QurafyTheme.light,
           home: Scaffold(
             body: SingleChildScrollView(
@@ -362,6 +378,10 @@ void main() {
       // hilang sama sekali di halaman plan.
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+
           theme: QurafyTheme.light,
           home: Scaffold(
             body: SingleChildScrollView(
@@ -381,13 +401,13 @@ void main() {
 
       // Keduanya tampil: checklist streak dan badge bulan. Angka streak juga
       // muncul sebagai tanggal di grid, jadi dicari berpasangan dengan label
-      // "hari" agar tidak tertukar.
-      expect(find.text('hari'), findsOneWidget);
+      // "5 hari" agar tidak tertukar.
+      expect(find.text('5 hari'), findsOneWidget);
       expect(find.text('Sep 2026'), findsOneWidget);
 
-      // Angka streak berada di baris yang sama dengan label "hari".
+      // Angka streak berada di baris yang sama dengan label "5 hari".
       final streakRow = find.ancestor(
-        of: find.text('hari'),
+        of: find.text('5 hari'),
         matching: find.byType(Row),
       );
       expect(

@@ -1,17 +1,49 @@
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:qurafy_app/features/quran/presentation/bloc/audio/quran_audio_cubit.dart';
+import 'package:qurafy_app/features/quran/presentation/bloc/audio/quran_audio_state.dart';
+import 'package:qurafy_app/features/saved_verses/presentation/bloc/saved_verses_bloc.dart';
+import 'package:qurafy_app/features/saved_verses/presentation/bloc/saved_verses_event.dart';
+import 'package:qurafy_app/features/saved_verses/presentation/bloc/saved_verses_state.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:get_it/get_it.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/today_schedule/today_schedule_event.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/today_schedule/today_schedule_state.dart';
 import 'package:qurafy_app/features/khatam/presentation/pages/khatam_mushaf_page.dart';
 import 'package:qurafy_app/features/quran/domain/entities/mushaf_page.dart';
 import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/quran/domain/usecases/get_cached_mushaf_page_use_case.dart';
 import 'package:qurafy_app/features/quran/domain/usecases/get_mushaf_page_use_case.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/mushaf/mushaf_page_cubit.dart';
+
+class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
+
+class MockSavedVersesBloc extends MockBloc<SavedVersesEvent, SavedVersesState>
+    implements SavedVersesBloc {}
+
+class MockQuranAudioCubit extends MockCubit<QuranAudioState>
+    implements QuranAudioCubit {}
+
+class MockSettingsBloc extends MockBloc<SettingsEvent, SettingsState>
+    implements SettingsBloc {}
+
+class MockTodayScheduleBloc
+    extends MockBloc<TodayScheduleEvent, TodayScheduleState>
+    implements TodayScheduleBloc {}
 
 class MockGetMushafPageUseCase extends Mock implements GetMushafPageUseCase {}
 
@@ -23,6 +55,12 @@ class FakeGetCachedMushafPageUseCase implements GetCachedMushafPageUseCase {
   @override
   MushafPage? call(int page, {int? recitationId}) =>
       page == this.page.pageNumber ? this.page : null;
+}
+
+SettingsBloc _makeSettingsBloc() {
+  final bloc = MockSettingsBloc();
+  when(() => bloc.state).thenReturn(const SettingsInitial());
+  return bloc;
 }
 
 void main() {
@@ -96,6 +134,25 @@ void main() {
     when(() => mockUseCase(any()))
         .thenAnswer((_) async => const Right(dummyPage));
 
+    final mockAuthBloc = MockAuthBloc();
+    when(() => mockAuthBloc.state).thenReturn(const AuthInitial());
+    sl.registerFactory<AuthBloc>(() => mockAuthBloc);
+
+    final mockSavedVersesBloc = MockSavedVersesBloc();
+    when(() => mockSavedVersesBloc.state)
+        .thenReturn(const SavedVersesInitial());
+    sl.registerFactory<SavedVersesBloc>(() => mockSavedVersesBloc);
+
+    final mockAudioCubit = MockQuranAudioCubit();
+    when(() => mockAudioCubit.state).thenReturn(const QuranAudioState());
+    when(() => mockAudioCubit.stop()).thenAnswer((_) async {});
+    sl.registerFactory<QuranAudioCubit>(() => mockAudioCubit);
+
+    final mockTodayScheduleBloc = MockTodayScheduleBloc();
+    when(() => mockTodayScheduleBloc.state)
+        .thenReturn(const TodayScheduleInitial());
+    sl.registerFactory<TodayScheduleBloc>(() => mockTodayScheduleBloc);
+
     sl.registerFactory<MushafPageCubit>(
       () => MushafPageCubit(
         mockUseCase,
@@ -113,18 +170,25 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+
           theme: QurafyTheme.light,
-          home: const KhatamMushafPage(
-            initialPage: 3,
-            planTitle: 'Target Khatam 30 Hari',
-            targetTitle: 'Al-Baqarah 6 → 16',
+          home: BlocProvider<SettingsBloc>.value(
+            value: _makeSettingsBloc(),
+            child: const KhatamMushafPage(
+              initialPage: 3,
+              planTitle: 'Target Khatam 30 Hari',
+              targetTitle: 'Al-Baqarah 6 → 16',
+            ),
           ),
         ),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('Perbesar Halaman Mushaf'), findsOneWidget);
+      expect(find.text('Perbesar Halaman'), findsOneWidget);
       expect(find.text('Konfirmasi Target Bacaan'), findsNothing);
 
       await tester.tap(find.text('Mulai Membaca'));
@@ -156,18 +220,25 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+
           theme: QurafyTheme.light,
-          home: const KhatamMushafPage(
-            initialPage: 3,
-            planTitle: 'Target Khatam 30 Hari',
-            targetTitle: 'Al-Baqarah 10',
-            endPosition: Position(
-              page: 3,
-              surah: 2,
-              verse: 10,
-              juz: 1,
-              surahNameId: 'Al-Baqarah',
-              surahNameArabic: 'البقرة',
+          home: BlocProvider<SettingsBloc>.value(
+            value: _makeSettingsBloc(),
+            child: const KhatamMushafPage(
+              initialPage: 3,
+              planTitle: 'Target Khatam 30 Hari',
+              targetTitle: 'Al-Baqarah 10',
+              endPosition: Position(
+                page: 3,
+                surah: 2,
+                verse: 10,
+                juz: 1,
+                surahNameId: 'Al-Baqarah',
+                surahNameArabic: 'البقرة',
+              ),
             ),
           ),
         ),
@@ -209,11 +280,18 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+
         theme: QurafyTheme.light,
-        home: const KhatamMushafPage(
-          initialPage: 3,
-          planTitle: 'Target Khatam 30 Hari',
-          targetTitle: 'Al-Baqarah 6 -> 16',
+        home: BlocProvider<SettingsBloc>.value(
+          value: _makeSettingsBloc(),
+          child: const KhatamMushafPage(
+            initialPage: 3,
+            planTitle: 'Target Khatam 30 Hari',
+            targetTitle: 'Al-Baqarah 6 -> 16',
+          ),
         ),
       ),
     );

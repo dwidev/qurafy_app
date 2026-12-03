@@ -8,6 +8,7 @@ import '../../../../../core/usecase/usecase.dart';
 import '../../../domain/usecases/group_invitation_use_cases.dart';
 import 'group_invitations_event.dart';
 import 'group_invitations_state.dart';
+import '../../l10n/khatam_group_labels.dart';
 
 /// BLoC permukaan undangan pending (§3.20.19) — diundang, lalu Terima/Tolak.
 ///
@@ -95,7 +96,7 @@ class GroupInvitationsBloc
               .where((i) => i.groupId != event.groupId)
               .toList(),
           acceptedGroup: group,
-          message: 'Undangan diterima.',
+          message: KhatamGroupMessage.invitationAccepted,
           clearError: true,
         ),
       ),
@@ -121,7 +122,7 @@ class GroupInvitationsBloc
           invitations: state.invitations
               .where((i) => i.groupId != event.groupId)
               .toList(),
-          message: 'Undangan ditolak.',
+          message: KhatamGroupMessage.invitationRejected,
           clearError: true,
         ),
       ),
@@ -141,11 +142,11 @@ class GroupInvitationsBloc
   String _messageForAcceptFailure(String? code, String fallback) {
     switch (code) {
       case 'GROUP_FULL':
-        return 'Grup sudah penuh.';
+        return KhatamGroupMessage.groupFull;
       case 'ALREADY_IN_ACTIVE_GROUP':
-        return 'Kamu sudah punya grup aktif.';
+        return KhatamGroupMessage.alreadyInActiveGroup;
       case 'INVITATION_NOT_FOUND':
-        return 'Undangan sudah tidak berlaku.';
+        return KhatamGroupMessage.invitationNotFound;
       default:
         return fallback;
     }

@@ -422,11 +422,10 @@ class QfMushafShellState extends State<QfMushafShell>
           listenWhen: (previous, current) =>
               previous.errorMessage != current.errorMessage,
           listener: (context, state) {
-            final errorMessage = state.errorMessage;
-            if (errorMessage != null) {
+            if (state.errorMessage != null) {
               QfMiniToast.show(
                 context,
-                errorMessage,
+                context.l10n.quranAudioPlaybackFailed,
                 icon: LucideIcons.alertCircle,
               );
             }
@@ -630,7 +629,9 @@ class QfMushafShellState extends State<QfMushafShell>
                       child: Padding(
                         padding: const EdgeInsets.all(QurafySpacing.space6),
                         child: Text(
-                          'Gagal memuat: ${state.failure.message}',
+                          context.l10n.coreMushafLoadFailed(
+                            state.failure.message,
+                          ),
                           textAlign: TextAlign.center,
                           style: context.typography.caption.copyWith(
                             color: colors.muted,

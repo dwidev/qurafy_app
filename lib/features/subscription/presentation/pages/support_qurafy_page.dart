@@ -31,58 +31,14 @@ class SupportContributionOption {
   String get formattedAmount => 'Rp$digitsLabel';
 }
 
-/// Pilihan nominal dukungan dari kecil hingga batas maksimum Rp499.000.
-const List<SupportContributionOption> kSupportContributionOptions = [
-  SupportContributionOption(
-    id: 'qurafy_support_19k',
-    title: 'Apresiasi',
-    digitsLabel: '19.000',
-    amountValue: 19000,
-  ),
-  SupportContributionOption(
-    id: 'qurafy_support_39k',
-    title: 'Sahabat',
-    digitsLabel: '39.000',
-    amountValue: 39000,
-  ),
-  SupportContributionOption(
-    id: 'qurafy_support_79k',
-    title: 'Penopang',
-    digitsLabel: '79.000',
-    amountValue: 79000,
-  ),
-  SupportContributionOption(
-    id: 'qurafy_support_149k',
-    title: 'Penjaga',
-    digitsLabel: '149.000',
-    amountValue: 149000,
-  ),
-  SupportContributionOption(
-    id: 'qurafy_support_299k',
-    title: 'Pembangun',
-    digitsLabel: '299.000',
-    amountValue: 299000,
-  ),
-  SupportContributionOption(
-    id: 'qurafy_support_499k',
-    title: 'Pelopor',
-    digitsLabel: '499.000',
-    amountValue: 499000,
-  ),
-];
-
 /// Layar "Dukung Qurafy" dengan hero foto ber-parallax bergaya senada
 /// `ProPromotionPage`, pratinjau medali permata emas `Pendukung Qurafy`,
 /// dan kisi nominal langsung ke In-App Purchase tanpa tombol bawah.
 class SupportQurafyPage extends StatefulWidget {
-  final List<SupportContributionOption> options;
+  final List<SupportContributionOption>? options;
   final Future<void> Function(SupportContributionOption option)? onPurchaseTap;
 
-  const SupportQurafyPage({
-    super.key,
-    this.options = kSupportContributionOptions,
-    this.onPurchaseTap,
-  });
+  const SupportQurafyPage({super.key, this.options, this.onPurchaseTap});
 
   @override
   State<SupportQurafyPage> createState() => _SupportQurafyPageState();
@@ -90,6 +46,48 @@ class SupportQurafyPage extends StatefulWidget {
 
 class _SupportQurafyPageState extends State<SupportQurafyPage> {
   String? _purchasingId;
+
+  List<SupportContributionOption> _localizedOptions(BuildContext context) {
+    final l10n = context.l10n;
+    return [
+      SupportContributionOption(
+        id: 'qurafy_support_19k',
+        title: l10n.subSupportTier1,
+        digitsLabel: '19.000',
+        amountValue: 19000,
+      ),
+      SupportContributionOption(
+        id: 'qurafy_support_39k',
+        title: l10n.subSupportTier2,
+        digitsLabel: '39.000',
+        amountValue: 39000,
+      ),
+      SupportContributionOption(
+        id: 'qurafy_support_79k',
+        title: l10n.subSupportTier3,
+        digitsLabel: '79.000',
+        amountValue: 79000,
+      ),
+      SupportContributionOption(
+        id: 'qurafy_support_149k',
+        title: l10n.subSupportTier4,
+        digitsLabel: '149.000',
+        amountValue: 149000,
+      ),
+      SupportContributionOption(
+        id: 'qurafy_support_299k',
+        title: l10n.subSupportTier5,
+        digitsLabel: '299.000',
+        amountValue: 299000,
+      ),
+      SupportContributionOption(
+        id: 'qurafy_support_499k',
+        title: l10n.subSupportTier6,
+        digitsLabel: '499.000',
+        amountValue: 499000,
+      ),
+    ];
+  }
 
   String _storeLabel(BuildContext context) {
     final platform = Theme.of(context).platform;
@@ -131,7 +129,11 @@ class _SupportQurafyPageState extends State<SupportQurafyPage> {
     final store = _storeLabel(innerContext);
     QfSnackBar.show(
       innerContext,
-      'Membuka pembayaran ${option.title} (${option.formattedAmount}) di $store...',
+      innerContext.l10n.subSupportOpeningPayment(
+        option.title,
+        option.formattedAmount,
+        store,
+      ),
     );
   }
 
@@ -143,7 +145,10 @@ class _SupportQurafyPageState extends State<SupportQurafyPage> {
         builder: (darkContext) {
           final colors = darkContext.colors;
           final typo = darkContext.typography;
+          final l10n = darkContext.l10n;
           final store = _storeLabel(darkContext);
+          final resolvedOptions =
+              widget.options ?? _localizedOptions(darkContext);
 
           return Scaffold(
             backgroundColor: colors.paper,
@@ -171,12 +176,12 @@ class _SupportQurafyPageState extends State<SupportQurafyPage> {
                             children: [
                               const _ExclusiveBadgeBanner(),
                               const SizedBox(height: QurafySpacing.space6),
-                              const QfSectionLabel('Pilih dukungan'),
+                              QfSectionLabel(l10n.subSupportSectionTitle),
                               const SizedBox(height: QurafySpacing.space3),
                               Builder(
                                 builder: (scaffoldBodyContext) =>
                                     _SupportNominalGrid(
-                                      options: widget.options,
+                                      options: resolvedOptions,
                                       purchasingId: _purchasingId,
                                       onSelect: (option) => _handleTierTap(
                                         scaffoldBodyContext,
@@ -186,7 +191,7 @@ class _SupportQurafyPageState extends State<SupportQurafyPage> {
                               ),
                               const SizedBox(height: QurafySpacing.space5),
                               Text(
-                                'Pembelian satu kali via $store · Ketuk kartu untuk melanjutkan.',
+                                l10n.subSupportFooter(store),
                                 style: typo.caption.copyWith(
                                   fontSize: 12.0,
                                   color: colors.faint,
@@ -287,7 +292,7 @@ class _SupportParallaxSliverAppBar extends StatelessWidget {
                         'assets/images/hero-arab-mobile.jpg',
                         fit: BoxFit.cover,
                         alignment: const Alignment(0.0, -0.30),
-                        semanticLabel: 'Pembaca Al-Qur\'an menyimak aplikasi Qurafy dengan tenang',
+                        semanticLabel: context.l10n.subSupportHeroSemantics,
                       ),
                     ),
                     DecoratedBox(
@@ -355,7 +360,7 @@ class _SupportParallaxSliverAppBar extends StatelessWidget {
                               ),
                               const SizedBox(height: 2.0),
                               Text(
-                                'Jaga mushaf tetap tenang & bebas iklan',
+                                context.l10n.subSupportHeadline,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: typo.label.copyWith(
@@ -447,7 +452,7 @@ class _ExpandedSupportHeroCopy extends StatelessWidget {
         const _QurafyBrandRow(logoSize: 22.0, fontSize: 16.5),
         const SizedBox(height: QurafySpacing.space2 + 2.0),
         Text(
-          'Jaga mushaf tetap tenang & bebas iklan',
+          context.l10n.subSupportHeadline,
           style: typo.heading.copyWith(
             fontSize: 23.0,
             fontWeight: FontWeight.w700,
@@ -458,7 +463,7 @@ class _ExpandedSupportHeroCopy extends StatelessWidget {
         ),
         const SizedBox(height: QurafySpacing.space2),
         Text(
-          'Dukungan darimu membantu Qurafy terus menemani bacaan harian siapa saja dengan tenang, gratis, dan bebas gangguan.',
+          context.l10n.subSupportSubheadline,
           style: typo.body.copyWith(
             fontSize: 13.5,
             color: colors.muted,
@@ -482,9 +487,9 @@ class _SupportCloseButton extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: 'Tutup halaman Dukung Qurafy',
+      label: context.l10n.subSupportCloseSemantics,
       child: Tooltip(
-        message: 'Tutup',
+        message: context.l10n.commonClose,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onPressed,
@@ -596,7 +601,7 @@ class _ExclusiveBadgeBannerState extends State<_ExclusiveBadgeBanner>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Pendukung Qurafy',
+                        context.l10n.subSupportBadgeTitle,
                         style: typo.body.copyWith(
                           fontSize: 15.0,
                           fontWeight: FontWeight.w600,
@@ -606,7 +611,7 @@ class _ExclusiveBadgeBannerState extends State<_ExclusiveBadgeBanner>
                       ),
                       const SizedBox(height: 3.0),
                       Text(
-                        'Tanda terima kasih permanen di Koleksi Langka profilmu untuk pilihan berapa pun.',
+                        context.l10n.subSupportBadgeDesc,
                         style: typo.caption.copyWith(
                           fontSize: 12.0,
                           color: Colors.white.withValues(alpha: 0.68),

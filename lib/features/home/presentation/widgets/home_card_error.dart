@@ -27,7 +27,7 @@ class HomeCardError extends StatelessWidget {
             Icon(LucideIcons.alertCircle, size: 15.0, color: colors.muted),
             const SizedBox(width: 6.0),
             Text(
-              'Gagal memuat data',
+              context.l10n.commonLoadFailed,
               style: typography.caption.copyWith(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
@@ -52,7 +52,7 @@ class HomeCardError extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: QfButton(
             icon: LucideIcons.refreshCw,
-            label: 'Coba lagi',
+            label: context.l10n.commonRetry,
             size: QfButtonSize.sm,
             pill: true,
             onPressed: onRetry,

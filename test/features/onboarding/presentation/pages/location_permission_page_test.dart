@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:get_it/get_it.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/colors.dart';
@@ -55,6 +56,11 @@ Widget _app(_FakeCubit cubit) {
   });
 
   return MaterialApp(
+    locale: const Locale('id'),
+
+    supportedLocales: AppLocalizations.supportedLocales,
+
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
     theme: QurafyTheme.light,
     home: const LocationPermissionPage(),
   );

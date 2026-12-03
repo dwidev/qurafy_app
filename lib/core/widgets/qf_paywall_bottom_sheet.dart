@@ -122,7 +122,7 @@ class QfPaywallBottomSheet extends StatelessWidget {
                                   size: 18.0,
                                   color: colors.body,
                                 ),
-                                tooltip: 'Tutup',
+                                tooltip: darkContext.l10n.commonClose,
                               ),
                             ),
                             Positioned(
@@ -140,7 +140,7 @@ class QfPaywallBottomSheet extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 8.0),
                                   Text(
-                                    'Ritme khatam lebih tenang & terjaga',
+                                    darkContext.l10n.corePaywallHeadline,
                                     style: typo.heading.copyWith(
                                       fontSize: 20.5,
                                       fontWeight: FontWeight.w700,
@@ -166,7 +166,7 @@ class QfPaywallBottomSheet extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              'Buka analitik penuh, pemulihan jadwal tanpa batas, dan kustomisasi berbagi ayat.',
+                              darkContext.l10n.corePaywallBody,
                               style: typo.body.copyWith(
                                 fontSize: 13.0,
                                 color: colors.muted,
@@ -175,7 +175,7 @@ class QfPaywallBottomSheet extends StatelessWidget {
                             ),
                             const SizedBox(height: QurafySpacing.space5),
                             QfButton(
-                              label: 'Lihat Pilihan Paket',
+                              label: darkContext.l10n.corePaywallCta,
                               onPressed: () => _openPlans(darkContext),
                               variant: QfButtonVariant.light,
                               size: QfButtonSize.lg,

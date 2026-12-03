@@ -17,6 +17,7 @@ import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_member.dart';
 import '../bloc/group_detail/group_detail_bloc.dart';
 import '../bloc/manage_invite/manage_invite_bloc.dart';
+import '../l10n/khatam_group_labels.dart';
 import 'group_member_avatar.dart';
 
 /// Ruang tunggu (lobby) grup yang belum dimulai — `docs` §6 (papan kosong).
@@ -127,14 +128,13 @@ class _GroupLobbyViewState extends State<GroupLobbyView> {
     final group = context.read<GroupDetailBloc>().state.group;
     if (group == null) return;
 
+    final l10n = context.l10n;
     final confirmed = await QfNativeConfirmDialog.show(
       context: context,
-      title: 'Batalkan grup?',
-      message:
-          'Grup "${group.name}" akan dihapus permanen untuk semua anggota. '
-          'Tindakan ini tidak bisa dibatalkan.',
-      confirmLabel: 'Batalkan grup',
-      cancelLabel: 'Batal',
+      title: l10n.khatamGroupCancelGroupTitle,
+      message: l10n.khatamGroupCancelGroupBody(group.name),
+      confirmLabel: l10n.khatamGroupCancelGroup,
+      cancelLabel: l10n.commonCancel,
       isDestructive: true,
     );
     if (confirmed != true || !mounted) return;
@@ -417,7 +417,7 @@ class _Header extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'RUANG TUNGGU',
+                context.l10n.khatamGroupWaitingRoom,
                 style: typography.caption.copyWith(
                   color: colors.faint,
                   fontSize: 10.0,
@@ -451,8 +451,10 @@ class _Header extends StatelessWidget {
                   const SizedBox(width: 6.0),
                   Flexible(
                     child: Text(
-                      '${group.mode.label} · target '
-                      '${formatShortDate(group.targetDate)}',
+                      context.l10n.khatamGroupModeTarget(
+                        group.mode.localizedLabel(context.l10n),
+                        khatamGroupShortDate(context.l10n, group.targetDate),
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: typography.caption.copyWith(
@@ -470,7 +472,7 @@ class _Header extends StatelessWidget {
           const SizedBox(width: 8.0),
           _HeaderIconButton(
             icon: LucideIcons.refreshCw,
-            label: 'Muat ulang',
+            label: context.l10n.khatamGroupReload,
             onTap: onRefresh!,
           ),
         ],
@@ -538,7 +540,7 @@ class _CancelGroupButton extends StatelessWidget {
         onPressed: isBusy ? null : onTap,
         icon: Icon(LucideIcons.trash2, size: 16.0, color: danger),
         label: Text(
-          'Batalkan grup',
+          context.l10n.khatamGroupCancelGroup,
           style: context.typography.body.copyWith(
             color: danger,
             fontWeight: FontWeight.w600,
@@ -600,8 +602,9 @@ class GroupInviteHero extends StatelessWidget {
 
   /// Label singkat alasan undangan mati — "ditutup" bila host menutupnya,
   /// selebihnya "kedaluwarsa".
-  String get _inactiveLabel =>
-      inviteClosed ? 'Undangan ditutup' : 'Undangan kedaluwarsa';
+  String _inactiveLabel(AppLocalizations l10n) => inviteClosed
+      ? l10n.khatamGroupInviteClosed
+      : l10n.khatamGroupInviteExpired;
 
   /// Kode undangan yang ditampilkan, atau placeholder netral bila belum ada.
   ///
@@ -706,7 +709,7 @@ class GroupInviteHero extends StatelessWidget {
               const SizedBox(width: 32.0),
               Expanded(
                 child: Text(
-                  'Undang anggota',
+                  context.l10n.khatamGroupInviteMembers,
                   textAlign: TextAlign.center,
                   style: typography.heading.copyWith(
                     color: _isInactive ? colors.faint : colors.ink,
@@ -743,9 +746,9 @@ class GroupInviteHero extends StatelessWidget {
             Text(
               _isInactive
                   ? (inviteClosed
-                        ? 'Undangan ditutup — anggota baru tak bisa bergabung lagi.'
-                        : 'Undangan kedaluwarsa — anggota baru tak bisa bergabung lagi.')
-                  : 'Minta mereka memindai QR ini.',
+                        ? context.l10n.khatamGroupInviteClosedNote
+                        : context.l10n.khatamGroupInviteExpiredNote)
+                  : context.l10n.khatamGroupAskScanQr,
               textAlign: TextAlign.center,
               style: typography.caption.copyWith(
                 color: _isInactive ? colors.faint : colors.muted,
@@ -819,7 +822,7 @@ class GroupInviteHero extends StatelessWidget {
                               ),
                               const SizedBox(width: 6.0),
                               Text(
-                                _inactiveLabel,
+                                _inactiveLabel(context.l10n),
                                 style: typography.caption.copyWith(
                                   color: Colors.white,
                                   fontSize: 12.0,
@@ -836,7 +839,11 @@ class GroupInviteHero extends StatelessWidget {
 
                   // Kode unik — teks besar di tengah, ikon salin di kanan.
                   GestureDetector(
-                    onTap: () => _copy(context, _code, 'Kode disalin.'),
+                    onTap: () => _copy(
+                      context,
+                      _code,
+                      context.l10n.khatamGroupCodeCopied,
+                    ),
                     behavior: HitTestBehavior.opaque,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -866,7 +873,11 @@ class GroupInviteHero extends StatelessWidget {
 
                   // Tautan singkat — hijau, seluruh baris menyalin tautan asli.
                   GestureDetector(
-                    onTap: () => _copy(context, _link, 'Tautan disalin.'),
+                    onTap: () => _copy(
+                      context,
+                      _link,
+                      context.l10n.khatamGroupLinkCopied,
+                    ),
                     behavior: HitTestBehavior.opaque,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -995,7 +1006,8 @@ class GroupInviteQrFullscreen extends StatelessWidget {
 
                   // Kode unik — tap untuk salin.
                   GestureDetector(
-                    onTap: () => onCopy(code, 'Kode disalin.'),
+                    onTap: () =>
+                        onCopy(code, context.l10n.khatamGroupCodeCopied),
                     behavior: HitTestBehavior.opaque,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -1032,7 +1044,8 @@ class GroupInviteQrFullscreen extends StatelessWidget {
 
                   // Tautan singkat — tap untuk salin.
                   GestureDetector(
-                    onTap: () => onCopy(link, 'Tautan disalin.'),
+                    onTap: () =>
+                        onCopy(link, context.l10n.khatamGroupLinkCopied),
                     behavior: HitTestBehavior.opaque,
                     child: Text(
                       link,
@@ -1123,7 +1136,7 @@ class _ReadinessCard extends StatelessWidget {
             const SizedBox(width: 7.0),
             Expanded(
               child: Text(
-                'Kesiapan anggota',
+                context.l10n.khatamGroupMemberReadiness,
                 style: typography.body.copyWith(
                   color: colors.ink,
                   fontSize: 13.5,
@@ -1238,7 +1251,10 @@ class _ReadinessCircle extends StatelessWidget {
         // Baris mikro: "kamu" untuk diri sendiri, mahkota untuk host. Bila
         // keduanya, tampil berdampingan rapi.
         Text(
-          [if (member.isHost) 'Host', if (member.isMe) 'kamu'].join(' · '),
+          [
+            if (member.isHost) context.l10n.khatamGroupHost,
+            if (member.isMe) context.l10n.khatamGroupYou,
+          ].join(' · '),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
@@ -1281,7 +1297,7 @@ class _ReadySummary extends StatelessWidget {
         ),
         const SizedBox(width: 6.0),
         Text(
-          '$readyCount siap',
+          context.l10n.khatamGroupReadyCount(readyCount),
           style: typography.caption.copyWith(
             color: colors.accent,
             fontSize: 12.0,
@@ -1298,7 +1314,7 @@ class _ReadySummary extends StatelessWidget {
             ),
           ),
           Text(
-            '$pendingCount menunggu',
+            context.l10n.khatamGroupWaitingCount(pendingCount),
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 12.0,
@@ -1379,7 +1395,7 @@ class _ScheduledStartCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Mulai otomatis',
+                      context.l10n.khatamGroupAutoStart,
                       style: typography.body.copyWith(
                         color: colors.ink,
                         fontSize: 14.0,
@@ -1399,8 +1415,7 @@ class _ScheduledStartCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 5.0),
                     Text(
-                      'Grup berjalan sendiri pada tanggal ini — kamu tidak perlu '
-                      'menekan apa pun.',
+                      context.l10n.khatamGroupAutoStartBody,
                       style: typography.caption.copyWith(
                         color: colors.muted,
                         fontSize: 12.0,
@@ -1421,7 +1436,9 @@ class _ScheduledStartCard extends StatelessWidget {
           variant: QfButtonVariant.secondary,
           size: QfButtonSize.lg,
           icon: LucideIcons.play,
-          label: isStarting ? 'Memulai…' : 'Mulai sekarang juga',
+          label: isStarting
+              ? context.l10n.khatamGroupStarting
+              : context.l10n.khatamGroupStartNow,
           expand: true,
         ),
         if (errorMessage != null) ...[
@@ -1480,7 +1497,7 @@ class _ScheduledLockedNotice extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Masih menunggu jadwal',
+                  context.l10n.khatamGroupWaitingSchedule,
                   style: typography.body.copyWith(
                     color: colors.ink,
                     fontSize: 12.5,
@@ -1490,8 +1507,8 @@ class _ScheduledLockedNotice extends StatelessWidget {
                 ),
                 const SizedBox(height: 2.0),
                 Text(
-                  '$message Grup akan mulai sendiri pada '
-                  '${formatShortDate(startDate)}.',
+                  '$message '
+                  '${context.l10n.khatamGroupAutoStartOn(khatamGroupShortDate(context.l10n, startDate))}',
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.5,
@@ -1549,7 +1566,9 @@ class _StartBlock extends StatelessWidget {
           variant: QfButtonVariant.dark,
           size: QfButtonSize.lg,
           icon: LucideIcons.play,
-          label: isStarting ? 'Memulai…' : 'Mulai grup sekarang',
+          label: isStarting
+              ? context.l10n.khatamGroupStarting
+              : context.l10n.khatamGroupStartGroup,
           expand: true,
         ),
         const SizedBox(height: QurafySpacing.space3),
@@ -1597,6 +1616,7 @@ class _StartNotice extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
+    final l10n = context.l10n;
     final hasPending = pendingCount > 0;
     final hasError = message != null;
     final locked = !canStart;
@@ -1606,23 +1626,19 @@ class _StartNotice extends StatelessWidget {
     final String title;
     final String body;
     if (locked) {
-      title = 'Butuh 1 anggota lagi';
-      body =
-          'Minimal satu anggota selain kamu harus konfirmasi dulu sebelum '
-          'grup bisa dimulai.';
+      title = l10n.khatamGroupNeedOneMember;
+      body = l10n.khatamGroupNeedOneMemberBody;
     } else if (hasError) {
       title = hasPending
-          ? '$pendingCount anggota belum konfirmasi'
-          : 'Masih ada anggota belum konfirmasi';
-      body =
-          '$message Lihat anggota bertanda jam di atas — mereka belum '
-          'menerima undangan.';
+          ? l10n.khatamGroupUnconfirmedCount(pendingCount)
+          : l10n.khatamGroupUnconfirmedTitle;
+      body = '$message ${l10n.khatamGroupUnconfirmedBody}';
     } else if (hasPending) {
-      title = '$pendingCount anggota belum konfirmasi';
-      body = 'Kamu bisa memulai nya sekarang, dengan itu mereka otomatis tidak ikut serta.';
+      title = l10n.khatamGroupUnconfirmedCount(pendingCount);
+      body = l10n.khatamGroupStartWithoutPending;
     } else {
-      title = 'Giliran dibagi otomatis';
-      body = 'Giliran dibagi otomatis begitu grup dimulai.';
+      title = l10n.khatamGroupTurnsAuto;
+      body = l10n.khatamGroupTurnsAutoBody;
     }
 
     return Container(
@@ -1734,7 +1750,8 @@ class _MemberHeroState extends State<_MemberHero>
     // ruang tunggu cukup menyebut "khatam penuh" sampai rentangnya diketahui.
     // `KhatamGroup.targetRange` sudah dihapus dari entitas; tak ada sumber
     // rentang lain di state ini.
-    const target = 'Khatam 30 juz penuh';
+    final l10n = context.l10n;
+    final target = l10n.khatamGroupFull30Juz;
     final days = group.daysRemaining;
     final compact = widget.compact;
     final modeIcon = group.mode == KhatamGroupMode.estafet
@@ -1762,7 +1779,7 @@ class _MemberHeroState extends State<_MemberHero>
         children: [
           // Eyebrow: kalimat biasa, bukan label kapital khas-template.
           Text(
-            '${members.length} orang sudah di sini',
+            context.l10n.khatamGroupPeopleHere(members.length),
             style: typography.body.copyWith(
               color: colors.ink,
               fontSize: compact ? 14.0 : 15.0,
@@ -1798,7 +1815,7 @@ class _MemberHeroState extends State<_MemberHero>
           if (compact)
             _CompactInfo(
               modeIcon: modeIcon,
-              modeLabel: group.mode.label,
+              modeLabel: group.mode.localizedLabel(context.l10n),
               target: target,
               days: days,
               targetDate: group.targetDate,
@@ -1806,20 +1823,20 @@ class _MemberHeroState extends State<_MemberHero>
           else ...[
             _InfoRow(
               icon: modeIcon,
-              label: group.mode.label,
-              value: group.mode.description,
+              label: group.mode.localizedLabel(context.l10n),
+              value: group.mode.localizedDescription(context.l10n),
             ),
             const SizedBox(height: 11.0),
             _InfoRow(
               icon: LucideIcons.bookOpenText,
-              label: 'Target bacaan',
+              label: context.l10n.khatamGroupReadingTarget,
               value: target,
             ),
             const SizedBox(height: 11.0),
             _InfoRow(
               icon: LucideIcons.calendarDays,
-              label: 'Tenggat',
-              value: _deadline(group.targetDate, days),
+              label: context.l10n.khatamGroupDeadline,
+              value: _deadline(context.l10n, group.targetDate, days),
             ),
           ],
 
@@ -1853,8 +1870,10 @@ class _MemberHeroState extends State<_MemberHero>
           SizedBox(height: compact ? 8.0 : QurafySpacing.space3),
           Text(
             group.startsInFuture
-                ? 'Grup mulai ${formatShortDate(group.startDate!)}'
-                : 'Menunggu host memulai grup',
+                ? context.l10n.khatamGroupGroupStartedOn(
+                    khatamGroupShortDate(context.l10n, group.startDate!),
+                  )
+                : context.l10n.khatamGroupWaitingHost,
             textAlign: TextAlign.center,
             style: typography.body.copyWith(
               color: colors.ink,
@@ -1865,8 +1884,8 @@ class _MemberHeroState extends State<_MemberHero>
           const SizedBox(height: 4.0),
           Text(
             group.startsInFuture
-                ? 'Berjalan otomatis pada tanggal itu.'
-                : 'Halaman grup terbuka sendiri begitu dimulai.',
+                ? context.l10n.khatamGroupRunsAutomatically
+                : context.l10n.khatamGroupPageOpens,
             textAlign: TextAlign.center,
             style: typography.caption.copyWith(
               color: colors.muted,
@@ -1996,7 +2015,7 @@ class _CompactInfo extends StatelessWidget {
             const SizedBox(width: 6.0),
             Flexible(
               child: Text(
-                _deadline(targetDate, days),
+                _deadline(context.l10n, targetDate, days),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: valueStyle,
@@ -2130,8 +2149,13 @@ class _LobbyLoading extends StatelessWidget {
 }
 
 /// "4 Nov 2026 · 21 hari lagi", atau "Hari ini" bila tinggal nol.
-String _deadline(DateTime targetDate, int days) =>
-    days == 0 ? 'Hari ini' : '${formatShortDate(targetDate)} · $days hari lagi';
+String _deadline(AppLocalizations l10n, DateTime targetDate, int days) =>
+    days == 0
+    ? l10n.coreTodayLabel
+    : l10n.khatamGroupRemainingDaysMeta(
+        khatamGroupShortDate(l10n, targetDate),
+        days,
+      );
 
 /// Popup saat Start ditolak karena masih ada anggota pending (§3.20.5).
 ///
@@ -2171,7 +2195,7 @@ class _PendingMembersDialog extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Belum konfirmasi',
+                      context.l10n.khatamGroupNotConfirmed,
                       style: typography.heading.copyWith(
                         color: colors.ink,
                         fontSize: 17.0,
@@ -2236,8 +2260,7 @@ class _PendingMembersDialog extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 22.0),
               child: Text(
-                'Mereka belum menerima undangan. Kalau kamu mulai sekarang, '
-                'mereka tidak ikut serta.',
+                context.l10n.khatamGroupPendingStartNote,
                 style: typography.body.copyWith(
                   color: colors.muted,
                   fontSize: 13.0,
@@ -2281,7 +2304,7 @@ class _PendingMembersDialog extends StatelessWidget {
                       onPressed: () => Navigator.of(context).pop(false),
                       variant: QfButtonVariant.secondary,
                       size: QfButtonSize.lg,
-                      label: 'Batal',
+                      label: context.l10n.commonCancel,
                     ),
                   ),
                   const SizedBox(width: QurafySpacing.space3),
@@ -2291,7 +2314,7 @@ class _PendingMembersDialog extends StatelessWidget {
                       onPressed: () => Navigator.of(context).pop(true),
                       variant: QfButtonVariant.dark,
                       size: QfButtonSize.lg,
-                      label: 'Mulai sekarang',
+                      label: context.l10n.khatamGroupStartNow,
                     ),
                   ),
                 ],

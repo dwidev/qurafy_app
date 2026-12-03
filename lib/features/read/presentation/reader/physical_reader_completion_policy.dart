@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/reader/reader_completion_policy.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/router/app_navigator.dart';
@@ -54,11 +55,12 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
 
   @override
   Future<bool> complete(BuildContext context, SaveContext saveContext) async {
+    final l10n = context.l10n;
     final durationText = saveContext.durationSeconds > 0
         ? _formatDuration(saveContext.durationSeconds)
-        : '< 1 mnt';
+        : l10n.readLessThanOneMinute;
 
-    final targetText = 'Mushaf Fisik • Hal ${params.endPage}';
+    final targetText = l10n.readPhysicalMushafPage(params.endPage);
     final surahRangeText = params.targetTitle;
 
     var submitted = false;

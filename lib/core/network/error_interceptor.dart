@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../localization/app_language.dart';
 import 'api_error_messages.dart';
 import 'error/exceptions.dart';
 
@@ -23,7 +24,14 @@ class ErrorInterceptor extends Interceptor {
         code = responseData['code']?.toString();
       }
 
-      final message = apiErrorMessage(code: code, statusCode: statusCode);
+      final language = AppLanguage.fromCode(
+        err.requestOptions.headers['Accept-Language']?.toString(),
+      );
+      final message = apiErrorMessage(
+        code: code,
+        statusCode: statusCode,
+        language: language,
+      );
 
       final data = responseData is Map<String, dynamic>
           ? responseData['data']

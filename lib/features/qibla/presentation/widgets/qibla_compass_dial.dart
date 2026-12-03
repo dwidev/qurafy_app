@@ -93,6 +93,7 @@ class _QiblaCompassDialState extends State<QiblaCompassDial>
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     final dialSize = math.min(context.mediaQuery.size.width - 48.0, 340.0);
     final aligned = _isAligned;
     final fade = MediaQuery.disableAnimationsOf(context)
@@ -157,6 +158,7 @@ class _QiblaCompassDialState extends State<QiblaCompassDial>
                     aligned: aligned,
                     confirm: _confirm.value,
                     pulse: _pulse.value,
+                    northLabel: l10n.qiblaNorthCardinal,
                     colors: colors,
                   ),
                 ),
@@ -211,7 +213,7 @@ class _QiblaCompassDialState extends State<QiblaCompassDial>
                     ),
                     const SizedBox(height: QurafySpacing.space2),
                     Text(
-                      'arah hadap',
+                      l10n.qiblaHeadingLabel,
                       style: typography.caption.copyWith(
                         color: colors.faint,
                         fontSize: 11.5,
@@ -295,6 +297,7 @@ class _CompassPainter extends CustomPainter {
     required this.aligned,
     required this.confirm,
     required this.pulse,
+    required this.northLabel,
     required this.colors,
   });
 
@@ -305,6 +308,7 @@ class _CompassPainter extends CustomPainter {
 
   /// Fase denyut berulang 0..1 selama ponsel tetap di arah kiblat.
   final double pulse;
+  final String northLabel;
   final QurafyColors colors;
 
   @override
@@ -388,7 +392,14 @@ class _CompassPainter extends CustomPainter {
       );
     }
 
-    _cardinalLetter(canvas, center, radius - 40.0, 'U', -heading, colors);
+    _cardinalLetter(
+      canvas,
+      center,
+      radius - 40.0,
+      northLabel,
+      -heading,
+      colors,
+    );
   }
 
   void _cardinalLetter(
@@ -426,5 +437,6 @@ class _CompassPainter extends CustomPainter {
       oldDelegate.confirm != confirm ||
       oldDelegate.pulse != pulse ||
       oldDelegate.bearing != bearing ||
+      oldDelegate.northLabel != northLabel ||
       oldDelegate.colors != colors;
 }

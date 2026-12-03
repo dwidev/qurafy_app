@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/reader/reader_completion_policy.dart';
 import '../../../../core/reader/reader_save_policy.dart';
 import '../../../../core/reader/save_context.dart';
@@ -59,7 +60,7 @@ class KhatamReaderSavePolicy implements ReaderSavePolicy {
 /// wired **outside** the shell by the host page (see [KhatamReaderPage]).
 class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
   final TodayScheduleBloc _bloc;
-  final String _planTitle;
+  final String? _planTitle;
   final String _scheduleId;
 
   /// Called synchronously inside the overlay when the user selects a feeling.
@@ -73,7 +74,7 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
 
   KhatamReaderCompletionPolicy({
     required this._bloc,
-    required this._planTitle,
+    this._planTitle,
     required this._scheduleId,
     this.onFeelingSelected,
     this.onSubmittingStarted,
@@ -84,13 +85,14 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
 
   @override
   Future<bool> complete(BuildContext context, SaveContext saveContext) async {
+    final l10n = context.l10n;
     final durationText = saveContext.durationSeconds > 0
         ? _formatDuration(saveContext.durationSeconds)
-        : '< 1 mnt';
+        : l10n.khatamLessThanOneMin;
 
     final startSurah = saveContext.start.surahNameId.isNotEmpty
         ? saveContext.start.surahNameId
-        : 'Al-Qur\'an';
+        : l10n.khatamQuranFallback;
     final startV = saveContext.start.verse;
     final endSurah = saveContext.end.surahNameId.isNotEmpty
         ? saveContext.end.surahNameId
@@ -99,7 +101,7 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
     final surahRangeText = startSurah == endSurah
         ? '$startSurah : $startV - $endV'
         : '$startSurah:$startV - $endSurah:$endV';
-    final targetText = 'Sesi baca tuntas';
+    final targetText = l10n.khatamSessionCompletedLabel;
 
     var submitted = false;
 
@@ -174,7 +176,7 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
       totalDays: result.progress.totalDays,
       percentCompleted: result.progress.percentCompleted,
       streakDays: result.progress.streak,
-      planTitle: _planTitle,
+      planTitle: _planTitle ?? context.l10n.khatamDefaultPlanTitle,
       replace: true,
     );
   }

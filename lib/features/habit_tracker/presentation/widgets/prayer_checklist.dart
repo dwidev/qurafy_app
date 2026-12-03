@@ -49,7 +49,7 @@ class PrayerChecklist extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Sholat fardhu',
+                context.l10n.habitPrayers,
                 style: typo.heading.copyWith(
                   fontSize: 14.0,
                   fontWeight: FontWeight.w500,
@@ -58,7 +58,12 @@ class PrayerChecklist extends StatelessWidget {
                 ),
               ),
               Text(
-                allDone ? 'Lengkap' : '$completedCount dari ${prayers.length}',
+                allDone
+                    ? context.l10n.habitPrayerComplete
+                    : context.l10n.habitPrayerProgress(
+                        completedCount,
+                        prayers.length,
+                      ),
                 style: typo.caption.copyWith(
                   fontSize: 12.0,
                   fontWeight: FontWeight.w500,

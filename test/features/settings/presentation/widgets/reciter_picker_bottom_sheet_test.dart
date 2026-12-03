@@ -4,6 +4,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
@@ -23,6 +24,10 @@ class MockRecitersCubit extends MockCubit<RecitersState>
 
 Widget _wrapWithBloc({required Widget child, required RecitersCubit cubit}) =>
     MaterialApp(
+      locale: const Locale('id'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+
       theme: QurafyTheme.light,
       home: Scaffold(
         body: BlocProvider<RecitersCubit>.value(value: cubit, child: child),

@@ -123,12 +123,12 @@ class HifzMemorizedSurah {
 /// Satu entri riwayat rencana hafalan yang sudah selesai.
 class HifzHistoryEntry {
   final String title;
-  final String period;
+  final DateTime completedAt;
   final int verses;
 
   const HifzHistoryEntry({
     required this.title,
-    required this.period,
+    required this.completedAt,
     required this.verses,
   });
 }
@@ -158,12 +158,20 @@ const List<HifzMemorizedSurah> hifzDemoMemorizedSurahs = [
 ];
 
 /// Data dummy riwayat rencana hafalan yang sudah selesai.
-const List<HifzHistoryEntry> hifzDemoHistory = [
-  HifzHistoryEntry(title: 'Al-Mulk', period: 'Selesai 12 Nov 2026', verses: 30),
-  HifzHistoryEntry(title: 'An-Naba', period: 'Selesai 3 Nov 2026', verses: 40),
+final List<HifzHistoryEntry> hifzDemoHistory = [
   HifzHistoryEntry(
-    title: 'Juz 30 · pilihan',
-    period: 'Selesai 20 Okt 2026',
+    title: 'Al-Mulk',
+    completedAt: DateTime(2026, 11, 12),
+    verses: 30,
+  ),
+  HifzHistoryEntry(
+    title: 'An-Naba',
+    completedAt: DateTime(2026, 11, 3),
+    verses: 40,
+  ),
+  HifzHistoryEntry(
+    title: 'Juz 30',
+    completedAt: DateTime(2026, 10, 20),
     verses: 37,
   ),
 ];

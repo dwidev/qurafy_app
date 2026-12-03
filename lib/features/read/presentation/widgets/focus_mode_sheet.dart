@@ -9,6 +9,7 @@ import '../../../../core/constants/focus_lock_status.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/theme.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
@@ -47,6 +48,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     // Tidak ada lagi layar pemilihan aplikasi milik Qurafy: Android mengunci
     // semua aplikasi lain sekaligus, jadi baris ini hanya mengurus izin overlay
@@ -90,8 +92,8 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                       children: [
                         Text(
                           widget.isResume
-                              ? 'Lanjutkan Membaca'
-                              : 'Mulai Membaca',
+                              ? l10n.readContinueReading
+                              : l10n.readStartReading,
                           style: typography.heading.copyWith(
                             color: colors.ink,
                             fontSize: 19.0,
@@ -113,7 +115,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                               ),
                             ),
                             child: Text(
-                              'Hari ke-${widget.dayNumber}',
+                              l10n.readDayBadge(widget.dayNumber!),
                               style: typography.caption.copyWith(
                                 color: colors.body,
                                 fontSize: 10.0,
@@ -128,8 +130,8 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                     const SizedBox(height: 3.0),
                     Text(
                       widget.isResume
-                          ? 'Lanjutkan target bacaan dari titik terakhirmu.'
-                          : 'Pilih cara membaca, lalu mulai sesi bacaanmu.',
+                          ? l10n.readFocusSheetResumeSubtitle
+                          : l10n.readFocusSheetStartSubtitle,
                       style: typography.caption.copyWith(
                         color: colors.muted,
                         fontSize: 12.5,
@@ -151,13 +153,13 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                 const SizedBox(height: QurafySpacing.space4),
 
                 // ── Kartu 2: metode membaca (keputusan) ─────────────
-                _SectionLabel('Metode membaca'),
+                _SectionLabel(l10n.readMethodLabel),
                 const SizedBox(height: QurafySpacing.space3),
                 // Tab slider baku Qurafy — sama dengan layar form lain. Ikon
                 // tetap ditampilkan karena labelnya pendek dan maknanya lebih
                 // cepat ditangkap lewat ikon.
                 QfSegmentedTabs(
-                  labels: const ['Baca di App', 'Al-Quran Fisik'],
+                  labels: [l10n.readMethodInApp, l10n.readMethodPhysical],
                   icons: const [LucideIcons.smartphone, LucideIcons.bookOpen],
                   selectedIndex: _isPhysical ? 1 : 0,
                   onChanged: (index) =>
@@ -177,7 +179,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                       color: colors.accent,
                     ),
                     label: Text(
-                      'Apa bedanya?',
+                      l10n.readMethodDiffCta,
                       style: typography.caption.copyWith(
                         fontSize: 12.0,
                         fontWeight: FontWeight.w500,
@@ -236,7 +238,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                                               CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              'Preferensi Bacaan',
+                                              l10n.readPreferencesTitle,
                                               style: typography.body.copyWith(
                                                 fontWeight: FontWeight.w600,
                                                 color: colors.ink,
@@ -245,7 +247,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
-                                              'Atur untuk kenyamanan membaca anda.',
+                                              l10n.readPreferencesSubtitle,
                                               style: typography.caption
                                                   .copyWith(
                                                     color: colors.muted,
@@ -298,12 +300,12 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                           size: QfButtonSize.lg,
                           expand: true,
                           label: widget.isResume
-                              ? 'Lanjutkan Membaca'
-                              : 'Mulai Membaca',
+                              ? l10n.readContinueReading
+                              : l10n.readStartReading,
                         ),
                         if (isBlocked) ...[
                           const SizedBox(height: QurafySpacing.space3),
-                          _InlineNote(text: _startBlockedCopy),
+                          _InlineNote(text: _startBlockedCopy(l10n)),
                         ],
                       ],
                     );
@@ -339,9 +341,8 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
   }
 
   /// Alasan tombolnya mati, sekaligus jalan keluarnya.
-  String get _startBlockedCopy => _isAndroid
-      ? 'Izinkan Kunci Aplikasi dulu supaya aplikasi lain benar-benar terkunci, atau matikan Focus Mode untuk membaca tanpa kunci.'
-      : 'Pilih aplikasi yang dikunci dulu, atau matikan Focus Mode untuk membaca tanpa kunci.';
+  String _startBlockedCopy(AppLocalizations l10n) =>
+      _isAndroid ? l10n.readFocusBlockedAndroid : l10n.readFocusBlockedIos;
 
   /// Nilai Focus Mode yang benar-benar dikirim ke sesi.
   bool get _effectiveFocusMode => FeatureFlags.focusLockEnabled && _isFocusMode;
@@ -354,6 +355,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
   Widget _buildFocusLockRow() {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return BlocBuilder<FocusLockBloc, FocusLockState>(
       builder: (context, state) {
@@ -365,7 +367,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
               authStatus: ready.authStatus,
               hasSelection: ready.hasSelection,
             );
-        final actionLabel = _focusLockActionLabel(ready);
+        final actionLabel = _focusLockActionLabel(l10n, ready);
         final isActionEnabled = _isFocusLockActionEnabled(ready);
         final isLoading = state is FocusLockLoading;
 
@@ -382,7 +384,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Kunci Aplikasi',
+                    l10n.readAppLockTitle,
                     style: typography.body.copyWith(
                       fontWeight: FontWeight.w600,
                       color: colors.ink,
@@ -391,7 +393,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    _focusLockSubtitle(state, ready),
+                    _focusLockSubtitle(l10n, state, ready),
                     style: typography.caption.copyWith(
                       color: colors.muted,
                       fontSize: 11.0,
@@ -435,16 +437,18 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
   }
 
   /// Tombolnya selalu ada selama statusnya sudah terbaca.
-  String? _focusLockActionLabel(FocusLockReady? ready) {
+  String? _focusLockActionLabel(AppLocalizations l10n, FocusLockReady? ready) {
     if (ready == null) return null;
 
     if (_isAndroid) {
       return ready.authStatus == FocusLockAuthStatus.approved
-          ? 'Diizinkan'
-          : 'Izinkan';
+          ? l10n.readAppLockAllowed
+          : l10n.readAppLockAllow;
     }
 
-    return ready.isSelectionValid && !ready.hasSelection ? 'Pilih' : 'Atur';
+    return ready.isSelectionValid && !ready.hasSelection
+        ? l10n.readAppLockSelect
+        : l10n.readAppLockConfigure;
   }
 
   bool _isFocusLockActionEnabled(FocusLockReady? ready) {
@@ -474,25 +478,21 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
   /// Isinya berbeda per metode, jadi dialog dibangun di sini — bukan lagi
   /// disimpan di dalam tiap segmen.
   void _showMethodInfo(BuildContext context) {
+    final l10n = context.l10n;
     if (_isPhysical) {
       QfInfoDialog.show(
         context: context,
-        title: 'Al-Quran Fisik',
+        title: l10n.readMethodPhysical,
         icon: LucideIcons.bookOpen,
-        sections: const [
+        sections: [
+          QfInfoSection(l10n.readMethodPhysicalInfoIntro),
           QfInfoSection(
-            'Baca dari Al-Quran fisik kesayanganmu, bukan dari layar.',
+            l10n.readMethodPhysicalInfoFocusBody,
+            heading: l10n.readMethodInfoFocusHeading,
           ),
           QfInfoSection(
-            'Durasi fokus tetap tercatat ke statistik harianmu, tetapi tidak '
-            'membuat sesi bacaan — timer hanya menghitung berapa lama kamu '
-            'membaca.',
-            heading: 'Waktu fokus',
-          ),
-          QfInfoSection(
-            'Cocok bila kamu ingin mengurangi waktu layar atau membaca '
-            'bersama mushaf keluarga.',
-            heading: 'Kapan memilih ini',
+            l10n.readMethodPhysicalInfoWhenBody,
+            heading: l10n.readMethodInfoWhenHeading,
           ),
         ],
       );
@@ -501,37 +501,34 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
 
     QfInfoDialog.show(
       context: context,
-      title: 'Baca di App',
+      title: l10n.readMethodInApp,
       icon: LucideIcons.smartphone,
-      sections: const [
+      sections: [
+        QfInfoSection(l10n.readMethodInAppInfoIntro),
         QfInfoSection(
-          'Baca langsung dari mushaf digital di dalam aplikasi dengan teks '
-          'Arab, terjemahan, dan audio qari.',
+          l10n.readMethodInAppInfoFocusBody,
+          heading: l10n.readMethodInfoFocusHeading,
         ),
         QfInfoSection(
-          'Durasi fokus tercatat otomatis dan masuk ke statistik harian '
-          'bacaanmu.',
-          heading: 'Waktu fokus',
+          l10n.readMethodInAppInfoAutoResumeBody,
+          heading: l10n.readMethodInAppInfoAutoResumeHeading,
         ),
         QfInfoSection(
-          'Posisi bacaan otomatis tersimpan. Kamu bisa menunda kapan saja, '
-          'dan sesi akan otomatis tercatat — saat kembali, bacaan dilanjutkan '
-          'tepat dari sesi terakhir.',
-          heading: 'Lanjut otomatis',
-        ),
-        QfInfoSection(
-          'Cocok saat kamu tidak membawa mushaf dan tetap ingin menyelesaikan '
-          'target khatam — pas untuk kamu yang sering bepergian.',
-          heading: 'Kapan memilih ini',
+          l10n.readMethodInAppInfoWhenBody,
+          heading: l10n.readMethodInfoWhenHeading,
         ),
       ],
     );
   }
 
   /// Status satu baris di bawah judul.
-  String _focusLockSubtitle(FocusLockState state, FocusLockReady? ready) {
+  String _focusLockSubtitle(
+    AppLocalizations l10n,
+    FocusLockState state,
+    FocusLockReady? ready,
+  ) {
     if (state is FocusLockFailure) return state.message;
-    if (ready == null) return 'Memeriksa status kunci...';
+    if (ready == null) return l10n.readAppLockChecking;
 
     final permissionCopy = focusLockPermissionCopy(
       ready.authStatus,
@@ -621,6 +618,7 @@ class _TargetCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return _SoftCard(
       child: Row(
@@ -641,10 +639,10 @@ class _TargetCard extends StatelessWidget {
                 const SizedBox(height: 2.0),
                 Text(
                   isResume
-                      ? 'Lanjutkan target'
+                      ? l10n.readTargetResumeLabel
                       : (dayNumber != null
-                            ? 'Target hari ini'
-                            : 'Target bacaan'),
+                            ? l10n.readTargetTodayLabel
+                            : l10n.readTargetReadingLabel),
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 12.0,
@@ -694,6 +692,7 @@ class _FocusModeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     final enabled = FeatureFlags.focusLockEnabled;
 
     return Column(
@@ -718,7 +717,7 @@ class _FocusModeCard extends StatelessWidget {
                         Row(
                           children: [
                             Text(
-                              'Focus Mode',
+                              l10n.readFocusModeTitle,
                               style: typography.body.copyWith(
                                 fontWeight: FontWeight.w600,
                                 color: colors.ink,
@@ -733,7 +732,7 @@ class _FocusModeCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Batasi distraksi & kunci aplikasi lain.',
+                          l10n.readFocusModeSubtitle,
                           style: typography.caption.copyWith(
                             color: colors.muted,
                             fontSize: 11.0,
@@ -777,8 +776,8 @@ class _FocusModeCard extends StatelessWidget {
                   ),
                   child: _InlineNote(
                     text: isPhysical
-                        ? 'Aplikasi lain di perangkat akan terkunci sampai target membaca selesai. Keluar lebih awal tetap bisa lewat dialog konfirmasi.'
-                        : 'Aplikasi lain di perangkat akan terkunci selama sesi baca ini berlangsung.',
+                        ? l10n.readFocusModePhysicalNote
+                        : l10n.readFocusModeDigitalNote,
                   ),
                 )
               : const SizedBox.shrink(),

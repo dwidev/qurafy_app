@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/theme.dart';
+import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 
 /// Palet tetap untuk overlay ini: **selalu memakai nilai tema gelap**, apa pun
@@ -29,15 +30,15 @@ class FeelingItem {
 }
 
 const List<FeelingItem> kFeelings = [
-  FeelingItem(id: 'peaceful', emoji: '🕊️', label: 'Tenang'),
-  FeelingItem(id: 'grateful', emoji: '🤲', label: 'Syukur'),
-  FeelingItem(id: 'happy', emoji: '💖', label: 'Bahagia'),
-  FeelingItem(id: 'moved', emoji: '🥺', label: 'Haru'),
-  FeelingItem(id: 'reflective', emoji: '🌿', label: 'Teduh'),
-  FeelingItem(id: 'inspired', emoji: '✨', label: 'Semangat'),
-  FeelingItem(id: 'devoted', emoji: '🕯️', label: 'Khusyuk'),
-  FeelingItem(id: 'calm', emoji: '🌸', label: 'Damai'),
-  FeelingItem(id: 'relieved', emoji: '🤍', label: 'Lega'),
+  FeelingItem(id: 'peaceful', emoji: '🕊️', label: 'Peaceful'),
+  FeelingItem(id: 'grateful', emoji: '🤲', label: 'Grateful'),
+  FeelingItem(id: 'happy', emoji: '💖', label: 'Happy'),
+  FeelingItem(id: 'moved', emoji: '🥺', label: 'Moved'),
+  FeelingItem(id: 'reflective', emoji: '🌿', label: 'Reflective'),
+  FeelingItem(id: 'inspired', emoji: '✨', label: 'Inspired'),
+  FeelingItem(id: 'devoted', emoji: '🕯️', label: 'Devoted'),
+  FeelingItem(id: 'calm', emoji: '🌸', label: 'Calm'),
+  FeelingItem(id: 'relieved', emoji: '🤍', label: 'Relieved'),
 ];
 
 class FeelAfterReadResult {
@@ -74,7 +75,7 @@ class FeelAfterReadOverlay extends StatefulWidget {
     return showGeneralDialog(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'FeelAfterRead',
+      barrierLabel: context.l10n.khatamFeelAfterReadBarrier,
       barrierColor: Colors.black.withValues(alpha: 0.60),
       transitionDuration: const Duration(milliseconds: 320),
       pageBuilder: (ctx, anim1, anim2) => FeelAfterReadOverlay(
@@ -122,11 +123,32 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
     super.dispose();
   }
 
+  String _localizedFeelingLabel(BuildContext context, FeelingItem feeling) {
+    final l10n = context.l10n;
+    return switch (feeling.id) {
+      'peaceful' => l10n.khatamFeelingPeaceful,
+      'grateful' => l10n.khatamFeelingGrateful,
+      'happy' => l10n.khatamFeelingHappy,
+      'moved' => l10n.khatamFeelingMoved,
+      'reflective' => l10n.khatamFeelingReflective,
+      'inspired' => l10n.khatamFeelingInspired,
+      'devoted' => l10n.khatamFeelingDevoted,
+      'calm' => l10n.khatamFeelingCalm,
+      'relieved' => l10n.khatamFeelingRelieved,
+      _ => feeling.label,
+    };
+  }
+
   void _onFeelingTapped(FeelingItem feeling) {
     if (_isSubmitted) return;
 
+    final localized = FeelingItem(
+      id: feeling.id,
+      emoji: feeling.emoji,
+      label: _localizedFeelingLabel(context, feeling),
+    );
     setState(() {
-      _selectedFeeling = feeling;
+      _selectedFeeling = localized;
       _currentPage = 1;
     });
   }
@@ -293,25 +315,26 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
   }
 
   Widget _buildStepOneFeelings(BuildContext context, {required Key key}) {
+    final l10n = context.l10n;
     return Column(
       key: key,
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Tilawah selesai',
+        Text(
+          l10n.khatamRecitationCompleted,
           textAlign: TextAlign.center,
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w500,
             color: Color(0x99FFFFFF),
           ),
         ),
         const SizedBox(height: QurafySpacing.space1),
-        const Text(
-          'Alhamdulillah',
+        Text(
+          l10n.khatamAlhamdulillah,
           textAlign: TextAlign.center,
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 26.0,
             fontWeight: FontWeight.w600,
             color: Colors.white,
@@ -320,10 +343,10 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
           ),
         ),
         const SizedBox(height: QurafySpacing.space2),
-        const Text(
-          'Target hari ini sudah kamu tuntaskan.',
+        Text(
+          l10n.khatamTodayTargetCompletedDesc,
           textAlign: TextAlign.center,
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 12.5,
             color: Color(0x99FFFFFF),
             height: 1.4,
@@ -352,9 +375,9 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
         ),
 
         const SizedBox(height: QurafySpacing.space6),
-        const Text(
-          'Bagaimana perasaanmu?',
-          style: TextStyle(
+        Text(
+          l10n.khatamHowDoYouFeel,
+          style: const TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w500,
             color: Color(0xB3FFFFFF),
@@ -398,7 +421,7 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
                     Text(feeling.emoji, style: const TextStyle(fontSize: 21.0)),
                     const SizedBox(height: 4.0),
                     Text(
-                      feeling.label,
+                      _localizedFeelingLabel(context, feeling),
                       style: TextStyle(
                         fontSize: 11.0,
                         fontWeight: isSelected
@@ -422,6 +445,7 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
   }
 
   Widget _buildStepTwoReflection(BuildContext context, {required Key key}) {
+    final l10n = context.l10n;
     return Column(
       key: key,
       mainAxisSize: MainAxisSize.min,
@@ -443,16 +467,21 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
                     ),
                     const SizedBox(width: 6.0),
                     Text(
-                      'Hati terasa ${_selectedFeeling!.label.toLowerCase()}',
+                      l10n.khatamHeartFeels(
+                        _localizedFeelingLabel(
+                          context,
+                          _selectedFeeling!,
+                        ).toLowerCase(),
+                      ),
                       style: const TextStyle(
                         fontSize: 12.0,
                         color: Color(0xB3FFFFFF),
                       ),
                     ),
                     const SizedBox(width: 6.0),
-                    const Text(
-                      'Ubah',
-                      style: TextStyle(
+                    Text(
+                      l10n.khatamChange,
+                      style: const TextStyle(
                         fontSize: 12.0,
                         fontWeight: FontWeight.w600,
                         color: Colors.white,
@@ -465,9 +494,9 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
           ),
         const SizedBox(height: QurafySpacing.space4),
 
-        const Text(
-          'Catatan refleksi',
-          style: TextStyle(
+        Text(
+          l10n.khatamReflectionNoteTitle,
+          style: const TextStyle(
             fontSize: 21.0,
             fontWeight: FontWeight.w600,
             color: Colors.white,
@@ -476,9 +505,9 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
           ),
         ),
         const SizedBox(height: QurafySpacing.space1 + 2.0),
-        const Text(
-          'Ada yang ingin kamu curahkan, atau hikmah dari tilawah hari ini?',
-          style: TextStyle(
+        Text(
+          l10n.khatamReflectionNotePrompt,
+          style: const TextStyle(
             fontSize: 12.5,
             color: Color(0x99FFFFFF),
             height: 1.45,
@@ -500,7 +529,7 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
           cursorColor: Colors.white,
           decoration: InputDecoration(
             isDense: true,
-            hintText: 'Tulis di sini...',
+            hintText: l10n.khatamWriteHereHint,
             hintStyle: const TextStyle(
               fontSize: 13.0,
               color: Color(0x59FFFFFF),
@@ -532,14 +561,17 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
         ),
         const SizedBox(height: QurafySpacing.space2),
 
-        const Row(
+        Row(
           children: [
-            Icon(LucideIcons.lock, size: 11.0, color: Color(0x73FFFFFF)),
-            SizedBox(width: 5.0),
+            const Icon(LucideIcons.lock, size: 11.0, color: Color(0x73FFFFFF)),
+            const SizedBox(width: 5.0),
             Expanded(
               child: Text(
-                'Dienkripsi E2E — hanya tersimpan aman di perangkatmu',
-                style: TextStyle(fontSize: 10.5, color: Color(0x73FFFFFF)),
+                l10n.khatamE2eEncryptedNote,
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  color: Color(0x73FFFFFF),
+                ),
               ),
             ),
           ],
@@ -555,7 +587,7 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
               variant: QfButtonVariant.light,
               size: QfButtonSize.lg,
               expand: true,
-              label: 'Simpan & Selesai',
+              label: l10n.khatamSaveAndFinishCta,
             );
           },
         ),

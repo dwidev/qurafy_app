@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/qf_consistency_heatmap.dart';
@@ -13,6 +14,9 @@ void main() {
     ValueChanged<QfHeatmapDay>? onDayTap,
   }) {
     return MaterialApp(
+      locale: const Locale('id'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: QurafyTheme.light,
       home: Scaffold(
         body: SingleChildScrollView(
@@ -78,10 +82,10 @@ void main() {
         buildTestWidget(title: 'Konsistensi bacaan', days: days, streakDays: 5),
       );
 
-      // Ikon api + angka total streak, didampingi label "hari".
+      // Ikon api + angka total streak, didampingi label "5 hari".
       expect(find.byIcon(LucideIcons.flame), findsOneWidget);
       expect(find.text('5'), findsOneWidget);
-      expect(find.text('hari'), findsOneWidget);
+      expect(find.text('5 hari'), findsOneWidget);
     });
 
     testWidgets('badge streak tidak overflow pada layar sempit', (
@@ -128,6 +132,10 @@ void main() {
       for (final streak in [1, 12, 365]) {
         await tester.pumpWidget(
           MaterialApp(
+            locale: const Locale('id'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+
             theme: QurafyTheme.light,
             home: Scaffold(
               body: SingleChildScrollView(
@@ -205,7 +213,7 @@ void main() {
       expect(tappedDay?.dayNumber, 5);
 
       // Pill detail muncul menggantikan ringkasan
-      expect(find.textContaining('Tuntas ✨'), findsOneWidget);
+      expect(find.textContaining('Tuntas'), findsOneWidget);
 
       // Tutup detail lewat tombol x
       await tester.tap(find.byIcon(LucideIcons.x));
@@ -224,6 +232,9 @@ void main() {
       DateTime? initialMonth,
     }) {
       return MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         theme: QurafyTheme.light,
         home: Scaffold(
           body: SingleChildScrollView(

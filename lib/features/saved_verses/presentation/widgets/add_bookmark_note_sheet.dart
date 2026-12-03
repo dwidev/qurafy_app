@@ -118,7 +118,7 @@ class _AddBookmarkNoteSheetState extends State<AddBookmarkNoteSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Bookmark & Catatan Tadabbur',
+                      context.l10n.savedBookmarkSheetTitle,
                       // Judul sheet: menonjol lewat ukuran 16 dan warna `ink`,
                       // bukan lewat bobot — cukup w500 seperti judul kartu form.
                       style: typography.body.copyWith(
@@ -129,7 +129,10 @@ class _AddBookmarkNoteSheetState extends State<AddBookmarkNoteSheet> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'QS. ${widget.surahName} : Ayat ${widget.verseNumber}',
+                      context.l10n.savedBookmarkVerseRef(
+                        widget.surahName,
+                        widget.verseNumber,
+                      ),
                       style: typography.caption.copyWith(
                         color: colors.muted,
                         fontSize: 12.0,
@@ -152,7 +155,7 @@ class _AddBookmarkNoteSheetState extends State<AddBookmarkNoteSheet> {
           // seperti semula karena sheet memang dibuka untuk langsung menulis.
           QfTextField(
             controller: _controller,
-            hint: 'Tuliskan refleksi, doa, atau hikmah dari ayat ini...',
+            hint: context.l10n.savedBookmarkNoteHint,
             maxLines: 4,
             autofocus: true,
             style: typography.body.copyWith(color: colors.ink, fontSize: 13.5),
@@ -167,7 +170,7 @@ class _AddBookmarkNoteSheetState extends State<AddBookmarkNoteSheet> {
           if (_controller.text.trim().isEmpty) ...[
             const SizedBox(height: 6.0),
             Text(
-              'Catatan wajib diisi sebelum menyimpan bookmark.',
+              context.l10n.savedBookmarkNoteRequired,
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 11.5,
@@ -180,7 +183,7 @@ class _AddBookmarkNoteSheetState extends State<AddBookmarkNoteSheet> {
           QfButton(
             variant: QfButtonVariant.dark,
             size: QfButtonSize.lg,
-            label: 'Simpan Bookmark',
+            label: context.l10n.savedBookmarkSaveButton,
             onPressed: _controller.text.trim().isEmpty
                 ? null
                 : () {

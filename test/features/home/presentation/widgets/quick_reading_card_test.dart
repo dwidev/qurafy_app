@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/home/presentation/widgets/quick_reading_card.dart';
 
@@ -10,6 +11,9 @@ void main() {
   Future<void> pump(WidgetTester tester, QuickReadingCard card) async {
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         theme: QurafyTheme.light,
         home: Scaffold(body: SingleChildScrollView(child: card)),
       ),

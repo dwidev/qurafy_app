@@ -210,8 +210,6 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
         "${quranSurahs[sSurahNum - 1].name} (${quranSurahs[sSurahNum - 1].arabicName})";
     _loadedEndSurahName =
         "${quranSurahs[eSurahNum - 1].name} (${quranSurahs[eSurahNum - 1].arabicName})";
-
-    _loadedDayInfo = 'Hari ${_s.dayNumber}/${_s.totalDays}';
   }
 
   /// Denyut timer baru boleh dimulai di sini: `MediaQuery` (via
@@ -220,6 +218,10 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _loadedDayInfo = context.l10n.corePhysicalDayProgress(
+      _s.dayNumber,
+      _s.totalDays,
+    );
     if (_pulseStarted) return;
     _pulseStarted = true;
     if (_isPlaying && !MediaQuery.disableAnimationsOf(context)) {
@@ -483,14 +485,14 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
           side: BorderSide(color: colors.edge, width: 1),
         ),
         title: Text(
-          'Lanjutkan Sesi Sebelumnya?',
+          context.l10n.corePhysicalResumeTitle,
           style: typography.heading.copyWith(
             fontWeight: FontWeight.bold,
             color: colors.ink,
           ),
         ),
         content: Text(
-          'Ada sesi membaca fisik yang masih berjalan ($elapsedText). Lanjutkan dari waktu terakhir?',
+          context.l10n.corePhysicalResumeBody(elapsedText),
           style: typography.body.copyWith(color: colors.muted),
         ),
         actions: [
@@ -501,7 +503,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
               _startFresh();
             },
             child: Text(
-              'Mulai Baru',
+              context.l10n.corePhysicalStartFresh,
               style: typography.body.copyWith(color: colors.muted),
             ),
           ),
@@ -511,7 +513,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
               _restoreSession(stored, frozenElapsedSeconds: frozenElapsed);
             },
             child: Text(
-              'Lanjutkan',
+              context.l10n.commonContinue,
               style: typography.body.copyWith(
                 color: colors.accent,
                 fontWeight: FontWeight.bold,
@@ -584,29 +586,38 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
   bool get _showDay => _s.totalDays > 1;
 
   /// Rentang target sesi: "Al-Mursalat 11 → An-Naba 21".
-  String get _targetRange {
+  String _targetRange(BuildContext context) {
+    final l10n = context.l10n;
     final startName = _s.startSurahNameId.isNotEmpty
         ? _s.startSurahNameId
-        : 'Surah ${_s.startSurah}';
+        : l10n.coreSurahNumber(_s.startSurah);
     final endName = _s.endSurahNameId.isNotEmpty
         ? _s.endSurahNameId
-        : 'Surah ${_s.endSurah}';
+        : l10n.coreSurahNumber(_s.endSurah);
     return '$startName ${_s.startVerse} \u2192 $endName ${_s.endVerse}';
   }
 
   /// Konfirmasi keluar berupa sheet dari bawah (gaya native, seperti logout):
   /// `CupertinoActionSheet` di iOS, dialog Material di Android.
   Future<bool?> _showExitConfirmDialog() {
+    final l10n = context.l10n;
     final isFocus = _isFocusMode;
+    final targetLabel = _showDay
+        ? l10n.corePhysicalTodayTargetLabel
+        : l10n.corePhysicalPortionTargetLabel;
+    final range = _targetRange(context);
     return QfNativeConfirmDialog.show(
       context: context,
-      title: isFocus ? 'Keluar Sesi Fokus?' : 'Keluar Sesi?',
-      message:
-          '${_showDay ? 'Target hari ini' : 'Target porsi'}: $_targetRange.\n\n'
-          '${isFocus ? 'Keluar sekarang akan menonaktifkan penguncian sistem dan menghentikan' : 'Keluar sekarang akan menghentikan'} '
-          'pencatatan waktu membaca fisik Anda.',
-      confirmLabel: isFocus ? 'Keluar & Matikan' : 'Keluar',
-      cancelLabel: 'Batal',
+      title: isFocus
+          ? l10n.corePhysicalExitFocusTitle
+          : l10n.corePhysicalExitTitle,
+      message: isFocus
+          ? l10n.corePhysicalExitFocusMessage(targetLabel, range)
+          : l10n.corePhysicalExitMessage(targetLabel, range),
+      confirmLabel: isFocus
+          ? l10n.corePhysicalExitAndDisable
+          : l10n.corePhysicalExitConfirm,
+      cancelLabel: l10n.commonCancel,
       isDestructive: true,
     );
   }
@@ -627,7 +638,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
 
     if (_s.sessionId.isEmpty) {
       _isCompleting = false;
-      QfSnackBar.error(context, 'Jadwal membaca hari ini tidak ditemukan.');
+      QfSnackBar.error(context, context.l10n.corePhysicalScheduleNotFound);
       return;
     }
 
@@ -726,7 +737,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'Sesi Quran Fisik',
+                              context.l10n.corePhysicalTitle,
                               style: typography.heading.copyWith(
                                 fontWeight: FontWeight.w600,
                                 color: _Palette.textPrimary,
@@ -775,7 +786,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
                               ),
                               const SizedBox(width: 5),
                               Text(
-                                'Focus Mode',
+                                context.l10n.coreFocusModeLabel,
                                 style: typography.caption.copyWith(
                                   color: _Palette.textMuted,
                                   fontWeight: FontWeight.w600,
@@ -815,8 +826,8 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
                               running: _isPlaying,
                               text: _formatDuration(_secondsElapsed),
                               hint: _isPlaying
-                                  ? 'Ketuk untuk jeda'
-                                  : 'Ketuk untuk lanjut',
+                                  ? context.l10n.corePhysicalTapToPause
+                                  : context.l10n.corePhysicalTapToResume,
                             ),
                           ),
                         ),
@@ -824,8 +835,10 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
 
                         // ── Target hari ini (rentang surah) ───────────────
                         _TargetRangeLine(
-                          range: _targetRange,
-                          label: _showDay ? 'TARGET HARI INI' : 'TARGET PORSI',
+                          range: _targetRange(context),
+                          label: _showDay
+                              ? context.l10n.corePhysicalTodayTargetHeader
+                              : context.l10n.corePhysicalPortionTargetHeader,
                         ),
                         const SizedBox(height: QurafySpacing.space3),
 
@@ -849,7 +862,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
                       _PrimaryPillButton(
                         onPressed: _completeReading,
                         icon: LucideIcons.check,
-                        label: 'Selesai Membaca',
+                        label: context.l10n.corePhysicalFinishReading,
                       ),
                       const SizedBox(height: QurafySpacing.space2),
                       SizedBox(
@@ -861,7 +874,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
                             foregroundColor: _Palette.textMuted,
                           ),
                           child: Text(
-                            'Batal',
+                            context.l10n.commonCancel,
                             style: typography.body.copyWith(
                               color: _Palette.textMuted,
                               fontWeight: FontWeight.w600,
@@ -1122,13 +1135,14 @@ class _SessionMeta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final pageText = session.startPage == session.endPage
-        ? 'Hal ${session.startPage}'
-        : 'Hal ${session.startPage}\u2013${session.endPage}';
-    final juzText = 'Juz ${session.juz}';
+        ? l10n.corePageShort(session.startPage)
+        : l10n.corePageRangeShort(session.startPage, session.endPage);
+    final juzText = l10n.coreJuzLabel(session.juz);
     final dayText = dayInfo.isNotEmpty
         ? dayInfo
-        : 'Hari ${session.dayNumber}/${session.totalDays}';
+        : l10n.corePhysicalDayProgress(session.dayNumber, session.totalDays);
 
     return Container(
       decoration: BoxDecoration(
@@ -1139,16 +1153,16 @@ class _SessionMeta extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: _MetaCell(label: 'HALAMAN', value: pageText),
+            child: _MetaCell(label: l10n.corePhysicalMetaPage, value: pageText),
           ),
           const _MetaDivider(),
           Expanded(
-            child: _MetaCell(label: 'JUZ', value: juzText),
+            child: _MetaCell(label: l10n.corePhysicalMetaJuz, value: juzText),
           ),
           if (showDay) ...[
             const _MetaDivider(),
             Expanded(
-              child: _MetaCell(label: 'HARI', value: dayText),
+              child: _MetaCell(label: l10n.corePhysicalMetaDay, value: dayText),
             ),
           ],
         ],

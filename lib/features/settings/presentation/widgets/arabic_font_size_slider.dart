@@ -25,7 +25,7 @@ class ArabicFontSizeSlider extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Ukuran teks',
+                context.l10n.settingsTextSizeLabel,
                 style: typography.body.copyWith(
                   color: colors.ink,
                   fontWeight: FontWeight.w500,
@@ -34,8 +34,13 @@ class ArabicFontSizeSlider extends StatelessWidget {
               ),
             ),
             Text(
-              '${currentFontSize.toInt()} pt · '
-              '${ReaderPreferencesConstants.getFontSizeLabel(currentFontSize)}',
+              context.l10n.settingsFontSizeValue(
+                currentFontSize.toInt(),
+                ReaderPreferencesConstants.getFontSizeLabel(
+                  context,
+                  currentFontSize,
+                ),
+              ),
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 12.0,
@@ -66,14 +71,14 @@ class ArabicFontSizeSlider extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Kecil',
+              context.l10n.settingsFontSizeSmall,
               style: typography.caption.copyWith(
                 color: colors.faint,
                 fontSize: 11.0,
               ),
             ),
             Text(
-              'Besar',
+              context.l10n.settingsFontSizeLarge,
               style: typography.caption.copyWith(
                 color: colors.faint,
                 fontSize: 11.0,

@@ -13,11 +13,5 @@ class WeeklyComparisonCard extends PeriodComparisonCard {
   const WeeklyComparisonCard({
     super.key,
     required List<PeriodComparisonRow> comparisons,
-  }) : super(
-         title: 'Perbandingan mingguan',
-         subtitle: 'Minggu ini dibanding minggu lalu',
-         rows: comparisons,
-         previousLabel: 'Lalu',
-         currentLabel: 'Kini',
-       );
+  }) : super(title: '', subtitle: '', rows: comparisons);
 }

@@ -139,7 +139,7 @@ class QuranWordAudioCubit extends Cubit<QuranWordAudioState> {
       emit(
         state.copyWith(
           status: WordAudioStatus.error,
-          errorMessage: 'Gagal memutar audio kata',
+          errorMessage: 'word_audio_playback_failed',
         ),
       );
     }

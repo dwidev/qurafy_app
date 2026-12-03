@@ -39,7 +39,8 @@ class MediaCatalogCubit extends Cubit<MediaCatalogState> {
       emit(
         state.copyWith(
           status: MediaCatalogStatus.error,
-          errorMessage: 'Daftar qari tidak tersedia',
+          errorMessage: '',
+          errorCode: () => MediaCatalogErrorCode.recitersUnavailable,
         ),
       );
       return;
@@ -57,7 +58,8 @@ class MediaCatalogCubit extends Cubit<MediaCatalogState> {
       emit(
         state.copyWith(
           status: MediaCatalogStatus.error,
-          errorMessage: 'Belum ada qari dengan audio full-surah',
+          errorMessage: '',
+          errorCode: () => MediaCatalogErrorCode.noFullSurahReciter,
         ),
       );
       return;
@@ -134,6 +136,7 @@ class MediaCatalogCubit extends Cubit<MediaCatalogState> {
         state.copyWith(
           status: MediaCatalogStatus.error,
           errorMessage: failure.message,
+          errorCode: () => null,
         ),
       ),
       (library) {
@@ -144,7 +147,8 @@ class MediaCatalogCubit extends Cubit<MediaCatalogState> {
           emit(
             state.copyWith(
               status: MediaCatalogStatus.error,
-              errorMessage: 'Qari ini belum punya audio full-surah',
+              errorMessage: '',
+              errorCode: () => MediaCatalogErrorCode.reciterHasNoTracks,
             ),
           );
           return;
@@ -162,6 +166,7 @@ class MediaCatalogCubit extends Cubit<MediaCatalogState> {
           state.copyWith(
             status: MediaCatalogStatus.ready,
             errorMessage: '',
+            errorCode: () => null,
             queue: playerTracks,
             selectedReciter: reciter,
             isTracksStale: library.isStale,

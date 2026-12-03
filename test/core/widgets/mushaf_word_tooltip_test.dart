@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/reader/mushaf/mushaf_line_row.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_word_tooltip.dart';
@@ -37,6 +38,9 @@ const _line = MushafLine(
 
 Widget _wrap({required void Function(int, int) onAyahTap}) {
   return MaterialApp(
+    locale: const Locale('id'),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
     theme: QurafyTheme.light,
     home: Scaffold(
       body: SizedBox(

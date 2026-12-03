@@ -317,7 +317,7 @@ class _QfWordTooltipState extends State<QfWordTooltip> {
                     ? widget.translation!.trim()
                     : (widget.transliteration?.trim().isNotEmpty == true
                           ? widget.transliteration!.trim()
-                          : 'Arti kata belum tersedia'),
+                          : context.l10n.coreWordMeaningUnavailable),
                 textAlign: TextAlign.left,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -695,7 +695,7 @@ class _WordTooltipOverlayHostState extends State<_WordTooltipOverlayHost>
         ? widget.translation!.trim()
         : (widget.transliteration?.trim().isNotEmpty == true
               ? widget.transliteration!.trim()
-              : 'Arti kata belum tersedia');
+              : context.l10n.coreWordMeaningUnavailable);
     final transPainter = TextPainter(
       text: TextSpan(
         text: translationText,

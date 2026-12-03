@@ -1,3 +1,6 @@
+import 'package:intl/intl.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+
 import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/analytics_comparison.dart';
 import '../../domain/entities/analytics_data.dart';
@@ -23,12 +26,13 @@ class AnalyticsDummyData {
     return AnalyticsDuration(seconds: seconds, minutes: minutes, hours: hours);
   }
 
-  static AnalyticsData get sample {
+  static AnalyticsData sample(AppLocalizations l10n) {
     final now = DateTime.now();
 
     final weeklyBars = [
       WeeklyBarItem(
-        day: 'Sen',
+        day: DateFormat.E(l10n.localeName)
+            .format(now.subtract(const Duration(days: 6))),
         date: now.subtract(const Duration(days: 6)),
         duration: _d(35),
         pagesRead: 10,
@@ -36,7 +40,8 @@ class AnalyticsDummyData {
         isToday: false,
       ),
       WeeklyBarItem(
-        day: 'Sel',
+        day: DateFormat.E(l10n.localeName)
+            .format(now.subtract(const Duration(days: 5))),
         date: now.subtract(const Duration(days: 5)),
         duration: _d(42),
         groupDuration: _d(15),
@@ -46,7 +51,8 @@ class AnalyticsDummyData {
         isToday: false,
       ),
       WeeklyBarItem(
-        day: 'Rab',
+        day: DateFormat.E(l10n.localeName)
+            .format(now.subtract(const Duration(days: 4))),
         date: now.subtract(const Duration(days: 4)),
         duration: _d(25),
         pagesRead: 8,
@@ -54,7 +60,8 @@ class AnalyticsDummyData {
         isToday: false,
       ),
       WeeklyBarItem(
-        day: 'Kam',
+        day: DateFormat.E(l10n.localeName)
+            .format(now.subtract(const Duration(days: 3))),
         date: now.subtract(const Duration(days: 3)),
         duration: _d(50),
         groupDuration: _d(12),
@@ -64,7 +71,8 @@ class AnalyticsDummyData {
         isToday: false,
       ),
       WeeklyBarItem(
-        day: 'Jum',
+        day: DateFormat.E(l10n.localeName)
+            .format(now.subtract(const Duration(days: 2))),
         date: now.subtract(const Duration(days: 2)),
         duration: _d(60),
         pagesRead: 20,
@@ -72,7 +80,8 @@ class AnalyticsDummyData {
         isToday: false,
       ),
       WeeklyBarItem(
-        day: 'Sab',
+        day: DateFormat.E(l10n.localeName)
+            .format(now.subtract(const Duration(days: 1))),
         date: now.subtract(const Duration(days: 1)),
         duration: _d(30),
         pagesRead: 10,
@@ -80,7 +89,7 @@ class AnalyticsDummyData {
         isToday: false,
       ),
       WeeklyBarItem(
-        day: 'Min',
+        day: DateFormat.E(l10n.localeName).format(now),
         date: now,
         duration: _d(28),
         groupDuration: _d(20),
@@ -103,31 +112,31 @@ class AnalyticsDummyData {
       );
     });
 
-    const weeksBreakdown = [
+    final weeksBreakdown = [
       MonthlyWeekBreakdownItem(
         weekNumber: 1,
-        label: 'Minggu 1',
+        label: l10n.analyticsWeekNumber(1),
         pagesRead: 75,
         duration: AnalyticsDuration(seconds: 14400, minutes: 240, hours: 4),
         activeDays: 6,
       ),
       MonthlyWeekBreakdownItem(
         weekNumber: 2,
-        label: 'Minggu 2',
+        label: l10n.analyticsWeekNumber(2),
         pagesRead: 85,
         duration: AnalyticsDuration(seconds: 16200, minutes: 270, hours: 4.5),
         activeDays: 7,
       ),
       MonthlyWeekBreakdownItem(
         weekNumber: 3,
-        label: 'Minggu 3',
+        label: l10n.analyticsWeekNumber(3),
         pagesRead: 65,
         duration: AnalyticsDuration(seconds: 12600, minutes: 210, hours: 3.5),
         activeDays: 5,
       ),
       MonthlyWeekBreakdownItem(
         weekNumber: 4,
-        label: 'Minggu 4',
+        label: l10n.analyticsWeekNumber(4),
         pagesRead: 80,
         duration: AnalyticsDuration(seconds: 15300, minutes: 255, hours: 4.3),
         activeDays: 6,
@@ -170,7 +179,7 @@ class AnalyticsDummyData {
       RecentSessionItem(
         id: 'dummy-grup-1',
         scope: RecentSessionScope.group,
-        title: 'Khatam Bareng',
+        title: l10n.analyticsDummyGroupTitle,
         dayNumber: 0,
         startedAt: now.subtract(const Duration(days: 1, hours: 4)),
         endedAt: now
@@ -230,7 +239,7 @@ class AnalyticsDummyData {
       RecentSessionItem(
         id: 'dummy-grup-2',
         scope: RecentSessionScope.group,
-        title: 'Khatam Bareng',
+        title: l10n.analyticsDummyGroupTitle,
         dayNumber: 0,
         startedAt: now.subtract(const Duration(days: 2, hours: 6)),
         endedAt: now
@@ -292,14 +301,14 @@ class AnalyticsDummyData {
     final completedPlans = [
       CompletedPlanItem(
         id: 'dummy-plan-1',
-        title: 'Khatam Ramadhan 1445H',
+        title: l10n.analyticsDummyPlanRamadhan,
         totalDays: 30,
         totalReading: _d(1200),
         completedAt: DateTime(now.year, now.month - 2, 10),
       ),
       CompletedPlanItem(
         id: 'dummy-plan-2',
-        title: 'Khatam Istiqomah 60 Hari',
+        title: l10n.analyticsDummyPlanConsistency,
         totalDays: 60,
         totalReading: _d(2400),
         completedAt: DateTime(now.year, now.month - 5, 20),
@@ -324,9 +333,9 @@ class AnalyticsDummyData {
         currentStreak: 14,
         longestStreak: 28,
       ),
-      speedInsight: const AnalyticsSpeedInsight(
+      speedInsight: AnalyticsSpeedInsight(
         averageMinutesPerPage: 1.8,
-        primeTimeWindow: 'Ba\'da Subuh (05:00 - 06:30)',
+        primeTimeWindow: l10n.analyticsDummyAfterFajr,
         timeDistribution: TimeDistribution(
           subuh: 45,
           dhuha: 10,
@@ -368,7 +377,7 @@ class AnalyticsDummyData {
         ),
       ),
       weekly: WeeklyOverview(
-        weekRange: 'Senin - Minggu ini',
+        weekRange: l10n.analyticsDummyThisWeekRange,
         totalDuration: const AnalyticsDuration(
           seconds: 16200,
           minutes: 270,
@@ -379,9 +388,9 @@ class AnalyticsDummyData {
         bars: weeklyBars,
       ),
       monthly: MonthlyOverview(
-        month: 'Bulan Ini',
+        month: l10n.analyticsDummyThisMonth,
         year: now.year,
-        monthLabel: 'Ringkasan Bulanan',
+        monthLabel: l10n.analyticsDummyMonthlySummary,
         totalDuration: const AnalyticsDuration(
           seconds: 58500,
           minutes: 975,

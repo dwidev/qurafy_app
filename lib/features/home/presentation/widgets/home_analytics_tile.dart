@@ -61,7 +61,7 @@ class HomeAnalyticsTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Statistik & Analisis Bacaan',
+                  context.l10n.homeAnalyticsTitle,
                   style: typography.body.copyWith(
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -72,7 +72,7 @@ class HomeAnalyticsTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 1),
                 Text(
-                  'Pantau ritme tilawah & konsistensi',
+                  context.l10n.homeAnalyticsSubtitle,
                   style: typography.caption.copyWith(
                     color: Colors.white.withValues(alpha: 0.70),
                     fontSize: 11.5,

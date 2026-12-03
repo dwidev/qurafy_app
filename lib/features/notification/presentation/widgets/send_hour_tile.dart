@@ -65,6 +65,7 @@ class SendHourTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isFree = settings.tier == ReminderTier.free;
 
     final displayedTime = settings.effectiveSendTime.isNotEmpty
@@ -72,16 +73,17 @@ class SendHourTile extends StatelessWidget {
         : ReminderTime.formatSendHour(settings.sendHour);
 
     return ReminderHourTile(
-      title: 'Jam kirim',
+      title: l10n.reminderSendHourTitle,
       time: displayedTime,
       locked: isFree,
       enabled: enabled,
       subtitle: isFree
-          ? 'Butuh Qurafy Pro'
+          ? l10n.reminderProRequiredSubtitle
           : settings.shifted
-          ? 'Disesuaikan dari '
-                '${ReminderTime.formatSendHour(settings.sendHour)}'
-          : 'Untuk semua pengingat',
+          ? l10n.reminderSendHourAdjusted(
+              ReminderTime.formatSendHour(settings.sendHour),
+            )
+          : l10n.reminderSendHourSubtitle,
       onTap: () => _handleTap(context),
     );
   }

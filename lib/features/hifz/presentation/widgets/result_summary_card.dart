@@ -39,7 +39,9 @@ class ResultSummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            practiceMode ? 'Latihan selesai' : 'Hasil bacaan',
+            practiceMode
+                ? context.l10n.hifzPracticeDone
+                : context.l10n.hifzResultTitle,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 12.0,
@@ -48,7 +50,7 @@ class ResultSummaryCard extends StatelessWidget {
           const SizedBox(height: QurafySpacing.space3),
           if (practiceMode)
             Text(
-              'Tanpa penilaian. Cukup baca dengan tenang.',
+              context.l10n.hifzPracticeNoScore,
               style: typography.body.copyWith(
                 color: colors.body,
                 fontSize: 13.5,
@@ -64,9 +66,13 @@ class ResultSummaryCard extends StatelessWidget {
             const SizedBox(height: QurafySpacing.space4),
             Row(
               children: [
-                _ScoreTile(label: 'Benar', value: correctCount, isLead: true),
-                _ScoreTile(label: 'Dibantu', value: helpedCount),
-                _ScoreTile(label: 'Salah', value: wrongCount),
+                _ScoreTile(
+                  label: context.l10n.hifzCorrect,
+                  value: correctCount,
+                  isLead: true,
+                ),
+                _ScoreTile(label: context.l10n.hifzHelped, value: helpedCount),
+                _ScoreTile(label: context.l10n.hifzWrong, value: wrongCount),
               ],
             ),
           ],
@@ -75,7 +81,7 @@ class ResultSummaryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: QfButton(
-                  label: 'Coba lagi',
+                  label: context.l10n.commonRetry,
                   variant: QfButtonVariant.secondary,
                   size: QfButtonSize.lg,
                   onPressed: onRetry,
@@ -84,7 +90,7 @@ class ResultSummaryCard extends StatelessWidget {
               const SizedBox(width: QurafySpacing.space2),
               Expanded(
                 child: QfButton(
-                  label: 'Lanjut',
+                  label: context.l10n.commonContinue,
                   variant: QfButtonVariant.dark,
                   size: QfButtonSize.lg,
                   onPressed: onContinue,

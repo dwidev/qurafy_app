@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
+
+import 'package:intl/intl.dart';
+
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/utils/date_formatters.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
 
@@ -89,7 +91,7 @@ class _LoadingGroupCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Khatam Quran Grup',
+            context.l10n.homeGroupKhatamLabel,
             style: typography.caption.copyWith(
               fontWeight: FontWeight.w600,
               color: colors.accent,
@@ -178,7 +180,7 @@ class _ErrorGroupCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Khatam Quran Grup',
+            context.l10n.homeGroupKhatamLabel,
             style: typography.caption.copyWith(
               fontWeight: FontWeight.w600,
               color: colors.accent,
@@ -219,7 +221,7 @@ class _JoinGroupCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Belum ikut Khatam Bareng',
+                  context.l10n.homeGroupJoinTitle,
                   style: typography.body.copyWith(
                     color: colors.ink,
                     fontWeight: FontWeight.w700,
@@ -229,7 +231,7 @@ class _JoinGroupCard extends StatelessWidget {
                 ),
                 const SizedBox(height: QurafySpacing.space1),
                 Text(
-                  'Khatam 30 juz bersama, tiap orang bagiannya sendiri.',
+                  context.l10n.homeGroupJoinSubtitle,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.5,
@@ -283,7 +285,7 @@ class _LoadedGroupCard extends StatelessWidget {
           // memimpin sendiri, dan siluet khas kartu ini jadi miliknya sendiri
           // (angka besar + bilah), bukan milik dashboard pada umumnya.
           Text(
-            'Khatam Quran Grup',
+            context.l10n.homeGroupKhatamLabel,
             style: typography.caption.copyWith(
               fontWeight: FontWeight.w600,
               color: colors.accent,
@@ -309,7 +311,7 @@ class _LoadedGroupCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${group.memberCount} anggota',
+                      context.l10n.homeGroupMembersCount(group.memberCount),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: typography.caption.copyWith(
@@ -339,7 +341,12 @@ class _LoadedGroupCard extends StatelessWidget {
           const SizedBox(height: 10),
           _FooterRow(
             members: group.members,
-            targetLabel: 'Target ${formatShortDate(group.targetDate)}',
+            targetLabel: context.l10n.homeGroupTargetDate(
+              DateFormat(
+                'd MMM y',
+                Localizations.localeOf(context).toString(),
+              ).format(group.targetDate),
+            ),
             isHost: group.viewerIsHost,
           ),
         ],
@@ -383,7 +390,7 @@ class _ProgressBlock extends StatelessWidget {
             ),
             const SizedBox(width: QurafySpacing.space2),
             Text(
-              'selesai',
+              context.l10n.homeGroupCompletedLabel,
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 12.0,
@@ -426,7 +433,7 @@ class _WaitingBlock extends StatelessWidget {
         borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
       ),
       child: Text(
-        'Menunggu host memulai • $memberCount anggota siap',
+        context.l10n.homeGroupWaitingHost(memberCount),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: typography.caption.copyWith(
@@ -494,7 +501,7 @@ class _FooterRow extends StatelessWidget {
               if (isHost) ...[
                 const SizedBox(height: 2),
                 Text(
-                  'Kamu host grup ini',
+                  context.l10n.homeGroupYouAreHost,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: meta.copyWith(

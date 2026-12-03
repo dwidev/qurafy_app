@@ -7,7 +7,9 @@ import '../../../../../core/data/quran_data.dart';
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
 import '../../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../../l10n/generated/app_localizations.dart';
 
+import '../../l10n/khatam_group_labels.dart';
 import '../../../domain/entities/khatam_relay_slot.dart';
 
 /// Garis pemisah tipis, meniru pemisah Khatam Plan.
@@ -31,20 +33,26 @@ class Hairline extends StatelessWidget {
 /// Baris meta tenang untuk satu giliran: halaman, juz, jumlah ayat, lalu jam.
 /// Nama surah **tidak** di sini — Arabnya tampil sebagai tipografi tersendiri,
 /// latinnnya sudah menjadi bagian rentang ayat. Bagian kosong cukup dilewati.
-List<String> slotMetaLine(KhatamRelaySlot slot, String time) {
+List<String> slotMetaLine(
+  AppLocalizations l10n,
+  KhatamRelaySlot slot,
+  String time,
+) {
   final parts = <String>[];
   final startPage = slot.start?.page;
   final endPage = slot.end?.page;
   if (startPage != null) {
     parts.add(
       endPage != null && endPage != startPage
-          ? 'Hal. $startPage–$endPage'
-          : 'Hal. $startPage',
+          ? l10n.khatamGroupPageRange(startPage, endPage)
+          : l10n.khatamGroupPageSingle(startPage),
     );
   }
   final startJuz = slot.start?.juz;
-  if (startJuz != null) parts.add('Juz $startJuz');
-  if (slot.verseCount != null) parts.add('${slot.verseCount} ayat');
+  if (startJuz != null) parts.add(l10n.khatamGroupJuz(startJuz));
+  if (slot.verseCount != null) {
+    parts.add(l10n.coreVerseCountLabel(slot.verseCount!));
+  }
   if (time.isNotEmpty) parts.add(time);
   return parts;
 }
@@ -513,17 +521,14 @@ class TimeBadge extends StatelessWidget {
 class GlassShareButton extends StatelessWidget {
   final VoidCallback onTap;
 
-  /// Label aksesibilitas + tooltip tombol.
-  final String label;
+  /// Label aksesibilitas + tooltip tombol; `null` memakai salinan standar.
+  final String? label;
 
-  const GlassShareButton({
-    super.key,
-    required this.onTap,
-    this.label = 'Bagikan bacaan',
-  });
+  const GlassShareButton({super.key, required this.onTap, this.label});
 
   @override
   Widget build(BuildContext context) {
+    final resolvedLabel = label ?? context.l10n.khatamGroupShareReading;
     return ClipOval(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 12.0, sigmaY: 12.0),
@@ -542,12 +547,12 @@ class GlassShareButton extends StatelessWidget {
               width: 40.0,
               height: 40.0,
               child: Tooltip(
-                message: label,
+                message: resolvedLabel,
                 child: Icon(
                   LucideIcons.share2,
                   size: 17.0,
                   color: Colors.white,
-                  semanticLabel: label,
+                  semanticLabel: resolvedLabel,
                 ),
               ),
             ),

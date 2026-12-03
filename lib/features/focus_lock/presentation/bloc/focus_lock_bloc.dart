@@ -60,7 +60,8 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
     final status = await _readStatusQuietly();
     if (status == null) {
       result.fold(
-        (failure) => emit(FocusLockFailure(failure.message)),
+        (failure) =>
+            emit(FocusLockFailure(failure.message, code: failure.code)),
         (config) => emit(
           FocusLockReady(
             config: config,
@@ -72,7 +73,7 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
     }
 
     result.fold(
-      (failure) => emit(FocusLockFailure(failure.message)),
+      (failure) => emit(FocusLockFailure(failure.message, code: failure.code)),
       (config) => emit(_ready(config: config, status: status)),
     );
   }
@@ -88,7 +89,8 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
 
     final result = await _pickApps(const NoParams());
     await result.fold(
-      (failure) async => emit(FocusLockFailure(failure.message)),
+      (failure) async =>
+          emit(FocusLockFailure(failure.message, code: failure.code)),
       (config) async {
         final current = config ?? await _loadConfigQuietly();
         emit(_ready(config: current, status: await _readStatusQuietly()));
@@ -104,7 +106,8 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
 
     final result = await _apply(const NoParams());
     await result.fold(
-      (failure) async => emit(FocusLockFailure(failure.message)),
+      (failure) async =>
+          emit(FocusLockFailure(failure.message, code: failure.code)),
       (applied) async {
         final config = await _loadConfigQuietly();
         // DND dibaca ulang dari platform, bukan disimpulkan dari `applied`:
@@ -131,7 +134,8 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
 
     final result = await _release(const NoParams());
     await result.fold(
-      (failure) async => emit(FocusLockFailure(failure.message)),
+      (failure) async =>
+          emit(FocusLockFailure(failure.message, code: failure.code)),
       (_) async {
         final config = await _loadConfigQuietly();
         // Izin Jangan Ganggu tidak ikut dilepas bersama kuncinya: yang dimatikan
@@ -154,7 +158,8 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
     );
 
     await result.fold(
-      (failure) async => emit(FocusLockFailure(failure.message)),
+      (failure) async =>
+          emit(FocusLockFailure(failure.message, code: failure.code)),
       (action) async {
         final config = await _loadConfigQuietly();
         final status = await _readStatusQuietly();
@@ -187,7 +192,10 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
       OpenFocusLockPermissionSettingsParams(event.settings),
     );
 
-    result.fold((failure) => emit(FocusLockFailure(failure.message)), (_) {});
+    result.fold(
+      (failure) => emit(FocusLockFailure(failure.message, code: failure.code)),
+      (_) {},
+    );
   }
 
   /// Menyusun state dari platform lebih dulu, config hanya sebagai cadangan.

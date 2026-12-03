@@ -43,7 +43,7 @@ class MushafSurahHeaderLine extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
-                '$totalVerses Ayat',
+                context.l10n.coreVerseCountLabel(totalVerses),
                 style: TextStyle(
                   fontSize: 9.5,
                   fontWeight: FontWeight.w600,

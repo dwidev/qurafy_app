@@ -164,7 +164,7 @@ class _QfReciterAudioAvatarState extends State<QfReciterAudioAvatar>
 
     if (widget.onTap != null) {
       return Tooltip(
-        message: 'Hentikan murottal',
+        message: context.l10n.coreStopMurottalTooltip,
         child: GestureDetector(
           onTap: widget.onTap,
           behavior: HitTestBehavior.opaque,

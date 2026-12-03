@@ -7,10 +7,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../core/data/quran_data.dart';
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
-import '../../../../../core/utils/date_formatters.dart';
 import '../../../domain/entities/khatam_group_analytics.dart';
 import '../../../domain/entities/khatam_group_member.dart';
 import '../../bloc/member_analytics/group_member_analytics_bloc.dart';
+import '../../l10n/khatam_group_labels.dart';
 import '../../widgets/group_member_analytics_skeleton.dart';
 
 /// Layar **rincian bacaan satu anggota** (`GET /groups/{id}/analytics/relay/{userId}`).
@@ -79,7 +79,7 @@ class _MemberAnalyticsView extends StatelessWidget {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Rincian anggota',
+          context.l10n.khatamGroupMemberDetail,
           style: typography.heading.copyWith(
             color: colors.ink,
             fontWeight: FontWeight.w600,
@@ -149,7 +149,9 @@ class _MemberAnalyticsBody extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          member.isMe ? 'Kamu' : member.name,
+                          member.isMe
+                              ? context.l10n.khatamGroupYou
+                              : member.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: typography.heading.copyWith(
@@ -168,7 +170,9 @@ class _MemberAnalyticsBody extends StatelessWidget {
                   ),
                   const SizedBox(height: 3.0),
                   Text(
-                    hidden ? 'Progres disembunyikan' : _subtitle(analytics),
+                    hidden
+                        ? context.l10n.khatamGroupProgressHidden
+                        : _subtitle(context.l10n, analytics),
                     style: typography.caption.copyWith(
                       color: hidden ? colors.faint : colors.muted,
                       fontSize: 12.5,
@@ -188,11 +192,11 @@ class _MemberAnalyticsBody extends StatelessWidget {
         else ...[
           _StatsRow(analytics: analytics),
           const SizedBox(height: QurafySpacing.space5),
-          const _SectionTitle(title: 'Bacaan'),
+          _SectionTitle(title: context.l10n.khatamGroupReadings),
           const SizedBox(height: QurafySpacing.space3),
           if (analytics.readings.isEmpty)
             Text(
-              'Belum ada bacaan tercatat.',
+              context.l10n.khatamGroupNoReadings,
               style: typography.caption.copyWith(
                 color: colors.faint,
                 fontSize: 12.5,
@@ -206,10 +210,13 @@ class _MemberAnalyticsBody extends StatelessWidget {
     );
   }
 
-  String _subtitle(KhatamMemberRelayAnalytics a) {
-    if (a.readings.isEmpty) return 'Belum ada bacaan tercatat';
-    return '${a.portionsDone}/${a.readings.length} porsi tuntas · '
-        '${a.versesRead} ayat';
+  String _subtitle(AppLocalizations l10n, KhatamMemberRelayAnalytics a) {
+    if (a.readings.isEmpty) return l10n.khatamGroupNoReadings;
+    return l10n.khatamGroupMemberSummary(
+      a.portionsDone,
+      a.readings.length,
+      a.versesRead,
+    );
   }
 }
 
@@ -261,7 +268,7 @@ class _HostTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
       ),
       child: Text(
-        'Host',
+        context.l10n.khatamGroupHost,
         style: typography.caption.copyWith(
           color: colors.muted,
           fontWeight: FontWeight.w500,
@@ -286,21 +293,21 @@ class _StatsRow extends StatelessWidget {
           child: _Stat(
             icon: LucideIcons.checkCheck,
             value: '${analytics.portionsDone}',
-            label: 'porsi tuntas',
+            label: context.l10n.khatamGroupStatPortionsDone,
           ),
         ),
         Expanded(
           child: _Stat(
             icon: LucideIcons.hand,
             value: '${analytics.portionsTaken}',
-            label: 'porsi diambil',
+            label: context.l10n.khatamGroupStatPortionsTaken,
           ),
         ),
         Expanded(
           child: _Stat(
             icon: LucideIcons.bookOpen,
             value: '${analytics.versesRead}',
-            label: 'ayat dibaca',
+            label: context.l10n.khatamGroupStatVersesRead,
           ),
         ),
       ],
@@ -389,9 +396,9 @@ class _ReadingTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final status = _statusStyle(reading.status, colors);
+    final status = _statusStyle(context.l10n, reading.status, colors);
     final arabic = _surahArabic(reading.start?.surah);
-    final meta = _metaLine(reading);
+    final meta = _metaLine(context.l10n, reading);
 
     return Container(
       margin: const EdgeInsets.only(bottom: QurafySpacing.space2),
@@ -483,13 +490,15 @@ class _ReadingTile extends StatelessWidget {
     );
   }
 
-  String _metaLine(KhatamReadingDetail r) {
+  String _metaLine(AppLocalizations l10n, KhatamReadingDetail r) {
     final parts = <String>[];
-    if (r.verseCount != null) parts.add('${r.verseCount} ayat');
-    if (r.page != null) parts.add('hal. ${r.page}');
-    if (r.juz != null) parts.add('Juz ${r.juz}');
+    if (r.verseCount != null) {
+      parts.add(l10n.coreVerseCountLabel(r.verseCount!));
+    }
+    if (r.page != null) parts.add(l10n.khatamGroupPageShort(r.page!));
+    if (r.juz != null) parts.add(l10n.khatamGroupJuz(r.juz!));
     if (r.timeRange.isNotEmpty) parts.add(r.timeRange);
-    parts.add(formatRelativeDay(r.date));
+    parts.add(khatamGroupRelativeDay(l10n, r.date));
     return parts.join(' · ');
   }
 }
@@ -538,7 +547,7 @@ class _HiddenNotice extends StatelessWidget {
         const SizedBox(width: QurafySpacing.space2),
         Expanded(
           child: Text(
-            'Anggota ini menyembunyikan progres bacaannya.',
+            context.l10n.khatamGroupMemberProgressHidden,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 12.5,
@@ -588,18 +597,20 @@ class _ErrorView extends StatelessWidget {
 
 /// Warna & label untuk status bacaan.
 ({Color color, String label}) _statusStyle(
+  AppLocalizations l10n,
   KhatamReadingStatus status,
   QurafyColors colors,
 ) {
+  final label = status.localizedLabel(l10n);
   switch (status) {
     case KhatamReadingStatus.done:
-      return (color: colors.accent, label: status.label);
+      return (color: colors.accent, label: label);
     case KhatamReadingStatus.taken:
-      return (color: colors.accent.withValues(alpha: 0.6), label: status.label);
+      return (color: colors.accent.withValues(alpha: 0.6), label: label);
     case KhatamReadingStatus.scheduled:
-      return (color: colors.edge, label: status.label);
+      return (color: colors.edge, label: label);
     case KhatamReadingStatus.missed:
-      return (color: colors.faint, label: status.label);
+      return (color: colors.faint, label: label);
   }
 }
 

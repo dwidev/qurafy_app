@@ -9,11 +9,14 @@ class QfNativeConfirmDialog {
     required BuildContext context,
     required String title,
     required String message,
-    String confirmLabel = 'Konfirmasi',
-    String cancelLabel = 'Batal',
+    String? confirmLabel,
+    String? cancelLabel,
     bool isDestructive = false,
     bool cancelIsDestructive = false,
   }) {
+    final l10n = context.l10n;
+    final effectiveConfirmLabel = confirmLabel ?? l10n.coreConfirmLabel;
+    final effectiveCancelLabel = cancelLabel ?? l10n.commonCancel;
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
 
     if (isIOS) {
@@ -26,13 +29,13 @@ class QfNativeConfirmDialog {
             CupertinoActionSheetAction(
               isDestructiveAction: isDestructive,
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(confirmLabel),
+              child: Text(effectiveConfirmLabel),
             ),
           ],
           cancelButton: CupertinoActionSheetAction(
             isDestructiveAction: cancelIsDestructive,
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(cancelLabel),
+            child: Text(effectiveCancelLabel),
           ),
         ),
       );
@@ -69,7 +72,7 @@ class QfNativeConfirmDialog {
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(
-              cancelLabel,
+              effectiveCancelLabel,
               style: typography.caption.copyWith(
                 color: cancelIsDestructive ? destructiveColor : colors.muted,
                 fontWeight: cancelIsDestructive
@@ -81,7 +84,7 @@ class QfNativeConfirmDialog {
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(
-              confirmLabel,
+              effectiveConfirmLabel,
               style: typography.caption.copyWith(
                 color: isDestructive ? destructiveColor : colors.accent,
                 fontWeight: FontWeight.bold,

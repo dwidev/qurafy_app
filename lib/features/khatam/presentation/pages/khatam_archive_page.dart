@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -68,15 +69,19 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
   }
 
   Future<void> _exportCsv(List<int> bytes) async {
+    final l10n = context.l10n;
     try {
-      final result = await getIt<KhatamArchiveFileService>().shareCsv(bytes);
+      final result = await getIt<KhatamArchiveFileService>().shareCsv(
+        bytes,
+        title: l10n.khatamArchiveShareCsvTitle,
+      );
       if (!mounted) return;
       if (result.status == ShareResultStatus.success) {
-        QfSnackBar.success(context, 'File CSV dibagikan.');
+        QfSnackBar.success(context, l10n.khatamArchiveCsvShareSuccess);
       }
     } catch (_) {
       if (!mounted) return;
-      QfSnackBar.error(context, 'File CSV belum dapat dibuka untuk dibagikan.');
+      QfSnackBar.error(context, l10n.khatamArchiveCsvShareError);
     } finally {
       if (mounted) {
         context.read<KhatamArchiveBloc>().add(
@@ -90,6 +95,7 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return BlocConsumer<KhatamArchiveBloc, KhatamArchiveState>(
       listenWhen: (previous, current) {
@@ -135,7 +141,7 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
           appBar: AppBar(
             backgroundColor: colors.paper,
             title: Text(
-              'Arsip Khatam',
+              l10n.khatamArchiveTitle,
               style: typography.heading.copyWith(
                 color: colors.ink,
                 fontWeight: FontWeight.w600,
@@ -172,7 +178,7 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
                             ),
                             children: [
                               Text(
-                                'Perjalanan yang telah selesai',
+                                l10n.khatamArchiveListHeadline,
                                 style: typography.body.copyWith(
                                   color: colors.ink,
                                   fontSize: 15.0,
@@ -182,8 +188,7 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
                               ),
                               const SizedBox(height: 2.0),
                               Text(
-                                'Ringkasan setiap khatam yang berhasil '
-                                'dituntaskan.',
+                                l10n.khatamArchiveListSubtitle,
                                 style: typography.body.copyWith(
                                   color: colors.muted,
                                   fontSize: 12.5,
@@ -191,10 +196,6 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
                                 ),
                               ),
                               const SizedBox(height: QurafySpacing.space4),
-                              // Ringkasan agregat seluruh arsip — satu kartu
-                              // di puncak daftar, supaya halaman ini punya
-                              // "angka pembuka" seperti halaman Statistik
-                              // alih-alih langsung menumpuk kartu.
                               if (archives.length > 1) ...[
                                 _ArchiveTotalsCard(archives: archives),
                                 const SizedBox(height: QurafySpacing.space4),
@@ -217,8 +218,8 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
                                 const SizedBox(height: QurafySpacing.space3),
                                 Text(
                                   loaded!.listErrorOnNextPage
-                                      ? 'Arsip berikutnya belum dapat dimuat.'
-                                      : 'Arsip belum dapat diperbarui.',
+                                      ? l10n.khatamArchiveNextPageError
+                                      : l10n.khatamArchiveRefreshError,
                                   style: typography.caption.copyWith(
                                     color: colors.muted,
                                   ),
@@ -234,8 +235,8 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
                                       ),
                                   child: Text(
                                     loaded.listErrorOnNextPage
-                                        ? 'Coba lagi'
-                                        : 'Muat ulang',
+                                        ? l10n.commonRetry
+                                        : l10n.khatamReload,
                                   ),
                                 ),
                               ],
@@ -264,7 +265,7 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
                                       : LucideIcons.download,
                                   label: loaded?.isExporting == true
                                       ? null
-                                      : 'Ekspor seluruh riwayat CSV',
+                                      : l10n.khatamArchiveExportCsv,
                                   child: loaded?.isExporting == true
                                       ? const SizedBox.square(
                                           dimension: 18.0,
@@ -299,28 +300,26 @@ class _ArchiveTotalsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
 
     final totalPages = archives.fold<int>(0, (sum, a) => sum + a.pagesRead);
     final totalDays = archives.fold<int>(0, (sum, a) => sum + a.totalDays);
 
-    // Dijumlah dari `hours` yang dikirim server per arsip — klien tidak
-    // membagi detik sendiri. Contract tidak menyediakan total gabungan lintas
-    // arsip, jadi penjumlahan ini memang tugas klien, tetapi satuannya tetap
-    // satuan yang sudah dihitung backend.
     final totalHours = archives.fold<double>(
       0,
       (sum, a) => sum + a.totalReading.hours,
     );
     final hoursText = totalHours <= 0
         ? '—'
-        : totalHours.toStringAsFixed(1).replaceAll('.', ',');
+        : NumberFormat('#,##0.0', locale).format(totalHours);
 
     return AnalyticsSectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Total perjalanan',
+            l10n.khatamArchiveTotalsTitle,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 11.0,
@@ -328,13 +327,6 @@ class _ArchiveTotalsCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: QurafySpacing.space3),
-          // Angka utama memakai huruf suara (serif) seperti hero Statistik:
-          // satu angka besar yang menenangkan halaman.
-          //
-          // Angka dibungkus `Flexible` dan labelnya `Expanded`: pada ponsel
-          // sempit angka besar bisa memakan seluruh lebar, dan tanpa ini baris
-          // terpotong (overflow) sejak hitungan puluhan arsip. Label yang
-          // mengalah lebih dulu — angkanya tetap utuh karena itulah inti kartu.
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -361,7 +353,7 @@ class _ArchiveTotalsCard extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 6.0),
                   child: Text(
-                    'khatam selesai',
+                    l10n.khatamArchiveCompletedCountLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: typography.body.copyWith(
@@ -376,11 +368,20 @@ class _ArchiveTotalsCard extends StatelessWidget {
           const AnalyticsCardRule(),
           AnalyticsMetricGrid(
             metrics: [
-              AnalyticsMetric(label: 'Halaman dibaca', value: '$totalPages'),
-              AnalyticsMetric(label: 'Hari membaca', value: '$totalDays'),
-              AnalyticsMetric(label: 'Jam membaca', value: hoursText),
               AnalyticsMetric(
-                label: 'Rata-rata hari',
+                label: l10n.khatamArchivePagesReadLabel,
+                value: '$totalPages',
+              ),
+              AnalyticsMetric(
+                label: l10n.khatamArchiveReadingDaysLabel,
+                value: '$totalDays',
+              ),
+              AnalyticsMetric(
+                label: l10n.khatamArchiveReadingHoursLabel,
+                value: hoursText,
+              ),
+              AnalyticsMetric(
+                label: l10n.khatamArchiveAvgDaysLabel,
                 value: archives.isEmpty
                     ? '—'
                     : (totalDays / archives.length).round().toString(),
@@ -400,6 +401,7 @@ class _ArchiveEmptyView extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Center(
       child: ListView(
@@ -410,7 +412,7 @@ class _ArchiveEmptyView extends StatelessWidget {
           Icon(LucideIcons.archive, size: 32.0, color: colors.muted),
           const SizedBox(height: QurafySpacing.space4),
           Text(
-            'Belum ada arsip khatam',
+            l10n.khatamArchiveEmptyTitle,
             style: typography.body.copyWith(
               color: colors.ink,
               fontSize: 16.0,
@@ -420,7 +422,7 @@ class _ArchiveEmptyView extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space2),
           Text(
-            'Arsip akan muncul setelah kamu menyelesaikan perjalanan khatam.',
+            l10n.khatamArchiveEmptySubtitle,
             style: typography.body.copyWith(
               color: colors.muted,
               fontSize: 14.0,
@@ -525,6 +527,7 @@ class _ArchiveErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(QurafySpacing.space8),
@@ -532,7 +535,7 @@ class _ArchiveErrorView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Arsip belum dapat ditampilkan',
+              l10n.khatamArchiveLoadErrorTitle,
               style: typography.body.copyWith(
                 color: colors.ink,
                 fontWeight: FontWeight.w600,
@@ -553,7 +556,7 @@ class _ArchiveErrorView extends StatelessWidget {
             TextButton.icon(
               onPressed: onRetry,
               icon: const Icon(LucideIcons.refreshCw, size: 16.0),
-              label: const Text('Coba lagi'),
+              label: Text(l10n.commonRetry),
               style: TextButton.styleFrom(minimumSize: const Size(44.0, 44.0)),
             ),
           ],

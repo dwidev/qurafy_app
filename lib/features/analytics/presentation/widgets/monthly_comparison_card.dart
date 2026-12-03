@@ -13,11 +13,6 @@ class MonthlyComparisonCard extends PeriodComparisonCard {
   const MonthlyComparisonCard({
     super.key,
     required List<PeriodComparisonRow> comparisons,
-    super.title = 'Perbandingan bulanan',
-  }) : super(
-         subtitle: 'Bulan ini dibanding bulan lalu',
-         rows: comparisons,
-         previousLabel: 'Lalu',
-         currentLabel: 'Kini',
-       );
+    super.title = '',
+  }) : super(subtitle: '', rows: comparisons, monthly: true);
 }

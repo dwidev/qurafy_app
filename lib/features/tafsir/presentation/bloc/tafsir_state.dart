@@ -19,11 +19,12 @@ class TafsirLoading extends TafsirState {
 
 class TafsirError extends TafsirState {
   final String message;
+  final bool isUnavailable;
 
-  const TafsirError(this.message);
+  const TafsirError(this.message, {this.isUnavailable = false});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, isUnavailable];
 }
 
 class TafsirLoaded extends TafsirState {

@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/utils/date_formatters.dart';
+import '../l10n/khatam_group_labels.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 
 import '../../domain/entities/group_invitation.dart';
@@ -55,8 +55,10 @@ class GroupInvitationsBlock extends StatelessWidget {
           children: [
             Text(
               invitations.length > 1
-                  ? 'UNDANGAN UNTUKMU · ${invitations.length}'
-                  : 'UNDANGAN UNTUKMU',
+                  ? context.l10n.khatamGroupInvitationsForYou(
+                      invitations.length,
+                    )
+                  : context.l10n.khatamGroupInvitationsForYouShort,
               style: typography.caption.copyWith(
                 color: colors.faint,
                 fontSize: 10.0,
@@ -218,7 +220,7 @@ class _Identity extends StatelessWidget {
               ),
               const SizedBox(height: 2.0),
               Text(
-                'Mengundangmu ke "${invitation.groupName}"',
+                context.l10n.khatamGroupInvitedYouTo(invitation.groupName),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: typography.caption.copyWith(
@@ -247,10 +249,15 @@ class _ChipRow extends StatelessWidget {
       spacing: 8.0,
       runSpacing: 8.0,
       children: [
-        _InfoChip(icon: LucideIcons.repeat2, label: invitation.mode.label),
+        _InfoChip(
+          icon: LucideIcons.repeat2,
+          label: invitation.mode.localizedLabel(context.l10n),
+        ),
         _InfoChip(
           icon: LucideIcons.calendarDays,
-          label: 'Target ${formatShortDate(invitation.targetDate)}',
+          label: context.l10n.khatamGroupTargetLabel(
+            khatamGroupShortDate(context.l10n, invitation.targetDate),
+          ),
         ),
       ],
     );
@@ -310,7 +317,7 @@ class _Actions extends StatelessWidget {
       children: [
         Expanded(
           child: Text(
-            'Terima undangan',
+            context.l10n.khatamGroupAcceptInvitation,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: typography.body.copyWith(
@@ -322,7 +329,7 @@ class _Actions extends StatelessWidget {
         ),
         _CircleAction(
           icon: LucideIcons.x,
-          tooltip: 'Tolak',
+          tooltip: context.l10n.khatamGroupDecline,
           onTap: busy
               ? null
               : () => context.read<GroupInvitationsBloc>().add(
@@ -332,7 +339,7 @@ class _Actions extends StatelessWidget {
         const SizedBox(width: 8.0),
         _CircleAction(
           icon: LucideIcons.check,
-          tooltip: 'Terima',
+          tooltip: context.l10n.khatamGroupAccept,
           filled: true,
           onTap: busy
               ? null

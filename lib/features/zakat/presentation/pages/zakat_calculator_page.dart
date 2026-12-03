@@ -101,16 +101,18 @@ class _ZakatCalculatorViewState extends State<_ZakatCalculatorView> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return BlocListener<ZakatBloc, ZakatState>(
       listenWhen: (previous, current) =>
           previous.isFetchingGoldPrice && !current.isFetchingGoldPrice,
       listener: (context, state) {
-        final fetchError = state.goldPriceFetchError;
-        if (fetchError != null) {
+        if (state.hasGoldPriceFetchError) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(fetchError)));
+            ..showSnackBar(
+              SnackBar(content: Text(context.l10n.zakatGoldPriceFetchError)),
+            );
           return;
         }
         if (state.goldPricePerGram <= 0) return;
@@ -141,7 +143,7 @@ class _ZakatCalculatorViewState extends State<_ZakatCalculatorView> {
                 ),
                 const SizedBox(height: QurafySpacing.space4),
                 Text(
-                  'Kalkulator Zakat',
+                  l10n.zakatTitle,
                   style: typography.heading.copyWith(
                     color: colors.ink,
                     fontSize: 24.0,
@@ -151,8 +153,7 @@ class _ZakatCalculatorViewState extends State<_ZakatCalculatorView> {
                 ),
                 const SizedBox(height: QurafySpacing.space2),
                 Text(
-                  'Zakat maal dari harta yang sudah mencapai nisab dan '
-                  'tersimpan selama satu tahun.',
+                  l10n.zakatSubtitle,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 12.5,
@@ -161,7 +162,7 @@ class _ZakatCalculatorViewState extends State<_ZakatCalculatorView> {
                 ),
                 const SizedBox(height: QurafySpacing.space6),
 
-                const QfSectionLabel('Nilai harta'),
+                QfSectionLabel(l10n.zakatWealthAmountLabel),
                 const SizedBox(height: QurafySpacing.space2),
                 QfTextField(
                   controller: _amount,
@@ -207,7 +208,7 @@ class _ZakatCalculatorViewState extends State<_ZakatCalculatorView> {
                 ),
                 const SizedBox(height: QurafySpacing.space2),
                 Text(
-                  'Masukkan total harta, bukan zakat yang ingin dibayar.',
+                  l10n.zakatWealthAmountHint,
                   style: typography.caption.copyWith(
                     color: colors.faint,
                     fontSize: 11.5,
@@ -215,7 +216,7 @@ class _ZakatCalculatorViewState extends State<_ZakatCalculatorView> {
                 ),
                 const SizedBox(height: QurafySpacing.space6),
 
-                const QfSectionLabel('Harga emas per gram'),
+                QfSectionLabel(l10n.zakatGoldPriceLabel),
                 const SizedBox(height: QurafySpacing.space2),
                 BlocSelector<ZakatBloc, ZakatState, bool>(
                   selector: (state) => state.isFetchingGoldPrice,
@@ -257,18 +258,23 @@ class _ZakatCalculatorViewState extends State<_ZakatCalculatorView> {
                 BlocSelector<
                   ZakatBloc,
                   ZakatState,
-                  ({bool loading, String? error})
+                  ({bool loading, String? error, bool fetchError})
                 >(
                   selector: (state) => (
                     loading: state.isFetchingGoldPrice,
-                    error: state.errorMessage ?? state.goldPriceFetchError,
+                    error: state.errorMessage,
+                    fetchError: state.hasGoldPriceFetchError,
                   ),
                   builder: (context, status) {
                     if (status.loading) return const SizedBox.shrink();
-                    if (status.error == null) {
+                    final errorText =
+                        status.error ??
+                        (status.fetchError
+                            ? l10n.zakatGoldPriceFetchError
+                            : null);
+                    if (errorText == null) {
                       return Text(
-                        'Dipakai menghitung nisab: 85 gram emas. Harga bisa '
-                        'berbeda dengan acuan amil.',
+                        l10n.zakatGoldPriceHint,
                         style: typography.caption.copyWith(
                           color: colors.faint,
                           fontSize: 11.5,
@@ -277,7 +283,7 @@ class _ZakatCalculatorViewState extends State<_ZakatCalculatorView> {
                     }
 
                     return Text(
-                      status.error!,
+                      errorText,
                       style: typography.caption.copyWith(
                         color: colors.danger,
                         fontSize: 12.0,
@@ -304,7 +310,7 @@ class _ZakatCalculatorViewState extends State<_ZakatCalculatorView> {
                           ),
                         ),
                         child: Text(
-                          'Ambil harga terkini',
+                          l10n.zakatRefreshGoldPrice,
                           style: typography.caption.copyWith(
                             color: colors.accent,
                             fontSize: 12.0,
@@ -323,7 +329,10 @@ class _ZakatCalculatorViewState extends State<_ZakatCalculatorView> {
                 const _ZakatResult(),
                 const SizedBox(height: QurafySpacing.space5),
 
-                _MetaRow(label: 'Kadar zakat', value: '2,5%'),
+                _MetaRow(
+                  label: l10n.zakatRateLabel,
+                  value: l10n.zakatRateValue,
+                ),
                 const SizedBox(height: QurafySpacing.space3),
                 const _NisabRow(),
                 const SizedBox(height: QurafySpacing.space6),
@@ -335,9 +344,7 @@ class _ZakatCalculatorViewState extends State<_ZakatCalculatorView> {
                     const SizedBox(width: QurafySpacing.space2),
                     Expanded(
                       child: Text(
-                        'Angka ini perkiraan, bukan ketetapan kewajiban zakat. '
-                        'Konsultasikan dengan ahli zakat atau ustaz sebelum '
-                        'menunaikan.',
+                        l10n.zakatDisclaimer,
                         style: typography.caption.copyWith(
                           color: colors.faint,
                           fontSize: 11.5,
@@ -364,6 +371,7 @@ class _ZakatResult extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return BlocSelector<ZakatBloc, ZakatState, ZakatCalculation?>(
       selector: (state) => state.calculation,
@@ -371,7 +379,7 @@ class _ZakatResult extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Zakat yang perlu dibayar',
+            l10n.zakatDueLabel,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 12.5,
@@ -408,7 +416,7 @@ class _ZakatResult extends StatelessWidget {
           if (calculation?.isDue ?? false) ...[
             const SizedBox(height: QurafySpacing.space2),
             Text(
-              'Harta belum mencapai nisab, belum wajib dizakati.',
+              l10n.zakatBelowNisab,
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 11.5,
@@ -427,12 +435,14 @@ class _NisabRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return BlocSelector<ZakatBloc, ZakatState, ZakatCalculation?>(
       selector: (state) => state.calculation,
       builder: (context, calculation) => _MetaRow(
-        label: 'Nisab (85 gram emas)',
+        label: l10n.zakatNisabLabel,
         value: calculation == null
-            ? 'Belum dihitung'
+            ? l10n.zakatNotCalculated
             : 'Rp ${_number.format(calculation.nisab)}',
       ),
     );

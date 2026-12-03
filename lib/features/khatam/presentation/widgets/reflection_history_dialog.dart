@@ -40,6 +40,7 @@ class ReflectionHistoryDialog extends StatefulWidget {
 class _ReflectionHistoryDialogState extends State<ReflectionHistoryDialog> {
   String? _decryptedText;
   bool _isLoading = true;
+  bool _hasLoadError = false;
 
   @override
   void initState() {
@@ -67,7 +68,7 @@ class _ReflectionHistoryDialogState extends State<ReflectionHistoryDialog> {
     if (userId == null) {
       if (mounted) {
         setState(() {
-          _decryptedText = 'Gagal memuat catatan (User tidak teridentifikasi).';
+          _hasLoadError = true;
           _isLoading = false;
         });
       }
@@ -81,9 +82,9 @@ class _ReflectionHistoryDialogState extends State<ReflectionHistoryDialog> {
 
     if (mounted) {
       setState(() {
-        _decryptedText = decryptResult.fold(
-          (failure) => 'Gagal mendekripsi catatan.',
-          (text) => text,
+        decryptResult.fold(
+          (failure) => _hasLoadError = true,
+          (text) => _decryptedText = text,
         );
         _isLoading = false;
       });
@@ -94,6 +95,7 @@ class _ReflectionHistoryDialogState extends State<ReflectionHistoryDialog> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Dialog(
       backgroundColor: colors.surface,
@@ -113,7 +115,7 @@ class _ReflectionHistoryDialogState extends State<ReflectionHistoryDialog> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Catatan Refleksi • ${widget.dayText}',
+                  '${l10n.khatamReflectionNoteTitle} • ${widget.dayText}',
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.5,
@@ -159,8 +161,10 @@ class _ReflectionHistoryDialogState extends State<ReflectionHistoryDialog> {
                   const SizedBox(width: 6.0),
                   Text(
                     widget.reflection.feelingLabel.isNotEmpty
-                        ? 'Hati terasa ${widget.reflection.feelingLabel.toLowerCase()}'
-                        : 'Refleksi Tilawah',
+                        ? l10n.khatamHeartFeels(
+                            widget.reflection.feelingLabel.toLowerCase(),
+                          )
+                        : l10n.khatamReflectionFallbackTitle,
                     style: TextStyle(
                       fontSize: 12.0,
                       fontWeight: FontWeight.bold,
@@ -184,6 +188,17 @@ class _ReflectionHistoryDialogState extends State<ReflectionHistoryDialog> {
                       strokeWidth: 2.0,
                       color: colors.accent,
                     ),
+                  ),
+                ),
+              )
+            else if (_hasLoadError)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12.0),
+                child: Text(
+                  l10n.khatamReflectionLoadError,
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 12.0,
                   ),
                 ),
               )
@@ -211,7 +226,7 @@ class _ReflectionHistoryDialogState extends State<ReflectionHistoryDialog> {
                   Icon(LucideIcons.lock, size: 11.0, color: colors.accent),
                   const SizedBox(width: 5.0),
                   Text(
-                    'Didekripsi secara lokal dengan aman',
+                    l10n.khatamReflectionDecryptedNote,
                     style: typography.caption.copyWith(
                       color: colors.muted,
                       fontSize: 10.5,
@@ -223,7 +238,7 @@ class _ReflectionHistoryDialogState extends State<ReflectionHistoryDialog> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12.0),
                 child: Text(
-                  'Hanya memilih perasaan tanpa menulis catatan tambahan.',
+                  l10n.khatamReflectionNoNote,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 12.0,
@@ -236,7 +251,7 @@ class _ReflectionHistoryDialogState extends State<ReflectionHistoryDialog> {
               onPressed: () => Navigator.of(context).pop(),
               variant: QfButtonVariant.dark,
               size: QfButtonSize.md,
-              label: 'Tutup',
+              label: l10n.commonClose,
               expand: true,
             ),
           ],

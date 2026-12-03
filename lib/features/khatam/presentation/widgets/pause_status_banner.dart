@@ -3,21 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
-
-const List<String> _monthNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agt',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
+import '../utils/plan_formatters.dart';
 
 /// Banner keadaan jeda, dipakai di Dashboard, Plan Detail, dan Reader.
 ///
@@ -52,21 +38,23 @@ class PauseStatusBanner extends StatelessWidget {
     return until.isBefore(today);
   }
 
-  String _formatDate(DateTime date) =>
-      '${date.day} ${_monthNames[date.month - 1]} ${date.year}';
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
+    final pausedUntilText = formatLocalizedShortDate(context, pausedUntil);
+    final projectedTargetText = formatLocalizedShortDate(
+      context,
+      projectedTargetDate,
+    );
     final title = _isPauseOver
-        ? 'Masa jeda sudah selesai'
-        : 'Perjalananmu dijeda sampai ${_formatDate(pausedUntil)}';
+        ? l10n.khatamPauseEndedTitle
+        : l10n.khatamPauseUntilDate(pausedUntilText);
     final subtitle = _isPauseOver
-        ? 'Lanjut kapan saja — target khatammu bergeser ke '
-              '${_formatDate(projectedTargetDate)}'
-        : 'Target khatam bergeser ke ${_formatDate(projectedTargetDate)}';
+        ? l10n.khatamPauseEndedSubtitle(projectedTargetText)
+        : l10n.khatamPauseTargetShifted(projectedTargetText);
 
     return Container(
       width: double.infinity,
@@ -139,7 +127,7 @@ class PauseStatusBanner extends StatelessWidget {
                         minimumSize: const Size(0, 32),
                       ),
                       child: Text(
-                        'Perpanjang jeda',
+                        l10n.khatamPauseExtendCta,
                         style: typography.caption.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -159,7 +147,9 @@ class PauseStatusBanner extends StatelessWidget {
                   minimumSize: const Size(0, 32),
                 ),
                 child: Text(
-                  _isPauseOver ? 'Lanjut' : 'Lanjut sekarang',
+                  _isPauseOver
+                      ? l10n.khatamPauseResumeCta
+                      : l10n.khatamPauseResumeNowCta,
                   style: typography.caption.copyWith(
                     fontWeight: FontWeight.bold,
                   ),

@@ -78,12 +78,13 @@ class QuietHoursSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = context.l10n;
 
     return Column(
       children: [
         QfSettingsTile(
-          title: 'Jam tenang',
-          subtitle: 'Pengingat dibisukan pada rentang ini',
+          title: l10n.notifSectionQuietHours,
+          subtitle: l10n.reminderQuietHoursSubtitle,
           trailing: Switch.adaptive(
             value: quietHours.enabled,
             activeTrackColor: colors.accent,
@@ -92,7 +93,7 @@ class QuietHoursSection extends StatelessWidget {
         ),
         if (quietHours.enabled && quietHours.startTime.isNotEmpty) ...[
           QfSettingsTile(
-            title: 'Mulai',
+            title: l10n.reminderQuietHoursStart,
             trailing: _timeTrailing(context, quietHours.startMinutes),
             onTap: () => _pick(
               context,
@@ -101,7 +102,7 @@ class QuietHoursSection extends StatelessWidget {
             ),
           ),
           QfSettingsTile(
-            title: 'Selesai',
+            title: l10n.reminderQuietHoursEnd,
             trailing: _timeTrailing(context, quietHours.endMinutes),
             onTap: () => _pick(
               context,

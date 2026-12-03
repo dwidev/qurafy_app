@@ -7,6 +7,8 @@ import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.d
 import 'trophy_badge.dart';
 import 'trophy_reveal_dialog.dart';
 
+import 'milestone_l10n.dart';
+
 /// Satu trofi di rak Pencapaian: lencana, judul, dan keterangan status.
 ///
 /// Trofi yang belum tercapai tidak bisa diketuk, jadi tidak ada splash dan
@@ -31,9 +33,10 @@ class MilestoneTrophyTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final title = localizedMilestoneTitle(context, trophy);
 
     return Semantics(
-      label: '${trophy.title}, $caption',
+      label: context.l10n.milestoneSemanticsStatus(title, caption),
       button: achieved,
       excludeSemantics: true,
       child: InkWell(
@@ -43,7 +46,7 @@ class MilestoneTrophyTile extends StatelessWidget {
                 context,
                 trophy: trophy,
                 achieved: true,
-                caption: 'Tercapai',
+                caption: context.l10n.milestoneAchieved,
               )
             : null,
         child: Padding(
@@ -64,7 +67,7 @@ class MilestoneTrophyTile extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  trophy.title,
+                  title,
                   maxLines: 1,
                   style: typography.caption.copyWith(
                     fontSize: 11.0,

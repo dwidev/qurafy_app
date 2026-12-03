@@ -97,7 +97,8 @@ class MediaPlaybackCubit extends Cubit<MediaPlaybackState> {
           emit(
             state.copyWith(
               status: MediaPlaybackStatus.error,
-              errorMessage: 'Audio gagal diputar. Coba lagi.',
+              errorMessage: '',
+              errorCode: () => MediaPlaybackErrorCode.playFailed,
             ),
           );
           debugPrint('Chapter audio error: $error');
@@ -160,7 +161,8 @@ class MediaPlaybackCubit extends Cubit<MediaPlaybackState> {
       emit(
         state.copyWith(
           status: MediaPlaybackStatus.error,
-          errorMessage: 'Audio gagal dimuat. Coba lagi.',
+          errorMessage: '',
+          errorCode: () => MediaPlaybackErrorCode.loadFailed,
         ),
       );
       return;
@@ -171,6 +173,7 @@ class MediaPlaybackCubit extends Cubit<MediaPlaybackState> {
       state.copyWith(
         status: MediaPlaybackStatus.ready,
         errorMessage: '',
+        errorCode: () => null,
         currentIndex: startIndex,
         currentTrack: () => tracks[startIndex],
         position: Duration.zero,

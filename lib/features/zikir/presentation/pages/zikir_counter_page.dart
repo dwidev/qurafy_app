@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
@@ -123,6 +124,21 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
     context.read<ZikirCounterCubit>().applyFlow(result);
   }
 
+  String _readingMeaning(AppLocalizations l10n, int index) {
+    return switch (index) {
+      0 => l10n.zikirMeaningSubhanallah,
+      1 => l10n.zikirMeaningAlhamdulillah,
+      2 => l10n.zikirMeaningAllahuAkbar,
+      3 => l10n.zikirMeaningTahlil,
+      4 => l10n.zikirMeaningIstighfar,
+      5 => l10n.zikirMeaningHawqalah,
+      6 => l10n.zikirMeaningSalawat,
+      7 => l10n.zikirMeaningTasbihazim,
+      8 => l10n.zikirMeaningHasbunallah,
+      _ => kZikirReadings[index].meaning,
+    };
+  }
+
   /// Bacaan diganti lewat sheet, dan hitungan kembali ke nol karena angka lama
   /// milik bacaan sebelumnya.
   Future<void> _pickReading() async {
@@ -130,6 +146,7 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
 
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final selected = await showModalBottomSheet<int>(
       context: context,
@@ -157,7 +174,7 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
               ),
               const SizedBox(height: QurafySpacing.space4),
               Text(
-                'Pilih bacaan',
+                l10n.zikirPickReading,
                 style: typography.body.copyWith(
                   color: colors.ink,
                   fontSize: 15.0,
@@ -192,7 +209,7 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
                               ),
                               const SizedBox(height: 4.0),
                               Text(
-                                '${reading.latin} · ${reading.meaning}',
+                                '${reading.latin} · ${_readingMeaning(l10n, index)}',
                                 style: typography.caption.copyWith(
                                   color: colors.muted,
                                   fontSize: 12.0,
@@ -228,6 +245,7 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
 
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -240,7 +258,7 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Tasbih Digital',
+          l10n.zikirTitle,
           style: typography.heading.copyWith(
             fontWeight: FontWeight.bold,
             color: colors.ink,
@@ -249,7 +267,7 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
         ),
         actions: [
           IconButton(
-            tooltip: 'Tasflow',
+            tooltip: l10n.zikirTasflowTitle,
             icon: Icon(LucideIcons.workflow, color: colors.ink, size: 20),
             onPressed: _openTasflow,
           ),
@@ -283,9 +301,11 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
                         const SizedBox(width: QurafySpacing.space2),
                         Text(
                           _flowFinished
-                              ? 'Tasflow selesai'
-                              : 'Langkah ${_state.tasflow.stepIndex + 1} '
-                                    'dari ${_state.tasflow.steps.length}',
+                              ? l10n.zikirTasflowFinished
+                              : l10n.zikirTasflowStepProgress(
+                                  _state.tasflow.stepIndex + 1,
+                                  _state.tasflow.steps.length,
+                                ),
                           style: typography.caption.copyWith(
                             color: colors.ink,
                             fontSize: 12.5,
@@ -294,7 +314,7 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
                         ),
                         const Spacer(),
                         Text(
-                          'Ubah',
+                          l10n.zikirChangeAction,
                           style: typography.caption.copyWith(
                             color: colors.muted,
                             fontSize: 12.5,
@@ -305,10 +325,13 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
                   ),
                 )
               else ...[
-                const QfSectionLabel('Target'),
+                QfSectionLabel(l10n.zikirTargetSection),
                 const SizedBox(height: QurafySpacing.space2),
                 QfSegmentedTabs(
-                  labels: [for (final target in kZikirTargets) target.label],
+                  labels: [
+                    for (final target in kZikirTargets)
+                      target.value == 0 ? l10n.zikirTargetFree : target.label,
+                  ],
                   selectedIndex: _state.targetIndex,
                   height: 38.0,
                   onChanged: (index) =>
@@ -470,7 +493,7 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
                                     duration: const Duration(milliseconds: 180),
                                     child: _flowFinished
                                         ? Text(
-                                            'Tasflow selesai',
+                                            l10n.zikirTasflowFinished,
                                             key: const ValueKey('flow-done'),
                                             style: typography.caption.copyWith(
                                               color: colors.accent,
@@ -480,7 +503,7 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
                                           )
                                         : _isReached
                                         ? Text(
-                                            'Target tercapai',
+                                            l10n.zikirTargetReached,
                                             key: const ValueKey('reached'),
                                             style: typography.caption.copyWith(
                                               color: colors.accent,
@@ -489,7 +512,7 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
                                             ),
                                           )
                                         : Text(
-                                            'Ketuk di mana pun untuk menghitung',
+                                            l10n.zikirTapAnywhereHint,
                                             key: const ValueKey('hint'),
                                             style: typography.caption.copyWith(
                                               color: colors.faint,
@@ -506,7 +529,7 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
                                   child: IgnorePointer(
                                     ignoring: _count == 0,
                                     child: QfButton(
-                                      label: 'Ulangi',
+                                      label: l10n.zikirResetAction,
                                       icon: LucideIcons.rotateCcw,
                                       variant: QfButtonVariant.ghost,
                                       size: QfButtonSize.sm,
@@ -800,6 +823,7 @@ class _TasflowSheetState extends State<_TasflowSheet> {
   Widget _buildStepList() {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20.0, 0.0, 20.0, 20.0),
@@ -808,7 +832,7 @@ class _TasflowSheetState extends State<_TasflowSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Tasflow',
+            l10n.zikirTasflowTitle,
             style: typography.body.copyWith(
               color: colors.ink,
               fontSize: 15.0,
@@ -817,8 +841,7 @@ class _TasflowSheetState extends State<_TasflowSheet> {
           ),
           const SizedBox(height: QurafySpacing.space2),
           Text(
-            'Rangkaian zikir berurutan. Hitungan pindah bacaan sendiri '
-            'begitu satu langkah selesai.',
+            l10n.zikirTasflowDescription,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 12.5,
@@ -831,7 +854,7 @@ class _TasflowSheetState extends State<_TasflowSheet> {
             Padding(
               padding: const EdgeInsets.only(bottom: QurafySpacing.space3),
               child: Text(
-                'Belum ada langkah.',
+                l10n.zikirTasflowEmpty,
                 style: typography.caption.copyWith(
                   color: colors.faint,
                   fontSize: 12.5,
@@ -857,7 +880,7 @@ class _TasflowSheetState extends State<_TasflowSheet> {
 
           if (_steps.isNotEmpty) ...[
             QfButton(
-              label: 'Simpan tasflow',
+              label: l10n.zikirTasflowSave,
               variant: QfButtonVariant.dark,
               expand: true,
               onPressed: () => Navigator.of(context).pop(_steps),
@@ -866,7 +889,7 @@ class _TasflowSheetState extends State<_TasflowSheet> {
           ],
           if (widget.steps.isNotEmpty)
             QfButton(
-              label: 'Matikan tasflow',
+              label: l10n.zikirTasflowDisable,
               variant: QfButtonVariant.ghost,
               expand: true,
               onPressed: () => Navigator.of(context).pop(const <TasflowStep>[]),
@@ -879,6 +902,7 @@ class _TasflowSheetState extends State<_TasflowSheet> {
   Widget _buildStepForm() {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20.0, 0.0, 20.0, 20.0),
@@ -889,7 +913,7 @@ class _TasflowSheetState extends State<_TasflowSheet> {
           Row(
             children: [
               IconButton(
-                tooltip: 'Kembali',
+                tooltip: l10n.zikirBackTooltip,
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(
@@ -906,8 +930,8 @@ class _TasflowSheetState extends State<_TasflowSheet> {
               const SizedBox(width: QurafySpacing.space1),
               Text(
                 _editingIndex == null
-                    ? 'Tambah langkah'
-                    : 'Ubah langkah ${_editingIndex! + 1}',
+                    ? l10n.zikirAddStep
+                    : l10n.zikirEditStep(_editingIndex! + 1),
                 style: typography.body.copyWith(
                   color: colors.ink,
                   fontSize: 15.0,
@@ -918,7 +942,7 @@ class _TasflowSheetState extends State<_TasflowSheet> {
           ),
           const SizedBox(height: QurafySpacing.space3),
           Text(
-            'Pilih bacaan',
+            l10n.zikirPickReading,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 12.5,
@@ -939,7 +963,7 @@ class _TasflowSheetState extends State<_TasflowSheet> {
           ),
           const SizedBox(height: QurafySpacing.space4),
           Text(
-            'Jumlah',
+            l10n.zikirStepCountLabel,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 12.5,
@@ -954,7 +978,7 @@ class _TasflowSheetState extends State<_TasflowSheet> {
           ),
           const SizedBox(height: QurafySpacing.space5),
           QfButton(
-            label: 'Simpan langkah',
+            label: l10n.zikirSaveStep,
             variant: QfButtonVariant.dark,
             expand: true,
             onPressed: _saveDraft,
@@ -1159,7 +1183,7 @@ class _StepRow extends StatelessWidget {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Hapus langkah',
+                      tooltip: context.l10n.zikirDeleteStepTooltip,
                       visualDensity: VisualDensity.compact,
                       icon: Icon(
                         LucideIcons.trash2,
@@ -1225,7 +1249,7 @@ class _AddStepRow extends StatelessWidget {
           ),
           const SizedBox(width: QurafySpacing.space3),
           Text(
-            'Tambah langkah',
+            context.l10n.zikirAddStep,
             style: typography.body.copyWith(
               color: colors.accent,
               fontSize: 13.5,

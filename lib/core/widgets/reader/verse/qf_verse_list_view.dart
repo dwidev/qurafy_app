@@ -146,7 +146,7 @@ class QfVerseListView extends StatelessWidget {
                       color: colors.accent,
                     ),
                     label: Text(
-                      'Coba Lagi',
+                      context.l10n.commonRetry,
                       style: typography.caption.copyWith(
                         color: colors.accent,
                         fontWeight: FontWeight.bold,

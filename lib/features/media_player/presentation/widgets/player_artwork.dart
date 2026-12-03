@@ -66,7 +66,7 @@ class PlayerArtwork extends StatelessWidget {
         ),
         const SizedBox(height: 4.0),
         Text(
-          '${surah.translation} · ${surah.totalVerses} ayat · ${track.reciter.displayName}',
+          '${surah.translation} · ${context.l10n.playerAyahCount(surah.totalVerses)} · ${track.reciter.displayName}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,

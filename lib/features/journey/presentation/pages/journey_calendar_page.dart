@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
@@ -611,7 +612,7 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Minggu Ini',
+                      context.l10n.journeyThisWeek,
                       style: typography.caption.copyWith(
                         fontSize: 11.0,
                         fontWeight: FontWeight.w500,
@@ -632,7 +633,7 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
                           ),
                         ),
                         child: Text(
-                          'Hari Ini',
+                          context.l10n.journeyToday,
                           style: typography.caption.copyWith(
                             fontSize: 9.5,
                             fontWeight: FontWeight.w700,
@@ -649,7 +650,7 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      _formattedSelectedDate(_selectedDate),
+                      _formattedSelectedDate(context, _selectedDate),
                       style: typography.heading.copyWith(
                         fontSize: 16.5,
                         fontWeight: FontWeight.w700,
@@ -671,7 +672,7 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
         ),
         actions: [
           IconButton(
-            tooltip: 'Lihat Bulan Penuh',
+            tooltip: context.l10n.journeyViewFullMonth,
             onPressed: _switchToMonthGrid,
             icon: Icon(LucideIcons.layoutGrid, size: 20.0, color: colors.muted),
           ),
@@ -699,7 +700,7 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              _monthName(_visibleMonth.month, _visibleMonth.year),
+              _monthName(context, _visibleMonth),
               style: typography.heading.copyWith(
                 fontSize: 18.0,
                 fontWeight: FontWeight.w700,
@@ -723,7 +724,7 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
         Padding(
           padding: const EdgeInsets.only(right: 8.0),
           child: IconButton(
-            tooltip: 'Hari Ini',
+            tooltip: context.l10n.journeyToday,
             onPressed: _jumpToToday,
             splashRadius: 20.0,
             icon: Stack(
@@ -760,22 +761,9 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
-  static String _monthName(int month, int year) {
-    const months = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
-    ];
-    return '${months[month - 1]} $year';
+  static String _monthName(BuildContext context, DateTime month) {
+    final locale = Localizations.localeOf(context).toString();
+    return DateFormat('MMMM yyyy', locale).format(month);
   }
 
   static String _hijriSubtitle(DateTime month) {
@@ -797,34 +785,9 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
     return '$hijriName 1448 H';
   }
 
-  static String _formattedSelectedDate(DateTime date) {
-    const days = [
-      'Senin',
-      'Selasa',
-      'Rabu',
-      'Kamis',
-      'Jumat',
-      'Sabtu',
-      'Minggu',
-    ];
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agt',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des',
-    ];
-    final dayStr = days[date.weekday - 1];
-    final monthStr = months[date.month - 1];
-    final shortYear = '${date.year}'.substring(2);
-    return '${date.day} $monthStr, $shortYear  $dayStr';
+  static String _formattedSelectedDate(BuildContext context, DateTime date) {
+    final locale = Localizations.localeOf(context).toString();
+    return DateFormat('d MMM, yy  EEE', locale).format(date);
   }
 }
 

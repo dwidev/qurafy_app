@@ -47,7 +47,7 @@ class DashboardGreeting extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Assalamu\'alaikum,',
+          context.l10n.homeGreetingAssalamualaikum,
           style: typography.body.copyWith(
             color: labelColor,
             fontSize: 14.0,
@@ -82,7 +82,7 @@ class DashboardGreeting extends StatelessWidget {
                 ? state.user.name.split(' ')[0]
                 : '';
             return Text(
-              name.isNotEmpty ? name : 'Sahabat',
+              name.isNotEmpty ? name : context.l10n.homeGreetingFriend,
               style: typography.fontVoice.copyWith(
                 color: nameColor,
                 fontSize: 28.0,

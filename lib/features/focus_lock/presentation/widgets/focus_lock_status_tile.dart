@@ -9,6 +9,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../bloc/focus_lock_bloc.dart';
 import '../bloc/focus_lock_event.dart';
 import '../bloc/focus_lock_state.dart';
+import 'focus_lock_failure_message.dart';
 
 /// Kartu status Kunci Aplikasi.
 ///
@@ -36,6 +37,7 @@ class FocusLockStatusTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = context.l10n;
 
     return BlocBuilder<FocusLockBloc, FocusLockState>(
       builder: (context, state) {
@@ -48,7 +50,7 @@ class FocusLockStatusTile extends StatelessWidget {
               authStatus: ready.authStatus,
               hasSelection: ready.hasSelection,
             );
-        final actionLabel = _actionLabel(ready);
+        final actionLabel = _actionLabel(context, ready);
         final isActionEnabled = _isActionEnabled(ready);
         final isDndReady = ready?.isDndGranted ?? false;
 
@@ -68,8 +70,8 @@ class FocusLockStatusTile extends StatelessWidget {
                 context,
                 icon: isArmed ? LucideIcons.lock : LucideIcons.unlock,
                 isActive: isArmed,
-                title: 'Kunci Aplikasi',
-                subtitle: _subtitleFor(state, ready),
+                title: l10n.focusAppLockTitle,
+                subtitle: _subtitleFor(context, state, ready),
               ),
               if (actionLabel != null) ...[
                 const SizedBox(height: QurafySpacing.space3),
@@ -96,8 +98,8 @@ class FocusLockStatusTile extends StatelessWidget {
                   context,
                   icon: isDndReady ? LucideIcons.bellOff : LucideIcons.bell,
                   isActive: isDndReady,
-                  title: 'Jangan Ganggu',
-                  subtitle: _dndSubtitle(ready),
+                  title: l10n.focusDndTitle,
+                  subtitle: _dndSubtitle(context, ready),
                 ),
                 if (!isDndReady) ...[
                   const SizedBox(height: QurafySpacing.space3),
@@ -106,7 +108,7 @@ class FocusLockStatusTile extends StatelessWidget {
                     child: _outlinedAction(
                       context,
                       key: dndActionKey,
-                      label: 'Izinkan',
+                      label: l10n.focusAllow,
                       onPressed: isBusy ? null : () => _onDndAction(context),
                     ),
                   ),
@@ -125,16 +127,19 @@ class FocusLockStatusTile extends StatelessWidget {
   /// penanda "Diizinkan" yang mati — bukan hilang. Tombol yang hilang membuat
   /// user yang baru kembali dari Pengaturan tidak melihat bukti apa pun bahwa
   /// izinnya sudah terbaca.
-  String? _actionLabel(FocusLockReady? ready) {
+  String? _actionLabel(BuildContext context, FocusLockReady? ready) {
     if (ready == null) return null;
+    final l10n = context.l10n;
 
     if (_isAndroid) {
       return ready.authStatus == FocusLockAuthStatus.approved
-          ? 'Diizinkan'
-          : 'Izinkan';
+          ? l10n.focusAllowed
+          : l10n.focusAllow;
     }
 
-    return ready.isSelectionValid ? 'Pilih Aplikasi' : 'Pilih Ulang';
+    return ready.isSelectionValid
+        ? l10n.focusSelectApps
+        : l10n.focusReselectApps;
   }
 
   bool _isActionEnabled(FocusLockReady? ready) {
@@ -171,13 +176,12 @@ class FocusLockStatusTile extends StatelessWidget {
   /// "izinnya belum ada": keduanya menghasilkan kalimat izin yang sama kalau
   /// tidak dipisah, dan user yang baru membuka kartu ini akan mengira izinnya
   /// hilang.
-  String _dndSubtitle(FocusLockReady? ready) {
-    if (ready == null) return 'Memeriksa status Jangan Ganggu...';
-
-    return focusLockDndCopy(
-      isDndGranted: ready.isDndGranted,
-      isDndActive: ready.isDndActive,
-    );
+  String _dndSubtitle(BuildContext context, FocusLockReady? ready) {
+    final l10n = context.l10n;
+    if (ready == null) return l10n.focusCheckingDnd;
+    if (!ready.isDndGranted) return l10n.focusDndPermissionRequired;
+    if (!ready.isDndActive) return l10n.focusDndReady;
+    return l10n.focusDndActive;
   }
 
   /// Ikon, judul, dan kalimat status — bentuk yang sama untuk baris kunci dan
@@ -262,24 +266,41 @@ class FocusLockStatusTile extends StatelessWidget {
 
   /// Pesan status. Nada netral untuk semua kegagalan: aturan desain melarang
   /// merah di luar aksi utama, dan izin yang ditolak bukan kesalahan user.
-  String _subtitleFor(FocusLockState state, FocusLockReady? ready) {
-    if (state is FocusLockFailure) return state.message;
-    if (ready == null) return 'Memeriksa status kunci aplikasi...';
+  String _subtitleFor(
+    BuildContext context,
+    FocusLockState state,
+    FocusLockReady? ready,
+  ) {
+    final l10n = context.l10n;
+    if (state is FocusLockFailure) {
+      return focusLockFailureMessage(context, state);
+    }
+    if (ready == null) return l10n.focusCheckingLock;
 
-    // Kalimat izin dan kalimat status sama di semua layar: diambil dari helper
-    // bersama supaya tidak ada salinan khusus platform yang tertinggal di sini.
-    final permissionCopy = focusLockPermissionCopy(
-      ready.authStatus,
-      isAndroid: _isAndroid,
-    );
-    if (permissionCopy != null) return permissionCopy;
+    switch (ready.authStatus) {
+      case FocusLockAuthStatus.unsupported:
+        return _isAndroid
+            ? l10n.focusAndroidVersionRequired
+            : l10n.focusIosVersionRequired;
+      case FocusLockAuthStatus.denied:
+        return _isAndroid
+            ? l10n.focusAndroidPermissionDenied
+            : l10n.focusIosPermissionDenied;
+      case FocusLockAuthStatus.notDetermined:
+        if (_isAndroid) return l10n.focusOverlayPermissionRequired;
+    }
 
-    return focusLockReadyCopy(
-      isAndroid: _isAndroid,
-      isShieldActive: ready.isShieldActive,
-      isSelectionValid: ready.isSelectionValid,
-      hasSelection: ready.hasSelection,
-      blockedCount: ready.blockedCount,
-    );
+    if (_isAndroid) {
+      return ready.isShieldActive
+          ? l10n.focusAndroidShieldActive
+          : l10n.focusAndroidShieldReady;
+    }
+
+    if (!ready.isSelectionValid) return l10n.focusIosSelectionInvalid;
+    if (!ready.hasSelection) return l10n.focusIosNoAppsSelected;
+
+    return ready.isShieldActive
+        ? l10n.focusIosAppsLocked(ready.blockedCount)
+        : l10n.focusIosAppsReady(ready.blockedCount);
   }
 }

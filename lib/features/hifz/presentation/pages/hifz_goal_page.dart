@@ -61,7 +61,7 @@ class _HifzGoalPageState extends State<HifzGoalPage> {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Rencana hafalan',
+          context.l10n.hifzGoalTitle,
           style: typo.heading.copyWith(
             fontWeight: FontWeight.w500,
             color: colors.ink,
@@ -79,7 +79,7 @@ class _HifzGoalPageState extends State<HifzGoalPage> {
         ),
         children: [
           Text(
-            'Hafal dengan ritme sendiri',
+            context.l10n.hifzGoalHeading,
             style: typo.heading.copyWith(
               color: colors.ink,
               fontSize: 22.0,
@@ -90,8 +90,7 @@ class _HifzGoalPageState extends State<HifzGoalPage> {
           ),
           const SizedBox(height: 6.0),
           Text(
-            'Pilih surah dan tempo. Qurafy membagi ayatnya per hari dan '
-            'menjadwalkan muraja\'ah.',
+            context.l10n.hifzGoalIntro,
             style: typo.body.copyWith(
               color: colors.muted,
               fontSize: 13.5,
@@ -101,9 +100,9 @@ class _HifzGoalPageState extends State<HifzGoalPage> {
           const SizedBox(height: QurafySpacing.space5),
 
           QfFormCard(
-            title: 'Target hafalan',
+            title: context.l10n.hifzGoalTarget,
             children: [
-              const _FieldLabel('Surah'),
+              _FieldLabel(context.l10n.hifzGoalSurah),
               const SizedBox(height: QurafySpacing.space2),
               QfSurahInlinePicker(
                 selected: surah,
@@ -112,10 +111,13 @@ class _HifzGoalPageState extends State<HifzGoalPage> {
 
               const QfCardDivider(),
 
-              const _FieldLabel('Tempo'),
+              _FieldLabel(context.l10n.hifzGoalPace),
               const SizedBox(height: QurafySpacing.space2),
               QfSegmentedTabs(
-                labels: [for (final days in hifzDurationOptions) '$days hari'],
+                labels: [
+                  for (final days in hifzDurationOptions)
+                    context.l10n.hifzDaysCount(days),
+                ],
                 selectedIndex: hifzDurationOptions.indexOf(_targetDays),
                 onChanged: (index) =>
                     setState(() => _targetDays = hifzDurationOptions[index]),
@@ -135,8 +137,7 @@ class _HifzGoalPageState extends State<HifzGoalPage> {
                   const SizedBox(width: 6.0),
                   Expanded(
                     child: Text(
-                      'Semakin cepat, semakin banyak ayat yang dihafal tiap '
-                      'hari.',
+                      context.l10n.hifzGoalPaceHint,
                       style: typo.caption.copyWith(
                         color: colors.muted,
                         fontSize: 12.0,
@@ -164,7 +165,7 @@ class _HifzGoalPageState extends State<HifzGoalPage> {
             onPressed: () => context.go(AppRouter.hifzPlanPath),
             variant: QfButtonVariant.dark,
             size: QfButtonSize.lg,
-            label: 'Mulai rencana',
+            label: context.l10n.hifzStartPlan,
             expand: true,
           ),
         ],
@@ -224,7 +225,7 @@ class _PlanSummaryCard extends StatelessWidget {
     final tailDay = days.length > 3 ? days.last : null;
 
     return QfFormCard(
-      title: 'Ringkasan rencana',
+      title: context.l10n.hifzGoalSummary,
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -246,7 +247,7 @@ class _PlanSummaryCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2.0),
                   Text(
-                    '${surah.totalVerses} ayat · Hal. $startPage',
+                    context.l10n.hifzSurahMeta(surah.totalVerses, startPage),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: typo.caption.copyWith(
@@ -276,15 +277,15 @@ class _PlanSummaryCard extends StatelessWidget {
           children: [
             Expanded(
               child: _Metric(
-                label: 'Porsi harian',
-                value: '${schedule.ayatPerDay} ayat',
+                label: context.l10n.hifzGoalDailyPortion,
+                value: context.l10n.hifzVerseCount(schedule.ayatPerDay),
               ),
             ),
             const SizedBox(width: QurafySpacing.space4),
             Expanded(
               child: _Metric(
-                label: 'Selesai',
-                value: '${schedule.totalDays} hari',
+                label: context.l10n.hifzGoalDone,
+                value: context.l10n.hifzDaysCount(schedule.totalDays),
               ),
             ),
           ],
@@ -296,7 +297,7 @@ class _PlanSummaryCard extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Muraja\'ah di awal sesi',
+                context.l10n.hifzGoalReviewAtStart,
                 style: typo.body.copyWith(
                   color: colors.ink,
                   fontSize: 13.5,
@@ -344,9 +345,11 @@ class _PlanSummaryCard extends StatelessWidget {
                 const SizedBox(width: 8.0),
                 Expanded(
                   child: Text(
-                    'Surah ini ${surah.totalVerses} ayat, lebih pendek dari tempo '
-                    '$requestedDays hari. Jadwal dipadatkan ke '
-                    '${schedule.totalDays} hari tanpa hari kosong.',
+                    context.l10n.hifzGoalCompressedNote(
+                      surah.totalVerses,
+                      requestedDays,
+                      schedule.totalDays,
+                    ),
                     style: typo.caption.copyWith(
                       color: colors.muted,
                       fontSize: 12.0,
@@ -364,9 +367,9 @@ class _PlanSummaryCard extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const _FieldLabel('Jadwal'),
+            _FieldLabel(context.l10n.hifzGoalSchedule),
             Text(
-              'Ayat 1–${surah.totalVerses}',
+              context.l10n.hifzVerseAll(surah.totalVerses),
               style: typo.caption.copyWith(color: colors.faint, fontSize: 11.5),
             ),
           ],
@@ -455,9 +458,9 @@ class _ScheduleStepRow extends StatelessWidget {
     final typo = context.typography;
 
     final ayahLabel = day.startAyah == day.endAyah
-        ? 'Ayat ${day.startAyah}'
-        : 'Ayat ${day.startAyah}–${day.endAyah}';
-    final murajaahLabel = 'Muraja\'ah 1–${day.startAyah - 1}';
+        ? context.l10n.hifzVerseSingle(day.startAyah)
+        : context.l10n.hifzVerseRange(day.startAyah, day.endAyah);
+    final murajaahLabel = context.l10n.hifzReviewRange(day.startAyah - 1);
 
     return IntrinsicHeight(
       child: Row(
@@ -496,7 +499,7 @@ class _ScheduleStepRow extends StatelessWidget {
                   SizedBox(
                     width: 56.0,
                     child: Text(
-                      'Hari ${day.day}',
+                      context.l10n.hifzDayLabel(day.day),
                       style: typo.caption.copyWith(
                         color: isFirst ? colors.ink : colors.muted,
                         fontWeight: isFirst ? FontWeight.w600 : FontWeight.w500,
@@ -562,7 +565,7 @@ class _ScheduleGapRow extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(bottom: 12.0),
               child: Text(
-                '··· $hiddenDays hari ···',
+                context.l10n.hifzGapDays(hiddenDays),
                 style: typo.caption.copyWith(
                   color: colors.faint,
                   fontSize: 11.5,

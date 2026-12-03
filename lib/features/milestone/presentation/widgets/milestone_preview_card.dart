@@ -7,6 +7,8 @@ import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.d
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_reveal_dialog.dart';
 
+import 'milestone_l10n.dart';
+
 class _ShowcaseSlot {
   final MilestoneTrophy trophy;
   final bool achieved;
@@ -61,9 +63,10 @@ class MilestonePreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final highestTrophy = _resolveHighestTrophy();
-    final slots = _resolveShowcaseSlots(highestTrophy);
+    final slots = _resolveShowcaseSlots(context, highestTrophy);
 
     var lastAchievedIdx = -1;
     for (var i = 0; i < slots.length; i++) {
@@ -84,7 +87,7 @@ class MilestonePreviewCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Pencapaian',
+                    l10n.milestoneTitle,
                     style: typography.heading.copyWith(
                       fontSize: 16.0,
                       fontWeight: FontWeight.w600,
@@ -94,7 +97,7 @@ class MilestonePreviewCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2.0),
                   Text(
-                    'Tilawah yang tenang, jejaknya tersimpan.',
+                    l10n.milestonePreviewSubtitle,
                     style: typography.caption.copyWith(
                       fontSize: 12.0,
                       color: colors.muted,
@@ -116,7 +119,7 @@ class MilestonePreviewCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Lihat semua',
+                        l10n.milestoneSeeAll,
                         style: typography.caption.copyWith(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
@@ -199,29 +202,33 @@ class MilestonePreviewCard extends StatelessWidget {
     return tierWeight + t.target;
   }
 
-  List<_ShowcaseSlot> _resolveShowcaseSlots(MilestoneTrophy? highest) {
+  List<_ShowcaseSlot> _resolveShowcaseSlots(
+    BuildContext context,
+    MilestoneTrophy? highest,
+  ) {
+    final l10n = context.l10n;
     if (highest == null) {
       return [
         _ShowcaseSlot(
           trophy: kActivityTrophies.first,
           achieved: false,
           isNext: true,
-          categoryTag: 'Target',
+          categoryTag: l10n.milestoneTagTarget,
         ),
         _ShowcaseSlot(
           trophy: kStreakTrophies.first,
           achieved: false,
-          categoryTag: 'Target',
+          categoryTag: l10n.milestoneTagTarget,
         ),
         _ShowcaseSlot(
           trophy: kJuzTrophies.first,
           achieved: false,
-          categoryTag: 'Target',
+          categoryTag: l10n.milestoneTagTarget,
         ),
         _ShowcaseSlot(
           trophy: kSpecialTrophies.first,
           achieved: false,
-          categoryTag: 'Target',
+          categoryTag: l10n.milestoneTagTarget,
         ),
       ];
     }
@@ -248,7 +255,7 @@ class MilestonePreviewCard extends StatelessWidget {
         trophy: highest,
         achieved: true,
         isHighest: true,
-        categoryTag: 'Langka',
+        categoryTag: l10n.milestoneTagRare,
       ),
     ];
 
@@ -270,11 +277,11 @@ class MilestonePreviewCard extends StatelessWidget {
         .where((t) => unlockedSpecialTitles.contains(t.title))
         .firstOrNull;
 
-    maybeAdd(topKhatam, 'Khatam');
-    maybeAdd(topActivity, 'Jadwal');
-    maybeAdd(topStreak, 'Streak');
-    maybeAdd(topSpecial, 'Spesial');
-    maybeAdd(topJuz, 'Juz');
+    maybeAdd(topKhatam, l10n.milestoneTagKhatam);
+    maybeAdd(topActivity, l10n.milestoneTagSchedule);
+    maybeAdd(topStreak, l10n.milestoneTagStreak);
+    maybeAdd(topSpecial, l10n.milestoneTagSpecial);
+    maybeAdd(topJuz, l10n.milestoneTagJuz);
 
     final allAchieved = [
       ...kActivityTrophies.where((t) => schedulesCompleted >= t.target),
@@ -288,7 +295,11 @@ class MilestonePreviewCard extends StatelessWidget {
       if (candidateTrophies.length >= _visibleSlots - 1) break;
       if (!candidateTrophies.any((s) => s.trophy == trophy)) {
         candidateTrophies.add(
-          _ShowcaseSlot(trophy: trophy, achieved: true, categoryTag: 'Tuntas'),
+          _ShowcaseSlot(
+            trophy: trophy,
+            achieved: true,
+            categoryTag: l10n.milestoneTagCompleted,
+          ),
         );
       }
     }
@@ -312,7 +323,7 @@ class MilestonePreviewCard extends StatelessWidget {
             trophy: target,
             achieved: false,
             isNext: !candidateTrophies.any((s) => !s.achieved),
-            categoryTag: 'Target',
+            categoryTag: l10n.milestoneTagTarget,
           ),
         );
       }
@@ -391,8 +402,14 @@ class _MilestoneTrackItem extends StatelessWidget {
     final isNext = slot.isNext;
     final achieved = slot.achieved;
 
+    final l10n = context.l10n;
+    final title = localizedMilestoneTitle(context, trophy);
+
     return Semantics(
-      label: '${trophy.title}, ${achieved ? 'tercapai' : 'belum tercapai'}',
+      label: l10n.milestoneSemanticsStatus(
+        title,
+        achieved ? l10n.milestoneAchieved : l10n.milestoneNotAchieved,
+      ),
       button: achieved,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -401,7 +418,7 @@ class _MilestoneTrackItem extends StatelessWidget {
                 context,
                 trophy: trophy,
                 achieved: true,
-                caption: 'Tercapai',
+                caption: l10n.milestoneAchieved,
               )
             : null,
         child: Column(
@@ -447,7 +464,7 @@ class _MilestoneTrackItem extends StatelessWidget {
             ),
             const SizedBox(height: QurafySpacing.space2),
             Text(
-              trophy.title,
+              title,
               maxLines: 2,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
@@ -486,7 +503,7 @@ class _MilestoneTrackItem extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4.0),
                 ),
                 child: Text(
-                  'Target',
+                  l10n.milestoneTagTarget,
                   style: typography.caption.copyWith(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w500,
@@ -496,7 +513,7 @@ class _MilestoneTrackItem extends StatelessWidget {
               )
             else
               Text(
-                'Terkunci',
+                l10n.milestoneLocked,
                 style: typography.caption.copyWith(
                   fontSize: 10.0,
                   color: colors.faint,

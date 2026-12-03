@@ -69,7 +69,7 @@ class QfAdhanPlayingBanner extends StatelessWidget {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: 'Adzan $prayerName',
+                        text: context.l10n.coreAdhanBannerTitle(prayerName),
                         style: typography.body.copyWith(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w600,
@@ -93,7 +93,7 @@ class QfAdhanPlayingBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 2.0),
                 Text(
-                  'Mari tunaikan shalat',
+                  context.l10n.coreAdhanBannerSubtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.body.copyWith(
@@ -117,7 +117,7 @@ class QfAdhanPlayingBanner extends StatelessWidget {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: Text(
-              'Hentikan',
+              context.l10n.coreStop,
               style: typography.label.copyWith(
                 fontSize: 13.0,
                 fontWeight: FontWeight.w600,

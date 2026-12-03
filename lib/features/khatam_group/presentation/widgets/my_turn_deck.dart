@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../l10n/khatam_group_labels.dart';
 
 /// Tumpukan kartu yang bisa di-**swipe** — satu kartu di depan, kartu lain
 /// mengintip dari kiri & kanan; diseret untuk berpindah, ala `flutter_card_swiper`.
@@ -285,7 +286,7 @@ class _MyTurnDeckState extends State<MyTurnDeck>
         _DeckPositionDots(count: widget.count, activeIndex: _frontIndex),
         const SizedBox(height: QurafySpacing.space2),
         Text(
-          _hint(),
+          _hint(context.l10n),
           textAlign: TextAlign.center,
           style: context.typography.caption.copyWith(
             color: context.colors.faint,
@@ -369,7 +370,7 @@ class _MyTurnDeckState extends State<MyTurnDeck>
     return [for (final (_, _, child) in entries) child];
   }
 
-  String _hint() {
+  String _hint(AppLocalizations l10n) {
     final front = _frontIndex;
     final isFirst = front == 0;
     final isLast = front == widget.count - 1;
@@ -377,15 +378,15 @@ class _MyTurnDeckState extends State<MyTurnDeck>
     // Kartu depan = giliran paling mendesak. Yang di belakangnya giliran
     // berikutnya (belum tiba), yang lebih tua giliran yang sudah terlewat.
     if (isFirst && isLast) {
-      return 'Ini satu-satunya giliranmu saat ini';
+      return l10n.khatamGroupOnlyTurn;
     }
     if (isFirst) {
-      return 'Giliran terdekat · geser untuk lihat yang lain';
+      return l10n.khatamGroupNearestTurn;
     }
     if (isLast) {
-      return 'Giliran terlama di sini · geser untuk yang lebih baru';
+      return l10n.khatamGroupOldestTurn;
     }
-    return 'Geser kiri atau kanan untuk melihat jadwal yang terlewat';
+    return l10n.khatamGroupSwipeMissed;
   }
 }
 

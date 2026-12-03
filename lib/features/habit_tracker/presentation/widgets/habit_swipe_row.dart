@@ -79,7 +79,7 @@ class _HabitSwipeRowState extends State<HabitSwipeRow> {
                 children: [
                   _SwipeAction(
                     icon: LucideIcons.pencil,
-                    label: 'Edit',
+                    label: context.l10n.habitEdit,
                     onTap: () {
                       _close();
                       widget.onEdit();
@@ -87,7 +87,9 @@ class _HabitSwipeRowState extends State<HabitSwipeRow> {
                   ),
                   _SwipeAction(
                     icon: LucideIcons.pin,
-                    label: widget.isPinned ? 'Lepas' : 'Pin',
+                    label: widget.isPinned
+                        ? context.l10n.habitUnpin
+                        : context.l10n.habitPin,
                     onTap: () {
                       _close();
                       widget.onPin();
@@ -95,7 +97,7 @@ class _HabitSwipeRowState extends State<HabitSwipeRow> {
                   ),
                   _SwipeAction(
                     icon: LucideIcons.trash2,
-                    label: 'Hapus',
+                    label: context.l10n.habitDeleteAction,
                     onTap: () {
                       _close();
                       widget.onDelete();

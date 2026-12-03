@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/reader/reader_completion_policy.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
@@ -22,14 +23,13 @@ class GroupPhysicalCompletionPolicy implements ReaderCompletionPolicy {
 
   @override
   Future<bool> complete(BuildContext context, SaveContext saveContext) async {
+    final l10n = context.l10n;
     final confirmed = await QfNativeConfirmDialog.show(
       context: context,
-      title: 'Selesaikan bacaan?',
-      message:
-          'Porsi ini akan ditandai selesai dan tersimpan. '
-          'Pastikan bacaanmu sudah tuntas sebelum melanjutkan.',
-      confirmLabel: 'Selesai & Simpan',
-      cancelLabel: 'Belum',
+      title: l10n.khatamGroupFinishReadingTitle,
+      message: l10n.khatamGroupFinishReadingBody,
+      confirmLabel: l10n.khatamGroupFinishAndSave,
+      cancelLabel: l10n.khatamGroupNotYet,
       cancelIsDestructive: true,
     );
 

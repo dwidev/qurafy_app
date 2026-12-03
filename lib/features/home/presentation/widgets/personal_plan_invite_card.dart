@@ -33,7 +33,7 @@ class PersonalPlanInviteCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Belum ada plan personal',
+                  context.l10n.homeNoPersonalPlanTitle,
                   style: typography.body.copyWith(
                     color: colors.ink,
                     fontWeight: FontWeight.w700,
@@ -43,7 +43,7 @@ class PersonalPlanInviteCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Susun jadwal bacaanmu sendiri, terpisah dari grup.',
+                  context.l10n.homeNoPersonalPlanSubtitle,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.5,

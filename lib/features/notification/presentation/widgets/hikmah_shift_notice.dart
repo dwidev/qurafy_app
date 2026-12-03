@@ -20,16 +20,18 @@ class HikmahShiftNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final effectiveTime = preferences.hikmahEffectiveSendTime.isNotEmpty
         ? preferences.hikmahEffectiveSendTime
         : NotificationPreferences.hikmahSendTime;
 
     final text = preferences.hikmahShifted
-        ? 'Mutiara ayat dikirim sekitar $effectiveTime, disesuaikan dari jam '
-              '${NotificationPreferences.hikmahSendTime} agar tidak masuk '
-              'jam tenang.'
-        : 'Mutiara ayat dikirim sekitar $effectiveTime.';
+        ? l10n.notifHikmahShiftedNotice(
+            effectiveTime,
+            NotificationPreferences.hikmahSendTime,
+          )
+        : l10n.notifHikmahSendTimeNotice(effectiveTime);
 
     return Padding(
       padding: const EdgeInsets.symmetric(

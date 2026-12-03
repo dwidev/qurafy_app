@@ -151,7 +151,10 @@ class _ArabicFontSelectorState extends State<ArabicFontSelector> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              font['title']!,
+                              ReaderPreferencesConstants.getLocalizedFontTitle(
+                                context,
+                                key,
+                              ),
                               style: typography.body.copyWith(
                                 fontWeight: FontWeight.w500,
                                 color: colors.ink,
@@ -160,7 +163,10 @@ class _ArabicFontSelectorState extends State<ArabicFontSelector> {
                             ),
                             const SizedBox(height: 2.0),
                             Text(
-                              font['subtitle']!,
+                              ReaderPreferencesConstants.getLocalizedFontSubtitle(
+                                context,
+                                key,
+                              ),
                               style: typography.caption.copyWith(
                                 color: colors.muted,
                                 fontSize: 12.0,

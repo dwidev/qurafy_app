@@ -1,3 +1,6 @@
+import 'package:flutter/widgets.dart';
+
+import '../../extensions/context_extension.dart';
 import '../../../features/quran/domain/entities/position.dart';
 import 'reading_session_models.dart';
 
@@ -24,11 +27,19 @@ class ReadingSessionFormatter {
   }
 
   /// `Hal 3 (Al-Baqarah: 21)`. Nama surah kosong → "Ayat"; posisi hilang → "-".
-  static String positionText(Position? position) {
+  static String positionText(Position? position, {BuildContext? context}) {
     if (position == null) return '-';
+    final l10n = context?.l10n;
     final surah = position.surahNameId.isNotEmpty
         ? position.surahNameId
-        : 'Ayat';
+        : (l10n?.coreAyahFallback ?? 'Ayat');
+    if (l10n != null) {
+      return l10n.coreSessionPositionLabel(
+        position.page,
+        surah,
+        position.verse,
+      );
+    }
     return 'Hal ${position.page} ($surah: ${position.verse})';
   }
 
@@ -38,11 +49,28 @@ class ReadingSessionFormatter {
     required int sessionCount,
     required int totalDurationMinutes,
     Position? lastReadPosition,
+    BuildContext? context,
   }) {
+    final l10n = context?.l10n;
     final last = lastReadPosition;
-    final lastText = last == null
-        ? ''
-        : ' (Terakhir: ${last.surahNameId.isNotEmpty ? last.surahNameId : 'Ayat'}: ${last.verse})';
+    final String lastText;
+    if (last == null) {
+      lastText = '';
+    } else {
+      final lastSurah = last.surahNameId.isNotEmpty
+          ? last.surahNameId
+          : (l10n?.coreAyahFallback ?? 'Ayat');
+      lastText = l10n != null
+          ? l10n.coreSessionLastPositionSuffix(lastSurah, last.verse)
+          : ' (Terakhir: $lastSurah: ${last.verse})';
+    }
+    if (l10n != null) {
+      return l10n.coreSessionSummaryLabel(
+        sessionCount,
+        totalDurationMinutes,
+        lastText,
+      );
+    }
     return '$sessionCount Sesi Tercatat • $totalDurationMinutes mnt$lastText';
   }
 
@@ -54,13 +82,14 @@ class ReadingSessionFormatter {
     required int durationMinutes,
     Position? start,
     Position? end,
+    BuildContext? context,
   }) {
     return ReadingSessionItem(
       sessionNumber: number,
       timeRange: timeRange(startedAt, endedAt),
       durationMinutes: durationMinutes,
-      startPositionText: positionText(start),
-      endPositionText: positionText(end),
+      startPositionText: positionText(start, context: context),
+      endPositionText: positionText(end, context: context),
     );
   }
 }

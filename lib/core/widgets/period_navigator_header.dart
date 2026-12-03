@@ -39,11 +39,11 @@ class PeriodNavigatorHeader extends StatefulWidget {
   /// Jeda debounce antar-tap. Bawaan 400ms (konsisten di seluruh fitur).
   final Duration debounceDelay;
 
-  /// Tooltip panah kiri (aksesibilitas & pencarian di test). Bawaan "Sebelumnya".
-  final String previousTooltip;
+  /// Tooltip panah kiri (aksesibilitas & pencarian di test).
+  final String? previousTooltip;
 
-  /// Tooltip panah kanan. Bawaan "Berikutnya".
-  final String nextTooltip;
+  /// Tooltip panah kanan.
+  final String? nextTooltip;
 
   const PeriodNavigatorHeader({
     super.key,
@@ -54,8 +54,8 @@ class PeriodNavigatorHeader extends StatefulWidget {
     this.onPreviousTap,
     this.onNextTap,
     this.debounceDelay = const Duration(milliseconds: 400),
-    this.previousTooltip = 'Sebelumnya',
-    this.nextTooltip = 'Berikutnya',
+    this.previousTooltip,
+    this.nextTooltip,
   });
 
   @override
@@ -97,7 +97,7 @@ class _PeriodNavigatorHeaderState extends State<PeriodNavigatorHeader> {
           onPressed: hasPrevious
               ? () => _navigate(widget.onPreviousTap, widget.onPrevious)
               : null,
-          tooltip: widget.previousTooltip,
+          tooltip: widget.previousTooltip ?? context.l10n.corePreviousTooltip,
           icon: Icon(
             LucideIcons.chevronLeft,
             size: 20,
@@ -123,7 +123,7 @@ class _PeriodNavigatorHeaderState extends State<PeriodNavigatorHeader> {
           onPressed: (widget.isNextDisabled || !hasNext)
               ? null
               : () => _navigate(widget.onNextTap, widget.onNext),
-          tooltip: widget.nextTooltip,
+          tooltip: widget.nextTooltip ?? context.l10n.coreNextTooltip,
           icon: Icon(
             LucideIcons.chevronRight,
             size: 20,

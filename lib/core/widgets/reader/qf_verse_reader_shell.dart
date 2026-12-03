@@ -727,7 +727,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
       session.pauseTimer();
       QfMiniToast.show(
         context,
-        'Timer dijeda selama membuka preferensi.',
+        context.l10n.coreTimerPausedPreferences,
         icon: LucideIcons.pause,
       );
     }
@@ -740,7 +740,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
       session.resumeTimer();
       QfMiniToast.show(
         context,
-        'Timer berjalan kembali.',
+        context.l10n.coreTimerResumed,
         icon: LucideIcons.play,
         accent: true,
       );
@@ -789,7 +789,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
         arabicText: verse.textForFont('uthmanic'),
         arabicTextIndopak: verse.textIndopak ?? '',
         translation: verse.translationIndo,
-        positionLabel: 'Juz ${verse.juzNumber}',
+        positionLabel: context.l10n.coreJuzLabel(verse.juzNumber),
       ),
     );
   }
@@ -825,7 +825,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
           verseNumber: verse.verseNumber,
         ),
       );
-      QfSnackBar.success(context, 'Bookmark berhasil dihapus');
+      QfSnackBar.success(context, context.l10n.coreBookmarkRemoved);
     } else {
       AddBookmarkNoteSheet.show(
         context,
@@ -840,7 +840,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
               note: note,
             ),
           );
-          QfSnackBar.success(context, 'Bookmark berhasil disimpan');
+          QfSnackBar.success(context, context.l10n.coreBookmarkSaved);
         },
       );
     }
@@ -945,7 +945,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'FOCUS MODE ACTIVE',
+                                  context.l10n.coreFocusModeActiveBanner,
                                   style: typography.caption.copyWith(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
@@ -1025,11 +1025,10 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
               previous.activeVerse?.verseKey != current.activeVerse?.verseKey ||
               previous.errorMessage != current.errorMessage,
           listener: (context, audioState) {
-            final errorMessage = audioState.errorMessage;
-            if (errorMessage != null) {
+            if (audioState.errorMessage != null) {
               QfMiniToast.show(
                 context,
-                errorMessage,
+                context.l10n.quranAudioPlaybackFailed,
                 icon: LucideIcons.alertCircle,
               );
               return;
@@ -1048,7 +1047,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                 session.pauseTimer();
                 QfMiniToast.show(
                   context,
-                  'Timer dijeda selama audio diputar.',
+                  context.l10n.coreTimerPausedAudio,
                   icon: LucideIcons.pause,
                 );
               }
@@ -1056,7 +1055,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
               session.resumeTimer();
               QfMiniToast.show(
                 context,
-                'Timer berjalan kembali.',
+                context.l10n.coreTimerResumed,
                 icon: LucideIcons.play,
                 accent: true,
               );

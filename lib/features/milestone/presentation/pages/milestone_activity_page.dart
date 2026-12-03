@@ -47,7 +47,7 @@ class _MilestoneActivityPageView extends StatelessWidget {
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: Text(
-          'Kegiatan',
+          context.l10n.milestoneCategoryActivity,
           style: typography.heading.copyWith(
             fontWeight: FontWeight.w500,
             color: colors.ink,
@@ -76,7 +76,7 @@ class _MilestoneActivityPageView extends StatelessWidget {
                     TextButton(
                       onPressed: () => context.read<MilestoneCubit>().load(),
                       child: Text(
-                        'Coba lagi',
+                        context.l10n.commonRetry,
                         style: typography.body.copyWith(
                           color: colors.accent,
                           fontWeight: FontWeight.w600,
@@ -138,8 +138,10 @@ class _ActivityLadder extends StatelessWidget {
                     achieved: schedulesCompleted >= trophy.target,
                     isNext: trophy.target == nextTarget,
                     caption: schedulesCompleted >= trophy.target
-                        ? 'Tercapai'
-                        : '${trophy.target - schedulesCompleted} jadwal lagi',
+                        ? context.l10n.milestoneAchieved
+                        : context.l10n.milestoneSchedulesRemaining(
+                            trophy.target - schedulesCompleted,
+                          ),
                     size: 64.0,
                   ),
                 ),

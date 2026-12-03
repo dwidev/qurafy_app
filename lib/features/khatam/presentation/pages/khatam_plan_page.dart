@@ -353,9 +353,14 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     final actionError = state.actionError;
     if (actionError != null) {
       QfLoadingDialog.hide(context);
-      // Sebagian besar pesan sudah dibentuk BLoC dengan nada Qurafy (mis. kuota
-      // jeda §3.13). Sisa kode diteruskan apa adanya — jangan diganti.
-      QfSnackBar.error(context, actionError);
+      final l10n = context.l10n;
+      final localizedError = switch (state.actionErrorCode) {
+        'PAUSE_DURATION_EXCEEDED' => l10n.khatamPauseDurationExceeded,
+        'PAUSE_COUNT_EXCEEDED' => l10n.khatamPauseCountExceeded,
+        'PAUSE_TOTAL_SHIFT_EXCEEDED' => l10n.khatamPauseTotalShiftExceeded,
+        _ => actionError,
+      };
+      QfSnackBar.error(context, localizedError);
       context.read<KhatamPlanBloc>().add(const ClearPlanActionFeedbackEvent());
     }
   }
@@ -405,14 +410,13 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   /// Dulu tombolnya tinggal di layar "Ubah target selesai"; sekarang di menu
   /// app bar supaya aksi merusak tidak berdekatan dengan aksi menyimpan.
   Future<void> _handleCancelPlan(KhatamPlan plan) async {
+    final l10n = context.l10n;
     final confirm = await QfNativeConfirmDialog.show(
       context: context,
-      title: 'Batalkan Target Khatam?',
-      message:
-          'Apakah Anda yakin ingin membatalkan rencana khatam ini? '
-          'Riwayat bacaan yang sudah tercatat akan tetap tersimpan.',
-      confirmLabel: 'Ya, Batalkan',
-      cancelLabel: 'Kembali',
+      title: l10n.khatamCancelPlanTitle,
+      message: l10n.khatamCancelPlanMessage,
+      confirmLabel: l10n.khatamCancelPlanConfirm,
+      cancelLabel: l10n.khatamBack,
       isDestructive: true,
     );
 
@@ -467,13 +471,15 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
             (overview?.hasMissedSchedule ?? false) ||
             (schedule?.isLocked ?? false);
 
+        final l10n = context.l10n;
+
         final scheduleStatus = schedule != null
             ? (schedule.isCompleted
-                  ? 'Selesai'
+                  ? l10n.khatamStatusCompleted
                   : schedule.isMissed
-                  ? 'Terlewat'
-                  : 'Hari Ini')
-            : 'Hari Ini';
+                  ? l10n.khatamStatusMissed
+                  : l10n.khatamStatusToday)
+            : l10n.khatamStatusToday;
 
         final consistencyData = overview?.consistency ?? [];
 
@@ -559,17 +565,17 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
         final String emptyMsg;
         final String activeFilterLabel;
         if (activeFilter == ScheduleFilter.today) {
-          emptyMsg = 'Tidak ada jadwal untuk hari ini.';
-          activeFilterLabel = 'Hari ini';
+          emptyMsg = l10n.khatamFilterEmptyToday;
+          activeFilterLabel = l10n.khatamFilterToday;
         } else if (activeFilter == ScheduleFilter.upcoming) {
-          emptyMsg = 'Semua target telah selesai dibaca! Alhamdulillah.';
-          activeFilterLabel = 'Sisa Target';
+          emptyMsg = l10n.khatamFilterEmptyUpcoming;
+          activeFilterLabel = l10n.khatamFilterUpcoming;
         } else if (activeFilter == ScheduleFilter.completed) {
-          emptyMsg = 'Belum ada target yang selesai dibaca.';
-          activeFilterLabel = 'Target Selesai';
+          emptyMsg = l10n.khatamFilterEmptyCompleted;
+          activeFilterLabel = l10n.khatamFilterCompleted;
         } else {
-          emptyMsg = 'Belum ada jadwal perjalanan.';
-          activeFilterLabel = 'Semua';
+          emptyMsg = l10n.khatamFilterEmptyAll;
+          activeFilterLabel = l10n.khatamFilterAll;
         }
 
         return Stack(
@@ -577,22 +583,19 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
             Scaffold(
               backgroundColor: colors.paper,
               appBar: AppBar(
-                // Aksi rencana tinggal di dalam halaman, bukan di app bar:
-                // ubah target dan jeda sama-sama keputusan tentang perjalanan,
-                // bukan aksi sesering itu.
                 centerTitle: false,
                 title: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Khatam Planner',
+                      l10n.khatamPlannerTitle,
                       style: typography.heading.copyWith(
                         fontWeight: FontWeight.bold,
                         color: colors.ink,
                       ),
                     ),
                     Text(
-                      hasActivePlan ? plan.name : 'Khatam Planner',
+                      hasActivePlan ? plan.name : l10n.khatamPlannerTitle,
                       style: typography.caption.copyWith(color: colors.muted),
                     ),
                   ],
@@ -601,7 +604,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                   IconButton(
                     onPressed: () =>
                         context.push(AppRouter.journeyCalendarPath),
-                    tooltip: 'Kalender journey',
+                    tooltip: l10n.khatamTooltipJourneyCalendar,
                     icon: Icon(
                       LucideIcons.calendarDays,
                       color: colors.body,
@@ -610,17 +613,13 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                   ),
                   IconButton(
                     onPressed: () => context.push(AppRouter.khatamArchivePath),
-                    tooltip: 'Arsip khatam',
+                    tooltip: l10n.khatamTooltipArchive,
                     icon: Icon(
                       LucideIcons.archive,
                       color: colors.body,
                       size: QurafySpacing.space4,
                     ),
                   ),
-                  // Aksi rencana (ubah target & jeda) jarang dipakai, jadi
-                  // dikumpulkan ke satu menu alih-alih memenuhi app bar dengan
-                  // ikon tanpa label. Ditampilkan hanya saat ada rencana aktif
-                  // yang belum dijeda — sama seperti syarat sebelumnya.
                   if (hasActivePlan && plan.isActive && !plan.isPaused)
                     PopupMenuButton<_PlanAction>(
                       onSelected: (action) => switch (action) {
@@ -635,9 +634,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                         ),
                         _PlanAction.cancelTarget => _handleCancelPlan(plan),
                       },
-                      tooltip: 'Aksi rencana',
-                      // Menu diposisikan rapat di bawah tombol, dengan lebar
-                      // ramping — bukan kotak lebar bawaan Material.
+                      tooltip: l10n.khatamTooltipPlanActions,
                       offset: const Offset(0, 6),
                       constraints: const BoxConstraints(minWidth: 232.0),
                       icon: Icon(
@@ -646,8 +643,6 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                         size: QurafySpacing.space4,
                       ),
                       itemBuilder: (context) => [
-                        // Judul kecil sebagai konteks — menu ini tentang
-                        // rencana mana. Tidak dapat ditekan.
                         PopupMenuItem<_PlanAction>(
                           enabled: false,
                           height: 34.0,
@@ -655,7 +650,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                             horizontal: QurafySpacing.space4,
                           ),
                           child: Text(
-                            'AKSI RENCANA',
+                            l10n.khatamMenuPlanActionsHeader,
                             style: context.typography.caption.copyWith(
                               color: context.colors.faint,
                               fontSize: 10.5,
@@ -664,9 +659,6 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                             ),
                           ),
                         ),
-                        // Ubah target disembunyikan saat jadwal terlewat:
-                        // menggeser target sebelum penyesuaian hanya
-                        // mengacak jadwal. Sama seperti ikon edit sebelumnya.
                         if (!isLocked)
                           PopupMenuItem<_PlanAction>(
                             value: _PlanAction.editTarget,
@@ -674,14 +666,11 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                             padding: const EdgeInsets.symmetric(
                               horizontal: QurafySpacing.space4,
                             ),
-                            child: const _PlanMenuItem(
+                            child: _PlanMenuItem(
                               icon: LucideIcons.edit2,
-                              label: 'Ubah target selesai',
+                              label: l10n.khatamMenuEditTarget,
                             ),
                           ),
-                        // Jeda tidak ditawarkan untuk plan `upcoming` (belum
-                        // berjalan): server menolaknya, dan menjeda rencana yang
-                        // belum dimulai memang tidak bermakna (§3.2).
                         if (!plan.isUpcoming)
                           PopupMenuItem<_PlanAction>(
                             value: _PlanAction.pause,
@@ -689,22 +678,20 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                             padding: const EdgeInsets.symmetric(
                               horizontal: QurafySpacing.space4,
                             ),
-                            child: const _PlanMenuItem(
+                            child: _PlanMenuItem(
                               icon: LucideIcons.circlePause,
-                              label: 'Jeda rencana',
+                              label: l10n.khatamMenuPausePlan,
                             ),
                           ),
-                        // Aksi merusak dipisah ke dasar menu — satu-satunya
-                        // item berwarna merah, jauh dari aksi menyunting biasa.
                         PopupMenuItem<_PlanAction>(
                           value: _PlanAction.cancelTarget,
                           height: 44.0,
                           padding: const EdgeInsets.symmetric(
                             horizontal: QurafySpacing.space4,
                           ),
-                          child: const _PlanMenuItem(
+                          child: _PlanMenuItem(
                             icon: LucideIcons.trash2,
-                            label: 'Batalkan target khatam',
+                            label: l10n.khatamMenuCancelPlan,
                             isDestructive: true,
                           ),
                         ),
@@ -798,7 +785,8 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                         context,
                                         trophies: _unlockedTrophies,
                                         achieved: true,
-                                        caption: 'Tercapai',
+                                        caption:
+                                            l10n.khatamMilestoneAchievedCaption,
                                       ),
                                       onOpenSchedule: _openFocusModeForSchedule,
                                       // Saat countdown plan `upcoming` habis,
@@ -815,11 +803,8 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                       height: QurafySpacing.space4,
                                     ),
                                     QfConsistencyHeatmap(
-                                      title: 'Jejak tilawahmu',
-                                      // Total streak sudah tampil di badge
-                                      // (ikon api + angka), jadi subtitle
-                                      // tidak mengulanginya.
-                                      subtitle: 'Geser untuk lihat bulan lain',
+                                      title: l10n.khatamHeatmapTitle,
+                                      subtitle: l10n.khatamHeatmapSubtitle,
                                       days: heatmapDays,
                                       streakDays: currentStreak,
                                       rangeStart: plan.startDate,
@@ -928,7 +913,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                       // nama & durasi terisi. Titik awal tetap Juz 1 — template
                       // hanya membedakan tempo.
                       onTemplateSelected: (template) => _navigateToCreatePlan(
-                        initialName: template.suggestedName,
+                        initialName: template.localizedSuggestedName(context),
                         durationDays: template.durationDays,
                       ),
                     ),
@@ -1011,22 +996,26 @@ class _CompletedPlanBanner extends StatelessWidget {
     required this.onCreateNew,
   });
 
-  /// Tanggal selesainya dipakai kalau backend mengirimnya. Kalau tidak, yang
-  /// tersisa hanya panjang rencananya — dan itu lebih jujur daripada mengarang
-  /// tanggal hari ini sebagai tanggal selesai.
-  String get _subtitle {
+  String _subtitle(BuildContext context) {
+    final l10n = context.l10n;
     final date = completedAt;
     final headline = date == null
-        ? '$totalDays hari rencana'
-        : 'Selesai ${DateFormat('d MMMM yyyy', 'id_ID').format(date.toLocal())}';
+        ? l10n.khatamCompletedBannerPlanDays(totalDays)
+        : l10n.khatamCompletedBannerDate(
+            DateFormat(
+              'd MMMM yyyy',
+              Localizations.localeOf(context).toString(),
+            ).format(date.toLocal()),
+          );
 
-    return '$headline · $daysDone hari dibaca';
+    return l10n.khatamCompletedBannerSubtitle(headline, daysDone);
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Container(
       padding: const EdgeInsets.all(QurafySpacing.space4),
@@ -1043,7 +1032,7 @@ class _CompletedPlanBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Khatam selesai',
+                  l10n.khatamCompletedBadge,
                   style: typography.body.copyWith(
                     fontWeight: FontWeight.bold,
                     color: colors.ink,
@@ -1052,7 +1041,7 @@ class _CompletedPlanBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  _subtitle,
+                  _subtitle(context),
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.0,
@@ -1076,7 +1065,7 @@ class _CompletedPlanBanner extends StatelessWidget {
               ),
             ),
             child: Text(
-              'Mulai Khatam kembali',
+              l10n.khatamRestartCta,
               style: typography.caption.copyWith(
                 color: colors.ink,
                 fontSize: 12.0,

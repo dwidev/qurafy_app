@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/utils/date_formatters.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_reciter_audio_avatar.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import '../../../../core/widgets/qf_progress_bar.dart';
 import '../../domain/entities/ambient_sound.dart';
@@ -104,7 +104,7 @@ class _HistoryTile extends StatelessWidget {
             ),
             const SizedBox(height: 1.0),
             Text(
-              formatRelativeDay(entry.playedAt),
+              _formatRelativeDay(context.l10n, entry.playedAt),
               maxLines: 1,
               style: typography.caption.copyWith(
                 fontSize: 10.0,
@@ -129,8 +129,10 @@ class _AmbientBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
+    final l10n = context.l10n;
+
     return Semantics(
-      label: 'Suara latar ${sound.label}',
+      label: l10n.playerAmbientSemantic(ambientSoundLabel(l10n, sound)),
       child: Container(
         width: 22.0,
         height: 22.0,
@@ -144,4 +146,16 @@ class _AmbientBadge extends StatelessWidget {
       ),
     );
   }
+}
+
+String _formatRelativeDay(AppLocalizations l10n, DateTime dt) {
+  final now = DateTime.now();
+  final a = DateTime(dt.year, dt.month, dt.day);
+  final b = DateTime(now.year, now.month, now.day);
+  final diff = a.difference(b).inDays;
+  if (diff == 0) return l10n.playerToday;
+  if (diff == -1) return l10n.playerYesterday;
+  if (diff == 1) return l10n.playerTomorrow;
+  if (diff < 0) return l10n.playerDaysAgo(-diff);
+  return l10n.playerDaysAhead(diff);
 }

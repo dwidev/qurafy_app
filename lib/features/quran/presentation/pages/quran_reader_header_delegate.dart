@@ -168,7 +168,8 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
                                         size: 20.0,
                                       ),
                                       onPressed: onTajweedInfoPressed,
-                                      tooltip: 'Panduan warna tajwid',
+                                      tooltip:
+                                          context.l10n.quranTajweedGuideTooltip,
                                       visualDensity: VisualDensity.compact,
                                     ),
                                   ),
@@ -186,7 +187,7 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
                       size: 20.0,
                     ),
                     onPressed: onPreferencesPressed,
-                    tooltip: 'Preferensi bacaan',
+                    tooltip: context.l10n.quranReaderPreferencesTooltip,
                   ),
               ],
             ),

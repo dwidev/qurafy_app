@@ -102,7 +102,10 @@ class _QfSurahInlinePickerState extends State<QfSurahInlinePicker> {
     }).toList();
 
     final subtitle =
-        widget.subtitle ?? 'Mulai ayat 1 · ${widget.selected.totalVerses} ayat';
+        widget.subtitle ??
+        context.l10n.coreSurahPickerDefaultSubtitle(
+          widget.selected.totalVerses,
+        );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,7 +170,9 @@ class _QfSurahInlinePickerState extends State<QfSurahInlinePicker> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          _isPicking ? 'Tutup' : 'Pilih surah',
+                          _isPicking
+                              ? context.l10n.commonClose
+                              : context.l10n.coreChooseSurah,
                           style: typography.caption.copyWith(
                             color: colors.ink,
                             fontSize: 12.5,
@@ -198,7 +203,7 @@ class _QfSurahInlinePickerState extends State<QfSurahInlinePicker> {
             controller: _searchController,
             onChanged: (v) => setState(() => _query = v),
             textInputAction: TextInputAction.search,
-            hint: 'Cari surah (nama atau nomor)',
+            hint: context.l10n.coreSearchSurahHint,
             style: typography.body.copyWith(color: colors.ink, fontSize: 14.5),
             prefixIcon: Icon(
               LucideIcons.search,
@@ -229,7 +234,7 @@ class _QfSurahInlinePickerState extends State<QfSurahInlinePicker> {
                       padding: const EdgeInsets.symmetric(vertical: 14.0),
                       child: Center(
                         child: Text(
-                          'Surah tidak ditemukan.',
+                          context.l10n.coreSurahNotFound,
                           style: typography.body.copyWith(
                             color: colors.muted,
                             fontSize: 13.0,
@@ -313,7 +318,10 @@ class _SurahRow extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${surah.translation} • ${surah.totalVerses} ayat',
+                    context.l10n.coreSurahRowSubtitle(
+                      surah.translation,
+                      surah.totalVerses,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: typography.caption.copyWith(

@@ -21,6 +21,7 @@ import '../../widgets/group_member_tile.dart';
 import '../../widgets/my_turn_deck.dart';
 
 import '../../widgets/detail/group_detail_cards.dart';
+import '../../l10n/khatam_group_labels.dart';
 import '../../widgets/detail/group_detail_header.dart';
 import '../../widgets/detail/group_detail_misc.dart';
 import '../../widgets/detail/group_detail_open_slots.dart';
@@ -212,7 +213,10 @@ class _GroupDetailBody extends StatelessWidget {
           listenWhen: (previous, current) =>
               current.deleted && !previous.deleted,
           listener: (context, state) {
-            QfSnackBar.success(context, 'Grup dihapus permanen.');
+            QfSnackBar.success(
+              context,
+              context.l10n.khatamGroupMessageGroupDeleted,
+            );
             // Notifikasi ke pemanggil — ia yang tahu harus ke mana (muat ulang
             // tab "Bareng" atau navigasi). View tidak menavigasi sendiri.
             onGroupRemoved?.call();
@@ -226,7 +230,10 @@ class _GroupDetailBody extends StatelessWidget {
           listener: (context, state) {
             final message = state.error ?? state.message;
             if (message == null || message.isEmpty) return;
-            QfSnackBar.show(context, message);
+            QfSnackBar.show(
+              context,
+              localizedKhatamGroupMessage(context.l10n, message),
+            );
           },
         ),
       ],
@@ -317,17 +324,18 @@ class _GroupDetailBody extends StatelessWidget {
     final listedUpcoming = isEstafet
         ? board.listedUpcoming()
         : const <KhatamRelaySlot>[];
-    final daysFact = group.remainingDaysLabel;
+    final daysFact = group.localizedRemainingDaysLabel(context.l10n);
 
     void takeSlot(KhatamRelaySlot slot) {
       context.read<GroupDetailBloc>().add(TakeRelaySlotEvent(slot.id));
-      QfSnackBar.success(context, 'Giliran diambil. Sekarang milikmu.');
+      QfSnackBar.success(context, context.l10n.khatamGroupMessageSlotTaken);
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ..._progressZone(
+          context,
           group,
           state,
           isEstafet: isEstafet,
@@ -359,6 +367,7 @@ class _GroupDetailBody extends StatelessWidget {
           edgeSoft: colors.edgeSoft,
         ),
         ..._membersZone(
+          context,
           group,
           state,
           orderedMembers: orderedMembers,
@@ -377,6 +386,7 @@ class _GroupDetailBody extends StatelessWidget {
 
   // ── Zona 2: jangkar halaman ──────────────────────────────────────────────
   List<Widget> _progressZone(
+    BuildContext context,
     KhatamGroup group,
     GroupDetailState state, {
     required bool isEstafet,
@@ -388,20 +398,23 @@ class _GroupDetailBody extends StatelessWidget {
         ProgressHero(
           percent: group.collectiveProgressPercent,
           ayatLabel: isEstafet
-              ? '${(group.collectiveProgressPercent / 100 * 6236).round()} dari 6236 ayat'
-              : 'dari total target',
+              ? context.l10n.khatamGroupVersesOfTotal(
+                  (group.collectiveProgressPercent / 100 * 6236).round(),
+                )
+              : context.l10n.khatamGroupOfTarget,
           facts: isEstafet
               ? [
-                  '${state.openRelayCount} bagian terbuka',
-                  '$upcomingCount giliran sisa',
+                  context.l10n.khatamGroupOpenSlotsCount(state.openRelayCount),
+                  context.l10n.khatamGroupSlotsLeft(upcomingCount),
                   daysFact,
                 ]
               : [
                   state.bersamaAggregate == null
-                      ? 'Belum ada data'
-                      : '${state.bersamaAggregate!.doneCount} dari '
-                            '${state.bersamaAggregate!.totalCount} '
-                            'sudah baca',
+                      ? context.l10n.khatamGroupNoData
+                      : context.l10n.khatamGroupBersamaRead(
+                          state.bersamaAggregate!.doneCount,
+                          state.bersamaAggregate!.totalCount,
+                        ),
                   daysFact,
                 ],
         ),
@@ -495,7 +508,7 @@ class _GroupDetailBody extends StatelessWidget {
     return [
       _row(
         SectionLabel(
-          title: 'Giliran berikutnya',
+          title: context.l10n.khatamGroupUpcomingSlots,
           trailing: listedUpcoming.isEmpty ? null : '${listedUpcoming.length}',
         ),
         top: QurafySpacing.space8,
@@ -505,7 +518,7 @@ class _GroupDetailBody extends StatelessWidget {
         if (shown.isEmpty) {
           return [
             _row(
-              const QuietNote('Belum ada giliran terjadwal.'),
+              QuietNote(context.l10n.khatamGroupNoUpcoming),
               top: QurafySpacing.space3,
             ),
           ];
@@ -539,6 +552,7 @@ class _GroupDetailBody extends StatelessWidget {
 
   // ── Zona 5: anggota ──────────────────────────────────────────────────────
   List<Widget> _membersZone(
+    BuildContext context,
     KhatamGroup group,
     GroupDetailState state, {
     required List<KhatamGroupMember> orderedMembers,
@@ -547,8 +561,8 @@ class _GroupDetailBody extends StatelessWidget {
     return [
       _row(
         SectionLabel(
-          title: 'Anggota',
-          trailing: '${state.members.length} orang',
+          title: context.l10n.khatamGroupMembers,
+          trailing: context.l10n.khatamGroupPeopleCount(state.members.length),
         ),
         top: QurafySpacing.space8,
       ),
@@ -578,14 +592,14 @@ class _GroupDetailBody extends StatelessWidget {
     return [
       // ── Perjalanan grup — terbuka untuk semua anggota ─────────────────────
       _row(
-        const SectionLabel(title: 'Perjalanan grup'),
+        SectionLabel(title: context.l10n.khatamGroupJourney),
         top: QurafySpacing.space8,
       ),
       _row(
         SettingsRow(
           icon: LucideIcons.chartNoAxesColumn,
-          label: 'Analitik grup',
-          subtitle: 'Kemajuan, sebaran porsi, dan kontribusi anggota',
+          label: context.l10n.khatamGroupAnalyticsTitle,
+          subtitle: context.l10n.khatamGroupAnalyticsSubtitle,
           onTap: () => context.push(
             '${AppRouter.khatamGroupDetailPath}/${group.id}/'
             '${AppRouter.khatamGroupAnalyticsSegment}'
@@ -603,14 +617,14 @@ class _GroupDetailBody extends StatelessWidget {
       // Grup tuntas tidak menerima aksi tulis (D4); entri ini disembunyikan.
       if (state.isHost && !isReadOnly) ...[
         _row(
-          const SectionLabel(title: 'Pengaturan host'),
+          SectionLabel(title: context.l10n.khatamGroupHostSettings),
           top: QurafySpacing.space8,
         ),
         _row(
           SettingsRow(
             icon: LucideIcons.slidersHorizontal,
-            label: 'Kelola grup',
-            subtitle: 'Nama dan target khatam',
+            label: context.l10n.khatamGroupManageGroup,
+            subtitle: context.l10n.khatamGroupNameAndTarget,
             onTap: () => context.push(
               '${AppRouter.khatamGroupDetailPath}/${group.id}'
               '/settings'
@@ -624,8 +638,8 @@ class _GroupDetailBody extends StatelessWidget {
         _row(
           SettingsRow(
             icon: LucideIcons.userPlus,
-            label: 'Undang anggota',
-            subtitle: 'Bagikan tautan agar ikut khatam',
+            label: context.l10n.khatamGroupInviteMembers,
+            subtitle: context.l10n.khatamGroupInviteMembersDesc,
             onTap: () => context.push(
               '${AppRouter.khatamGroupDetailPath}/${group.id}'
               '/invite?groupName=${Uri.encodeComponent(group.name)}',
@@ -641,8 +655,8 @@ class _GroupDetailBody extends StatelessWidget {
         _row(
           SettingsRow(
             icon: LucideIcons.logOut,
-            label: 'Keluar grup',
-            subtitle: 'Berhenti ikut grup ini',
+            label: context.l10n.khatamGroupLeaveGroup,
+            subtitle: context.l10n.khatamGroupLeaveGroupDesc,
             onTap: () => _confirmLeave(context),
           ),
           top: QurafySpacing.space4,
@@ -656,8 +670,8 @@ class _GroupDetailBody extends StatelessWidget {
         _row(
           SettingsRow(
             icon: LucideIcons.trash2,
-            label: 'Hapus permanen grup',
-            subtitle: 'Menghapus grup untuk semua anggota',
+            label: context.l10n.khatamGroupDeleteGroupPermanentDesc,
+            subtitle: context.l10n.khatamGroupDeleteGroupPermanentDesc,
             danger: true,
             onTap: () => _confirmDelete(context, group.name),
           ),
@@ -672,7 +686,7 @@ class _GroupDetailBody extends StatelessWidget {
           ArchivedNote(
             onRestore: () {
               context.read<GroupDetailBloc>().add(const RestoreGroup());
-              QfSnackBar.success(context, 'Grup dipulihkan dan kembali aktif.');
+              QfSnackBar.success(context, context.l10n.khatamGroupRestored);
             },
           ),
           top: QurafySpacing.space4,
@@ -683,7 +697,7 @@ class _GroupDetailBody extends StatelessWidget {
       _row(
         Center(
           child: Text(
-            'Kemajuan dibagi tanpa peringkat',
+            context.l10n.khatamGroupNoRanking,
             style: typography.caption.copyWith(
               color: colors.faint,
               fontSize: 11.5,
@@ -725,12 +739,10 @@ class _GroupDetailBody extends StatelessWidget {
   Future<void> _confirmRegenerate(BuildContext context) async {
     final confirmed = await QfNativeConfirmDialog.show(
       context: context,
-      title: 'Susun ulang papan?',
-      message:
-          'Seluruh bagian terbuka untuk hari esok akan dibagikan ke anggota '
-          'aktif. Bagian hari ini dan yang sudah selesai tidak berubah.',
-      confirmLabel: 'Susun ulang',
-      cancelLabel: 'Batal',
+      title: context.l10n.khatamGroupRegenerateTitle,
+      message: context.l10n.khatamGroupRegenerateBody,
+      confirmLabel: context.l10n.khatamGroupRegenerate,
+      cancelLabel: context.l10n.commonCancel,
     );
     if (confirmed != true || !context.mounted) return;
     context.read<GroupDetailBloc>().add(const RegenerateRelaySlotsEvent());
@@ -748,7 +760,7 @@ class _GroupDetailBody extends StatelessWidget {
             borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
           ),
           title: Text(
-            'Keluar dari grup ini?',
+            dialogContext.l10n.khatamGroupLeaveTitle,
             style: typography.heading.copyWith(
               color: colors.ink,
               fontSize: 17.0,
@@ -756,7 +768,7 @@ class _GroupDetailBody extends StatelessWidget {
             ),
           ),
           content: Text(
-            'Kamu bisa bergabung lagi lewat tautan undangan baru. Kemajuan yang sudah tercatat tetap tersimpan untukmu.',
+            dialogContext.l10n.khatamGroupLeaveBody,
             style: typography.body.copyWith(
               color: colors.muted,
               fontSize: 14.0,
@@ -767,7 +779,7 @@ class _GroupDetailBody extends StatelessWidget {
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(
-                'Batal',
+                dialogContext.l10n.commonCancel,
                 style: typography.label.copyWith(
                   color: colors.body,
                   fontWeight: FontWeight.w500,
@@ -778,7 +790,7 @@ class _GroupDetailBody extends StatelessWidget {
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: Text(
-                'Keluar',
+                dialogContext.l10n.khatamGroupLeave,
                 style: typography.label.copyWith(
                   color: colors.ink,
                   fontWeight: FontWeight.w600,

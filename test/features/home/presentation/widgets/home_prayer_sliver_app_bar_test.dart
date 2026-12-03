@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/colors.dart';
@@ -92,6 +93,9 @@ void main() {
         BlocProvider<NotificationBadgeBloc>.value(value: badgeBloc),
       ],
       child: MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         theme: QurafyTheme.light,
         home: Scaffold(
           body: CustomScrollView(
@@ -131,6 +135,9 @@ void main() {
         valueListenable: themeController,
         builder: (context, theme, _) {
           return MaterialApp(
+            locale: const Locale('id'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
             theme: theme,
             home: Scaffold(
               body: CustomScrollView(
@@ -322,6 +329,9 @@ void main() {
           child: ValueListenableBuilder<ThemeData>(
             valueListenable: theme,
             builder: (context, value, _) => MaterialApp(
+              locale: const Locale('id'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
               theme: value,
               home: Scaffold(
                 body: CustomScrollView(

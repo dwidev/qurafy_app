@@ -97,7 +97,8 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
     }
   }
 
-  String _formatDate(DateTime date) => formatShortDate(date);
+  String _formatDate(BuildContext context, DateTime date) =>
+      formatLocalizedShortDate(context, date);
 
   void _handleSaveRegenerate() {
     setState(() {
@@ -117,6 +118,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final completedDays = widget.overview?.completedDays ?? 0;
 
@@ -142,11 +144,10 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
         ? (remainingPages / _targetDays).ceil()
         : remainingPages;
 
-    // Satu baris konteks: seberapa jauh perjalanan sudah berjalan.
     final progressPct = widget.overview?.progressPercentage.round() ?? 0;
     final contextLine = completedDays > 0
-        ? 'Hari $completedDays selesai · $progressPct%'
-        : 'Belum ada hari yang selesai';
+        ? l10n.khatamCompletedDaysProgress(completedDays, progressPct)
+        : l10n.khatamNoCompletedDays;
 
     return BlocListener<KhatamPlanBloc, KhatamPlanState>(
       listener: (context, state) {
@@ -198,7 +199,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                   const SizedBox(height: QurafySpacing.space4),
 
                   Text(
-                    'Ubah target selesai',
+                    l10n.khatamMenuEditTarget,
                     style: typography.heading.copyWith(
                       color: colors.ink,
                       fontWeight: FontWeight.w600,
@@ -208,8 +209,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                   ),
                   const SizedBox(height: 4.0),
                   Text(
-                    'Pilih tenggat baru. Sisa jadwal harianmu disusun ulang '
-                    'mengikuti tanggal ini; bacaan yang sudah selesai tetap utuh.',
+                    l10n.khatamEditTargetSubtitle,
                     style: typography.body.copyWith(
                       color: colors.muted,
                       fontSize: 13.0,
@@ -218,19 +218,13 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                   ),
                   const SizedBox(height: QurafySpacing.space5),
 
-                  // Isi yang bisa menggulir bila layar pendek — judul di atas
-                  // dan CTA di bawah tetap di tempatnya, jadi tak ada overflow
-                  // dan tombol selalu terjangkau.
                   Flexible(
                     child: SingleChildScrollView(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Label kelompok isian — sentence case, tanpa
-                          // uppercase/tracking, sama seperti label field di
-                          // form Buat Rencana Khatam.
                           Text(
-                            'Tenggat baru',
+                            l10n.khatamNewDeadlineLabel,
                             style: typography.body.copyWith(
                               color: colors.ink,
                               fontSize: 13.0,
@@ -239,23 +233,20 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                           ),
                           const SizedBox(height: QurafySpacing.space3),
 
-                          // Pilihan tenggat. Terpilih ditandai border gelap +
-                          // centang — netral, bukan hijau — agar satu bahasa
-                          // dengan form Khatam Bareng.
                           Wrap(
                             spacing: QurafySpacing.space2,
                             runSpacing: QurafySpacing.space2,
                             children: [
                               for (final days in planDurationPresets)
                                 QfPill(
-                                  label: '$days hari',
+                                  label: l10n.khatamDaysCount(days),
                                   isSelected: _selectedPresetDays == days,
                                   onTap: () => _onPresetDaysChanged(days),
                                 ),
                               QfPill(
                                 label: _selectedPresetDays == null
-                                    ? _formatDate(_targetDate)
-                                    : 'Pilih tanggal',
+                                    ? _formatDate(context, _targetDate)
+                                    : l10n.khatamPickDate,
                                 leading: Icon(
                                   LucideIcons.calendar,
                                   size: 13.5,
@@ -269,9 +260,6 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                           ),
                           const SizedBox(height: QurafySpacing.space5),
 
-                          // Ringkasan label–nilai: konsekuensi dari pilihan di
-                          // atas. Bentuknya sama seperti `_ConfirmRow` di form
-                          // Khatam Bareng.
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: QurafySpacing.space4,
@@ -284,18 +272,20 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                             child: Column(
                               children: [
                                 _SummaryRow(
-                                  label: 'Progres',
+                                  label: l10n.khatamStatProgress,
                                   value: contextLine,
                                 ),
                                 const SizedBox(height: QurafySpacing.space3),
                                 _SummaryRow(
-                                  label: 'Target harian',
-                                  value: '≈ $estPagesPerDay halaman',
+                                  label: l10n.khatamDailyTargetLabel,
+                                  value: l10n.khatamApproxPagesPerDay(
+                                    estPagesPerDay,
+                                  ),
                                 ),
                                 const SizedBox(height: QurafySpacing.space3),
                                 _SummaryRow(
-                                  label: 'Selesai',
-                                  value: _formatDate(_targetDate),
+                                  label: l10n.khatamFinishLabel,
+                                  value: _formatDate(context, _targetDate),
                                 ),
                               ],
                             ),
@@ -310,7 +300,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                     onPressed: _isSubmitting ? null : _handleSaveRegenerate,
                     variant: QfButtonVariant.dark,
                     size: QfButtonSize.lg,
-                    label: 'Simpan & susun ulang jadwal',
+                    label: l10n.khatamSaveAndRegenerateCta,
                     expand: true,
                   ),
                 ],

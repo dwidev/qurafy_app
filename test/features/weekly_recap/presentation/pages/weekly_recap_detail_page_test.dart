@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/reading_bar_chart.dart';
@@ -139,6 +140,10 @@ Future<void> _pump(WidgetTester tester, WeeklyRecap recap) async {
 
   await tester.pumpWidget(
     MaterialApp(
+      locale: const Locale('id'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+
       theme: QurafyTheme.light,
       home: const WeeklyRecapDetailPage(weekStart: '2026-09-28'),
     ),
@@ -694,8 +699,8 @@ void _schedulesGroup() {
       // menghitung sendiri, yang muncul "1 dari 7"; yang benar "5 dari 7".
       await _pump(tester, _recapWithMismatchedActiveDays());
 
-      expect(find.text('5 dari 7'), findsWidgets);
-      expect(find.text('1 dari 7'), findsNothing);
+      expect(find.text('5 hari'), findsWidgets);
+      expect(find.text('1 hari'), findsNothing);
     });
 
     testWidgets('sesi rinci hanya dibuka untuk jadwal dengan >1 sesi', (

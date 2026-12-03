@@ -5,12 +5,16 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/notification/domain/entities/notification_category.dart';
 import 'package:qurafy_app/features/notification/domain/entities/notification_item.dart';
 import 'package:qurafy_app/features/notification/presentation/widgets/notification_item_card.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 /// Membangun kartu di dalam tema aplikasi, karena kartunya membaca warna dan
 /// tipografi dari `ThemeExtension` — tanpa itu `context.colors` melempar.
 Future<void> _pumpCard(WidgetTester tester, NotificationItem item) async {
   await tester.pumpWidget(
     MaterialApp(
+      locale: const Locale('id'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: QurafyTheme.light,
       home: Scaffold(body: NotificationItemCard(item: item)),
     ),
@@ -163,6 +167,9 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           theme: QurafyTheme.light,
           home: Scaffold(
             body: NotificationItemCard(

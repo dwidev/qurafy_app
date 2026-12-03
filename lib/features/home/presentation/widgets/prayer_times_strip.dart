@@ -91,7 +91,7 @@ class PrayerTimesStrip extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          info.label,
+                          prayerLabel(context.l10n, time),
                           style: typography.caption.copyWith(
                             color: subtitleColor,
                             fontWeight: FontWeight.w500,

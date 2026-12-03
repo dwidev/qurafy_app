@@ -12,6 +12,7 @@ import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
 import '../../../milestone/domain/entities/milestone_trophy.dart';
 import '../../../milestone/presentation/widgets/trophy_badge.dart';
+import '../utils/plan_formatters.dart';
 import 'reading_session_history_sheet.dart';
 import 'recovery_plan_sheet.dart';
 
@@ -65,43 +66,22 @@ class TodayScheduleHeroCard extends StatelessWidget {
     );
   }
 
-  String _getMonthName(int month) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agt',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des',
-    ];
-    if (month >= 1 && month <= 12) {
-      return months[month - 1];
-    }
-    return '';
-  }
-
   @override
   Widget build(BuildContext context) {
     final typography = context.typography;
+    final l10n = context.l10n;
 
     // Plan `upcoming` belum punya jadwal hari ini — jangan tampilkan
     // "Memuat jadwal..." atau metrik bawaan (1–1, Juz 1, ~15 mnt) yang menyesatkan.
     if (plan.isUpcoming) {
       return _UpcomingSurface(
         startDate: plan.startDate,
-        getMonthName: _getMonthName,
         onCountdownComplete: onCountdownComplete,
       );
     }
 
     final scheduleVerseRange =
-        schedule?.formattedVerseRange ?? 'Memuat jadwal...';
+        schedule?.formattedVerseRange ?? l10n.khatamHeroLoadingSchedule;
 
     return QfPlanSurface(
       padding: const EdgeInsets.all(18),
@@ -122,8 +102,11 @@ class TodayScheduleHeroCard extends StatelessWidget {
                 ),
                 child: Text(
                   isLocked
-                      ? 'Jadwal terlewat · perlu penyesuaian'
-                      : 'Hari ke-${schedule?.dayNumber ?? daysDone} · $scheduleStatus',
+                      ? l10n.khatamHeroNeedsAdjustment
+                      : l10n.khatamHeroDayStatus(
+                          schedule?.dayNumber ?? daysDone,
+                          scheduleStatus,
+                        ),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 11.0,
@@ -133,7 +116,7 @@ class TodayScheduleHeroCard extends StatelessWidget {
               ),
               if (schedule?.scheduledDate != null)
                 Text(
-                  '${schedule!.scheduledDate.day} ${_getMonthName(schedule!.scheduledDate.month)}',
+                  formatLocalizedDayMonth(context, schedule!.scheduledDate),
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.5),
                     fontSize: 11.5,
@@ -191,7 +174,7 @@ class TodayScheduleHeroCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'HALAMAN',
+                        l10n.khatamMetricPageUpper,
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.45),
                           fontSize: 9.0,
@@ -223,7 +206,7 @@ class TodayScheduleHeroCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'JUZ',
+                          l10n.khatamMetricJuzUpper,
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.45),
                             fontSize: 9.0,
@@ -233,7 +216,9 @@ class TodayScheduleHeroCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Juz ${schedule?.startPosition.juz ?? 1}',
+                          l10n.khatamJuzNumber(
+                            schedule?.startPosition.juz ?? 1,
+                          ),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 13.0,
@@ -256,7 +241,7 @@ class TodayScheduleHeroCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'ESTIMASI',
+                          l10n.khatamMetricEstimateUpper,
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.45),
                             fontSize: 9.0,
@@ -268,7 +253,7 @@ class TodayScheduleHeroCard extends StatelessWidget {
                         Text(
                           schedule?.estimatedReading != null
                               ? '~${schedule!.estimatedReading}'
-                              : '~15 mnt',
+                              : l10n.khatamMinutesShort(15),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 13.0,
@@ -322,18 +307,18 @@ class TodayScheduleHeroCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
+                          const Icon(
                             LucideIcons.refreshCw,
                             size: 16,
                             color: Colors.black,
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Text(
-                            'Sesuaikan Jadwal',
-                            style: TextStyle(
+                            l10n.homeAdjustScheduleCta,
+                            style: const TextStyle(
                               color: Colors.black,
                               fontWeight: FontWeight.bold,
                               fontSize: 14.5,
@@ -355,7 +340,7 @@ class TodayScheduleHeroCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Target hari ini selesai',
+                        l10n.khatamHeroTodayComplete,
                         style: typography.body.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w600,
@@ -380,8 +365,8 @@ class TodayScheduleHeroCard extends StatelessWidget {
                       ),
                       child: Text(
                         (schedule != null && schedule!.hasSessions)
-                            ? 'Lanjutkan Membaca'
-                            : 'Mulai Membaca',
+                            ? l10n.homeContinueReading
+                            : l10n.homeStartReading,
                         style: const TextStyle(
                           color: Colors.black,
                           fontWeight: FontWeight.bold,
@@ -417,13 +402,14 @@ class _UnlockedMilestoneCard extends StatelessWidget {
     if (trophies.isEmpty) return const SizedBox.shrink();
 
     final shown = trophies.take(_maxBadges).toList(growable: false);
+    final l10n = context.l10n;
     final title = trophies.length == 1
         ? trophies.first.title
-        : 'Ada ${trophies.length} pencapaian baru';
+        : l10n.khatamHeroNewAchievements(trophies.length);
 
     return Semantics(
       button: onTap != null,
-      label: '$title, buka pencapaian',
+      label: l10n.khatamSemanticsOpenAchievements(title),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -494,20 +480,15 @@ class _UnlockedMilestoneCard extends StatelessWidget {
 /// rencana baru dimulai pada tanggal tertentu.
 class _UpcomingSurface extends StatelessWidget {
   final DateTime startDate;
-  final String Function(int month) getMonthName;
   final VoidCallback? onCountdownComplete;
 
-  const _UpcomingSurface({
-    required this.startDate,
-    required this.getMonthName,
-    this.onCountdownComplete,
-  });
+  const _UpcomingSurface({required this.startDate, this.onCountdownComplete});
 
   @override
   Widget build(BuildContext context) {
     final typography = context.typography;
-    final startStr =
-        '${startDate.day} ${getMonthName(startDate.month)} ${startDate.year}';
+    final l10n = context.l10n;
+    final startStr = formatLocalizedShortDate(context, startDate);
 
     return QfPlanSurface(
       padding: const EdgeInsets.all(18),
@@ -520,8 +501,8 @@ class _UpcomingSurface extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(100),
             ),
-            child: const Text(
-              'BELUM DIMULAI',
+            child: Text(
+              l10n.khatamHeroNotStartedUpper,
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 10.0,
@@ -537,7 +518,7 @@ class _UpcomingSurface extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Jadwal harianmu belum tersedia',
+                  l10n.khatamHeroNoScheduleTitle,
                   style: typography.heading.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -550,7 +531,7 @@ class _UpcomingSurface extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Bacaan pertamamu dimulai pada $startStr.',
+            l10n.khatamHeroFirstReadingStarts(startStr),
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.75),
               fontSize: 13.0,
@@ -644,19 +625,31 @@ class _CountdownState extends State<_Countdown> {
     return Row(
       children: [
         Expanded(
-          child: _CountdownUnit(value: _pad(_days), label: 'Hari'),
+          child: _CountdownUnit(
+            value: _pad(_days),
+            label: context.l10n.khatamCountdownDays,
+          ),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _CountdownUnit(value: _pad(_hours), label: 'Jam'),
+          child: _CountdownUnit(
+            value: _pad(_hours),
+            label: context.l10n.khatamCountdownHours,
+          ),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _CountdownUnit(value: _pad(_minutes), label: 'Menit'),
+          child: _CountdownUnit(
+            value: _pad(_minutes),
+            label: context.l10n.khatamCountdownMinutes,
+          ),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _CountdownUnit(value: _pad(_seconds), label: 'Detik'),
+          child: _CountdownUnit(
+            value: _pad(_seconds),
+            label: context.l10n.khatamCountdownSeconds,
+          ),
         ),
       ],
     );

@@ -10,6 +10,7 @@ import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_segmented_tabs.dart';
 import 'package:qurafy_app/core/widgets/nav/qf_settings_tile.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import '../../domain/entities/adhan_settings.dart';
 import '../bloc/adhan_bloc.dart';
@@ -41,7 +42,7 @@ class AdhanSettingsPage extends StatelessWidget {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Suara adzan',
+          context.l10n.prayerAdhanSettingsTitle,
           style: typography.heading.copyWith(
             fontWeight: FontWeight.bold,
             color: colors.ink,
@@ -73,6 +74,8 @@ class _AdhanSettingsView extends StatelessWidget {
     final settings = state.settings;
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
+    final noticeText = _resolveNotice(l10n);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -82,9 +85,9 @@ class _AdhanSettingsView extends StatelessWidget {
         QurafySpacing.space8,
       ),
       children: [
-        if (state.notice != null) ...[
+        if (noticeText != null) ...[
           _NoticeCard(
-            message: state.notice!,
+            message: noticeText,
             onDismiss: () => bloc.add(const AdhanNoticeDismissed()),
           ),
           const SizedBox(height: QurafySpacing.space4),
@@ -97,10 +100,14 @@ class _AdhanSettingsView extends StatelessWidget {
         ),
         if (settings.enabled) ...[
           const SizedBox(height: QurafySpacing.space6),
-          const QfSectionLabel('Cara berbunyi'),
+          QfSectionLabel(l10n.prayerSoundModeSection),
           const SizedBox(height: QurafySpacing.space2),
           QfSegmentedTabs(
-            labels: const ['Adzan', 'Getar', 'Hening'],
+            labels: [
+              l10n.prayerModeAdhan,
+              l10n.prayerModeVibrate,
+              l10n.prayerModeSilent,
+            ],
             selectedIndex: settings.mode.index,
             height: 44.0,
             onChanged: (index) => bloc.add(
@@ -111,7 +118,7 @@ class _AdhanSettingsView extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space3),
           Text(
-            _modeDescription(settings.mode),
+            _modeDescription(l10n, settings.mode),
             style: typography.caption.copyWith(
               fontSize: 12.5,
               height: 1.4,
@@ -120,7 +127,7 @@ class _AdhanSettingsView extends StatelessWidget {
           ),
         ],
         const SizedBox(height: QurafySpacing.space6),
-        const QfSectionLabel('Waktu yang dinotifikasi'),
+        QfSectionLabel(l10n.prayerNotifiedTimesSection),
         const SizedBox(height: QurafySpacing.space2),
         Opacity(
           opacity: settings.enabled ? 1 : 0.5,
@@ -134,15 +141,15 @@ class _AdhanSettingsView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: QurafySpacing.space6),
-        const QfSectionLabel('Pemutaran'),
+        QfSectionLabel(l10n.prayerPlaybackSection),
         const SizedBox(height: QurafySpacing.space2),
         _SectionCard(
           children: [
             QfSettingsTile(
-              title: 'Adzan penuh saat aplikasi terbuka',
+              title: l10n.prayerFullAdhanInAppTitle,
               subtitle: state.audioAvailable
-                  ? 'Bisa dihentikan dari beranda'
-                  : 'Berkas suara belum tersedia di build ini',
+                  ? l10n.prayerFullAdhanInAppSubtitle
+                  : l10n.prayerAudioUnavailableSubtitle,
               trailing: Switch.adaptive(
                 value: settings.playFullAdhanInApp && state.audioAvailable,
                 onChanged: settings.enabled && state.audioAvailable
@@ -156,12 +163,10 @@ class _AdhanSettingsView extends StatelessWidget {
             ),
             if (settings.enabled && state.needsExactAlarm)
               QfSettingsTile(
-                title: 'Alarm tepat waktu',
-                subtitle:
-                    'Tanpa izin ini notifikasi bisa terlambat sampai '
-                    'satu jam',
+                title: l10n.prayerExactAlarmTitle,
+                subtitle: l10n.prayerExactAlarmSubtitle,
                 trailing: QfButton(
-                  label: 'Izinkan',
+                  label: l10n.prayerAllowAction,
                   size: QfButtonSize.sm,
                   onPressed: () =>
                       bloc.add(const AdhanExactAlarmPermissionRequested()),
@@ -171,8 +176,7 @@ class _AdhanSettingsView extends StatelessWidget {
         ),
         const SizedBox(height: QurafySpacing.space4),
         Text(
-          'Rekaman adzan: Nasser Al Qatami, Public Domain. Foto: Ayman dhū '
-          'alghiná, CC BY-SA 4.0.',
+          l10n.prayerAttribution,
           style: typography.caption.copyWith(
             fontSize: 11.5,
             color: colors.faint,
@@ -180,25 +184,25 @@ class _AdhanSettingsView extends StatelessWidget {
         ),
         if (kDebugMode) ...[
           const SizedBox(height: QurafySpacing.space6),
-          const QfSectionLabel('Pengujian'),
+          QfSectionLabel(l10n.prayerTestingSection),
           const SizedBox(height: QurafySpacing.space2),
           _SectionCard(
             children: [
               QfSettingsTile(
-                title: 'Uji notifikasi',
-                subtitle: 'Satu menit dari sekarang, mode adzan',
+                title: l10n.prayerTestNotificationTitle,
+                subtitle: l10n.prayerTestNotificationSubtitle,
                 trailing: QfButton(
-                  label: 'Uji',
+                  label: l10n.prayerTestAction,
                   size: QfButtonSize.sm,
                   variant: QfButtonVariant.ghost,
                   onPressed: () => bloc.add(const AdhanTestScheduled()),
                 ),
               ),
               QfSettingsTile(
-                title: 'Putar adzan sekarang',
-                subtitle: 'Menguji audio di dalam aplikasi',
+                title: l10n.prayerTestPlayTitle,
+                subtitle: l10n.prayerTestPlaySubtitle,
                 trailing: QfButton(
-                  label: 'Putar',
+                  label: l10n.prayerPlayAction,
                   size: QfButtonSize.sm,
                   variant: QfButtonVariant.ghost,
                   onPressed: () => bloc.add(const AdhanTestPlayRequested()),
@@ -211,15 +215,23 @@ class _AdhanSettingsView extends StatelessWidget {
     );
   }
 
-  String _modeDescription(PrayerSoundMode mode) {
+  String? _resolveNotice(AppLocalizations l10n) {
+    return switch (state.noticeType) {
+      AdhanNoticeType.audioMissingOnLoad => l10n.prayerNoticeAudioMissingOnLoad,
+      AdhanNoticeType.audioMissingOnPlay => l10n.prayerNoticeAudioMissingOnPlay,
+      AdhanNoticeType.testScheduled => l10n.prayerNoticeTestScheduled,
+      null => state.notice,
+    };
+  }
+
+  String _modeDescription(AppLocalizations l10n, PrayerSoundMode mode) {
     switch (mode) {
       case PrayerSoundMode.adhan:
-        return 'Bunyi adzan saat waktu masuk. Di iPhone bunyinya 29 detik, '
-            'lalu ketuk notifikasi untuk adzan penuh.';
+        return l10n.prayerModeAdhanDesc;
       case PrayerSoundMode.vibrateOnly:
-        return 'Getar tanpa bunyi saat waktu masuk.';
+        return l10n.prayerModeVibrateDesc;
       case PrayerSoundMode.silent:
-        return 'Pemberitahuan muncul tanpa bunyi dan tanpa getar.';
+        return l10n.prayerModeSilentDesc;
     }
   }
 }
@@ -243,6 +255,7 @@ class _StatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     final enabled = settings.enabled;
 
     return QfSurfaceCard(
@@ -274,7 +287,7 @@ class _StatusCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Suara waktu sholat',
+                  l10n.prayerAdhanStatusTitle,
                   style: typography.body.copyWith(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w600,
@@ -284,9 +297,11 @@ class _StatusCard extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   enabled
-                      ? '${_modeLabel(settings.mode)} · '
-                            '${settings.activePrayers.length} waktu'
-                      : 'Mati, tidak ada notifikasi',
+                      ? l10n.prayerAdhanStatusActive(
+                          _modeLabel(l10n, settings.mode),
+                          settings.activePrayers.length,
+                        )
+                      : l10n.prayerAdhanStatusOff,
                   style: typography.caption.copyWith(
                     fontSize: 12.5,
                     color: enabled ? colors.body : colors.muted,
@@ -301,14 +316,14 @@ class _StatusCard extends StatelessWidget {
     );
   }
 
-  String _modeLabel(PrayerSoundMode mode) {
+  String _modeLabel(AppLocalizations l10n, PrayerSoundMode mode) {
     switch (mode) {
       case PrayerSoundMode.adhan:
-        return 'Adzan';
+        return l10n.prayerModeAdhan;
       case PrayerSoundMode.vibrateOnly:
-        return 'Getar';
+        return l10n.prayerModeVibrate;
       case PrayerSoundMode.silent:
-        return 'Hening';
+        return l10n.prayerModeSilent;
     }
   }
 }
@@ -375,7 +390,7 @@ class _NoticeCard extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Tutup',
+            tooltip: context.l10n.commonClose,
             visualDensity: VisualDensity.compact,
             icon: Icon(LucideIcons.x, size: 15, color: colors.faint),
             onPressed: onDismiss,

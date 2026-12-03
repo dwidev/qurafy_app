@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'qibla_state.dart';
+
 abstract class QiblaEvent extends Equatable {
   const QiblaEvent();
 
@@ -22,9 +24,10 @@ class QiblaHeadingReceived extends QiblaEvent {
 
 class QiblaSensorFailed extends QiblaEvent {
   final String message;
+  final QiblaErrorKind kind;
 
-  const QiblaSensorFailed(this.message);
+  const QiblaSensorFailed(this.message, {this.kind = QiblaErrorKind.custom});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, kind];
 }

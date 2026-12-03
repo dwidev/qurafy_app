@@ -161,9 +161,7 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   EntitlementState _stateOf(EntitlementOutcome outcome) {
     final entitlement = outcome.entitlement;
     if (entitlement == null) {
-      return EntitlementError(
-        outcome.message ?? 'Status langganan tidak diketahui',
-      );
+      return EntitlementError(outcome.message ?? '');
     }
 
     if (outcome.isStale) {
