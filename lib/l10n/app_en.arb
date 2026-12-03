@@ -5472,5 +5472,77 @@
   "hifzRepeat": "Repeat",
   "hifzStepFollow": "Follow",
   "hifzStepFollowHint": "Follow the recitation, then repeat it on your own.",
-  "hifzStepTestHint": "Recite from memory and check how you did."
+  "hifzStepTestHint": "Recite from memory and check how you did.",
+  "notifChannelReminderName": "Qurafy reminders",
+  "notifChannelReminderDescription": "Reading reminders from your Khatam plan.",
+  "notifChannelSystemName": "Qurafy notifications",
+  "notifChannelSystemDescription": "Daily ayah wisdom and achievement news.",
+  "habitChannelName": "Habit reminders",
+  "habitChannelDescription": "Plays a sound when a habit reminder is due.",
+  "notifActionDisableReminder": "Turn off reminders",
+  "notifActionDisableHikmah": "Turn off daily ayah",
+  "khatamNotifPausedTitle": "A short rest, not a stop",
+  "khatamNotifPausedBody": "Your pause is recorded. Your khatam target waits on {date} — when you return, we'll be right here.",
+  "@khatamNotifPausedBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamNotifResumedTitle": "Alhamdulillah, you're back",
+  "khatamNotifResumedBody": "Your plan continues with a new target on {date} ({shift}). One page today is already a meaningful step — keep going!",
+  "@khatamNotifResumedBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "shift": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamNotifResumedShift": "{count, plural, =1{1 day longer} other{{count} days longer}}",
+  "@khatamNotifResumedShift": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamNotifRecoveryTitle": "A new step, still with the Qur'an",
+  "khatamNotifRecoveryBody": "Your schedule has been gently realigned. Your khatam target now waits on {date} — every page today still matters. Let's continue!",
+  "@khatamNotifRecoveryBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "habitReminderBodyPrayer": "Time to pray. Just a moment — the world can wait.",
+  "habitReminderBodyWorship": "Let's do this act of worship. It's short and light.",
+  "habitReminderBodyQuran": "One page first. Take it slow and savor it.",
+  "habitReminderBodySelfCare": "You need care too. Just a moment.",
+  "habitReminderBodyLearning": "Try one section. You can do it.",
+  "habitReminderBodyOther": "One small step is enough. Let's start.",
+  "habitReminderBodyExercise": "Move a little. Your body will thank you.",
+  "habitReminderBodyHealth": "Don't keep delaying it. Slow progress still counts.",
+  "habitReminderBodySleep": "It's late. Sleep well — tomorrow will feel lighter.",
+  "habitReminderBodyFamily": "Say hello to someone at home. Just a moment.",
+  "habitReminderBodyWork": "One task first. You've got this.",
+  "habitReminderBodySocial": "Reach out to a friend. Small talks warm too.",
+  "habitReminderBodyMorning": "The morning is still long. Start easy, no rush.",
+  "habitReminderBodyNight": "Today is enough. Close it calmly.",
+  "habitReminderBodyFood": "Eat calmly. Your body needs it.",
+  "habitReminderBodyFinance": "Log one expense. Tidy it bit by bit.",
+  "habitReminderBodyHobby": "Make time for what you love. You've worked hard.",
+  "habitReminderBodyHousehold": "Tidy one corner. You don't have to do it all.",
+  "habitReminderBodyCreativity": "It doesn't have to be good. Make something, anything.",
+  "habitReminderBodyWriting": "Write one paragraph. Rough is fine.",
+  "habitReminderBodyHygiene": "Fresh up. A clean start lightens the heart.",
+  "habitReminderBodyReflection": "Pause a moment. How was your day?",
+  "habitReminderBodyProductivity": "Finish this one. Then you're free.",
+  "habitReminderBodyCooking": "Cook something simple. No need to fuss.",
+  "habitReminderBodyLanguage": "Learn one word. A little still adds up.",
+  "playerChannelName": "Murottal playback"
 }

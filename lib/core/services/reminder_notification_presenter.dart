@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../features/reminders/domain/entities/reminder_kind.dart';
+import '../localization/localized_copy.dart';
 import 'base_notification_presenter.dart';
 
 /// Jenis aksi dari notifikasi pengingat.
@@ -27,7 +28,6 @@ class ReminderNotificationAction {
 @lazySingleton
 class ReminderNotificationPresenter extends BaseNotificationPresenter {
   static const String disableActionId = 'disable_reminder';
-  static const String disableActionLabel = 'Matikan pengingat';
 
   final _actionController =
       StreamController<ReminderNotificationAction>.broadcast();
@@ -46,14 +46,15 @@ class ReminderNotificationPresenter extends BaseNotificationPresenter {
     required String body,
     ReminderKind? kind,
     String? reminderLogId,
-  }) {
+  }) async {
+    final l10n = await localizedCopy();
     return showNotification(
       id: _notificationIdFor(kind, reminderLogId),
       title: title,
       body: body,
       payload: {'kind': kind?.wireValue, 'reminderLogId': reminderLogId},
       actionId: disableActionId,
-      actionLabel: disableActionLabel,
+      actionLabel: l10n.notifActionDisableReminder,
     );
   }
 

@@ -1,5 +1,6 @@
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/localization/localized_copy.dart';
 import '../../../../core/services/system_notification_presenter.dart';
 import '../../../notification/domain/entities/notification_category.dart';
 import '../../presentation/utils/plan_formatters.dart' as fmt;
@@ -16,13 +17,13 @@ class KhatamNotificationCenter {
 
   /// Jeda rencana dimulai. Menekankan bahwa berhenti sejenak bukan kegagalan,
   /// dan bacaan yang sudah selesai tetap aman.
-  Future<void> planPaused({required DateTime projectedTargetDate}) {
+  Future<void> planPaused({required DateTime projectedTargetDate}) async {
+    final l10n = await localizedCopy();
     return _presenter.show(
-      title: 'Istirahat sejenak, bukan berhenti',
-      body:
-          'Jeda bacaanmu tercatat. Target khatam menanti di '
-          '${fmt.formatShortDate(projectedTargetDate.toLocal())} — ketika '
-          'kamu kembali, kami siap menemanimu lagi.',
+      title: l10n.khatamNotifPausedTitle,
+      body: l10n.khatamNotifPausedBody(
+        fmt.formatShortDate(projectedTargetDate.toLocal()),
+      ),
       category: NotificationCategory.pencapaian,
       notificationId: _pausedId,
     );
@@ -32,17 +33,14 @@ class KhatamNotificationCenter {
   Future<void> planResumed({
     required DateTime newTargetDate,
     required int shiftDays,
-  }) {
-    final shiftLabel = shiftDays == 1
-        ? '1 hari lebih panjang'
-        : '$shiftDays hari lebih panjang';
+  }) async {
+    final l10n = await localizedCopy();
     return _presenter.show(
-      title: 'Alhamdulillah, kamu kembali',
-      body:
-          'Rencana lanjut dengan target baru di '
-          '${fmt.formatShortDate(newTargetDate.toLocal())} ($shiftLabel). '
-          'Satu halaman hari ini sudah jadi langkah yang berarti — ayo '
-          'teruskan!',
+      title: l10n.khatamNotifResumedTitle,
+      body: l10n.khatamNotifResumedBody(
+        fmt.formatShortDate(newTargetDate.toLocal()),
+        l10n.khatamNotifResumedShift(shiftDays),
+      ),
       category: NotificationCategory.pencapaian,
       notificationId: _resumedId,
     );
@@ -50,13 +48,13 @@ class KhatamNotificationCenter {
 
   /// Jadwal disesuaikan lewat Smart Recovery. Merayakan keputusan menata ulang
   /// alih-alih menyalahkan hari yang terlewat.
-  Future<void> smartRecoveryApplied({required DateTime newTargetDate}) {
+  Future<void> smartRecoveryApplied({required DateTime newTargetDate}) async {
+    final l10n = await localizedCopy();
     return _presenter.show(
-      title: 'Langkah baru, tetap bersama Al-Qur\'an',
-      body:
-          'Jadwalmu sudah dirapikan dengan lembut. Target khatam kini menanti '
-          'di ${fmt.formatShortDate(newTargetDate.toLocal())} — setiap '
-          'halaman hari ini tetap berarti. Ayo lanjutkan!',
+      title: l10n.khatamNotifRecoveryTitle,
+      body: l10n.khatamNotifRecoveryBody(
+        fmt.formatShortDate(newTargetDate.toLocal()),
+      ),
       category: NotificationCategory.pencapaian,
       notificationId: _smartRecoveryId,
     );
