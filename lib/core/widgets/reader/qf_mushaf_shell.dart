@@ -15,6 +15,7 @@ import '../../../features/quran/presentation/bloc/mushaf/mushaf_page_state.dart'
 import 'mushaf/mushaf_madinah_page.dart';
 import 'mushaf/mushaf_page_skeleton.dart';
 import '../../design_system/spacing.dart';
+import '../../localization/app_language.dart';
 import '../../design_system/mushaf_theme.dart';
 import '../../di/injection.dart';
 import '../../extensions/context_extension.dart';
@@ -614,7 +615,11 @@ class QfMushafShellState extends State<QfMushafShell>
                       surahId,
                       ayahNumber,
                       cached.ayahText(surahId, ayahNumber),
-                      cached.ayahTranslation(surahId, ayahNumber),
+                      cached.ayahTranslation(
+                        surahId,
+                        ayahNumber,
+                        _activeLanguage(context),
+                      ),
                       cached.juzNumber,
                     ),
                   ),
@@ -649,3 +654,8 @@ class QfMushafShellState extends State<QfMushafShell>
     );
   }
 }
+
+/// Bahasa antarmuka aktif, dibaca dari locale yang sudah dipasang MaterialApp
+/// (sumbernya LocaleCubit). Tidak menambah dependensi provider baru.
+AppLanguage _activeLanguage(BuildContext context) =>
+    AppLanguage.fromCode(Localizations.localeOf(context).languageCode);

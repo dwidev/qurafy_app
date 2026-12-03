@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../design_system/mushaf_theme.dart';
 import '../../../extensions/context_extension.dart';
 import '../../../design_system/spacing.dart';
+import '../../../localization/app_language.dart';
 
 import '../../../../features/quran/domain/entities/mushaf_page.dart';
 import '../../../../features/quran/domain/entities/position.dart';
@@ -316,7 +317,9 @@ class MushafMadinahPage extends StatelessWidget {
             ),
             PageNumberFooter(
               pageNumber: pageData.pageNumber,
-              translationCredit: pageData.translationCredit,
+              translationCredit: pageData.translationCredit(
+                _activeLanguage(context),
+              ),
             ),
           ],
         ),
@@ -577,7 +580,9 @@ class MushafOpeningSpreadPage extends StatelessWidget {
             ),
             PageNumberFooter(
               pageNumber: pageData.pageNumber,
-              translationCredit: pageData.translationCredit,
+              translationCredit: pageData.translationCredit(
+                _activeLanguage(context),
+              ),
             ),
           ],
         ),
@@ -647,3 +652,8 @@ class _TomorrowLockBadge extends StatelessWidget {
     );
   }
 }
+
+/// Bahasa antarmuka aktif, dibaca dari locale yang sudah dipasang MaterialApp
+/// (sumbernya LocaleCubit). Tidak menambah dependensi provider baru.
+AppLanguage _activeLanguage(BuildContext context) =>
+    AppLanguage.fromCode(Localizations.localeOf(context).languageCode);

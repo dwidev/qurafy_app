@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/quran/data/models/reciter_model.dart';
 import 'package:qurafy_app/features/quran/data/models/verse_model.dart';
+import 'package:qurafy_app/core/localization/app_language.dart';
 
 void main() {
   group('VerseModel & VerseAudio parsing', () {
@@ -72,7 +73,7 @@ void main() {
       expect(model.textIndopak, 'بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ');
       expect(model.textImlaei, 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ');
       expect(
-        model.translationIndo,
+        model.translationIndo(AppLanguage.id),
         'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.',
       );
       expect(model.latinTransliteration, 'Bismillāhir-raḥmānir-raḥīm');
