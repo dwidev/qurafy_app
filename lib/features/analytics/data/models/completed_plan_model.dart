@@ -13,7 +13,7 @@ class CompletedPlanModel extends CompletedPlanItem {
   factory CompletedPlanModel.fromJson(Map<String, dynamic> json) {
     return CompletedPlanModel(
       id: json['id'] as String,
-      title: json['title'] as String? ?? 'Khatam Plan',
+      title: json['title'] as String? ?? '',
       totalDays: json['totalDays'] as int? ?? 0,
       totalReading: AnalyticsDurationModel.fromJson(json['totalReading']),
       completedAt: DateTime.parse(json['completedAt'] as String),

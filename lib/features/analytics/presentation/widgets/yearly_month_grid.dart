@@ -17,6 +17,7 @@ class YearlyMonthGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colors = context.colors;
     final typo = context.typography;
     final activeCount = months.where((m) => m.isAvailable).length;
@@ -44,7 +45,7 @@ class YearlyMonthGrid extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'RINCIAN PER BULAN',
+                      l10n.analyticsYearlyBreakdownLabel,
                       style: typo.caption.copyWith(
                         color: colors.faint,
                         fontWeight: FontWeight.bold,
@@ -53,7 +54,7 @@ class YearlyMonthGrid extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Tap bulan untuk lihat detail',
+                      l10n.analyticsYearlyBreakdownHint,
                       style: typo.caption.copyWith(
                         color: colors.muted,
                         fontSize: 11.0,
@@ -72,7 +73,7 @@ class YearlyMonthGrid extends StatelessWidget {
                     border: Border.all(color: colors.edgeSoft, width: 1),
                   ),
                   child: Text(
-                    '$activeCount / 12 aktif',
+                    l10n.analyticsYearlyActiveCount(activeCount),
                     style: typo.caption.copyWith(
                       color: colors.muted,
                       fontWeight: FontWeight.w600,
@@ -199,6 +200,7 @@ class _MonthRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colors = context.colors;
     final typo = context.typography;
     final isAvailable = month.isAvailable;
@@ -237,7 +239,7 @@ class _MonthRow extends StatelessWidget {
                 const Spacer(),
                 if (isAvailable) ...[
                   Text(
-                    '${month.durationHours} jam',
+                    '${month.durationHours} ${l10n.analyticsUnitHours}',
                     style: typo.body.copyWith(
                       fontWeight: FontWeight.bold,
                       color: colors.ink,
@@ -246,7 +248,7 @@ class _MonthRow extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    '${month.totalPagesRead} hal',
+                    l10n.analyticsPagesValue(month.totalPagesRead ?? 0),
                     style: typo.caption.copyWith(
                       color: colors.muted,
                       fontSize: 11.5,
@@ -256,7 +258,7 @@ class _MonthRow extends StatelessWidget {
                   SizedBox(
                     width: 52,
                     child: Text(
-                      '${month.activeDays} hari',
+                      l10n.analyticsDaysValue(month.activeDays ?? 0),
                       textAlign: TextAlign.right,
                       style: typo.caption.copyWith(
                         color: colors.muted,

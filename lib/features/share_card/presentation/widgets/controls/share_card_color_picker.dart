@@ -83,6 +83,7 @@ class _ShareCardColorPickerState extends State<ShareCardColorPicker> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
 
@@ -96,7 +97,7 @@ class _ShareCardColorPickerState extends State<ShareCardColorPicker> {
             const SizedBox(width: QurafySpacing.space3),
             Expanded(
               child: Text(
-                'Pilih warna teks',
+                l10n.shareCardPickTextColor,
                 style: typography.caption.copyWith(
                   fontSize: 11.0,
                   color: colors.muted,
@@ -107,7 +108,7 @@ class _ShareCardColorPickerState extends State<ShareCardColorPicker> {
               onPressed: widget.value == null
                   ? null
                   : () => widget.onChanged(null),
-              child: const Text('Otomatis'),
+              child: Text(l10n.shareCardAuto),
             ),
           ],
         ),

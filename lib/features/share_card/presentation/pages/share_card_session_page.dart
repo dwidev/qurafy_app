@@ -126,12 +126,12 @@ class _ShareCardSessionViewState extends State<_ShareCardSessionView> {
   }
 
   String get _activeToolTitle => switch (_activeTool) {
-    ShareCardToolId.ratio => 'Rasio kartu',
-    ShareCardToolId.font => 'Font ayat',
-    ShareCardToolId.ink => 'Warna huruf',
-    ShareCardToolId.elements => 'Elemen kartu',
-    ShareCardToolId.backdrop => 'Latar kartu',
-    ShareCardToolId.corners => 'Sudut kartu',
+    ShareCardToolId.ratio => context.l10n.shareCardToolRatioTitle,
+    ShareCardToolId.font => context.l10n.shareCardToolFontTitle,
+    ShareCardToolId.ink => context.l10n.shareCardToolInkTitle,
+    ShareCardToolId.elements => context.l10n.shareCardToolElementsTitle,
+    ShareCardToolId.backdrop => context.l10n.shareCardToolBackdropTitle,
+    ShareCardToolId.corners => context.l10n.shareCardToolCornersTitle,
     null => '',
   };
 
@@ -145,13 +145,13 @@ class _ShareCardSessionViewState extends State<_ShareCardSessionView> {
       appBar: AppBar(
         backgroundColor: colors.surface,
         title: Text(
-          'Bagikan tilawah',
+          context.l10n.shareCardPageTitleSession,
           style: typography.heading.copyWith(fontSize: 17.0),
         ),
         centerTitle: false,
         actions: [
           IconButton(
-            tooltip: 'Bagikan',
+            tooltip: context.l10n.shareCardShareTooltip,
             icon: const Icon(LucideIcons.share2),
             onPressed: _openActions,
           ),
@@ -255,31 +255,31 @@ class _ShareCardSessionViewState extends State<_ShareCardSessionView> {
       tools: [
         ShareCardTool(
           icon: LucideIcons.crop,
-          label: 'Rasio',
+          label: context.l10n.shareCardToolRatio,
           active: _activeTool == ShareCardToolId.ratio,
           onTap: () => _toggleTool(ShareCardToolId.ratio),
         ),
         ShareCardTool(
           icon: LucideIcons.palette,
-          label: 'Warna',
+          label: context.l10n.shareCardToolInk,
           active: _activeTool == ShareCardToolId.ink,
           onTap: () => _toggleTool(ShareCardToolId.ink),
         ),
         ShareCardTool(
           icon: LucideIcons.eyeOff,
-          label: 'Elemen',
+          label: context.l10n.shareCardToolElements,
           active: _activeTool == ShareCardToolId.elements,
           onTap: () => _toggleTool(ShareCardToolId.elements),
         ),
         ShareCardTool(
           icon: LucideIcons.image,
-          label: 'Latar',
+          label: context.l10n.shareCardToolBackdrop,
           active: _activeTool == ShareCardToolId.backdrop,
           onTap: () => _toggleTool(ShareCardToolId.backdrop),
         ),
         ShareCardTool(
           icon: LucideIcons.squareRoundCorner,
-          label: 'Sudut',
+          label: context.l10n.shareCardToolCorners,
           active: _activeTool == ShareCardToolId.corners,
           onTap: () => _toggleTool(ShareCardToolId.corners),
         ),

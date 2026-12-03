@@ -41,8 +41,9 @@ class PeriodComparisonCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.rows,
-    this.previousLabel = 'Lalu',
-    this.currentLabel = 'Kini',
+    this.previousLabel,
+    this.currentLabel,
+    this.monthly = false,
   });
 
   final String title;
@@ -50,11 +51,15 @@ class PeriodComparisonCard extends StatelessWidget {
   final List<PeriodComparisonRow> rows;
 
   /// Keterangan kecil di atas dua kolom angka, mis. "Minggu lalu" / "Minggu ini".
-  final String previousLabel;
-  final String currentLabel;
+  final String? previousLabel;
+  final String? currentLabel;
+
+  /// `true` = kartu perbandingan bulanan, `false` = mingguan.
+  final bool monthly;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
 
@@ -64,7 +69,18 @@ class PeriodComparisonCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AnalyticsCardHeading(title: title, subtitle: subtitle),
+          AnalyticsCardHeading(
+            title: title.isEmpty
+                ? (monthly
+                      ? l10n.analyticsComparisonMonthlyTitle
+                      : l10n.analyticsComparisonWeeklyTitle)
+                : title,
+            subtitle: subtitle.isEmpty
+                ? (monthly
+                      ? l10n.analyticsComparisonMonthlySubtitle
+                      : l10n.analyticsComparisonWeeklySubtitle)
+                : subtitle,
+          ),
           const AnalyticsCardRule(),
           // Kepala kolom angka. Kecil dan `faint` supaya tidak bersaing
           // dengan angkanya sendiri.
@@ -74,7 +90,7 @@ class PeriodComparisonCard extends StatelessWidget {
               SizedBox(
                 width: 78,
                 child: Text(
-                  previousLabel,
+                  previousLabel ?? l10n.analyticsComparisonPrevious,
                   textAlign: TextAlign.right,
                   style: typography.caption.copyWith(
                     color: colors.faint,
@@ -86,7 +102,7 @@ class PeriodComparisonCard extends StatelessWidget {
               SizedBox(
                 width: 78,
                 child: Text(
-                  currentLabel,
+                  currentLabel ?? l10n.analyticsComparisonCurrent,
                   textAlign: TextAlign.right,
                   style: typography.caption.copyWith(
                     color: colors.faint,
@@ -98,7 +114,7 @@ class PeriodComparisonCard extends StatelessWidget {
               SizedBox(
                 width: 52,
                 child: Text(
-                  'Selisih',
+                  l10n.analyticsComparisonDifference,
                   textAlign: TextAlign.right,
                   style: typography.caption.copyWith(
                     color: colors.faint,

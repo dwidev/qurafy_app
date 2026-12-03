@@ -30,7 +30,7 @@ class RecentSessionModel extends RecentSessionItem {
       scheduleId: json['scheduleId'] as String?,
       groupId: json['groupId'] as String?,
       slotId: json['slotId'] as String?,
-      title: json['title'] as String? ?? 'Sesi Tilawah',
+      title: json['title'] as String? ?? '',
       dayNumber: json['dayNumber'] as int?,
       startedAt: DateTime.parse(json['startedAt'] as String),
       endedAt: json['endedAt'] != null

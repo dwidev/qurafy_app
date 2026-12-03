@@ -16,6 +16,7 @@ class MonthlyProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
     final pct = completionPercentage.clamp(0, 100);
@@ -30,7 +31,7 @@ class MonthlyProgressCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'KEMAJUAN BULANAN',
+                l10n.analyticsMonthProgressLabel,
                 style: typography.caption.copyWith(
                   color: colors.faint,
                   fontWeight: FontWeight.bold,
@@ -52,7 +53,7 @@ class MonthlyProgressCard extends StatelessWidget {
           QfProgressBar(value: pct / 100.0, height: 7.0),
           const SizedBox(height: 8),
           Text(
-            '$totalPagesRead halaman terbaca bulan ini',
+            l10n.analyticsMonthPagesRead(totalPagesRead),
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 11.5,

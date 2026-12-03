@@ -155,12 +155,13 @@ class _OverlayCloseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = context.l10n;
 
     return Semantics(
       button: true,
-      label: 'Tutup pratinjau statistik',
+      label: l10n.analyticsPaywallCloseLabel,
       child: Tooltip(
-        message: 'Kembali',
+        message: l10n.analyticsPaywallBackTooltip,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onPressed,
@@ -206,6 +207,7 @@ class _AnalyticsProCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
+    final l10n = context.l10n;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ConstrainedBox(
@@ -264,7 +266,7 @@ class _AnalyticsProCard extends StatelessWidget {
             ),
             const SizedBox(height: 16.0),
             Text(
-              'Kenali ritme & waktu terbaik tilawahmu',
+              l10n.analyticsPaywallTitle,
               style: typo.heading.copyWith(
                 fontSize: 20.0,
                 fontWeight: FontWeight.w600,
@@ -275,7 +277,7 @@ class _AnalyticsProCard extends StatelessWidget {
             ),
             const SizedBox(height: 6.0),
             Text(
-              'Pantau tren bacaan mingguan hingga tahunan, jam paling khusyuk, dan progres khatammu.',
+              l10n.analyticsPaywallBody,
               style: typo.body.copyWith(
                 fontSize: 13.0,
                 color: colors.muted,
@@ -291,29 +293,29 @@ class _AnalyticsProCard extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  const _AnalyticsHighlightRow(
+                  _AnalyticsHighlightRow(
                     icon: LucideIcons.chartColumn,
-                    title: 'Grafik mingguan, bulanan, & tahunan',
-                    subtitle: 'Lacak konsistensi halaman dari waktu ke waktu',
+                    title: l10n.analyticsPaywallFeatureChartsTitle,
+                    subtitle: l10n.analyticsPaywallFeatureChartsSubtitle,
                   ),
                   Divider(height: 1.0, thickness: 1.0, color: colors.edgeSoft),
-                  const _AnalyticsHighlightRow(
+                  _AnalyticsHighlightRow(
                     icon: LucideIcons.clock,
-                    title: 'Pola jam baca & kecepatan halaman',
-                    subtitle: 'Temukan waktu tilawah paling fokus setiap hari',
+                    title: l10n.analyticsPaywallFeatureTimeTitle,
+                    subtitle: l10n.analyticsPaywallFeatureTimeSubtitle,
                   ),
                   Divider(height: 1.0, thickness: 1.0, color: colors.edgeSoft),
-                  const _AnalyticsHighlightRow(
+                  _AnalyticsHighlightRow(
                     icon: LucideIcons.calendarCheck,
-                    title: 'Rekap perjalanan & ekspor riwayat',
-                    subtitle: 'Simpan arsip CSV dan bagikan capaian khatam',
+                    title: l10n.analyticsPaywallFeatureJourneyTitle,
+                    subtitle: l10n.analyticsPaywallFeatureJourneySubtitle,
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 24.0),
             QfButton(
-              label: 'Buka dengan Qurafy Pro',
+              label: l10n.analyticsPaywallCta,
               onPressed: () => _openPlans(context),
               variant: isDark ? QfButtonVariant.light : QfButtonVariant.dark,
               size: QfButtonSize.lg,
@@ -332,7 +334,7 @@ class _AnalyticsProCard extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  'Nanti saja',
+                  l10n.analyticsPaywallLater,
                   style: typo.label.copyWith(
                     fontSize: 13.0,
                     fontWeight: FontWeight.w500,
@@ -343,7 +345,7 @@ class _AnalyticsProCard extends StatelessWidget {
             ),
             const SizedBox(height: 2.0),
             Text(
-              'Bacaan mushaf & rencana khatam harian tetap gratis',
+              l10n.analyticsPaywallFootnote,
               textAlign: TextAlign.center,
               style: typo.caption.copyWith(
                 fontSize: 11.0,

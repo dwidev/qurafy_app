@@ -1,3 +1,5 @@
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+
 import '../domain/entities/share_card_data.dart';
 import '../../khatam/domain/entities/khatam_schedule_share_summary.dart';
 
@@ -13,6 +15,7 @@ import '../../khatam/domain/entities/khatam_schedule_share_summary.dart';
 /// jadwal memang `completed`/`done`.
 ShareCardSessionData shareCardSessionFromSummary(
   KhatamScheduleShareSummary summary,
+  AppLocalizations l10n,
 ) {
   final start = summary.startPosition;
   final end = summary.shareEndPosition;
@@ -29,6 +32,8 @@ ShareCardSessionData shareCardSessionFromSummary(
         '${start.surahNameId} ${start.surah}:${start.verse} → '
         '${end.surahNameId} ${end.surah}:${end.verse}',
     planName: summary.sourceName,
+    minutesLabel: l10n.shareCardStatMinutes,
+    pagesLabel: l10n.shareCardStatPages,
     dayNumber: summary.dayNumber,
   );
 }

@@ -302,13 +302,14 @@ class _ReadingBarChartState extends State<ReadingBarChart>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
 
     // Legenda pribadi/grup hanya relevan pada mode gabungan (personal).
     final hasGroup = widget.groupMinutes != null && !widget.groupOnly;
-    final headerTitle = widget.title ?? 'Aktivitas minggu ini';
+    final headerTitle = widget.title ?? l10n.analyticsChartTitle;
     final targetMinutes = widget.targetMinutes;
 
     final chart = Column(
@@ -342,7 +343,7 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                 const Spacer(),
               const SizedBox(width: 8.0),
               Text(
-                'Menit / Hari',
+                l10n.analyticsChartMinutesPerDay,
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 11.0,
@@ -476,12 +477,12 @@ class _ReadingBarChartState extends State<ReadingBarChart>
             children: [
               _ChartLegendDot(
                 gradient: _ChartSeriesColors.personal(isDark: isDark),
-                label: 'Pribadi',
+                label: l10n.analyticsChartPersonal,
               ),
               const SizedBox(width: 12),
               _ChartLegendDot(
                 gradient: _ChartSeriesColors.group(colors, isDark: isDark),
-                label: 'Grup',
+                label: l10n.analyticsChartGroup,
               ),
             ],
           ),
@@ -499,7 +500,7 @@ class _ReadingBarChartState extends State<ReadingBarChart>
               ),
               const SizedBox(width: 8),
               Text(
-                'Target $targetMinutes mnt / hari',
+                l10n.analyticsChartTargetPerDay(targetMinutes),
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 10.5,

@@ -49,6 +49,7 @@ class ShareCardSessionView {
     required bool darkBackdrop,
     required bool hasGradient,
   }) {
+    final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
     final override = ShareCardCanvasScope.maybeOf(context)?.contentColor;
@@ -88,11 +89,11 @@ class ShareCardSessionView {
         ShareCardCanvasScope.showsDay(context) &&
             data.dayNumber != null &&
             data.totalDays != null
-        ? 'Hari ${data.dayNumber}/${data.totalDays}'
+        ? l10n.shareCardDayOfTotal(data.dayNumber!, data.totalDays!)
         : null;
     final streakText =
         ShareCardCanvasScope.showsStreak(context) && (data.streakDays ?? 0) > 1
-        ? '${data.streakDays} hari beruntun'
+        ? l10n.shareCardStreakDays(data.streakDays!)
         : null;
 
     return ShareCardSessionView(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/extensions/context_extension.dart';
 import '../widgets/analytics_section_card.dart';
 
 /// Dua angka streak (saat ini & terpanjang) dalam satu kartu ramping.
@@ -21,17 +22,18 @@ class StreakCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AnalyticsSectionCard(
       padding: const EdgeInsets.fromLTRB(16.0, 14.0, 16.0, 14.0),
       child: AnalyticsMetricGrid(
         metrics: [
           AnalyticsMetric(
-            label: 'Streak saat ini',
-            value: '$currentStreak hari',
+            label: l10n.analyticsStreakCurrent,
+            value: l10n.analyticsDaysValue(currentStreak),
           ),
           AnalyticsMetric(
-            label: 'Streak terpanjang',
-            value: '$longestStreak hari',
+            label: l10n.analyticsStreakLongest,
+            value: l10n.analyticsDaysValue(longestStreak),
           ),
         ],
       ),

@@ -45,8 +45,8 @@ class PrayerTimeCard extends StatelessWidget {
   const PrayerTimeCard({
     super.key,
     required this.buckets,
-    this.heading = 'Waktu tilawah',
-    this.subtitle = 'Sebaran bacaan menurut waktu salat',
+    this.heading,
+    this.subtitle,
     this.stats = const [],
     this.emptyMessage,
   });
@@ -55,7 +55,7 @@ class PrayerTimeCard extends StatelessWidget {
   final List<PrayerTimeBucket> buckets;
 
   /// Judul kartu. Kosongkan bila judulnya sudah dipasang di luar kartu.
-  final String heading;
+  final String? heading;
 
   /// Keterangan di bawah judul. `null` menyembunyikannya.
   final String? subtitle;
@@ -72,6 +72,9 @@ class PrayerTimeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final heading = this.heading ?? l10n.analyticsReadingTimeHeading;
+    final subtitle = this.subtitle ?? l10n.analyticsReadingTimeSubtitle;
     final colors = context.colors;
     final typography = context.typography;
 
@@ -122,7 +125,7 @@ class PrayerTimeCard extends StatelessWidget {
           if (buckets.isEmpty) ...[
             const SizedBox(height: 12.0),
             Text(
-              'Belum cukup data untuk melihat sebaran waktu.',
+              context.l10n.analyticsNoTimeData,
               style: typography.caption.copyWith(
                 color: colors.faint,
                 fontSize: 11.5,

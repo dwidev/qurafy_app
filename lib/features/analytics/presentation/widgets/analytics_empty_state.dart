@@ -14,6 +14,7 @@ class AnalyticsEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -66,10 +67,10 @@ class AnalyticsEmptyState extends StatelessWidget {
           const SizedBox(height: QurafySpacing.space6),
 
           Text(
-            'Belum Ada Riwayat Tilawah',
+            l10n.analyticsEmptyTitle,
             style: typography.fontVoice.copyWith(
               color: colors.ink,
-              fontSize: 22,
+              fontSize: 22.0,
               fontWeight: FontWeight.bold,
             ),
             textAlign: TextAlign.center,
@@ -79,10 +80,10 @@ class AnalyticsEmptyState extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20.0),
             child: Text(
-              'Statistik kecepatan baca, tren mingguan, dan kalender konsistensi akan muncul otomatis setelah kamu menyelesaikan tilawah.',
+              l10n.analyticsEmptyBody,
               style: typography.body.copyWith(
                 color: colors.muted,
-                fontSize: 14,
+                fontSize: 14.0,
                 height: 1.45,
               ),
               textAlign: TextAlign.center,
@@ -93,7 +94,7 @@ class AnalyticsEmptyState extends StatelessWidget {
           SizedBox(
             width: 220,
             child: QfButton(
-              label: 'Mulai Tilawah Sekarang',
+              label: l10n.analyticsEmptyCta,
               onPressed: () {
                 context.go(AppRouter.surahPath);
               },
