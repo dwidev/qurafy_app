@@ -1,7 +1,7 @@
 import 'package:qurafy_app/features/analytics/presentation/widgets/qurafy_consistency_calendar.dart';
 
 import '../../domain/entities/khatam_group_analytics.dart';
-import '../../../../core/utils/date_formatters.dart';
+import '../l10n/khatam_group_labels.dart';
 
 /// Peta `KhatamGroupAnalytics` → data kalender konsistensi grup
 /// ([QurafyConsistencyCalendar]).
@@ -27,9 +27,12 @@ class GroupConsistencyCalendar {
   }
 
   /// Judul bulan, mis. "September 2026".
-  static String monthTitle(KhatamGroupAnalytics analytics) {
+  static String monthTitle(
+    AppLocalizations l10n,
+    KhatamGroupAnalytics analytics,
+  ) {
     final m = monthOf(analytics);
-    return '${indoMonthName(m.month)} ${m.year}';
+    return '${khatamGroupMonthName(l10n, m)} ${m.year}';
   }
 
   /// Jumlah hari **aktif** (ada bacaan) dalam bulan yang ditampilkan.

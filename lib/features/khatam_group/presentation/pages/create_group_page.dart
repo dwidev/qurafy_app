@@ -23,6 +23,7 @@ import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_member.dart';
 import '../bloc/my_group/my_group_bloc.dart';
 import '../bloc/user_search/user_search_bloc.dart';
+import '../l10n/khatam_group_labels.dart';
 import '../widgets/group_member_avatar.dart';
 
 /// Saklar rilis untuk opsi **Khatam Bersama** di bagian "Cara membaca".
@@ -48,26 +49,6 @@ KhatamGroupMember _asMember(GroupUser user) => KhatamGroupMember(
   isHost: false,
   hasConsent: false,
 );
-
-/// Nama bulan Indonesia — dipakai untuk label tanggal panjang.
-const List<String> _months = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
-
-/// Tanggal panjang berbahasa Indonesia, mis. `6 Okt 2026`.
-String _formatLong(DateTime date) =>
-    '${date.day} ${_months[date.month - 1]} ${date.year}';
 
 /// Apakah [date] jatuh pada hari ini (abaikan jam).
 bool _isToday(DateTime date) => _isSameDay(date, DateTime.now());
@@ -195,14 +176,14 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
   /// - Khatam penuh → `null` (tak ada batas; porsi dihitung otomatis).
   /// - Dari juz → mis. `Mulai Juz 3 · sisa khatam`.
   /// - Dari surah → mis. `Mulai Al-Baqarah 1 · sisa khatam` (ayat selalu 1).
-  String? get _rangeLabel {
+  String? _rangeLabel(AppLocalizations l10n) {
     switch (_rangeMode) {
       case _RangeMode.full:
         return null;
       case _RangeMode.juz:
-        return 'Mulai Juz $_startJuz · sisa khatam';
+        return l10n.khatamGroupRangeSummaryJuz(_startJuz);
       case _RangeMode.surah:
-        return 'Mulai ${_startSurahModel.name} 1 · sisa khatam';
+        return l10n.khatamGroupRangeSummarySurah(_startSurahModel.name);
     }
   }
 
@@ -232,7 +213,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
       initialDate: _startDate,
       firstDate: now.subtract(const Duration(days: 365)),
       lastDate: _endDate,
-      helpText: 'Pilih tanggal mulai',
+      helpText: context.l10n.khatamGroupStartDatePicker,
     );
     if (picked != null) setState(() => _startDate = picked);
   }
@@ -244,7 +225,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
       initialDate: _endDate,
       firstDate: _startDate.isAfter(now) ? _startDate : now,
       lastDate: DateTime(now.year + 3),
-      helpText: 'Pilih tanggal selesai',
+      helpText: context.l10n.khatamGroupEndDatePicker,
     );
     if (picked != null) setState(() => _endDate = picked);
   }
@@ -270,7 +251,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
   /// di form (dan di ringkasan) tetapi belum dikirim ke server sampai kontrak
   /// mendukungnya.
   Future<void> _confirm(String name) async {
-    final range = _rangeLabel;
+    final range = _rangeLabel(context.l10n);
     final approved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -333,6 +314,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     // "Hari ini" hanya relevan bila tanggal selesai jatuh hari ini.
     final isEndToday = _isToday(_endDate);
 
@@ -364,7 +346,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
           ),
           titleSpacing: 0,
           title: Text(
-            'Buat Khatam Bareng',
+            l10n.khatamGroupCreateTitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: typography.heading.copyWith(
@@ -384,7 +366,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
           children: [
             // Judul + satu kalimat pengantar. Tanpa blok hero: form yang tenang.
             Text(
-              'Satu khatam, dibagi bersama',
+              l10n.khatamGroupCreateHeading,
               // Judul halaman: hierarki dari ukuran (22) dan warna `ink`,
               // bukan dari bobot — sama dengan form Habit Baru.
               style: typography.heading.copyWith(
@@ -397,8 +379,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
             ),
             const SizedBox(height: 6.0),
             Text(
-              'Ajak keluarga atau teman menuntaskan bacaan. Tiap orang membaca di '
-              'waktunya sendiri.',
+              l10n.khatamGroupCreateIntro,
               style: typography.body.copyWith(
                 color: colors.muted,
                 fontSize: 13.5,
@@ -409,7 +390,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
 
             // ── Kartu 1: Detail grup ─────────────────────────────────────
             QfFormCard(
-              title: 'Detail grup',
+              title: l10n.khatamGroupDetailsSection,
               children: [
                 QfTextField(
                   controller: _nameController,
@@ -426,14 +407,14 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                       if (filled) _showNameError = false;
                     });
                   },
-                  hint: 'Nama grup, mis. Khatam Keluarga',
+                  hint: l10n.khatamGroupNameHint,
                 ),
 
                 // Syarat terpenuhi: checklist kecil yang berubah hijau.
                 if (_nameFilled) ...[
                   const SizedBox(height: QurafySpacing.space2),
                   _NameChecklistItem(
-                    text: 'Nama grup sudah diisi',
+                    text: l10n.khatamGroupNameFilled,
                     isMet: true,
                     colors: colors,
                     typography: typography,
@@ -441,7 +422,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                 ] else ...[
                   const SizedBox(height: QurafySpacing.space2),
                   _NameChecklistItem(
-                    text: 'Isi nama grup untuk melanjutkan',
+                    text: l10n.khatamGroupNameEmptyHint,
                     isMet: false,
                     colors: colors,
                     typography: typography,
@@ -451,7 +432,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                 // Error saat menekan "Buat grup" tanpa mengisi nama.
                 if (_showNameError) ...[
                   const SizedBox(height: QurafySpacing.space2),
-                  _InlineError(message: 'Nama grup tidak boleh kosong.'),
+                  _InlineError(message: l10n.khatamGroupNameRequired),
                 ],
 
                 const QfCardDivider(),
@@ -459,19 +440,23 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                 // Cara membaca — dua baris bertumpuk. Khatam Bersama belum
                 // dirilis resmi, jadi berlabel "Segera hadir" dan dikunci
                 // lewat `kKhatamBersamaDikunci` di atas file.
-                const _FieldLabel('Cara membaca'),
+                _FieldLabel(l10n.khatamGroupHowToRead),
                 const SizedBox(height: QurafySpacing.space2),
                 _ModeOption(
-                  title: KhatamGroupMode.estafet.label,
-                  description: KhatamGroupMode.estafet.description,
+                  title: KhatamGroupMode.estafet.localizedLabel(l10n),
+                  description: KhatamGroupMode.estafet.localizedDescription(
+                    l10n,
+                  ),
                   icon: LucideIcons.repeat2,
                   isSelected: _mode == KhatamGroupMode.estafet,
                   onTap: () => setState(() => _mode = KhatamGroupMode.estafet),
                 ),
                 const SizedBox(height: 6.0),
                 _ModeOption(
-                  title: KhatamGroupMode.bersama.label,
-                  description: KhatamGroupMode.bersama.description,
+                  title: KhatamGroupMode.bersama.localizedLabel(l10n),
+                  description: KhatamGroupMode.bersama.localizedDescription(
+                    l10n,
+                  ),
                   icon: LucideIcons.usersRound,
                   isSelected: _mode == KhatamGroupMode.bersama,
                   showComingSoonBadge: true,
@@ -493,7 +478,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                     const SizedBox(width: 6.0),
                     Expanded(
                       child: Text(
-                        'Mode tidak bisa diubah setelah grup dibuat.',
+                        l10n.khatamGroupModeLocked,
                         style: typography.caption.copyWith(
                           color: colors.muted,
                           fontSize: 12.0,
@@ -507,7 +492,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                 const QfCardDivider(),
 
                 // Rentang bacaan — semua pilihan inline, tanpa sheet.
-                const _FieldLabel('Rentang bacaan'),
+                _FieldLabel(l10n.khatamGroupReadingRange),
                 const SizedBox(height: QurafySpacing.space2),
                 _RangeInlinePicker(
                   mode: _rangeMode,
@@ -527,8 +512,8 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                   children: [
                     Expanded(
                       child: QfDateField(
-                        label: 'Tanggal mulai',
-                        value: _formatLong(_startDate),
+                        label: l10n.khatamGroupStartDate,
+                        value: khatamGroupLongDate(l10n, _startDate),
                         isToday: _isToday(_startDate),
                         onTap: _pickStartDate,
                       ),
@@ -536,8 +521,10 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                     const SizedBox(width: QurafySpacing.space3),
                     Expanded(
                       child: QfDateField(
-                        label: 'Tanggal selesai',
-                        value: isEndToday ? 'Hari ini' : _formatLong(_endDate),
+                        label: l10n.khatamGroupEndDate,
+                        value: isEndToday
+                            ? l10n.coreTodayLabel
+                            : khatamGroupLongDate(l10n, _endDate),
                         isToday: isEndToday,
                         onTap: _pickEndDate,
                       ),
@@ -551,11 +538,10 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
 
             // ── Kartu 2: Undang anggota ──────────────────────────────────
             QfFormCard(
-              title: 'Undang anggota',
+              title: l10n.khatamGroupInviteSection,
               children: [
                 Text(
-                  'Kamu otomatis jadi host. Cari nama untuk menambah anggota — '
-                  'bisa juga menyusul lewat kode undangan nanti.',
+                  l10n.khatamGroupInviteHostNote,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 12.5,
@@ -573,7 +559,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                   controller: _searchController,
                   onChanged: _onSearchChanged,
                   textInputAction: TextInputAction.search,
-                  hint: 'Cari nama pengguna',
+                  hint: l10n.khatamGroupSearchUserHint,
                   prefixIcon: Icon(
                     LucideIcons.search,
                     size: 18.0,
@@ -602,7 +588,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                           vertical: QurafySpacing.space3,
                         ),
                         child: Text(
-                          searchState.error ?? 'Pencarian gagal.',
+                          searchState.error ?? l10n.khatamGroupSearchFailed,
                           style: typography.caption.copyWith(
                             color: colors.muted,
                             fontSize: 12.5,
@@ -620,7 +606,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                           vertical: QurafySpacing.space3,
                         ),
                         child: Text(
-                          'Tidak ada pengguna yang cocok.',
+                          l10n.khatamGroupNoUserMatch,
                           style: typography.caption.copyWith(
                             color: colors.muted,
                             fontSize: 12.5,
@@ -653,7 +639,9 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
               onPressed: _isSubmitting ? null : _submit,
               variant: QfButtonVariant.dark,
               size: QfButtonSize.lg,
-              label: _isSubmitting ? 'Membuat…' : 'Buat grup',
+              label: _isSubmitting
+                  ? l10n.khatamGroupCreating
+                  : l10n.khatamGroupCreateCta,
               expand: true,
             ),
           ],
@@ -677,6 +665,7 @@ class _AutoJoinToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return GestureDetector(
       onTap: () => onChanged(!value),
@@ -695,7 +684,7 @@ class _AutoJoinToggle extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Auto masuk',
+                  l10n.khatamGroupAutoJoin,
                   style: typography.body.copyWith(
                     color: colors.ink,
                     fontSize: 13.5,
@@ -705,7 +694,7 @@ class _AutoJoinToggle extends StatelessWidget {
                 if (value) ...[
                   const SizedBox(height: 1.0),
                   Text(
-                    'Yang diundang langsung ikut, tanpa konfirmasi.',
+                    l10n.khatamGroupAutoJoinDesc,
                     style: typography.caption.copyWith(
                       color: colors.accent,
                       fontSize: 11.5,
@@ -863,6 +852,7 @@ class _ModeOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final isActive = isSelected && !isDisabled;
 
@@ -870,7 +860,7 @@ class _ModeOption extends StatelessWidget {
       button: true,
       selected: isActive,
       enabled: !isDisabled,
-      label: showComingSoonBadge ? '$title — segera hadir' : title,
+      label: showComingSoonBadge ? l10n.khatamGroupComingSoon(title) : title,
       child: GestureDetector(
         // `onTap` di-null-kan hanya saat opsi memang dimatikan: baris tetap
         // terbaca, tapi tidak merespons ketukan.
@@ -1036,23 +1026,24 @@ class _RangeInlinePicker extends StatelessWidget {
 
   /// Urutan label mengikuti urutan [_RangeMode] — dipakai oleh
   /// [QfSegmentedTabs].
-  static const List<String> _labels = [
-    'Khatam penuh',
-    'Dari Juz',
-    'Dari Surah',
+  List<String> _labels(AppLocalizations l10n) => [
+    l10n.khatamGroupRangeFullTab,
+    l10n.khatamGroupRangeJuzTab,
+    l10n.khatamGroupRangeSurahTab,
   ];
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Tab bar pil — seragam dengan layar rencana individu.
         QfSegmentedTabs(
-          labels: _labels,
+          labels: _labels(l10n),
           selectedIndex: mode.index,
           onChanged: (index) => onModeChanged(_RangeMode.values[index]),
         ),
@@ -1063,13 +1054,13 @@ class _RangeInlinePicker extends StatelessWidget {
         switch (mode) {
           _RangeMode.full => _RangeHint(
             icon: LucideIcons.bookOpen,
-            text: 'Seluruh 30 juz, porsi dibagi otomatis ke semua anggota.',
+            text: l10n.khatamGroupRangeFull,
             colors: colors,
             typography: typography,
           ),
           _RangeMode.juz => QfStepperRow(
-            label: 'Juz awal',
-            helper: 'Rentang 1–29. Anggota mulai membaca dari juz ini.',
+            label: l10n.khatamGroupStartJuzLabel,
+            helper: l10n.khatamGroupStartJuzHelper,
             controller: juzController,
             min: 1,
             max: _maxStartJuz,
@@ -1202,6 +1193,7 @@ class _InvitedStackState extends State<_InvitedStack>
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return GestureDetector(
       onTap: _toggle,
@@ -1233,7 +1225,7 @@ class _InvitedStackState extends State<_InvitedStack>
                     ignoring: t >= 0.5,
                     child: Opacity(
                       opacity: 1 - t,
-                      child: _buildStack(colors, typography, t),
+                      child: _buildStack(colors, typography, t, l10n),
                     ),
                   ),
                 ),
@@ -1282,6 +1274,7 @@ class _InvitedStackState extends State<_InvitedStack>
     QurafyColors colors,
     QurafyTypography typography,
     double t,
+    AppLocalizations l10n,
   ) {
     const size = _InvitedStack.avatarSize;
     // Jarak antar-titik avatar: cukup renggang agar tiap bulatan terbaca, tapi
@@ -1320,7 +1313,7 @@ class _InvitedStackState extends State<_InvitedStack>
           Opacity(
             opacity: info,
             child: Text(
-              '$count diundang',
+              l10n.khatamGroupInvitedCount(count),
               style: typography.body.copyWith(
                 color: colors.muted,
                 fontSize: 13.5,
@@ -1626,11 +1619,12 @@ class _ConfirmSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final totalPeople = invited.length + 1; // Pembuat + yang diundang.
 
     return _SheetShell(
-      title: 'Buat grup ini?',
+      title: l10n.khatamGroupConfirmTitle,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -1653,29 +1647,38 @@ class _ConfirmSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: QurafySpacing.space4),
-              _ConfirmRow(label: 'Mode', value: mode.label),
+              _ConfirmRow(
+                label: l10n.khatamGroupConfirmMode,
+                value: mode.localizedLabel(l10n),
+              ),
               const SizedBox(height: QurafySpacing.space3),
-              _ConfirmRow(label: 'Mulai', value: _formatLong(startDate)),
+              _ConfirmRow(
+                label: l10n.khatamGroupConfirmStart,
+                value: khatamGroupLongDate(l10n, startDate),
+              ),
               const SizedBox(height: QurafySpacing.space3),
-              _ConfirmRow(label: 'Selesai', value: _formatLong(endDate)),
+              _ConfirmRow(
+                label: l10n.khatamGroupConfirmEnd,
+                value: khatamGroupLongDate(l10n, endDate),
+              ),
               if (range != null) ...[
                 const SizedBox(height: QurafySpacing.space3),
-                _ConfirmRow(label: 'Rentang target', value: range!),
+                _ConfirmRow(label: l10n.khatamGroupConfirmRange, value: range!),
               ],
               const SizedBox(height: QurafySpacing.space3),
               _ConfirmRow(
-                label: 'Anggota',
+                label: l10n.khatamGroupConfirmMembers,
                 value: invited.isEmpty
-                    ? 'Kamu dulu'
-                    : '$totalPeople orang (termasuk kamu)',
+                    ? l10n.khatamGroupYouFirst
+                    : l10n.khatamGroupPeopleIncludingYou(totalPeople),
               ),
               if (invited.isNotEmpty) ...[
                 const SizedBox(height: QurafySpacing.space3),
                 _ConfirmRow(
-                  label: 'Masuk',
+                  label: l10n.khatamGroupConfirmJoin,
                   value: autoJoin
-                      ? 'Otomatis, tanpa konfirmasi'
-                      : 'Perlu konfirmasi anggota',
+                      ? l10n.khatamGroupJoinAuto
+                      : l10n.khatamGroupJoinConfirm,
                 ),
               ],
               if (invited.isNotEmpty) ...[
@@ -1687,7 +1690,7 @@ class _ConfirmSheet extends StatelessWidget {
                 onPressed: () => Navigator.of(context).pop(true),
                 variant: QfButtonVariant.dark,
                 size: QfButtonSize.lg,
-                label: 'Buat grup',
+                label: l10n.khatamGroupCreateCta,
                 expand: true,
               ),
               const SizedBox(height: QurafySpacing.space2),
@@ -1695,7 +1698,7 @@ class _ConfirmSheet extends StatelessWidget {
                 onPressed: () => Navigator.of(context).pop(false),
                 variant: QfButtonVariant.secondary,
                 size: QfButtonSize.lg,
-                label: 'Kembali ubah',
+                label: l10n.khatamGroupBackToEdit,
                 expand: true,
               ),
             ],
@@ -1761,6 +1764,7 @@ class _InvitedPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     const size = 32.0;
     const overlap = 10.0;
@@ -1776,7 +1780,9 @@ class _InvitedPreview extends StatelessWidget {
 
     // Nama: cukup untuk yang tampil, lalu "+N lainnya" bila masih ada sisa.
     final names = visible.map((m) => m.name.split(' ').first).join(', ');
-    final label = hiddenCount > 0 ? '$names, +$hiddenCount lainnya' : names;
+    final label = hiddenCount > 0
+        ? l10n.khatamGroupMoreNames(names, hiddenCount)
+        : names;
 
     return Row(
       children: [

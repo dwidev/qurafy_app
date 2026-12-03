@@ -3,7 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
-import '../../../../../core/utils/date_formatters.dart';
+import '../../l10n/khatam_group_labels.dart';
 
 import '../../../domain/entities/khatam_relay_slot.dart';
 
@@ -150,7 +150,7 @@ class OpenSlotCard extends StatelessWidget {
 
     final startTime = slot.timeRange.split('–').first.trim();
     final endTime = slot.timeRange.split('–').last.trim();
-    final meta = slotMetaLine(slot, '');
+    final meta = slotMetaLine(context.l10n, slot, '');
 
     return SizedBox(
       // Lebar pas: cukup untuk rentang ayat + Arab berbaris, tapi tak selebar
@@ -172,9 +172,12 @@ class OpenSlotCard extends StatelessWidget {
               children: [
                 // Baris atas: bagian ke berapa, tanggal, dan jamnya.
                 Text(
-                  'Bagian ${slot.dayNumber} · '
-                  '${formatShortDate(slot.date)} · '
-                  '$startTime–$endTime',
+                  context.l10n.khatamGroupSlotMeta(
+                    slot.dayNumber,
+                    khatamGroupShortDate(context.l10n, slot.date),
+                    startTime,
+                    endTime,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
@@ -241,7 +244,7 @@ class OpenSlotCard extends StatelessWidget {
                         const Icon(LucideIcons.hand, size: 13.0),
                         const SizedBox(width: 5.0),
                         Text(
-                          'Ambil',
+                          context.l10n.khatamGroupTake,
                           style: typography.body.copyWith(
                             fontWeight: FontWeight.w600,
                             fontSize: 12.5,
@@ -295,7 +298,7 @@ class OpenSlotsHeader extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          'Bagian terbuka ($count)',
+          context.l10n.khatamGroupOpenSlotsTitle(count),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: typography.caption.copyWith(

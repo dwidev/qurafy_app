@@ -63,7 +63,7 @@ class RegenerateButton extends StatelessWidget {
                   Icon(LucideIcons.refreshCw, size: 13.0, color: colors.accent),
                   const SizedBox(width: 5.0),
                   Text(
-                    'Susun ulang',
+                    context.l10n.khatamGroupRegenerate,
                     style: typography.body.copyWith(
                       fontWeight: FontWeight.w600,
                       fontSize: 12.5,

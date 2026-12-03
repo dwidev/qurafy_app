@@ -3593,5 +3593,1068 @@
         "type": "String"
       }
     }
+  },
+  "khatamGroupModeRelay": "Relay",
+  "khatamGroupModeTogether": "Khatam Together",
+  "khatamGroupModeRelayDesc": "Readings are split evenly — each person reads their own share.",
+  "khatamGroupModeTogetherDesc": "One shared portion, read together.",
+  "khatamGroupArchiveActive": "Active",
+  "khatamGroupArchiveCompleted": "Completed",
+  "khatamGroupArchiveLeft": "Left",
+  "khatamGroupArchiveArchived": "Archived",
+  "khatamGroupArchiveEnded": "Ended",
+  "khatamGroupMemberActive": "Active",
+  "khatamGroupMemberPending": "Waiting",
+  "khatamGroupRelayStatusScheduled": "Scheduled",
+  "khatamGroupRelayStatusTaken": "Claimed",
+  "khatamGroupRelayStatusDone": "Done",
+  "khatamGroupRelayStatusMissed": "Missed",
+  "khatamGroupSlotUnclaimed": "Not claimed yet",
+  "khatamGroupReadContinue": "Continue reading",
+  "khatamGroupReadAgainToday": "Read again today",
+  "khatamGroupReadNow": "Read now",
+  "khatamGroupReadStart": "Start reading",
+  "khatamGroupBersamaProgress": "{done} of {total} members finished today's reading",
+  "@khatamGroupBersamaProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupDaysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
+  "@khatamGroupDaysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupAlreadyComplete": "already complete",
+  "khatamGroupAlreadyEnded": "already ended",
+  "khatamGroupPastTarget": "past the target",
+  "khatamGroupPrayerSubuh": "Fajr",
+  "khatamGroupPrayerDhuha": "Dhuha",
+  "khatamGroupPrayerDzuhur": "Dhuhr",
+  "khatamGroupPrayerAshar": "Asr",
+  "khatamGroupPrayerMaghrib": "Maghrib",
+  "khatamGroupPrayerIsya": "Isha",
+  "khatamGroupPrayerNight": "Night",
+  "khatamGroupMessageSlotTaken": "The turn was taken. It's yours now.",
+  "khatamGroupMessageBoardRegenerated": "The rotation board has been rebuilt for the coming days.",
+  "khatamGroupMessageGroupDeleted": "The group was permanently deleted.",
+  "khatamGroupMessageInvitationAccepted": "Invitation accepted.",
+  "khatamGroupMessageInvitationRejected": "Invitation declined.",
+  "khatamGroupMessagePortionsRecalculated": "Portion distribution updated.",
+  "khatamGroupMessageGroupFull": "The group is full.",
+  "khatamGroupMessageAlreadyInActiveGroup": "You already have an active group.",
+  "khatamGroupMessageInvitationNotFound": "This invitation is no longer valid.",
+  "khatamGroupCreateTitle": "Create Khatam Group",
+  "khatamGroupCreateHeading": "One khatam, shared together",
+  "khatamGroupCreateIntro": "Invite family or friends to finish the reading. Everyone reads at their own time.",
+  "khatamGroupDetailsSection": "Group details",
+  "khatamGroupNameHint": "Group name, e.g. Family Khatam",
+  "khatamGroupNameFilled": "Group name is filled in",
+  "khatamGroupNameEmptyHint": "Enter a group name to continue",
+  "khatamGroupNameRequired": "Group name can't be empty.",
+  "khatamGroupHowToRead": "How to read",
+  "khatamGroupModeLocked": "Mode can't be changed after the group is created.",
+  "khatamGroupReadingRange": "Reading range",
+  "khatamGroupStartDate": "Start date",
+  "khatamGroupEndDate": "End date",
+  "khatamGroupStartDatePicker": "Choose the start date",
+  "khatamGroupEndDatePicker": "Choose the end date",
+  "khatamGroupInviteSection": "Invite members",
+  "khatamGroupInviteHostNote": "You're automatically the host. Search for names to add members — you can also invite them later with an invite code.",
+  "khatamGroupSearchUserHint": "Search for a user",
+  "khatamGroupSearchFailed": "Search failed.",
+  "khatamGroupNoUserMatch": "No matching users.",
+  "khatamGroupCreating": "Creating…",
+  "khatamGroupCreateCta": "Create group",
+  "khatamGroupAutoJoin": "Auto-join",
+  "khatamGroupAutoJoinDesc": "Invited people join right away, no confirmation.",
+  "khatamGroupComingSoon": "{title} — coming soon",
+  "@khatamGroupComingSoon": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupRangeFullTab": "Full khatam",
+  "khatamGroupRangeJuzTab": "From Juz",
+  "khatamGroupRangeSurahTab": "From Surah",
+  "khatamGroupRangeFull": "All 30 juz, portions are split automatically among members.",
+  "khatamGroupStartJuzLabel": "Starting juz",
+  "khatamGroupStartJuzHelper": "Range 1–29. Members start reading from this juz.",
+  "khatamGroupRangeSummaryJuz": "Starting at Juz {juz} · rest of the khatam",
+  "@khatamGroupRangeSummaryJuz": {
+    "placeholders": {
+      "juz": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupRangeSummarySurah": "Starting at {surah} 1 · rest of the khatam",
+  "@khatamGroupRangeSummarySurah": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupInvitedCount": "{count, plural, =1{1 invited} other{{count} invited}}",
+  "@khatamGroupInvitedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupConfirmTitle": "Create this group?",
+  "khatamGroupConfirmMode": "Mode",
+  "khatamGroupConfirmStart": "Start",
+  "khatamGroupConfirmEnd": "End",
+  "khatamGroupConfirmRange": "Target range",
+  "khatamGroupConfirmMembers": "Members",
+  "khatamGroupYouFirst": "You first",
+  "khatamGroupPeopleIncludingYou": "{count} people (including you)",
+  "@khatamGroupPeopleIncludingYou": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupConfirmJoin": "Joining",
+  "khatamGroupJoinAuto": "Automatic, no confirmation",
+  "khatamGroupJoinConfirm": "Members must confirm",
+  "khatamGroupBackToEdit": "Back to edit",
+  "khatamGroupMoreNames": "{names}, +{count} more",
+  "@khatamGroupMoreNames": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupCreatedSnack": "Group \"{name}\" created.",
+  "@khatamGroupCreatedSnack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupJoinedSnack": "You joined \"{name}\".",
+  "@khatamGroupJoinedSnack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupTwoWays": "Two ways to read",
+  "khatamGroupHaveInvite": "Have an invitation?",
+  "khatamGroupInviteTapHint": "Or tap the invite link — you'll join right away.",
+  "khatamGroupHistoryTitle": "Group history",
+  "khatamGroupGroupCount": "{count, plural, =1{1 group} other{{count} groups}}",
+  "@khatamGroupGroupCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupSeeAllHistory": "See all history",
+  "khatamGroupEnterCode": "Enter code",
+  "khatamGroupScanQr": "Scan QR",
+  "khatamGroupHeroTitle": "Khatam together",
+  "khatamGroupHeroSubtitle": "One khatam,\ntogether with the people closest to you",
+  "khatamGroupHeroBody": "Everyone reads at their own time and pace. Group progress is visible without watching each other.",
+  "khatamGroupCreateNew": "Create a new group",
+  "khatamGroupExampleMembers": "4 members, portions split",
+  "khatamGroupGroupProgress": "Group progress",
+  "khatamGroupLoadFailed": "Couldn't load the group",
+  "khatamGroupQrInvalid": "This QR isn't a Khatam group invite code.",
+  "khatamGroupEnterCodeManual": "Enter code manually",
+  "khatamGroupCameraPermission": "Camera access isn't allowed yet.\nOpen Settings to allow camera access, or enter the code manually.",
+  "khatamGroupNoCamera": "This device has no camera.\nUse the code manually to join.",
+  "khatamGroupCameraFailed": "Couldn't open the camera.\nTry again later or use the code manually.",
+  "khatamGroupConnecting": "Connecting…",
+  "khatamGroupScanHint": "Point the camera at the group QR",
+  "khatamGroupScanTitle": "Scan group QR",
+  "khatamGroupScanSubtitle": "Scan the invite code to join right away.",
+  "khatamGroupViewAnalytics": "View group analytics",
+  "khatamGroupWhoJoined": "Who joined the khatam",
+  "khatamGroupMemberCount": "{count, plural, =1{1 member} other{{count} members}}",
+  "@khatamGroupMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupHistoryReadOnly": "This history is just for remembering — nothing can be changed here.",
+  "khatamGroupDeleting": "Deleting…",
+  "khatamGroupDeletePermanent": "Delete permanently",
+  "khatamGroupDeleteGroupTitle": "Delete this group permanently?",
+  "khatamGroupDeleteHistoryBody": "This group's history will be gone for all members. This can't be undone.",
+  "khatamGroupDelete": "Delete",
+  "khatamGroupHistoryMeta": "{status} · {mode} · ended {date}",
+  "@khatamGroupHistoryMeta": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupProgressAtEnd": "progress at the end",
+  "khatamGroupSearchHistory": "Search groups in history",
+  "khatamGroupNoHistory": "No history yet",
+  "khatamGroupNoHistoryBody": "Groups you've joined will show up here with a summary of the journey.",
+  "khatamGroupNoHistoryMatch": "No matching groups",
+  "khatamGroupFinishReadingTitle": "Finish reading?",
+  "khatamGroupFinishReadingBody": "This portion will be marked done and saved. Make sure you've finished reading before continuing.",
+  "khatamGroupFinishAndSave": "Finish & save",
+  "khatamGroupNotYet": "Not yet",
+  "khatamGroupAnalyticsTitle": "Group analytics",
+  "khatamGroupAnalyticsLoadFailed": "Couldn't load group analytics",
+  "khatamGroupGroupKhatam": "Khatam group",
+  "khatamGroupDaysCount": "{count, plural, =1{1 day} other{{count} days}}",
+  "@khatamGroupDaysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupPortionDistribution": "Portion distribution",
+  "khatamGroupReadingTime": "Group reading time",
+  "khatamGroupMembers": "Members",
+  "khatamGroupMembersHint": "Tap a member to see the surahs and verses they've read.",
+  "khatamGroupSummary": "Group summary",
+  "khatamGroupReadTogether": "read together",
+  "khatamGroupCurrentStreak": "current streak",
+  "khatamGroupAvgPerDay": "average/day",
+  "khatamGroupJourneyEmpty": "The group's journey will appear once some reading is finished.",
+  "khatamGroupJourneyStarted": "The group just started — the journey is counted from {since}.",
+  "@khatamGroupJourneyStarted": {
+    "placeholders": {
+      "since": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupJourneyCompletion": "The group has completed {percent}% since {since}.",
+  "@khatamGroupJourneyCompletion": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "since": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupJourneyRise": "The group is up {delta} points since {since}, now at {percent}%.",
+  "@khatamGroupJourneyRise": {
+    "placeholders": {
+      "delta": {
+        "type": "int"
+      },
+      "since": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupNoProgress": "No progress recorded yet.",
+  "khatamGroupGroupCompletedPercent": "The group has completed {percent}%",
+  "@khatamGroupGroupCompletedPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupCumulativeProgress": "Cumulative progress",
+  "khatamGroupDailyCompletion": "Finished readings each day",
+  "khatamGroupStartedOn": "Just started on {since}",
+  "@khatamGroupStartedOn": {
+    "placeholders": {
+      "since": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupRecordedSince": "Recorded since {since}",
+  "@khatamGroupRecordedSince": {
+    "placeholders": {
+      "since": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupRiseSince": "Up {delta} points since {since}",
+  "@khatamGroupRiseSince": {
+    "placeholders": {
+      "delta": {
+        "type": "int"
+      },
+      "since": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupProgressEmpty": "Group progress will appear here once some reading is finished.",
+  "khatamGroupAllPortionsDone": "All portions are finished.",
+  "khatamGroupBreakdownRunning": "{percent}% done — {taken} portions in progress, {remaining} still waiting.",
+  "@khatamGroupBreakdownRunning": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "taken": {
+        "type": "int"
+      },
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupBreakdownWaiting": "{percent}% done — {remaining} portions still waiting their turn.",
+  "@khatamGroupBreakdownWaiting": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupStatusRunning": "In progress",
+  "khatamGroupStatusOpen": "Open",
+  "khatamGroupNoScheduledPortions": "No scheduled portions yet.",
+  "khatamGroupOfTotalDone": "of {total} portions done",
+  "@khatamGroupOfTotalDone": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupYou": "You",
+  "khatamGroupPortionsDoneTaken": "{done} portions done · {taken} claimed",
+  "@khatamGroupPortionsDoneTaken": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "taken": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupProgressHidden": "Progress hidden",
+  "khatamGroupNoReadings": "No readings recorded",
+  "khatamGroupPortionsOfDone": "{done}/{total} portions done",
+  "@khatamGroupPortionsOfDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupPortionsDone": "{count} portions done",
+  "@khatamGroupPortionsDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupPortionsVerses": "{portions} · {verses} verses",
+  "@khatamGroupPortionsVerses": {
+    "placeholders": {
+      "portions": {
+        "type": "String"
+      },
+      "verses": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupHost": "Host",
+  "khatamGroupWeeklyActivity": "Weekly activity",
+  "khatamGroupWeeklyActivityDetail": "{date} · {minutes} min",
+  "@khatamGroupWeeklyActivityDetail": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupConsistency": "Group consistency",
+  "khatamGroupPrevMonth": "Previous month",
+  "khatamGroupNextMonth": "Next month",
+  "khatamGroupMinutesRead": "{count} min read",
+  "@khatamGroupMinutesRead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupActiveDays": "{count} active days",
+  "@khatamGroupActiveDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupVersesOfTotal": "{count} of 6236 verses",
+  "@khatamGroupVersesOfTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupOfTarget": "of the total target",
+  "khatamGroupOpenSlotsCount": "{count} open portions",
+  "@khatamGroupOpenSlotsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupSlotsLeft": "{count} turns left",
+  "@khatamGroupSlotsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupNoData": "No data yet",
+  "khatamGroupBersamaRead": "{done} of {total} have read",
+  "@khatamGroupBersamaRead": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupUpcomingSlots": "Next turns",
+  "khatamGroupNoUpcoming": "No scheduled turns yet.",
+  "khatamGroupPeopleCount": "{count, plural, =1{1 person} other{{count} people}}",
+  "@khatamGroupPeopleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupJourney": "Group journey",
+  "khatamGroupAnalyticsSubtitle": "Progress, portion distribution, and member contributions",
+  "khatamGroupHostSettings": "Host settings",
+  "khatamGroupManageGroup": "Manage group",
+  "khatamGroupNameAndTarget": "Name and khatam target",
+  "khatamGroupInviteMembers": "Invite members",
+  "khatamGroupInviteMembersDesc": "Share a link so others can join the khatam",
+  "khatamGroupLeaveGroup": "Leave group",
+  "khatamGroupLeaveGroupDesc": "Stop taking part in this group",
+  "khatamGroupDeleteGroupPermanentDesc": "Delete the group for all members",
+  "khatamGroupRestored": "The group is restored and active again.",
+  "khatamGroupNoRanking": "Progress is shared without rankings",
+  "khatamGroupRegenerateTitle": "Rebuild the board?",
+  "khatamGroupRegenerateBody": "All open portions for tomorrow will be shared among active members. Today's portions and finished ones stay unchanged.",
+  "khatamGroupRegenerate": "Rebuild",
+  "khatamGroupLeaveTitle": "Leave this group?",
+  "khatamGroupLeaveBody": "You can join again with a new invite link. Progress you've recorded stays saved for you.",
+  "khatamGroupLeave": "Leave",
+  "khatamGroupMemberDetail": "Member details",
+  "khatamGroupReadings": "Readings",
+  "khatamGroupMemberSummary": "{done}/{total} portions done · {verses} verses",
+  "@khatamGroupMemberSummary": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "verses": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupPortionsTaken": "{count} portions claimed",
+  "@khatamGroupPortionsTaken": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupVersesRead": "{count} verses read",
+  "@khatamGroupVersesRead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupPageShort": "p. {page}",
+  "@khatamGroupPageShort": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupJuz": "Juz {juz}",
+  "@khatamGroupJuz": {
+    "placeholders": {
+      "juz": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupMemberProgressHidden": "This member hides their reading progress.",
+  "khatamGroupStopInvite": "Stop invites",
+  "khatamGroupStopInviteBody": "New members won't be able to join via QR, link, or this code. The group keeps running as usual.",
+  "khatamGroupInviteClosed": "Invites closed.",
+  "khatamGroupInviteReopened": "Invites reopened.",
+  "khatamGroupInviteClosedFor": "Invites for {label} are closed.",
+  "@khatamGroupInviteClosedFor": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupInviteExpiredFor": "Invites for {label} are no longer valid.",
+  "@khatamGroupInviteExpiredFor": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupShareInviteFor": "Share the QR, link, or code so others can join {label}.",
+  "@khatamGroupShareInviteFor": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupReopenInvite": "Reopen invites",
+  "khatamGroupThisGroup": "this group",
+  "khatamGroupPrivacyTitle": "Privacy",
+  "khatamGroupHideProgress": "Hide my progress from the group",
+  "khatamGroupHiddenBody": "Other members can't see your progress.",
+  "khatamGroupVisibleBody": "Other members can currently see your progress.",
+  "khatamGroupRotationBoard": "Rotation board",
+  "khatamGroupBoardActions": "Board filters & actions",
+  "khatamGroupBoardLabel": "ROTATION BOARD",
+  "khatamGroupMine": "Mine",
+  "khatamGroupFromStart": "From the start",
+  "khatamGroupFromEnd": "From the end",
+  "khatamGroupOpenSlotInfo": "Open portion info",
+  "khatamGroupRegenerating": "Rebuilding…",
+  "khatamGroupBoardSummary": "{total} portions · {done} done",
+  "@khatamGroupBoardSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupAllSlotsClaimed": "Every portion has a holder.",
+  "khatamGroupOpenSlotsRemaining": "{count} portions are still open to claim.",
+  "@khatamGroupOpenSlotsRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupTomorrow": "Tomorrow",
+  "khatamGroupDayNumber": "Day {day}",
+  "@khatamGroupDayNumber": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupDayMonth": "{day} {month}",
+  "@khatamGroupDayMonth": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupSlotCount": "{count, plural, =1{1 portion} other{{count} portions}}",
+  "@khatamGroupSlotCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupCompleted": "Done",
+  "khatamGroupYours": "Yours",
+  "khatamGroupTakeTurn": "Take this turn",
+  "khatamGroupNameUpdated": "Group name updated.",
+  "khatamGroupTargetUpdated": "Target date updated.",
+  "khatamGroupSettingsTitle": "Group settings",
+  "khatamGroupTargetDate": "Target date",
+  "khatamGroupTargetNotSet": "Not set yet",
+  "khatamGroupGroupName": "Group name",
+  "khatamGroupGroupComplete": "Group complete",
+  "khatamGroupKhatamComplete": "Alhamdulillah, khatam complete",
+  "khatamGroupGroupEnded": "This group has ended",
+  "khatamGroupProgress": "Progress",
+  "khatamGroupViewStats": "View statistics",
+  "khatamGroupDone": "Done",
+  "khatamGroupTodayDone": "Done today · Alhamdulillah",
+  "khatamGroupYourTurnActive": "Your turn is in progress",
+  "khatamGroupYourTurnMissed": "Missed — your turn",
+  "khatamGroupYourTurnToday": "Your turn today",
+  "khatamGroupYourTurnTomorrow": "Your turn tomorrow",
+  "khatamGroupYourTurnDay": "Your turn · Day {day}",
+  "@khatamGroupYourTurnDay": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupApproxTime": "± {start}–{end}",
+  "@khatamGroupApproxTime": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupExpectedTurn": "Estimated turn {start}–{end}",
+  "@khatamGroupExpectedTurn": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupDayDate": "Day {day} · {date}",
+  "@khatamGroupDayDate": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupDoneBeforeMidnight": "Done before 24:00 · {date}",
+  "@khatamGroupDoneBeforeMidnight": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupNoTurnToday": "No turn today",
+  "khatamGroupNoTurnTodayBody": "Nothing for you to read right now. Your next turn is in the list below.",
+  "khatamGroupKhatamSuccess": "Khatam complete!",
+  "khatamGroupKhatamTogetherDone": "Group khatam complete!",
+  "khatamGroupAllGroupPortionsDone": "Every portion in this group has been read. Alhamdulillah — nothing left to chase.",
+  "khatamGroupAllMembersDoneTogether": "Every member has finished the shared reading. Alhamdulillah — nothing left to chase.",
+  "khatamGroupGroupCompleted": "Group complete",
+  "khatamGroupMyTurnDone": "My turns done",
+  "khatamGroupAllYourTurnsRead": "All your turns are read",
+  "khatamGroupAllYourTurnsReadBody": "No turns left for you today. Alhamdulillah — rest easy until the next turn comes.",
+  "khatamGroupSuffixAlreadyComplete": " · already complete",
+  "khatamGroupSuffixAlreadyEnded": " · already ended",
+  "khatamGroupSuffixPastTarget": " · past the target",
+  "khatamGroupHeaderMeta": "{mode} · target {target}{suffix}",
+  "@khatamGroupHeaderMeta": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      },
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupHeaderMetaShort": "{mode} · target {target}",
+  "@khatamGroupHeaderMetaShort": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupDeleteGroupBody": "Group \"{name}\" will be deleted for all members. This can't be undone.",
+  "@khatamGroupDeleteGroupBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupSeeAllTurns": "See all turns",
+  "khatamGroupGroupArchived": "This group is archived",
+  "khatamGroupArchivedBody": "Reading history is still saved. Restore it to continue together again.",
+  "khatamGroupRestoreGroup": "Restore group",
+  "khatamGroupGroupLoadFailed": "Couldn't load the group",
+  "khatamGroupSlotMeta": "Portion {day} · {date} · {start}–{end}",
+  "@khatamGroupSlotMeta": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupTake": "Claim",
+  "khatamGroupOpenSlotsTitle": "Open portions ({count})",
+  "@khatamGroupOpenSlotsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupOpenSlots": "Open portions",
+  "khatamGroupPageRange": "p. {start}–{end}",
+  "@khatamGroupPageRange": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupPageSingle": "p. {page}",
+  "@khatamGroupPageSingle": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupShareReading": "Share reading",
+  "khatamGroupHolderAndDate": "{holder} · {date}",
+  "@khatamGroupHolderAndDate": {
+    "placeholders": {
+      "holder": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupViewReading": "View reading",
+  "khatamGroupContinueReading": "Continue reading",
+  "khatamGroupHistoryCardMeta": "{mode} · {count} members · {date}",
+  "@khatamGroupHistoryCardMeta": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupPortionsOf": "{done} of {total} portions",
+  "@khatamGroupPortionsOf": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupInvitationsForYou": "INVITATIONS FOR YOU · {count}",
+  "@khatamGroupInvitationsForYou": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupInvitationsForYouShort": "INVITATIONS FOR YOU",
+  "khatamGroupInvitedYouTo": "Invited you to \"{name}\"",
+  "@khatamGroupInvitedYouTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupTargetLabel": "Target {date}",
+  "@khatamGroupTargetLabel": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupAcceptInvitation": "Accept invitation",
+  "khatamGroupDecline": "Decline",
+  "khatamGroupAccept": "Accept",
+  "khatamGroupCancelGroupTitle": "Cancel the group?",
+  "khatamGroupCancelGroupBody": "Group \"{name}\" will be deleted permanently for all members. This can't be undone.",
+  "@khatamGroupCancelGroupBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupCancelGroup": "Cancel group",
+  "khatamGroupWaitingRoom": "WAITING ROOM",
+  "khatamGroupModeTarget": "{mode} · target {date}",
+  "@khatamGroupModeTarget": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupReload": "Reload",
+  "khatamGroupInviteExpired": "Invites expired",
+  "khatamGroupInviteClosedNote": "Invites closed — new members can't join anymore.",
+  "khatamGroupInviteExpiredNote": "Invites expired — new members can't join anymore.",
+  "khatamGroupAskScanQr": "Ask them to scan this QR.",
+  "khatamGroupCodeCopied": "Code copied.",
+  "khatamGroupLinkCopied": "Link copied.",
+  "khatamGroupMemberReadiness": "Member readiness",
+  "khatamGroupReadyCount": "{count} ready",
+  "@khatamGroupReadyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupWaitingCount": "{count} waiting",
+  "@khatamGroupWaitingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupAutoStart": "Starts automatically",
+  "khatamGroupAutoStartBody": "The group starts on its own on this date — you don't need to press anything.",
+  "khatamGroupStarting": "Starting…",
+  "khatamGroupStartNow": "Start now",
+  "khatamGroupWaitingSchedule": "Still waiting for the schedule",
+  "khatamGroupAutoStartOn": "The group will start on its own on {date}.",
+  "@khatamGroupAutoStartOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupStartGroup": "Start group now",
+  "khatamGroupNeedOneMember": "One more member needed",
+  "khatamGroupNeedOneMemberBody": "At least one member besides you must confirm before the group can start.",
+  "khatamGroupUnconfirmedCount": "{count, plural, =1{1 member hasn't confirmed} other{{count} members haven't confirmed}}",
+  "@khatamGroupUnconfirmedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupUnconfirmedTitle": "Some members haven't confirmed",
+  "khatamGroupUnconfirmedBody": "Look for members with a clock icon above — they haven't accepted the invitation yet.",
+  "khatamGroupStartWithoutPending": "You can start now; they simply won't take part.",
+  "khatamGroupTurnsAuto": "Turns are split automatically",
+  "khatamGroupTurnsAutoBody": "Turns are split automatically once the group starts.",
+  "khatamGroupFull30Juz": "Full 30-juz khatam",
+  "khatamGroupPeopleHere": "{count} people are here",
+  "@khatamGroupPeopleHere": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupReadingTarget": "Reading target",
+  "khatamGroupDeadline": "Deadline",
+  "khatamGroupGroupStartedOn": "Group starts {date}",
+  "@khatamGroupGroupStartedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupWaitingHost": "Waiting for the host to start the group",
+  "khatamGroupRunsAutomatically": "Runs automatically on that date.",
+  "khatamGroupPageOpens": "The group page opens by itself once it starts.",
+  "khatamGroupRemainingDaysMeta": "{date} · {days} days left",
+  "@khatamGroupRemainingDaysMeta": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupNotConfirmed": "Not confirmed",
+  "khatamGroupPendingStartNote": "They haven't accepted the invitation yet. If you start now, they won't take part.",
+  "khatamGroupMember": "Member",
+  "khatamGroupHidden": "Hidden",
+  "khatamGroupHowItWorks": "How it works",
+  "khatamGroupWhenToChoose": "When to choose this",
+  "khatamGroupModeLockedInfo": "The mode is locked after the group is created — it can't be changed.",
+  "khatamGroupModeRelaySheetDesc": "The whole Qur'an is divided into several portions, one portion for each member.",
+  "khatamGroupModeRelaySheetSchedule": "Each portion has its own schedule — you read your part anytime within its window, no need to wait for others.",
+  "khatamGroupModeRelaySheetRelay": "Several members can read on the same day because their portions differ. Unclaimed portions can be taken by another member through relay.",
+  "khatamGroupModeRelaySheetWhen": "Great for families or friends who want to complete one full khatam without everyone reading at the same time.",
+  "khatamGroupModeTogetherSheetRange": "You agree on one range, e.g. Juz 30.",
+  "khatamGroupModeTogetherSheetBody": "All members read the same part — no portion splitting, no turns.",
+  "khatamGroupModeTogetherSheetProgress": "Progress is counted as one group number: how many members finished that day's reading out of the total.",
+  "khatamGroupModeTogetherSheetWhen": "Great for groups that want to move in step on the same part, e.g. one juz per week.",
+  "khatamGroupNoPrayerData": "No reading sessions with timestamps yet. The time distribution appears once members start reading in group sessions.",
+  "khatamGroupPrimeTime": "Prime time",
+  "khatamGroupReadingDuration": "Reading duration",
+  "khatamGroupMinutes": "{count} min",
+  "@khatamGroupMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupNoWeeklyActivity": "No reading minutes recorded this week.",
+  "khatamGroupMinutesReadTogether": "minutes read together",
+  "khatamGroupWeekdayDate": "{day}, {date}",
+  "@khatamGroupWeekdayDate": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamGroupJoinWithCode": "Join with a code",
+  "khatamGroupJoinWithCodeBody": "Enter the group's unique code to join.",
+  "khatamGroupOnlyTurn": "This is your only turn right now",
+  "khatamGroupNearestTurn": "Nearest turn · swipe to see the others",
+  "khatamGroupOldestTurn": "Oldest turn here · swipe for newer ones",
+  "khatamGroupSwipeMissed": "Swipe left or right to see missed schedules",
+  "khatamGroupOpenRelayBody": "An open portion is a reading share not held by any member, so anyone can help read it.",
+  "khatamGroupOpenRelayReason": "A portion becomes open when it has no holder (for example, a member left the group) or when it was missed and not finished by its daily deadline.",
+  "khatamGroupRegenerateInfo": "Share all of tomorrow's open portions among all active members, adjusting the portion count to those still in the group.",
+  "khatamGroupUnitMinutes": "min",
+  "khatamGroupUnitPortions": "portions",
+  "khatamGroupUnitPeople": "people",
+  "khatamGroupUnitDays": "days",
+  "khatamGroupInvolved": "involved",
+  "khatamGroupLongest": "longest",
+  "khatamGroupDoneShort": "done",
+  "khatamGroupMinutesLabel": "min read",
+  "khatamGroupActiveDaysLabel": "active days",
+  "khatamGroupStatPortionsDone": "portions done",
+  "khatamGroupStatPortionsTaken": "portions claimed",
+  "khatamGroupStatVersesRead": "verses read",
+  "khatamGroupYesterday": "Yesterday",
+  "khatamGroupDaysAgo": "{count, plural, =1{1 day ago} other{{count} days ago}}",
+  "@khatamGroupDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "khatamGroupTypeToConfirm": "Type {keyword} to confirm.",
+  "@khatamGroupTypeToConfirm": {
+    "placeholders": {
+      "keyword": {
+        "type": "String"
+      }
+    }
   }
 }

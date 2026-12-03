@@ -15,6 +15,7 @@ import '../../../domain/entities/khatam_relay_board.dart';
 import '../../../domain/entities/khatam_relay_slot.dart';
 import '../../../domain/repositories/khatam_group_repository.dart';
 import '../../bloc/rotation_board/group_rotation_board_bloc.dart';
+import '../../l10n/khatam_group_labels.dart';
 import '../../widgets/group_member_avatar.dart';
 import '../../widgets/open_relay_info.dart';
 
@@ -128,7 +129,10 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
       listener: (context, state) {
         final message = state.error ?? state.message;
         if (message == null || message.isEmpty) return;
-        QfSnackBar.show(context, message);
+        QfSnackBar.show(
+          context,
+          localizedKhatamGroupMessage(context.l10n, message),
+        );
       },
       child: Scaffold(
         backgroundColor: colors.paper,
@@ -141,7 +145,7 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
             onPressed: () => context.pop(),
           ),
           title: Text(
-            'Papan giliran',
+            context.l10n.khatamGroupRotationBoard,
             style: typography.heading.copyWith(
               color: colors.ink,
               fontWeight: FontWeight.w600,
@@ -240,12 +244,10 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
   Future<void> _confirmRegenerate(BuildContext context) async {
     final confirmed = await QfNativeConfirmDialog.show(
       context: context,
-      title: 'Susun ulang papan?',
-      message:
-          'Seluruh bagian terbuka untuk hari esok akan dibagikan ke anggota '
-          'aktif. Bagian hari ini dan yang sudah selesai tidak berubah.',
-      confirmLabel: 'Susun ulang',
-      cancelLabel: 'Batal',
+      title: context.l10n.khatamGroupRegenerateTitle,
+      message: context.l10n.khatamGroupRegenerateBody,
+      confirmLabel: context.l10n.khatamGroupRegenerate,
+      cancelLabel: context.l10n.commonCancel,
     );
     if (confirmed != true || !context.mounted) return;
     context.read<GroupRotationBoardBloc>().add(const RegenerateBoard());
@@ -253,7 +255,7 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
 
   void _take(BuildContext context, KhatamRelaySlot slot) {
     context.read<GroupRotationBoardBloc>().add(TakeRelaySlotFromBoard(slot.id));
-    QfSnackBar.success(context, 'Giliran diambil. Sekarang milikmu.');
+    QfSnackBar.success(context, context.l10n.khatamGroupMessageSlotTaken);
   }
 
   /// Terapkan satu pilihan filter dan muat ulang papan dari halaman 1.
@@ -368,7 +370,7 @@ class _BoardMenuState extends State<_BoardMenu> {
       onCanceled: () {
         if (_draft != widget.filter) widget.onFilter(_draft);
       },
-      tooltip: 'Filter & aksi papan',
+      tooltip: context.l10n.khatamGroupBoardActions,
       offset: const Offset(0, 6),
       constraints: const BoxConstraints(minWidth: 252.0),
       icon: Icon(
@@ -503,7 +505,7 @@ class _BoardMenuPanel extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'PAPAN GILIRAN',
+                    context.l10n.khatamGroupBoardLabel,
                     style: typography.caption.copyWith(
                       color: colors.faint,
                       fontSize: 10.5,
@@ -530,26 +532,26 @@ class _BoardMenuPanel extends StatelessWidget {
         ),
         _ToggleItem(
           icon: LucideIcons.calendarDays,
-          label: 'Hari ini',
+          label: context.l10n.coreTodayLabel,
           checked: draft.isToday,
           onTap: onToggleToday,
         ),
         _ToggleItem(
           icon: LucideIcons.userRound,
-          label: 'Milik saya',
+          label: context.l10n.khatamGroupMine,
           checked: draft.isMine,
           onTap: onToggleMine,
         ),
         const Divider(height: 1.0),
         _ToggleItem(
           icon: LucideIcons.arrowUpWideNarrow,
-          label: 'Dari awal',
+          label: context.l10n.khatamGroupFromStart,
           checked: draft.sort == 'oldest',
           onTap: () => onSetSort('oldest'),
         ),
         _ToggleItem(
           icon: LucideIcons.arrowDownWideNarrow,
-          label: 'Dari akhir',
+          label: context.l10n.khatamGroupFromEnd,
           checked: draft.sort == 'newest',
           onTap: () => onSetSort('newest'),
         ),
@@ -557,13 +559,15 @@ class _BoardMenuPanel extends StatelessWidget {
           const Divider(height: 1.0),
           _ActionItem(
             icon: LucideIcons.info,
-            label: 'Info bagian terbuka',
+            label: context.l10n.khatamGroupOpenSlotInfo,
             onTap: onInfo,
           ),
           if (canRegenerate)
             _ActionItem(
               icon: LucideIcons.refreshCw,
-              label: isRegenerating ? 'Menyusun ulang…' : 'Susun ulang',
+              label: isRegenerating
+                  ? context.l10n.khatamGroupRegenerating
+                  : context.l10n.khatamGroupRegenerate,
               enabled: !isRegenerating,
               onTap: onRegenerate,
             ),
@@ -699,7 +703,7 @@ class _BoardSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '$total bagian · $done selesai',
+          context.l10n.khatamGroupBoardSummary(total, done),
           style: typography.heading.copyWith(
             color: colors.ink,
             fontWeight: FontWeight.w700,
@@ -710,8 +714,8 @@ class _BoardSummary extends StatelessWidget {
         const SizedBox(height: 4.0),
         Text(
           open == 0
-              ? 'Semua bagian sudah ada pemegangnya.'
-              : '$open bagian masih terbuka untuk diambil.',
+              ? context.l10n.khatamGroupAllSlotsClaimed
+              : context.l10n.khatamGroupOpenSlotsRemaining(open),
           style: typography.body.copyWith(
             color: colors.muted,
             fontSize: 13.0,
@@ -729,21 +733,6 @@ class _DayHeader extends StatelessWidget {
 
   const _DayHeader({required this.day});
 
-  static const List<String> _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agt',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-
   @override
   Widget build(BuildContext context) {
     final typography = context.typography;
@@ -755,13 +744,13 @@ class _DayHeader extends StatelessWidget {
 
     final String primary;
     if (diff == 0) {
-      primary = 'Hari ini';
+      primary = context.l10n.coreTodayLabel;
     } else if (diff == 1) {
-      primary = 'Besok';
+      primary = context.l10n.khatamGroupTomorrow;
     } else {
-      primary = 'Hari ${day.slots.first.dayNumber}';
+      primary = context.l10n.khatamGroupDayNumber(day.slots.first.dayNumber);
     }
-    final dateLabel = '${date.day} ${_months[date.month - 1]}';
+    final dateLabel = khatamGroupShortDate(context.l10n, date);
 
     // Hari dianggap "tuntas" bila seluruh porsinya berstatus `done`.
     final allDone = day.slots.isNotEmpty && day.slots.every((s) => s.isDone);
@@ -788,7 +777,7 @@ class _DayHeader extends StatelessWidget {
         const Spacer(),
         if (!allDone)
           Text(
-            '${day.slots.length} bagian',
+            context.l10n.khatamGroupSlotCount(day.slots.length),
             style: typography.caption.copyWith(
               color: colors.faint,
               fontSize: 12.0,
@@ -820,7 +809,7 @@ class _DayCompleteBadge extends StatelessWidget {
           Icon(LucideIcons.check, size: 12.0, color: colors.accent),
           const SizedBox(width: 4.0),
           Text(
-            'Tuntas',
+            context.l10n.khatamGroupCompleted,
             style: typography.caption.copyWith(
               color: colors.accent,
               fontWeight: FontWeight.w600,
@@ -990,7 +979,9 @@ class _TimelineRow extends StatelessWidget {
                       const SizedBox(width: 6.0),
                       Expanded(
                         child: Text(
-                          _isMine ? 'Milikmu' : slot.holderLabel,
+                          _isMine
+                              ? context.l10n.khatamGroupYours
+                              : slot.localizedHolderLabel(context.l10n),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: typography.caption.copyWith(
@@ -1179,7 +1170,7 @@ class _MineChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
       ),
       child: Text(
-        'Milikmu',
+        context.l10n.khatamGroupYours,
         style: typography.caption.copyWith(
           color: colors.accent,
           fontWeight: FontWeight.w600,
@@ -1218,7 +1209,7 @@ class _TakeInline extends StatelessWidget {
           Icon(LucideIcons.hand, size: 15.0, color: colors.ink),
           const SizedBox(width: 7.0),
           Text(
-            'Ambil giliran ini',
+            context.l10n.khatamGroupTakeTurn,
             style: typography.body.copyWith(
               color: colors.ink,
               fontWeight: FontWeight.w600,

@@ -79,7 +79,7 @@ class _GroupCompletionGateState extends State<GroupCompletionGate> {
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: false,
-      barrierLabel: 'Grup selesai',
+      barrierLabel: context.l10n.khatamGroupGroupComplete,
       // Sama dengan overlay milestone & jadwal personal selesai.
       barrierColor: Colors.black.withValues(alpha: 0.78),
       transitionDuration: const Duration(milliseconds: 320),
@@ -122,13 +122,12 @@ class _GroupCompletionGateState extends State<GroupCompletionGate> {
 
   Future<void> _confirmDelete(BuildContext dialogContext) async {
     final bloc = context.read<GroupDetailBloc>();
+    final l10n = dialogContext.l10n;
     final confirmed = await QfNativeConfirmDialog.show(
       context: dialogContext,
-      title: 'Hapus grup permanen?',
-      message:
-          'Riwayat grup ini akan hilang untuk semua anggota. '
-          'Tindakan ini tidak bisa dibatalkan.',
-      confirmLabel: 'Hapus',
+      title: l10n.khatamGroupDeleteGroupTitle,
+      message: l10n.khatamGroupDeleteHistoryBody,
+      confirmLabel: l10n.khatamGroupDelete,
       isDestructive: true,
     );
     if (confirmed != true || !dialogContext.mounted) return;
@@ -181,6 +180,7 @@ class _CompletionCard extends StatelessWidget {
           builder: (context) {
             final colors = context.colors;
             final typography = context.typography;
+            final l10n = context.l10n;
             final isFull = group.collectiveProgressPercent >= 100;
 
             return SafeArea(
@@ -218,8 +218,8 @@ class _CompletionCard extends StatelessWidget {
                         const SizedBox(height: QurafySpacing.space6),
                         Text(
                           isFull
-                              ? 'Alhamdulillah, khatam tuntas'
-                              : 'Grup ini sudah berakhir',
+                              ? l10n.khatamGroupKhatamComplete
+                              : l10n.khatamGroupGroupEnded,
                           textAlign: TextAlign.center,
                           style: typography.heading.copyWith(
                             fontSize: 24.0,
@@ -244,14 +244,14 @@ class _CompletionCard extends StatelessWidget {
                             Expanded(
                               child: _Stat(
                                 value: '${group.collectiveProgressPercent}%',
-                                label: 'Progres',
+                                label: l10n.khatamGroupProgress,
                               ),
                             ),
                             _Divider(color: light.withValues(alpha: 0.12)),
                             Expanded(
                               child: _Stat(
                                 value: '${group.memberCount}',
-                                label: 'Anggota',
+                                label: l10n.khatamGroupMembers,
                               ),
                             ),
                           ],
@@ -261,7 +261,7 @@ class _CompletionCard extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             _OverlayAction(
-                              label: 'Lihat statistik',
+                              label: l10n.khatamGroupViewStats,
                               onTap: onOpenStats,
                             ),
                             Container(
@@ -270,7 +270,7 @@ class _CompletionCard extends StatelessWidget {
                               color: light.withValues(alpha: 0.16),
                             ),
                             _OverlayAction(
-                              label: 'Selesai',
+                              label: l10n.khatamGroupDone,
                               icon: LucideIcons.check,
                               onTap: onFinish,
                               emphasized: true,
@@ -281,7 +281,7 @@ class _CompletionCard extends StatelessWidget {
                           const SizedBox(height: QurafySpacing.space4),
                           Center(
                             child: _OverlayAction(
-                              label: 'Hapus permanen grup',
+                              label: l10n.khatamGroupDeletePermanent,
                               icon: LucideIcons.trash2,
                               onTap: onDelete!,
                             ),

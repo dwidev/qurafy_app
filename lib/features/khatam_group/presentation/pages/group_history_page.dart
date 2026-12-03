@@ -60,7 +60,7 @@ class _GroupHistoryPageState extends State<GroupHistoryPage> {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Riwayat grup',
+          context.l10n.khatamGroupHistoryTitle,
           style: context.typography.heading.copyWith(
             color: colors.ink,
             fontWeight: FontWeight.w600,
@@ -154,7 +154,7 @@ class _SearchField extends StatelessWidget {
       controller: controller,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
-      hint: 'Cari grup di riwayat',
+      hint: context.l10n.khatamGroupSearchHistory,
       prefixIcon: Icon(LucideIcons.search, size: 18.0, color: colors.faint),
       style: typography.body.copyWith(color: colors.ink, fontSize: 14.5),
       contentPadding: const EdgeInsets.symmetric(
@@ -192,7 +192,7 @@ class _HistoryEmpty extends StatelessWidget {
             ),
             const SizedBox(height: QurafySpacing.space4),
             Text(
-              'Belum ada riwayat',
+              context.l10n.khatamGroupNoHistory,
               style: typography.heading.copyWith(
                 color: colors.ink,
                 fontWeight: FontWeight.w600,
@@ -201,8 +201,7 @@ class _HistoryEmpty extends StatelessWidget {
             ),
             const SizedBox(height: QurafySpacing.space2),
             Text(
-              'Grup yang pernah kamu ikuti akan muncul di sini beserta '
-              'ringkasan perjalanannya.',
+              context.l10n.khatamGroupNoHistoryBody,
               textAlign: TextAlign.center,
               style: typography.caption.copyWith(
                 color: colors.muted,
@@ -235,7 +234,7 @@ class _HistoryNoMatch extends StatelessWidget {
             Icon(LucideIcons.searchX, size: 30.0, color: colors.faint),
             const SizedBox(height: QurafySpacing.space3),
             Text(
-              'Tak ada grup yang cocok',
+              context.l10n.khatamGroupNoHistoryMatch,
               style: typography.body.copyWith(
                 color: colors.muted,
                 fontSize: 14.0,

@@ -14,6 +14,7 @@ import '../../../domain/usecases/join_group_use_case.dart';
 import '../../../domain/usecases/leave_group_use_case.dart';
 import 'my_group_event.dart';
 import 'my_group_state.dart';
+import '../../l10n/khatam_group_labels.dart';
 
 /// BLoC tab "Bareng": satu grup milik pengguna (atau kosong).
 ///
@@ -127,7 +128,7 @@ class MyGroupBloc extends Bloc<MyGroupEvent, MyGroupState> {
           group: joined.group,
           // Snackbar netral tanpa push bila pembagian porsi dihitung ulang.
           message: joined.portionsRecalculated
-              ? 'Pembagian porsi diperbarui.'
+              ? KhatamGroupMessage.portionsRecalculated
               : null,
         ),
       ),

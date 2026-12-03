@@ -30,6 +30,7 @@ import '../../../domain/usecases/watch_group_changed_use_case.dart';
 import '../../../domain/usecases/watch_group_session_created_use_case.dart';
 import 'group_detail_event.dart';
 import 'group_detail_state.dart';
+import '../../l10n/khatam_group_labels.dart';
 
 /// BLoC Detail grup (Estafet) — dipakai Detail, lobby, pengaturan, privasi.
 ///
@@ -477,7 +478,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
           // Kabarkan juga agar layar lain (mis. Papan giliran) membuangnya.
           _takeNotifier.announceTaken(groupId: groupId, slotId: event.slotId);
           await _fetch(emit);
-          emit(state.copyWith(message: 'Giliran diambil. Sekarang milikmu.'));
+          emit(state.copyWith(message: KhatamGroupMessage.slotTaken));
         } else {
           _emitFailure(emit, failure);
         }
@@ -496,7 +497,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
             state,
             slotId: event.slotId,
             slot: taken,
-          ).copyWith(message: 'Giliran diambil. Sekarang milikmu.'),
+          ).copyWith(message: KhatamGroupMessage.slotTaken),
         );
       },
     );
@@ -536,7 +537,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
           openRelayPage: 0,
           openRelayHasNextPage: true,
           clearError: true,
-          message: 'Papan giliran dibangun ulang untuk hari-hari berikutnya.',
+          message: KhatamGroupMessage.boardRegenerated,
         ),
       );
       await _loadOpenSlotsPage(emit, page: 1, initial: true);
@@ -611,7 +612,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
         state.copyWith(
           isActionInProgress: false,
           deleted: true,
-          message: 'Grup dihapus permanen.',
+          message: KhatamGroupMessage.groupDeleted,
         ),
       );
     });

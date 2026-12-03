@@ -7,7 +7,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
-import '../../../../core/utils/date_formatters.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
@@ -18,6 +17,7 @@ import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_archive_summary.dart';
 import '../../domain/entities/khatam_group_member.dart';
 import '../bloc/history/group_history_bloc.dart';
+import '../l10n/khatam_group_labels.dart';
 import '../widgets/group_history_skeleton.dart';
 
 /// Layar **Detail riwayat grup** — perjalanan satu grup lampau.
@@ -59,7 +59,7 @@ class _HistoryDetailView extends StatelessWidget {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Riwayat grup',
+          context.l10n.khatamGroupHistoryTitle,
           style: typography.heading.copyWith(
             color: colors.ink,
             fontWeight: FontWeight.w600,
@@ -70,7 +70,10 @@ class _HistoryDetailView extends StatelessWidget {
       body: BlocListener<GroupHistoryDetailBloc, GroupHistoryDetailState>(
         listenWhen: (previous, current) => current.deleted && !previous.deleted,
         listener: (context, _) {
-          QfSnackBar.success(context, 'Grup dihapus permanen.');
+          QfSnackBar.success(
+            context,
+            context.l10n.khatamGroupMessageGroupDeleted,
+          );
           context.go(AppRouter.khatamGroupHistoryPath);
         },
         child: BlocBuilder<GroupHistoryDetailBloc, GroupHistoryDetailState>(
@@ -110,6 +113,7 @@ class _HistoryBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -147,7 +151,7 @@ class _HistoryBody extends StatelessWidget {
 
         // ── Aksi tunggal: buka analitik grup ini. ───────────────────────
         QfButton(
-          label: 'Lihat analitik grup',
+          label: l10n.khatamGroupViewAnalytics,
           icon: LucideIcons.chartNoAxesColumn,
           variant: QfButtonVariant.secondary,
           size: QfButtonSize.lg,
@@ -165,11 +169,11 @@ class _HistoryBody extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space6),
 
         // ── Anggota yang ikut. ───────────────────────────────────────────
-        const QfSectionLabel('Yang ikut khatam'),
+        QfSectionLabel(l10n.khatamGroupWhoJoined),
         const SizedBox(height: QurafySpacing.space3),
         if (members.isEmpty)
           Text(
-            '${group.memberCount} anggota',
+            l10n.khatamGroupMemberCount(group.memberCount),
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 13.0,
@@ -195,8 +199,7 @@ class _HistoryBody extends StatelessWidget {
             const SizedBox(width: 8.0),
             Expanded(
               child: Text(
-                'Riwayat ini hanya untuk dikenang — tak ada yang bisa diubah '
-                'dari sini.',
+                l10n.khatamGroupHistoryReadOnly,
                 style: typography.caption.copyWith(
                   color: colors.faint,
                   fontSize: 12.0,
@@ -211,7 +214,9 @@ class _HistoryBody extends StatelessWidget {
         if (group.viewerIsHost) ...[
           const SizedBox(height: QurafySpacing.space6),
           QfButton(
-            label: isDeleting ? 'Menghapus…' : 'Hapus permanen grup',
+            label: isDeleting
+                ? l10n.khatamGroupDeleting
+                : l10n.khatamGroupDeleteGroupPermanentDesc,
             icon: LucideIcons.trash2,
             variant: QfButtonVariant.destructive,
             size: QfButtonSize.md,
@@ -226,11 +231,9 @@ class _HistoryBody extends StatelessWidget {
   Future<void> _confirmDelete(BuildContext context) async {
     final confirmed = await QfNativeConfirmDialog.show(
       context: context,
-      title: 'Hapus grup permanen?',
-      message:
-          'Riwayat grup ini akan hilang untuk semua anggota. '
-          'Tindakan ini tidak bisa dibatalkan.',
-      confirmLabel: 'Hapus',
+      title: context.l10n.khatamGroupDeleteGroupTitle,
+      message: context.l10n.khatamGroupDeleteHistoryBody,
+      confirmLabel: context.l10n.khatamGroupDelete,
       isDestructive: true,
     );
     if (confirmed != true || !context.mounted) return;
@@ -250,6 +253,7 @@ class _StatusLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final isDone =
         summary.status == KhatamGroupArchiveStatus.completed &&
@@ -266,8 +270,11 @@ class _StatusLine extends StatelessWidget {
         const SizedBox(width: 7.0),
         Flexible(
           child: Text(
-            '${summary.statusLabel} · ${group.mode.label} · '
-            'berakhir ${formatShortDate(group.targetDate)}',
+            l10n.khatamGroupHistoryMeta(
+              summary.localizedStatusLabel(l10n),
+              group.mode.localizedLabel(l10n),
+              khatamGroupShortDate(l10n, group.targetDate),
+            ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: typography.caption.copyWith(
@@ -293,6 +300,7 @@ class _HistoryEndCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
     final clamped = percent.clamp(0, 100) / 100.0;
     final isDone =
         summary.status == KhatamGroupArchiveStatus.completed &&
@@ -316,7 +324,7 @@ class _HistoryEndCard extends StatelessWidget {
                 // Label status sentence case, w500, tanpa tracking: penunjuk
                 // keadaan tidak perlu kapital berspasi untuk terbaca.
                 child: Text(
-                  summary.statusLabel,
+                  summary.localizedStatusLabel(l10n),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.label.copyWith(
@@ -347,7 +355,7 @@ class _HistoryEndCard extends StatelessWidget {
               const SizedBox(width: 10.0),
               Expanded(
                 child: Text(
-                  'kemajuan saat berakhir',
+                  l10n.khatamGroupProgressAtEnd,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(

@@ -11,6 +11,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 
 import '../../domain/entities/group_invite_code.dart';
 import '../../domain/entities/khatam_group.dart';
@@ -130,7 +131,7 @@ class _ScanQrPageState extends State<ScanQrPage>
       if (!_errorIsQrMismatch) HapticFeedback.heavyImpact();
       if (mounted) {
         setState(() {
-          _error = 'QR ini bukan kode undangan grup Khatam.';
+          _error = context.l10n.khatamGroupQrInvalid;
           _errorIsQrMismatch = true;
         });
       }
@@ -194,7 +195,7 @@ class _ScanQrPageState extends State<ScanQrPage>
               controller: _controller,
               onDetect: _onDetect,
               errorBuilder: (context, error) {
-                _reportCameraError(error);
+                _reportCameraError(error, context.l10n);
                 return const _CameraBackdrop();
               },
               // Isi latar layar tanpa distorsi.
@@ -242,7 +243,7 @@ class _ScanQrPageState extends State<ScanQrPage>
                       variant: QfButtonVariant.secondary,
                       size: QfButtonSize.lg,
                       icon: LucideIcons.keyRound,
-                      label: 'Masukkan kode manual',
+                      label: context.l10n.khatamGroupEnterCodeManual,
                       expand: true,
                     ),
                   ),
@@ -264,25 +265,25 @@ class _ScanQrPageState extends State<ScanQrPage>
     });
   }
 
-  String _cameraErrorLabel(MobileScannerException error) {
+  String _cameraErrorLabel(
+    MobileScannerException error,
+    AppLocalizations l10n,
+  ) {
     if (error.errorCode == MobileScannerErrorCode.permissionDenied) {
-      return 'Akses kamera belum diizinkan.\nBuka Pengaturan untuk '
-          'mengizinkan kamera, atau masukkan kode manual.';
+      return l10n.khatamGroupCameraPermission;
     }
     // Perangkat tanpa kamera (atau kamera tak didukung) → mobile_scanner
     // memetakan `MOBILE_SCANNER_NO_CAMERA_ERROR` ke `unsupported`.
     if (error.errorCode == MobileScannerErrorCode.unsupported) {
-      return 'Perangkat ini tidak memiliki kamera.\nGunakan kode manual '
-          'untuk bergabung.';
+      return l10n.khatamGroupNoCamera;
     }
-    return 'Kamera tidak dapat dibuka.\nCoba lagi nanti atau gunakan kode '
-        'manual.';
+    return l10n.khatamGroupCameraFailed;
   }
 
   /// Dipanggil dari `errorBuilder` (saat build) — jadi setter flag dilakukan di
   /// frame berikutnya, bukan `setState` langsung di dalam build.
-  void _reportCameraError(MobileScannerException error) {
-    final label = _cameraErrorLabel(error);
+  void _reportCameraError(MobileScannerException error, AppLocalizations l10n) {
+    final label = _cameraErrorLabel(error, l10n);
     if (_cameraErrorMessage == label) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() => _cameraErrorMessage = label);
@@ -325,7 +326,7 @@ class _StatusMessage extends StatelessWidget {
           ),
           const SizedBox(width: QurafySpacing.space2),
           Text(
-            'Menghubungkan…',
+            context.l10n.khatamGroupConnecting,
             style: typography.body.copyWith(
               color: Colors.white,
               fontSize: 14.0,
@@ -382,7 +383,7 @@ class _StatusMessage extends StatelessWidget {
     }
 
     return Text(
-      'Arahkan kamera ke QR grup',
+      context.l10n.khatamGroupScanHint,
       textAlign: TextAlign.center,
       style: typography.body.copyWith(
         color: Colors.white,
@@ -513,7 +514,7 @@ class _TopBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Scan QR grup',
+                  context.l10n.khatamGroupScanTitle,
                   style: typography.heading.copyWith(
                     color: Colors.white,
                     fontSize: 18.0,
@@ -522,7 +523,7 @@ class _TopBar extends StatelessWidget {
                 ),
                 const SizedBox(height: 1.0),
                 Text(
-                  'Pindai kode undangan untuk langsung bergabung.',
+                  context.l10n.khatamGroupScanSubtitle,
                   style: typography.caption.copyWith(
                     color: Colors.white.withValues(alpha: 0.70),
                     fontSize: 12.0,

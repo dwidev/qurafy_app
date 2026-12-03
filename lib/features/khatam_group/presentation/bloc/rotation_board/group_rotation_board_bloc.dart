@@ -12,6 +12,7 @@ import '../../../domain/usecases/regenerate_group_relay_slots_use_case.dart';
 import '../../../domain/usecases/take_relay_slot_use_case.dart';
 import 'group_rotation_board_event.dart';
 import 'group_rotation_board_state.dart';
+import '../../l10n/khatam_group_labels.dart';
 
 /// BLoC papan giliran penuh (berpaginasi) — satu grup.
 @injectable
@@ -151,7 +152,7 @@ class GroupRotationBoardBloc
               sort: state.sort,
             ),
           );
-          emit(state.copyWith(message: 'Giliran diambil. Sekarang milikmu.'));
+          emit(state.copyWith(message: KhatamGroupMessage.slotTaken));
         } else {
           emit(state.copyWith(error: failure.message, errorCode: failure.code));
         }
@@ -169,7 +170,7 @@ class GroupRotationBoardBloc
         emit(
           state.copyWith(
             slots: _applyTakenLocally(state.slots, taken),
-            message: 'Giliran diambil. Sekarang milikmu.',
+            message: KhatamGroupMessage.slotTaken,
           ),
         );
       },
@@ -236,7 +237,7 @@ class GroupRotationBoardBloc
         emit(
           state.copyWith(
             isRegenerating: false,
-            message: 'Papan giliran dibangun ulang untuk hari-hari berikutnya.',
+            message: KhatamGroupMessage.boardRegenerated,
             clearError: true,
           ),
         );

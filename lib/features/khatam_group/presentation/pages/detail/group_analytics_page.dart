@@ -7,7 +7,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
 import '../../../../../core/router/app_router.dart';
-import '../../../../../core/utils/date_formatters.dart';
 import '../../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../../core/widgets/cards/qf_surface_card.dart';
@@ -20,6 +19,7 @@ import '../../../domain/entities/khatam_group_analytics.dart';
 import '../../../domain/entities/khatam_group_member.dart';
 import '../../bloc/analytics/group_analytics_bloc.dart';
 import '../../utils/group_consistency_calendar.dart';
+import '../../l10n/khatam_group_labels.dart';
 import '../../widgets/group_analytics_skeleton.dart';
 import '../../widgets/group_prayer_time_card.dart';
 import '../../widgets/group_weekly_activity_card.dart';
@@ -139,7 +139,7 @@ class _GroupAnalyticsView extends StatelessWidget {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Analitik grup',
+          context.l10n.khatamGroupAnalyticsTitle,
           style: typography.heading.copyWith(
             color: colors.ink,
             fontWeight: FontWeight.w600,
@@ -214,7 +214,7 @@ class _AnalyticsError extends StatelessWidget {
             Icon(LucideIcons.cloudOff, size: 28.0, color: colors.faint),
             const SizedBox(height: QurafySpacing.space3),
             Text(
-              'Analitik grup gagal dimuat',
+              context.l10n.khatamGroupAnalyticsLoadFailed,
               textAlign: TextAlign.center,
               style: typography.body.copyWith(
                 color: colors.ink,
@@ -236,7 +236,7 @@ class _AnalyticsError extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onRetry,
               icon: const Icon(LucideIcons.refreshCw, size: 15.0),
-              label: const Text('Coba lagi'),
+              label: Text(context.l10n.commonRetry),
             ),
           ],
         ),
@@ -282,7 +282,7 @@ class _AnalyticsBody extends StatelessWidget {
       children: [
         // ── Kepala: identitas grup, ringkas & tenang ────────────────────
         Text(
-          groupName ?? 'Grup Khatam',
+          groupName ?? context.l10n.khatamGroupGroupKhatam,
           style: typography.heading.copyWith(
             color: colors.ink,
             fontWeight: FontWeight.w700,
@@ -296,16 +296,18 @@ class _AnalyticsBody extends StatelessWidget {
           runSpacing: 6.0,
           children: [
             _MetaChip(
-              text: KhatamGroupMode.fromWire(mode).label,
+              text: KhatamGroupMode.fromWire(mode).localizedLabel(context.l10n),
               icon: LucideIcons.usersRound,
             ),
             _MetaChip(
-              text: '${analytics.progress.length} hari',
+              text: context.l10n.khatamGroupDaysCount(
+                analytics.progress.length,
+              ),
               icon: LucideIcons.calendarDays,
             ),
             if (memberCount != null && memberCount! > 0)
               _MetaChip(
-                text: '$memberCount anggota',
+                text: context.l10n.khatamGroupMemberCount(memberCount!),
                 icon: LucideIcons.userRound,
               ),
           ],
@@ -320,10 +322,10 @@ class _AnalyticsBody extends StatelessWidget {
 
         // ── KEMAJUAN: satu-satunya grafik tren ─────────────────────────
         _SectionTitle(
-          title: 'Kemajuan grup',
+          title: context.l10n.khatamGroupGroupProgress,
           hint:
-              '${formatShortDate(analytics.rangeStart)} – '
-              '${formatShortDate(analytics.rangeEnd)}',
+              '${khatamGroupShortDate(context.l10n, analytics.rangeStart)} – '
+              '${khatamGroupShortDate(context.l10n, analytics.rangeEnd)}',
         ),
         const SizedBox(height: QurafySpacing.space3),
         _ProgressChart(analytics: analytics),
@@ -331,7 +333,7 @@ class _AnalyticsBody extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space5),
 
         // ── SEBARAN PORSI: di mana porsi berada + maknanya ─────────────
-        const _SectionTitle(title: 'Sebaran porsi'),
+        _SectionTitle(title: context.l10n.khatamGroupPortionDistribution),
         const SizedBox(height: QurafySpacing.space3),
         _SlotBreakdown(breakdown: analytics.slots),
 
@@ -343,7 +345,7 @@ class _AnalyticsBody extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space5),
 
         // ── WAKTU TILAWAH: jam sesi baca grup menurut waktu sholat ─────
-        const _SectionTitle(title: 'Waktu tilawah grup'),
+        _SectionTitle(title: context.l10n.khatamGroupReadingTime),
         const SizedBox(height: QurafySpacing.space3),
         GroupPrayerTimeCard(distribution: analytics.prayerDistribution),
 
@@ -363,10 +365,10 @@ class _AnalyticsBody extends StatelessWidget {
 
         // ── ANGGOTA: satu kartu per orang (bacaan + porsi) ────────────
         if (analytics.memberDetails.isNotEmpty) ...[
-          const _SectionTitle(title: 'Anggota'),
+          _SectionTitle(title: context.l10n.khatamGroupMembers),
           const SizedBox(height: 4.0),
           Text(
-            'Ketuk anggota untuk melihat surah & ayat yang dibacanya.',
+            context.l10n.khatamGroupMembersHint,
             style: typography.caption.copyWith(
               color: colors.faint,
               fontSize: 11.5,
@@ -461,7 +463,7 @@ class _SummaryPanel extends StatelessWidget {
           Row(
             children: [
               Text(
-                'Ringkasan grup',
+                context.l10n.khatamGroupSummary,
                 style: typography.caption.copyWith(
                   color: onDarkFaint,
                   fontWeight: FontWeight.w500,
@@ -475,7 +477,7 @@ class _SummaryPanel extends StatelessWidget {
           const SizedBox(height: QurafySpacing.space3),
           // ── Kalimat kesimpulan: subjek disebut jelas ("Grup ...") ──────
           Text(
-            _headline(analytics),
+            _headline(context.l10n, analytics),
             style: typography.body.copyWith(
               color: onDark,
               fontWeight: FontWeight.w600,
@@ -511,7 +513,7 @@ class _SummaryPanel extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 6.0),
                   child: Text(
-                    'kemajuan grup',
+                    context.l10n.khatamGroupGroupProgress,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: typography.caption.copyWith(
@@ -557,8 +559,8 @@ class _SummaryPanel extends StatelessWidget {
                 child: _HeroStat(
                   icon: LucideIcons.clock,
                   value: _totalMinutes(analytics),
-                  unit: 'menit',
-                  label: 'dibaca bersama',
+                  unit: context.l10n.khatamGroupUnitMinutes,
+                  label: context.l10n.khatamGroupReadTogether,
                   valueColor: onDark,
                   labelColor: onDarkSoft,
                 ),
@@ -568,8 +570,8 @@ class _SummaryPanel extends StatelessWidget {
                 child: _HeroStat(
                   icon: LucideIcons.checkCheck,
                   value: '${analytics.slots.done}',
-                  unit: 'porsi',
-                  label: 'tuntas',
+                  unit: context.l10n.khatamGroupUnitPortions,
+                  label: context.l10n.khatamGroupDoneShort,
                   valueColor: onDark,
                   labelColor: onDarkSoft,
                 ),
@@ -579,8 +581,8 @@ class _SummaryPanel extends StatelessWidget {
                 child: _HeroStat(
                   icon: LucideIcons.usersRound,
                   value: '${analytics.contributions.length}',
-                  unit: 'orang',
-                  label: 'terlibat',
+                  unit: context.l10n.khatamGroupUnitPeople,
+                  label: context.l10n.khatamGroupInvolved,
                   valueColor: onDark,
                   labelColor: onDarkSoft,
                 ),
@@ -597,8 +599,8 @@ class _SummaryPanel extends StatelessWidget {
                 child: _HeroStat(
                   icon: LucideIcons.flame,
                   value: '${analytics.currentStreak}',
-                  unit: 'hari',
-                  label: 'rentetan kini',
+                  unit: context.l10n.khatamGroupUnitDays,
+                  label: context.l10n.khatamGroupCurrentStreak,
                   valueColor: onDark,
                   labelColor: onDarkSoft,
                 ),
@@ -608,8 +610,8 @@ class _SummaryPanel extends StatelessWidget {
                 child: _HeroStat(
                   icon: LucideIcons.trophy,
                   value: '${analytics.longestStreak}',
-                  unit: 'hari',
-                  label: 'terpanjang',
+                  unit: context.l10n.khatamGroupUnitDays,
+                  label: context.l10n.khatamGroupLongest,
                   valueColor: onDark,
                   labelColor: onDarkSoft,
                 ),
@@ -619,8 +621,8 @@ class _SummaryPanel extends StatelessWidget {
                 child: _HeroStat(
                   icon: LucideIcons.activity,
                   value: analytics.averagePortionsPerDay.toStringAsFixed(1),
-                  unit: 'porsi',
-                  label: 'rata-rata/hari',
+                  unit: context.l10n.khatamGroupUnitPortions,
+                  label: context.l10n.khatamGroupAvgPerDay,
                   valueColor: onDark,
                   labelColor: onDarkSoft,
                 ),
@@ -633,19 +635,19 @@ class _SummaryPanel extends StatelessWidget {
   }
 
   /// Kalimat kesimpulan: menyebut subjek dan arah perjalanan grup.
-  static String _headline(KhatamGroupAnalytics a) {
+  static String _headline(AppLocalizations l10n, KhatamGroupAnalytics a) {
     if (a.progress.isEmpty) {
-      return 'Perjalanan grup akan terlihat setelah ada bacaan tuntas.';
+      return l10n.khatamGroupJourneyEmpty;
     }
-    final since = _shortDate(a.progress.first.date);
+    final since = khatamGroupShortDate(l10n, a.progress.first.date);
     if (a.activeDayCount <= 1) {
-      return 'Grup baru mulai — perjalanan dihitung dari $since.';
+      return l10n.khatamGroupJourneyStarted(since);
     }
     final delta = a.deltaPercent;
     if (delta <= 0) {
-      return 'Grup menuntaskan ${a.latestPercent}% sejak $since.';
+      return l10n.khatamGroupJourneyCompletion(a.latestPercent, since);
     }
-    return 'Grup naik $delta poin sejak $since, kini ${a.latestPercent}%.';
+    return l10n.khatamGroupJourneyRise(delta, since, a.latestPercent);
   }
 
   /// Total menit baca kolektif sepanjang rentang analitik, siap tampil.
@@ -664,7 +666,7 @@ class _SummaryPanel extends StatelessWidget {
   /// Ringkas angka besar (mis. 1.240 → "1,2rb") agar muat di satu baris.
   static String _compact(int n) {
     if (n >= 1000) {
-      return '${(n / 1000).toStringAsFixed(1).replaceAll('.', ',')}rb';
+      return '${(n / 1000).toStringAsFixed(1)}k';
     }
     return '$n';
   }
@@ -884,8 +886,10 @@ class _ProgressChart extends StatelessWidget {
           //    hanya mendukung. Bila belum ada data, ajak dengan tenang.
           Text(
             isEmpty
-                ? 'Belum ada kemajuan tercatat.'
-                : 'Grup sudah menuntaskan ${analytics.latestPercent}%',
+                ? context.l10n.khatamGroupNoProgress
+                : context.l10n.khatamGroupGroupCompletedPercent(
+                    analytics.latestPercent,
+                  ),
             style: typography.body.copyWith(
               color: colors.ink,
               fontSize: 14.0,
@@ -895,7 +899,7 @@ class _ProgressChart extends StatelessWidget {
           if (!isEmpty) ...[
             const SizedBox(height: 2.0),
             Text(
-              _readingSubtitle(analytics),
+              _readingSubtitle(context.l10n, analytics),
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 11.5,
@@ -1003,9 +1007,12 @@ class _ProgressChart extends StatelessWidget {
               padding: const EdgeInsets.only(left: 30.0),
               child: Row(
                 children: [
-                  Text(_shortDate(points.first.date), style: legendStyle),
+                  Text(
+                    khatamGroupShortDate(context.l10n, points.first.date),
+                    style: legendStyle,
+                  ),
                   const Spacer(),
-                  Text('Hari ini', style: legendStyle),
+                  Text(context.l10n.coreTodayLabel, style: legendStyle),
                 ],
               ),
             ),
@@ -1022,13 +1029,13 @@ class _ProgressChart extends StatelessWidget {
               children: [
                 _LegendEntry(
                   swatch: _LegendSwatch.box(colors.accent),
-                  label: 'Kemajuan kumulatif',
+                  label: context.l10n.khatamGroupCumulativeProgress,
                   style: legendStyle,
                 ),
                 if (hasDaily)
                   _LegendEntry(
                     swatch: _LegendSwatch.line(colors.accent),
-                    label: 'Bacaan tuntas tiap hari',
+                    label: context.l10n.khatamGroupDailyCompletion,
                     style: legendStyle,
                   ),
               ],
@@ -1040,21 +1047,21 @@ class _ProgressChart extends StatelessWidget {
   }
 
   /// Kalimat pendukung di bawah angka utama: seberapa banyak naik, sejak kapan.
-  static String _readingSubtitle(KhatamGroupAnalytics a) {
+  static String _readingSubtitle(
+    AppLocalizations l10n,
+    KhatamGroupAnalytics a,
+  ) {
     final delta = a.deltaPercent;
-    final since = _shortDate(a.progress.first.date);
+    final since = khatamGroupShortDate(l10n, a.progress.first.date);
     if (a.activeDayCount <= 1) {
-      return 'Baru mulai pada $since';
+      return l10n.khatamGroupStartedOn(since);
     }
     if (delta <= 0) {
-      return 'Tercatat sejak $since';
+      return l10n.khatamGroupRecordedSince(since);
     }
-    return 'Naik $delta poin sejak $since';
+    return l10n.khatamGroupRiseSince(delta, since);
   }
 }
-
-/// `5 Sep` — label hari ringkas untuk sumbu & kalimat ringkasan.
-String _shortDate(DateTime dt) => '${dt.day} ${indoMonthShort(dt.month)}';
 
 /// Keadaan kosong panel kemajuan — tenang, tanpa grafik kosong yang
 /// membingungkan.
@@ -1067,7 +1074,7 @@ class _EmptyProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      'Kemajuan grup akan muncul di sini setelah ada bacaan tuntas.',
+      context.l10n.khatamGroupProgressEmpty,
       style: typography.caption.copyWith(color: colors.muted, fontSize: 12.0),
     );
   }
@@ -1316,18 +1323,21 @@ class _SlotBreakdown extends StatelessWidget {
 
   /// Kalimat makna sebaran: menjelaskan "seberapa jauh" dan "apa yang tersisa"
   /// dalam bahasa manusia, supaya angka tak perlu ditafsir sendiri.
-  static String _slotMeaning(KhatamSlotBreakdown b, int total) {
+  static String _slotMeaning(
+    AppLocalizations l10n,
+    KhatamSlotBreakdown b,
+    int total,
+  ) {
     if (total == 0) return '';
     final pct = (b.done * 100 / total).round();
     if (b.done == total) {
-      return 'Seluruh porsi sudah dituntaskan.';
+      return l10n.khatamGroupAllPortionsDone;
     }
     final remaining = total - b.done;
     if (b.taken > 0) {
-      return '$pct% tuntas — ${b.taken} porsi sedang berjalan, '
-          '$remaining lagi menunggu.';
+      return l10n.khatamGroupBreakdownRunning(pct, b.taken, remaining);
     }
-    return '$pct% tuntas — $remaining porsi lagi menunggu giliran.';
+    return l10n.khatamGroupBreakdownWaiting(pct, remaining);
   }
 
   @override
@@ -1337,19 +1347,31 @@ class _SlotBreakdown extends StatelessWidget {
     final total = breakdown.total;
 
     final segments = <_LegendItem>[
-      _LegendItem('Selesai', breakdown.done, colors.accent),
       _LegendItem(
-        'Berjalan',
+        context.l10n.khatamGroupRelayStatusDone,
+        breakdown.done,
+        colors.accent,
+      ),
+      _LegendItem(
+        context.l10n.khatamGroupStatusRunning,
         breakdown.taken,
         colors.accent.withValues(alpha: 0.55),
       ),
       _LegendItem(
-        'Terbuka',
+        context.l10n.khatamGroupStatusOpen,
         breakdown.open,
         colors.accent.withValues(alpha: 0.22),
       ),
-      _LegendItem('Terjadwal', breakdown.scheduled, colors.edge),
-      _LegendItem('Terlewat', breakdown.missed, colors.faint),
+      _LegendItem(
+        context.l10n.khatamGroupRelayStatusScheduled,
+        breakdown.scheduled,
+        colors.edge,
+      ),
+      _LegendItem(
+        context.l10n.khatamGroupRelayStatusMissed,
+        breakdown.missed,
+        colors.faint,
+      ),
     ];
 
     return QfSurfaceCard(
@@ -1357,7 +1379,7 @@ class _SlotBreakdown extends StatelessWidget {
       padding: const EdgeInsets.all(QurafySpacing.space4),
       child: total == 0
           ? Text(
-              'Belum ada porsi terjadwal.',
+              context.l10n.khatamGroupNoScheduledPortions,
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 12.5,
@@ -1380,7 +1402,7 @@ class _SlotBreakdown extends StatelessWidget {
                     ),
                     const SizedBox(width: 6.0),
                     Text(
-                      'dari $total porsi tuntas',
+                      context.l10n.khatamGroupOfTotalDone(total),
                       style: typography.caption.copyWith(
                         color: colors.muted,
                         fontSize: 12.5,
@@ -1391,7 +1413,7 @@ class _SlotBreakdown extends StatelessWidget {
                 const SizedBox(height: 4.0),
                 // Kalimat makna: apa arti sebaran ini, bukan cuma angkanya.
                 Text(
-                  _slotMeaning(breakdown, total),
+                  _slotMeaning(context.l10n, breakdown, total),
                   style: typography.caption.copyWith(
                     color: colors.faint,
                     fontSize: 11.5,
@@ -1613,7 +1635,7 @@ class _MemberCard extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            isMe ? 'Kamu' : member.name,
+                            isMe ? context.l10n.khatamGroupYou : member.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: typography.body.copyWith(
@@ -1638,7 +1660,7 @@ class _MemberCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3.0),
                     Text(
-                      _subtitle(detail, progress: progress),
+                      _subtitle(context, detail, progress: progress),
                       style: typography.caption.copyWith(
                         color: hidden ? colors.faint : colors.muted,
                         fontSize: 12.0,
@@ -1675,7 +1697,10 @@ class _MemberCard extends StatelessWidget {
             _PortionBar(done: portionsDone, total: portionsTaken),
             const SizedBox(height: 5.0),
             Text(
-              '$portionsDone porsi tuntas · $portionsTaken diambil',
+              context.l10n.khatamGroupPortionsDoneTaken(
+                portionsDone,
+                portionsTaken,
+              ),
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 11.5,
@@ -1702,17 +1727,23 @@ class _MemberCard extends StatelessWidget {
   /// **jumlah bacaan yang dipegang**, bukan atas `readings.length` seperti
   /// sebelumnya — pembagi lama membandingkan dua kuantitas berbeda sehingga
   /// muncul "5/9 porsi tuntas" untuk anggota yang hanya memegang 5 porsi.
-  String _subtitle(KhatamMemberDetail detail, {required int? progress}) {
+  String _subtitle(
+    BuildContext context,
+    KhatamMemberDetail detail, {
+    required int? progress,
+  }) {
     if (detail.isHidden(viewerIsHost: viewerIsHost)) {
-      return 'Progres disembunyikan';
+      return context.l10n.khatamGroupProgressHidden;
     }
-    if (detail.readings.isEmpty) return 'Belum ada bacaan tercatat';
+    if (detail.readings.isEmpty) {
+      return context.l10n.khatamGroupNoReadings;
+    }
 
     final held = detail.portionsDone + detail.portionsTaken;
     final portions = held > 0
-        ? '${detail.portionsDone}/$held porsi tuntas'
-        : '${detail.portionsDone} porsi tuntas';
-    return '$portions · ${detail.versesRead} ayat';
+        ? context.l10n.khatamGroupPortionsOfDone(detail.portionsDone, held)
+        : context.l10n.khatamGroupPortionsDone(detail.portionsDone);
+    return context.l10n.khatamGroupPortionsVerses(portions, detail.versesRead);
   }
 }
 
@@ -1826,7 +1857,7 @@ class _HostTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
       ),
       child: Text(
-        'Host',
+        context.l10n.khatamGroupHost,
         style: typography.caption.copyWith(
           color: colors.muted,
           fontWeight: FontWeight.w500,
@@ -1858,7 +1889,7 @@ class _PendingTag extends StatelessWidget {
         border: Border.all(color: colors.edgeSoft, width: 1.0),
       ),
       child: Text(
-        'Menunggu',
+        context.l10n.khatamGroupMemberPending,
         style: typography.caption.copyWith(
           color: colors.faint,
           fontWeight: FontWeight.w500,
@@ -1901,7 +1932,7 @@ class _WeeklyActivitySectionState extends State<_WeeklyActivitySection> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _SectionTitle(title: 'Aktivitas mingguan'),
+          _SectionTitle(title: context.l10n.khatamGroupWeeklyActivity),
           const SizedBox(height: QurafySpacing.space3),
           GroupWeeklyActivityCard.emptyState(context),
         ],
@@ -1917,7 +1948,10 @@ class _WeeklyActivitySectionState extends State<_WeeklyActivitySection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SectionTitle(title: 'Aktivitas mingguan', hint: activity.weekRange),
+        _SectionTitle(
+          title: context.l10n.khatamGroupWeeklyActivity,
+          hint: activity.weekRange,
+        ),
         const SizedBox(height: QurafySpacing.space3),
         GroupWeeklyActivityCard(
           activity: activity,
@@ -1939,8 +1973,13 @@ class _WeeklyActivitySectionState extends State<_WeeklyActivitySection> {
               const SizedBox(width: 5.0),
               Expanded(
                 child: Text(
-                  '${GroupWeeklyActivityCard.dateLabelOf(bars[selected])} · '
-                  '${bars[selected].duration.minutes} menit',
+                  context.l10n.khatamGroupWeeklyActivityDetail(
+                    GroupWeeklyActivityCard.dateLabelOf(
+                      context,
+                      bars[selected],
+                    ),
+                    bars[selected].duration.minutes,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.typography.caption.copyWith(
@@ -1982,7 +2021,10 @@ class _GroupConsistencySection extends StatelessWidget {
     if (calendar == null) {
       // Fallback payload lama: kalender diturunkan dari `progress`/`readings`.
       return QurafyConsistencyCalendar(
-        monthTitle: GroupConsistencyCalendar.monthTitle(analytics),
+        monthTitle: GroupConsistencyCalendar.monthTitle(
+          context.l10n,
+          analytics,
+        ),
         streakDays: GroupConsistencyCalendar.activeDaysInMonth(analytics),
         targetDays: GroupConsistencyCalendar.daysElapsed(analytics),
         weeks: GroupConsistencyCalendar.weeks(analytics),
@@ -2085,7 +2127,7 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
 
     final monthLabel = labelIsForSelectedMonth && calendar.monthLabel.isNotEmpty
         ? calendar.monthLabel
-        : '${indoMonthName(_month)} $_year';
+        : khatamGroupMonthName(context.l10n, DateTime(_year, _month));
 
     final prev = _shiftMonth(_month, _year, -1);
     final next = _shiftMonth(_month, _year, 1);
@@ -2093,11 +2135,11 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
     return QurafyConsistencyCalendar(
       // Judul, navigasi bulan, dan ringkasan menit semuanya masuk ke dalam
       // kartu — satu seksi, satu permukaan.
-      heading: const _SectionTitle(title: 'Konsistensi grup'),
+      heading: _SectionTitle(title: context.l10n.khatamGroupConsistency),
       periodNavigator: PeriodNavigatorHeader(
         label: monthLabel,
-        previousTooltip: 'Bulan sebelumnya',
-        nextTooltip: 'Bulan berikutnya',
+        previousTooltip: context.l10n.khatamGroupPrevMonth,
+        nextTooltip: context.l10n.khatamGroupNextMonth,
         isNextDisabled: widget.isLoading || isCurrentMonth,
         onPreviousTap: () => _applyMonth(prev.$1, prev.$2),
         onPrevious: () => _requestMonth(prev.$1, prev.$2),
@@ -2159,12 +2201,22 @@ class _CalendarSummaryFooter extends StatelessWidget {
 
     return Row(
       children: [
-        Expanded(child: _footerStat(context, '$minutes', 'menit baca')),
+        Expanded(
+          child: _footerStat(
+            context,
+            '$minutes',
+            context.l10n.khatamGroupMinutesRead(minutes),
+          ),
+        ),
         Container(width: 1, height: 26, color: colors.edgeSoft),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.only(left: 14),
-            child: _footerStat(context, '$activeDays', 'hari aktif'),
+            child: _footerStat(
+              context,
+              '$activeDays',
+              context.l10n.khatamGroupActiveDaysLabel,
+            ),
           ),
         ),
       ],

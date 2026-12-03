@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/extensions/context_extension.dart';
 import '../../../analytics/presentation/widgets/prayer_time_card.dart';
 import '../../domain/entities/khatam_group_analytics.dart';
+import '../l10n/khatam_group_labels.dart';
 
 /// Kartu **waktu tilawah grup** — sebaran durasi baca kolektif menurut waktu
 /// salat (Subuh … Malam).
@@ -29,28 +31,26 @@ class GroupPrayerTimeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final totalSeconds = distribution.totalSeconds;
-    final primeTimeLabel = distribution.primeTimeLabel;
+    final primeTimeLabel = distribution.localizedPrimeTimeLabel(l10n);
 
     return PrayerTimeCard(
       // Ketujuh ember selalu tampil, termasuk yang 0% — sebaran nol adalah
       // fakta ("grup belum pernah membaca di Dhuha"), bukan sampah.
-      buckets: _buckets(),
+      buckets: _buckets(l10n),
       // Kecuali bila tak ada satu pun detik bertimestamp: tujuh baris 0% hanya
       // akan menyamar sebagai data.
-      emptyMessage: totalSeconds > 0
-          ? null
-          : 'Belum ada sesi baca bertimestamp. Sebaran jam muncul setelah '
-                'anggota mulai membaca lewat sesi grup.',
+      emptyMessage: totalSeconds > 0 ? null : l10n.khatamGroupNoPrayerData,
       stats: [
         PrayerTimeStat(
-          label: 'Waktu utama',
+          label: l10n.khatamGroupPrimeTime,
           value: primeTimeLabel.isNotEmpty ? primeTimeLabel : '-',
           icon: LucideIcons.sunrise,
         ),
         PrayerTimeStat(
-          label: 'Durasi baca',
-          value: totalSeconds > 0 ? _formatMinutes(distribution) : '-',
+          label: l10n.khatamGroupReadingDuration,
+          value: totalSeconds > 0 ? _formatMinutes(l10n, distribution) : '-',
           icon: LucideIcons.activity,
         ),
       ],
@@ -61,7 +61,7 @@ class GroupPrayerTimeCard extends StatelessWidget {
   ///
   /// Pembulatan ke bawah, sama seperti [KhatamPrayerDistribution.percentOf],
   /// supaya angka di kartu tidak pernah melebih-lebihkan.
-  List<PrayerTimeBucket> _buckets() {
+  List<PrayerTimeBucket> _buckets(AppLocalizations l10n) {
     final total = distribution.totalSeconds;
     PrayerTimeBucket bucket(String label, int seconds) => PrayerTimeBucket(
       label: label,
@@ -69,22 +69,25 @@ class GroupPrayerTimeCard extends StatelessWidget {
     );
 
     return [
-      bucket('Subuh', distribution.subuh),
-      bucket('Dhuha', distribution.dhuha),
-      bucket('Dzuhur', distribution.dzuhur),
-      bucket('Ashar', distribution.ashar),
-      bucket('Maghrib', distribution.maghrib),
-      bucket('Isya', distribution.isya),
-      bucket('Malam', distribution.night),
+      bucket(l10n.khatamGroupPrayerSubuh, distribution.subuh),
+      bucket(l10n.khatamGroupPrayerDhuha, distribution.dhuha),
+      bucket(l10n.khatamGroupPrayerDzuhur, distribution.dzuhur),
+      bucket(l10n.khatamGroupPrayerAshar, distribution.ashar),
+      bucket(l10n.khatamGroupPrayerMaghrib, distribution.maghrib),
+      bucket(l10n.khatamGroupPrayerIsya, distribution.isya),
+      bucket(l10n.khatamGroupPrayerNight, distribution.night),
     ];
   }
 
-  /// Label durasi baca siap tampil, mis. `"42 menit"`.
+  /// Label durasi baca siap tampil, mis. `"42 min"`.
   ///
   /// Memakai `distribution.total.minutes` **dari server** (§3.20.14) — jangan
   /// hitung sendiri dari `totalSeconds`, agar "Durasi baca" konsisten dengan
   /// bar aktivitas mingguan (keduanya lewat `timeutil.SecondsToMinutes`).
-  static String _formatMinutes(KhatamPrayerDistribution distribution) {
-    return '${distribution.total.minutes} menit';
+  static String _formatMinutes(
+    AppLocalizations l10n,
+    KhatamPrayerDistribution distribution,
+  ) {
+    return l10n.khatamGroupMinutes(distribution.total.minutes);
   }
 }

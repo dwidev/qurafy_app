@@ -36,6 +36,7 @@ class GroupMemberTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
 
     final visible = member.visibleProgress(viewerIsHost: viewerIsHost);
 
@@ -74,7 +75,9 @@ class GroupMemberTile extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      member.isHost ? 'Host' : 'Anggota',
+                      member.isHost
+                          ? l10n.khatamGroupHost
+                          : l10n.khatamGroupMember,
                       style: typography.caption.copyWith(
                         color: colors.faint,
                         fontSize: 12.0,
@@ -114,7 +117,7 @@ class GroupMemberTile extends StatelessWidget {
             // nilai asli — supaya tidak membocorkan besaran (`BR-GROUP-1`).
             // Pembaca layar mendengar "Tersembunyi".
             Semantics(
-              label: 'Tersembunyi',
+              label: l10n.khatamGroupHidden,
               child: ImageFiltered(
                 imageFilter: ImageFilter.blur(sigmaX: 3.0, sigmaY: 3.0),
                 child: Column(
@@ -178,7 +181,7 @@ class _MeBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
       ),
       child: Text(
-        'Anda',
+        context.l10n.khatamGroupYou,
         style: typography.caption.copyWith(
           color: colors.accent,
           fontSize: 10.5,
@@ -206,7 +209,7 @@ class _PendingBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
       ),
       child: Text(
-        GroupMemberStatus.pending.label,
+        context.l10n.khatamGroupMemberPending,
         style: typography.caption.copyWith(
           color: colors.muted,
           fontSize: 10.5,
