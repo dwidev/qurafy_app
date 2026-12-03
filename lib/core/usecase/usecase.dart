@@ -34,11 +34,11 @@ abstract class UseCase<T, Params> {
       );
     } on NetworkException catch (e, stack) {
       _logErrorToAlice(e, stack, '$context: ${e.message}');
-      return Left(NetworkFailure(message: e.message));
+      return Left(NetworkFailure(message: e.message, code: e.code));
     } on CacheException catch (e, stack) {
       _logErrorToAlice(e, stack, '$context: ${e.message}');
       _recordNonFatalError(e, stack);
-      return Left(CacheFailure(message: e.message));
+      return Left(CacheFailure(message: e.message, code: e.code));
     } on PlatformException catch (e, stack) {
       // Native rejections are expected outcomes (user denied authorization, OS
       // too old, user cancelled the picker), so they are logged but never
@@ -48,12 +48,7 @@ abstract class UseCase<T, Params> {
     } catch (e, stack) {
       _logErrorToAlice(e, stack, '$context: $e');
       _recordNonFatalError(e, stack);
-      return Left(
-        ServerFailure(
-          message: 'Terjadi kesalahan pada server. Coba lagi nanti.',
-          code: 'UNEXPECTED_ERROR',
-        ),
-      );
+      return Left(ServerFailure(message: '', code: 'UNEXPECTED_ERROR'));
     }
   }
 

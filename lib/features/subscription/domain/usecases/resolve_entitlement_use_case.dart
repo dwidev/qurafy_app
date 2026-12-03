@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/network/error/exceptions.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../entities/entitlement.dart';
 import '../repositories/subscription_repository.dart';
@@ -86,14 +87,17 @@ class ResolveEntitlementUseCase
       await _cache(userId, entitlement);
       return EntitlementOutcome(entitlement: entitlement);
     } catch (error) {
+      final message = _messageOf(error);
+      final code = _codeOf(error);
       if (cached != null) {
         return EntitlementOutcome(
           entitlement: cached.entitlement,
           isStale: true,
-          message: _messageOf(error),
+          message: message,
+          code: code,
         );
       }
-      return EntitlementOutcome.failure(_messageOf(error));
+      return EntitlementOutcome.failure(message, code: code);
     }
   }
 
@@ -128,7 +132,23 @@ class ResolveEntitlementUseCase
     }
   }
 
-  static String _messageOf(Object error) => error.toString();
+  /// Pesan yang aman ditampilkan: pesan exception sudah terlokalisasi oleh
+  /// interceptor API; error lain tidak punya copy untuk pengguna.
+  static String _messageOf(Object error) {
+    if (error is ServerException) return error.message;
+    if (error is UnauthorizedException) return error.message;
+    if (error is NetworkException) return error.message;
+    if (error is CacheException) return error.message;
+    return '';
+  }
+
+  static String? _codeOf(Object error) {
+    if (error is ServerException) return error.code;
+    if (error is UnauthorizedException) return error.code;
+    if (error is NetworkException) return error.code;
+    if (error is CacheException) return error.code;
+    return 'UNEXPECTED_ERROR';
+  }
 }
 
 /// Parameter resolusi: [userId] adalah pemilik cache yang dipertahankan.
@@ -158,17 +178,21 @@ class EntitlementOutcome extends Equatable {
   /// Pesan kegagalan; hanya terisi bila [entitlement] null atau [isStale].
   final String? message;
 
+  /// Kode kegagalan stabil, dipakai presentasi untuk memilih copy lokal.
+  final String? code;
+
   const EntitlementOutcome({
     required this.entitlement,
     this.isStale = false,
     this.message,
+    this.code,
   });
 
   /// Tidak ada data yang bisa ditampilkan.
-  const EntitlementOutcome.failure(String this.message)
+  const EntitlementOutcome.failure(String this.message, {this.code})
     : entitlement = null,
       isStale = false;
 
   @override
-  List<Object?> get props => [entitlement, isStale, message];
+  List<Object?> get props => [entitlement, isStale, message, code];
 }

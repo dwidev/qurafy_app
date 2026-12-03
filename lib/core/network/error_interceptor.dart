@@ -11,7 +11,9 @@ class ErrorInterceptor extends Interceptor {
         err.type == DioExceptionType.sendTimeout ||
         err.type == DioExceptionType.receiveTimeout ||
         err.type == DioExceptionType.connectionError) {
-      return handler.reject(err.copyWith(error: const NetworkException()));
+      return handler.reject(
+        err.copyWith(error: const NetworkException(code: 'NETWORK_ERROR')),
+      );
     }
 
     if (err.response != null) {

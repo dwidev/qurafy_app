@@ -33,7 +33,10 @@ class GetGoldPricePerGramUseCase
     );
     final pricePerGram = idrPerOunce / _troyOunceGrams;
     if (pricePerGram <= 0) {
-      throw const ServerException(message: 'Harga emas tidak valid.');
+      throw const ServerException(
+        message: '',
+        code: 'ZAKAT_GOLD_PRICE_INVALID',
+      );
     }
     return GoldPrice(pricePerGram: pricePerGram.round());
   }

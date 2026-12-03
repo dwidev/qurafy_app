@@ -42,7 +42,10 @@ class GoldPriceRemoteDataSourceImpl implements GoldPriceRemoteDataSource {
           ? (firstItem['xauPrice'] as num?)?.toDouble()
           : null;
       if (price == null) {
-        throw const ServerException(message: 'Harga emas tidak tersedia.');
+        throw const ServerException(
+          message: '',
+          code: 'ZAKAT_GOLD_PRICE_UNAVAILABLE',
+        );
       }
       return price;
     } on DioException catch (error) {
@@ -52,10 +55,11 @@ class GoldPriceRemoteDataSourceImpl implements GoldPriceRemoteDataSource {
           error.type == DioExceptionType.receiveTimeout ||
           error.type == DioExceptionType.connectionError;
       if (isConnectionError) {
-        throw const NetworkException(message: 'Tidak ada koneksi internet.');
+        throw const NetworkException(message: '', code: 'NETWORK_ERROR');
       }
       throw ServerException(
-        message: 'Gagal mengambil harga emas.',
+        message: '',
+        code: 'ZAKAT_GOLD_PRICE_FETCH_FAILED',
         statusCode: error.response?.statusCode,
       );
     }

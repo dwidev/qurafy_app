@@ -19,7 +19,7 @@ class RecordReminderOpenedUseCase extends UseCase<void, String> {
   @override
   Future<void> processCall(String params) {
     if (params.trim().isEmpty) {
-      throw const ServerException(message: 'ID pengingat kosong.');
+      throw const ServerException(message: '', code: 'REMINDER_LOG_ID_MISSING');
     }
 
     return _repository.recordOpened(params, source: 'push_tap');

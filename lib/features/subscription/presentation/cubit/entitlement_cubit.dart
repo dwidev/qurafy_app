@@ -1,7 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/localization/localized_copy.dart';
 import '../../../../core/usecase/usecase.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../auth/domain/usecases/get_current_user_use_case.dart';
 import '../../domain/entities/entitlement.dart';
 import '../../domain/usecases/resolve_entitlement_use_case.dart';
@@ -64,8 +66,9 @@ class EntitlementCubit extends Cubit<EntitlementState> {
 
     _lastFetchAttemptAt = DateTime.now().toUtc();
     final outcome = await _resolve(userId);
+    final next = await _stateOf(outcome);
     if (isClosed) return;
-    emit(_stateOf(outcome));
+    emit(next);
   }
 
   /// Menyegarkan status saat app kembali ke depan.
@@ -81,8 +84,9 @@ class EntitlementCubit extends Cubit<EntitlementState> {
 
     _lastFetchAttemptAt = DateTime.now().toUtc();
     final outcome = await _resolve(userId);
+    final next = await _stateOf(outcome);
     if (isClosed) return;
-    emit(_stateOf(outcome));
+    emit(next);
   }
 
   /// Sinkronisasi paksa, mengabaikan TTL cache.
@@ -97,8 +101,9 @@ class EntitlementCubit extends Cubit<EntitlementState> {
 
     _lastFetchAttemptAt = DateTime.now().toUtc();
     final outcome = await _resolve(userId, force: true);
+    final next = await _stateOf(outcome);
     if (isClosed) return;
-    emit(_stateOf(outcome));
+    emit(next);
   }
 
   /// Melupakan jeda antar-refresh, dipakai saat pengguna baru login.
@@ -139,7 +144,8 @@ class EntitlementCubit extends Cubit<EntitlementState> {
     );
 
     final outcome = result.getOrElse(
-      (failure) => EntitlementOutcome.failure(failure.message),
+      (failure) =>
+          EntitlementOutcome.failure(failure.message, code: failure.code),
     );
     if (!force || outcome.entitlement != null) return outcome;
 
@@ -158,17 +164,38 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// Nilai server yang gagal dihubungi tetapi masih punya snapshot lama
   /// dilaporkan sebagai [EntitlementStale], bukan kegagalan: pengguna Pro tidak
   /// boleh turun ke Gratis hanya karena satu request gagal.
-  EntitlementState _stateOf(EntitlementOutcome outcome) {
+  Future<EntitlementState> _stateOf(EntitlementOutcome outcome) async {
     final entitlement = outcome.entitlement;
+    final message = await _localizedMessage(outcome);
+
     if (entitlement == null) {
-      return EntitlementError(outcome.message ?? '');
+      return EntitlementError(message);
     }
 
     if (outcome.isStale) {
-      return EntitlementStale(entitlement, outcome.message ?? 'Offline');
+      return EntitlementStale(entitlement, message);
     }
 
     return EntitlementLoaded(entitlement);
+  }
+
+  /// Pesan API yang sudah terlokalisasi dipakai apa adanya; kegagalan klien
+  /// dipetakan ke copy ARB lewat kodenya.
+  Future<String> _localizedMessage(EntitlementOutcome outcome) async {
+    final message = outcome.message;
+    if (message != null && message.isNotEmpty) return message;
+
+    final l10n = await localizedCopy();
+    return _failureMessage(l10n, outcome.code);
+  }
+
+  String _failureMessage(AppLocalizations l10n, String? code) {
+    return switch (code) {
+      'NETWORK_ERROR' => l10n.errorNetwork,
+      'CACHE_ERROR' => l10n.errorCache,
+      'UNAUTHORIZED' => l10n.errorSessionExpired,
+      _ => l10n.errorGeneric,
+    };
   }
 
   /// `null` bila belum ada sesi tersimpan.

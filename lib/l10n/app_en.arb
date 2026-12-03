@@ -5560,5 +5560,14 @@
   "errorNetwork": "No internet connection. Check your network and try again.",
   "errorSessionExpired": "Your session has ended. Sign in again to continue.",
   "errorGeneric": "Something went wrong. Try again.",
-  "errorStorage": "Couldn't read saved data. Try again."
+  "errorStorage": "Couldn't read saved data. Try again.",
+  "errorCache": "Couldn't read saved data. Try again.",
+  "quranPageOutOfRange": "Page number must be between 1 and 604.",
+  "zakatAmountRequired": "Wealth amount must be greater than zero.",
+  "zakatGoldPriceRequired": "Gold price must be greater than zero.",
+  "reminderSendHourInvalid": "Send hour must be between 0 and 23.",
+  "reminderBehindSendHourInvalid": "The behind reminder hour must be between 0 and 23.",
+  "reminderQuietStartInvalid": "Quiet hours start time is invalid.",
+  "reminderQuietEndInvalid": "Quiet hours end time is invalid.",
+  "reminderQuietHoursSame": "Start and end times can't be the same."
 }

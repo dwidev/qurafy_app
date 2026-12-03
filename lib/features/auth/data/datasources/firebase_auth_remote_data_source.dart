@@ -55,10 +55,12 @@ class FirebaseAuthRemoteDataSourceImpl implements FirebaseAuthRemoteDataSource {
         message: 'Google sign-in failed.',
         code: _googleSignInErrorCode(e),
       );
-    } on FirebaseAuthException catch (e) {
-      throw ServerException(
-        message: e.message ?? 'Firebase authentication failed.',
-        code: e.code,
+    } on FirebaseAuthException {
+      // Firebase codes (e.g. `invalid-credential`) are not stable UI codes;
+      // map every one to the localizable sign-in failure.
+      throw const ServerException(
+        message: 'Firebase authentication failed.',
+        code: 'AUTH_SIGN_IN_FAILED',
       );
     } catch (e) {
       if (e is UnauthorizedException || e is ServerException) rethrow;

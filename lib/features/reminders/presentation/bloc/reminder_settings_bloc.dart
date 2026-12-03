@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/localization/localized_copy.dart';
+import '../../../../core/network/error/failures.dart';
 import '../../../../core/services/notification_permission_service.dart';
 import '../../../../core/usecase/usecase.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../domain/entities/quiet_hours.dart';
 import '../../domain/entities/reminder_settings.dart';
 import '../../domain/entities/reminder_update.dart';
@@ -77,8 +80,10 @@ class ReminderSettingsBloc
     final permissionGranted = await NotificationPermissionService.isGranted();
     final result = await _getReminders(const NoParams());
 
+    final l10n = await localizedCopy();
     result.fold(
       (failure) {
+        final message = _failureMessage(l10n, failure);
         // Nilai terakhir dari server tetap ditampilkan bila ada: kegagalan
         // menyegarkan bukan alasan mengosongkan layar.
         if (cached != null) {
@@ -86,12 +91,12 @@ class ReminderSettingsBloc
             ReminderSettingsLoaded(
               settings: cached,
               permissionGranted: permissionGranted,
-              actionError: failure.message,
+              actionError: message,
             ),
           );
           return;
         }
-        emit(ReminderSettingsError(failure.message));
+        emit(ReminderSettingsError(message));
       },
       (settings) => emit(
         ReminderSettingsLoaded(
@@ -205,12 +210,17 @@ class ReminderSettingsBloc
     // Jam kirim harian yang berlaku setelah request ini: nilai sendHour baru
     // bila ikut diubah, selain itu jam yang sedang tampil.
     final effectiveSendHour = update.sendHour ?? current.settings.sendHour;
-    final validationError = update.validationErrorFor(effectiveSendHour);
-    if (validationError != null) {
+    final l10n = await localizedCopy();
+    final validationCode = update.validationErrorCodeFor(effectiveSendHour);
+    if (validationCode != null) {
       emit(
         current.copyWith(
           isActionInProgress: false,
-          actionError: validationError,
+          actionError: _validationMessage(
+            l10n,
+            validationCode,
+            effectiveSendHour,
+          ),
         ),
       );
       return;
@@ -226,7 +236,7 @@ class ReminderSettingsBloc
           isActionInProgress: false,
           actionError: failure.code == 'REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED'
               ? null
-              : failure.message,
+              : _failureMessage(l10n, failure),
           proRequired: failure.code == 'REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED',
           sendHourSuggestion: _suggestionFrom(
             failure.code,
@@ -280,6 +290,37 @@ class ReminderSettingsBloc
     }
 
     return SendHourSuggestion(message: message, options: options);
+  }
+
+  /// Pesan kegagalan siap tampil: pesan API yang sudah terlokalisasi dipakai
+  /// apa adanya, selain itu kode klien dipetakan ke copy ARB.
+  String _failureMessage(AppLocalizations l10n, Failure failure) {
+    if (failure.message.isNotEmpty) return failure.message;
+    return switch (failure.code) {
+      'NETWORK_ERROR' => l10n.errorNetwork,
+      'CACHE_ERROR' => l10n.errorCache,
+      'UNAUTHORIZED' => l10n.errorSessionExpired,
+      _ => l10n.errorGeneric,
+    };
+  }
+
+  /// Pesan untuk penolakan validasi yang diperiksa di klien.
+  String _validationMessage(
+    AppLocalizations l10n,
+    String code,
+    int? effectiveSendHour,
+  ) {
+    return switch (code) {
+      'REMINDER_SEND_HOUR_INVALID' => l10n.reminderSendHourInvalid,
+      'REMINDER_BEHIND_SEND_HOUR_INVALID' => l10n.reminderBehindSendHourInvalid,
+      'REMINDER_BEHIND_SEND_HOUR_TOO_EARLY' => l10n.reminderBehindSendHourMin(
+        '${((effectiveSendHour ?? 20) + 2).toString().padLeft(2, '0')}:00',
+      ),
+      'REMINDER_QUIET_START_INVALID' => l10n.reminderQuietStartInvalid,
+      'REMINDER_QUIET_END_INVALID' => l10n.reminderQuietEndInvalid,
+      'REMINDER_QUIET_HOURS_SAME' => l10n.reminderQuietHoursSame,
+      _ => l10n.errorGeneric,
+    };
   }
 
   int? _minutesFromTime(String time) {
