@@ -8,14 +8,11 @@ class PlanTimelineHeader extends StatelessWidget {
   final String activeFilter;
   final String activeFilterLabel;
   final VoidCallback onClearFilter;
-  final VoidCallback onOpenFilterMenu;
-
   const PlanTimelineHeader({
     super.key,
     required this.activeFilter,
     required this.activeFilterLabel,
     required this.onClearFilter,
-    required this.onOpenFilterMenu,
   });
 
   @override
@@ -29,7 +26,7 @@ class PlanTimelineHeader extends StatelessWidget {
       children: [
         Expanded(
           // Wrap, bukan Row: label + chip filter harus turun baris sendiri saat
-          // layar sempit, bukan meluber menabrak tombol Filter.
+          // layar sempit, bukan meluber ke luar layar.
           child: Wrap(
             spacing: 8.0,
             runSpacing: 4.0,
@@ -52,49 +49,6 @@ class PlanTimelineHeader extends StatelessWidget {
                   typography: typography,
                 ),
             ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        InkWell(
-          onTap: onOpenFilterMenu,
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: activeFilter != ScheduleFilter.all
-                  ? colors.accent.withValues(alpha: 0.12)
-                  : colors.edgeSoft,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: activeFilter != ScheduleFilter.all
-                    ? colors.accent.withValues(alpha: 0.3)
-                    : Colors.transparent,
-                width: 1,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  LucideIcons.listFilter,
-                  size: 14,
-                  color: activeFilter != ScheduleFilter.all
-                      ? colors.accent
-                      : colors.body,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  l10n.khatamFilterLabel,
-                  style: typography.caption.copyWith(
-                    color: activeFilter != ScheduleFilter.all
-                        ? colors.accent
-                        : colors.body,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 11.5,
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ],

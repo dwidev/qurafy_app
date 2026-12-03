@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
+import 'package:qurafy_app/core/widgets/inputs/qf_field_surface.dart';
 
 import '../../domain/entities/khatam_schedule.dart';
 import '../../domain/entities/plan_pause.dart';
@@ -218,6 +219,10 @@ class PlanTimelineList extends StatelessWidget {
 
     final card = QfSurfaceCard(
       radius: 18.0,
+      // Kartu hari berjalan memakai gradasi pilihan yang sama dengan selector
+      // form create (QfFieldSurface.selectedGradientOf), bukan isian hijau
+      // rata. Kartu lain tetap permukaan biasa.
+      gradient: isToday ? QfFieldSurface.selectedGradientOf(context) : null,
       color: cardSurface,
       border: Border.all(
         color: isToday
@@ -446,15 +451,14 @@ class PlanTimelineList extends StatelessWidget {
     }
 
     if (isToday) {
+      // Netral, bukan hijau: penanda hari ini dibedakan lewat border + bobot
+      // tebal, supaya tidak menambah aksen hijau di kartu yang sudah bergradasi.
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 2.5),
         decoration: BoxDecoration(
-          color: colors.accent.withValues(alpha: isDark ? 0.25 : 0.14),
+          color: colors.surface.withValues(alpha: isDark ? 0.35 : 0.85),
           borderRadius: BorderRadius.circular(6.0),
-          border: Border.all(
-            color: colors.accent.withValues(alpha: 0.35),
-            width: 1.0,
-          ),
+          border: Border.all(color: colors.edge, width: 1.0),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -463,7 +467,7 @@ class PlanTimelineList extends StatelessWidget {
               width: 4.5,
               height: 4.5,
               decoration: BoxDecoration(
-                color: colors.accent,
+                color: colors.muted,
                 shape: BoxShape.circle,
               ),
             ),
@@ -471,7 +475,7 @@ class PlanTimelineList extends StatelessWidget {
             Text(
               context.l10n.khatamStatusToday,
               style: typography.caption.copyWith(
-                color: colors.accent,
+                color: colors.ink,
                 fontSize: 10.0,
                 fontWeight: FontWeight.bold,
               ),
