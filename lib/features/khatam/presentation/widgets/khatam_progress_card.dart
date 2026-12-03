@@ -178,6 +178,15 @@ class KhatamProgressCard extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 8.0),
+            Text(
+              l10n.khatamStatStreakHint,
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 11.5,
+                height: 1.4,
+              ),
+            ),
           ],
         ),
       ),

@@ -1292,7 +1292,8 @@
   "khatamStartNewPlanCta": "Start a new plan",
   "khatamStatDays": "Days",
   "khatamStatProgress": "Progress",
-  "khatamStatStreak": "Streak",
+  "khatamStatStreak": "Plan streak",
+  "khatamStatStreakHint": "Counted from days that follow the plan schedule. Back to 0 when a plan is restarted.",
   "khatamStatusCompleted": "Completed",
   "khatamStatusMissed": "Missed",
   "khatamStatusToday": "Today",
@@ -3031,8 +3032,9 @@
       }
     }
   },
-  "analyticsStreakCurrent": "Current streak",
-  "analyticsStreakLongest": "Longest streak",
+  "analyticsStreakCurrent": "Daily reading streak",
+  "analyticsStreakHint": "Counted from the days you read the Qur'an. Not tied to a khatam plan.",
+  "analyticsStreakLongest": "Longest reading streak",
   "analyticsReadingSpeed": "Reading speed",
   "analyticsFavoriteTime": "Favorite time",
   "analyticsMinutesPerPage": "{value} min/page",
