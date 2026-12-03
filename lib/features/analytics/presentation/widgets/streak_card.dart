@@ -23,17 +23,34 @@ class StreakCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = context.colors;
+    final typography = context.typography;
+
     return AnalyticsSectionCard(
       padding: const EdgeInsets.fromLTRB(16.0, 14.0, 16.0, 14.0),
-      child: AnalyticsMetricGrid(
-        metrics: [
-          AnalyticsMetric(
-            label: l10n.analyticsStreakCurrent,
-            value: l10n.analyticsDaysValue(currentStreak),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AnalyticsMetricGrid(
+            metrics: [
+              AnalyticsMetric(
+                label: l10n.analyticsStreakCurrent,
+                value: l10n.analyticsDaysValue(currentStreak),
+              ),
+              AnalyticsMetric(
+                label: l10n.analyticsStreakLongest,
+                value: l10n.analyticsDaysValue(longestStreak),
+              ),
+            ],
           ),
-          AnalyticsMetric(
-            label: l10n.analyticsStreakLongest,
-            value: l10n.analyticsDaysValue(longestStreak),
+          const SizedBox(height: 10.0),
+          Text(
+            l10n.analyticsStreakHint,
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 11.5,
+              height: 1.4,
+            ),
           ),
         ],
       ),
