@@ -10,6 +10,8 @@ import '../../domain/entities/share_card_session_reference.dart';
 import '../bloc/share_card_session_cubit.dart';
 import '../bloc/share_card_session_state.dart';
 import 'share_card_session_page.dart';
+import '../../../../core/errors/error_category.dart';
+import '../../../../core/widgets/qf_error_view.dart';
 
 /// Gerbang kartu bagikan: memuat ringkasan dari server berdasarkan id yang
 /// dibawa pembaca, lalu menyerahkan isinya ke [ShareCardSessionPage].
@@ -34,8 +36,7 @@ class ShareCardSessionLoaderPage extends StatelessWidget {
           ShareCardSessionLoaded(:final data) => ShareCardSessionPage(
             data: data,
           ),
-          ShareCardSessionFailed(:final message) => _ShareCardErrorView(
-            message: message,
+          ShareCardSessionFailed() => _ShareCardErrorView(
             onRetry: () =>
                 context.read<ShareCardSessionCubit>().load(ref, context.l10n),
           ),
@@ -102,45 +103,22 @@ class _ShareCardLoadingView extends StatelessWidget {
 }
 
 class _ShareCardErrorView extends StatelessWidget {
-  final String message;
   final VoidCallback onRetry;
 
-  const _ShareCardErrorView({required this.message, required this.onRetry});
+  const _ShareCardErrorView({required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final typography = context.typography;
 
     return Scaffold(
       backgroundColor: colors.paper,
       body: SafeArea(
         child: Stack(
           children: [
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(QurafySpacing.space6),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      message,
-                      textAlign: TextAlign.center,
-                      style: typography.body.copyWith(
-                        fontSize: 14.0,
-                        height: 1.5,
-                        color: colors.muted,
-                      ),
-                    ),
-                    const SizedBox(height: QurafySpacing.space4),
-                    QfButton(
-                      onPressed: onRetry,
-                      variant: QfButtonVariant.primary,
-                      label: context.l10n.commonRetry,
-                    ),
-                  ],
-                ),
-              ),
+            QfErrorView(
+              category: ErrorCategory.system,
+              onRetry: onRetry,
             ),
             Positioned(
               left: QurafySpacing.space2,

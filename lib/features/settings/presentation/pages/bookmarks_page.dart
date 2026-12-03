@@ -5,11 +5,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
+import '../../../../core/errors/error_category.dart';
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/router/app_router.dart';
-import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/inputs/qf_segmented_tabs.dart';
+import '../../../../core/widgets/qf_error_view.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../saved_verses/domain/entities/saved_verse.dart';
@@ -126,40 +126,10 @@ class _BookmarksPageViewState extends State<_BookmarksPageView> {
           }
 
           if (state is SavedVersesError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      LucideIcons.alertCircle,
-                      size: 36,
-                      color: colors.muted,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      localizedFailureMessage(
-                        context,
-                        code: state.code,
-                        message: state.message,
-                      ),
-                      style: typography.body.copyWith(color: colors.ink),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    QfButton(
-                      variant: QfButtonVariant.dark,
-                      size: QfButtonSize.md,
-                      label: context.l10n.commonRetry,
-                      onPressed: () {
-                        context.read<SavedVersesBloc>().add(
-                          const LoadSavedVersesEvent(forceRefresh: true),
-                        );
-                      },
-                    ),
-                  ],
-                ),
+            return QfErrorView(
+              category: errorCategoryFromCode(state.code),
+              onRetry: () => context.read<SavedVersesBloc>().add(
+                const LoadSavedVersesEvent(forceRefresh: true),
               ),
             );
           }

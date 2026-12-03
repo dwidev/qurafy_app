@@ -21,6 +21,8 @@ import '../widgets/khatam_daily_chart.dart';
 import '../../domain/entities/khatam_archive_totals.dart';
 import '../widgets/khatam_archive_summary.dart';
 import '../widgets/khatam_prayer_distribution_card.dart';
+import '../../../../core/errors/error_category.dart';
+import '../../../../core/widgets/qf_error_view.dart';
 
 class KhatamArchiveDetailPage extends StatelessWidget {
   const KhatamArchiveDetailPage({super.key, required this.planId});
@@ -167,7 +169,6 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
           );
         } else if (loaded?.detailError != null && detail == null) {
           body = _DetailErrorView(
-            message: loaded!.detailError!,
             onRetry: () => context.read<KhatamArchiveBloc>().add(
               const RetryKhatamArchiveDetailEvent(),
             ),
@@ -354,22 +355,15 @@ class _ArchiveSkeletonLine extends StatelessWidget {
 }
 
 class _DetailErrorView extends StatelessWidget {
-  const _DetailErrorView({required this.message, required this.onRetry});
+  const _DetailErrorView({required this.onRetry});
 
-  final String message;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return _DetailMessageView(
-      title: l10n.khatamArchiveDetailLoadError,
-      message: message,
-      action: TextButton.icon(
-        onPressed: onRetry,
-        icon: const Icon(LucideIcons.refreshCw, size: 16.0),
-        label: Text(l10n.commonRetry),
-      ),
+    return QfErrorView(
+      category: errorCategoryFromCode(null),
+      onRetry: onRetry,
     );
   }
 }
@@ -378,12 +372,10 @@ class _DetailMessageView extends StatelessWidget {
   const _DetailMessageView({
     required this.title,
     required this.message,
-    this.action,
   });
 
   final String title;
   final String message;
-  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -413,10 +405,6 @@ class _DetailMessageView extends StatelessWidget {
               ),
               textAlign: TextAlign.center,
             ),
-            if (action != null) ...[
-              const SizedBox(height: QurafySpacing.space3),
-              action!,
-            ],
           ],
         ),
       ),

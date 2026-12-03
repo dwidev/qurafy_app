@@ -4,11 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/errors/error_category.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/localization/failure_copy.dart';
 import 'package:qurafy_app/core/router/app_navigator.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_text_field.dart';
+import 'package:qurafy_app/core/widgets/qf_error_view.dart';
 import 'package:qurafy_app/core/widgets/qf_native_confirm_dialog.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -177,39 +178,10 @@ class _SurahPageViewState extends State<_SurahPageView> {
                 }
 
                 if (state is SurahListError) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          localizedFailureMessage(
-                            context,
-                            message: state.message,
-                          ),
-                          style: typography.body.copyWith(color: colors.muted),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: QurafySpacing.space3),
-                        TextButton.icon(
-                          onPressed: () {
-                            context.read<SurahListBloc>().add(
-                              const LoadSurahListEvent(),
-                            );
-                          },
-                          icon: Icon(
-                            LucideIcons.refreshCw,
-                            size: 16,
-                            color: colors.accent,
-                          ),
-                          label: Text(
-                            context.l10n.commonRetry,
-                            style: typography.caption.copyWith(
-                              color: colors.accent,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
+                  return QfErrorView(
+                    category: errorCategoryFromCode(null),
+                    onRetry: () => context.read<SurahListBloc>().add(
+                      const LoadSurahListEvent(),
                     ),
                   );
                 }

@@ -27,6 +27,8 @@ import '../cubit/subscription_plans_cubit.dart';
 import '../cubit/subscription_plans_state.dart';
 import '../widgets/plan_feature_icons.dart';
 import '../widgets/plan_price_placeholder.dart';
+import '../../../../core/errors/error_category.dart';
+import '../../../../core/widgets/qf_error_view.dart';
 
 /// Halaman penuh bertema gelap dengan transisi muncul dari bawah ke atas,
 /// menampilkan pratinjau lencana eksklusif `Anggota Pro`, daftar fitur Pro
@@ -538,11 +540,10 @@ class _PlansBodySwitch extends StatelessWidget {
           onRetry: onRetry,
         ),
       ),
-      SubscriptionPlansError(:final message) => Padding(
+      SubscriptionPlansError() => Padding(
         padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space8),
-        child: _CatalogMessageView(
-          title: context.l10n.subPlansLoadErrorTitle,
-          message: message,
+        child: QfErrorView(
+          category: errorCategoryFromCode(null),
           onRetry: onRetry,
         ),
       ),

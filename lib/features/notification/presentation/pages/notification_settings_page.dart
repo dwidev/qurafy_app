@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/errors/error_category.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/localization/failure_copy.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
@@ -12,6 +13,7 @@ import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_plan_surface.dart';
 import 'package:qurafy_app/core/widgets/nav/qf_settings_tile.dart';
 import 'package:qurafy_app/core/widgets/qf_paywall_bottom_sheet.dart';
+import 'package:qurafy_app/core/widgets/qf_error_view.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 import 'package:qurafy_app/core/widgets/qf_send_hour_conflict_sheet.dart';
 import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
@@ -200,33 +202,10 @@ class _ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(QurafySpacing.space6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(LucideIcons.alertCircle, size: 36, color: colors.muted),
-            const SizedBox(height: QurafySpacing.space3),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: typography.body.copyWith(color: colors.muted),
-            ),
-            const SizedBox(height: QurafySpacing.space4),
-            QfButton(
-              variant: QfButtonVariant.dark,
-              size: QfButtonSize.md,
-              label: context.l10n.commonRetry,
-              onPressed: () => context.read<ReminderSettingsBloc>().add(
-                const RemindersLoadRequested(),
-              ),
-            ),
-          ],
-        ),
+    return QfErrorView(
+      category: errorCategoryFromCode(null),
+      onRetry: () => context.read<ReminderSettingsBloc>().add(
+        const RemindersLoadRequested(),
       ),
     );
   }

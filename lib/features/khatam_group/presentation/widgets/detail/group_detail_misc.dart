@@ -3,8 +3,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
-import '../../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../../core/widgets/inputs/qf_text_field.dart';
+import '../../../../../core/errors/error_category.dart';
+import '../../../../../core/widgets/qf_error_view.dart';
 
 /// Dialog konfirmasi hapus grup dengan gerbang mengetik "hapus".
 class DeleteGroupDialog extends StatefulWidget {
@@ -424,58 +425,20 @@ class DetailLoading extends StatelessWidget {
 /// Dipakai saat pemuatan detail grup gagal dan tak ada data lama untuk
 /// ditampilkan — menggantikan kerangka memuat yang akan menggantung selamanya.
 class DetailError extends StatelessWidget {
-  final String message;
+  final ErrorCategory category;
   final VoidCallback onRetry;
 
-  const DetailError({super.key, required this.message, required this.onRetry});
+  const DetailError({
+    super.key,
+    required this.category,
+    required this.onRetry,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
     return Container(
-      color: colors.paper,
-      child: Center(
-        child: Padding(
-          padding: QurafySpacing.all5,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Icon(LucideIcons.cloudOff, size: 40.0, color: colors.faint),
-              const SizedBox(height: QurafySpacing.space4),
-              Text(
-                context.l10n.khatamGroupGroupLoadFailed,
-                textAlign: TextAlign.center,
-                style: typography.heading.copyWith(
-                  color: colors.ink,
-                  fontSize: 17.0,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space2),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: typography.body.copyWith(
-                  color: colors.muted,
-                  fontSize: 14.0,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space5),
-              QfButton(
-                onPressed: onRetry,
-                variant: QfButtonVariant.dark,
-                size: QfButtonSize.md,
-                icon: LucideIcons.rotateCcw,
-                label: context.l10n.commonRetry,
-              ),
-            ],
-          ),
-        ),
-      ),
+      color: context.colors.paper,
+      child: QfErrorView(category: category, onRetry: onRetry),
     );
   }
 }

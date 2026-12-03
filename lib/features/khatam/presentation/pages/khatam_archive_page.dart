@@ -21,6 +21,8 @@ import '../bloc/khatam_archive/khatam_archive_event.dart';
 import '../bloc/khatam_archive/khatam_archive_state.dart';
 import '../services/khatam_archive_file_service.dart';
 import '../widgets/khatam_archive_card.dart';
+import '../../../../core/errors/error_category.dart';
+import '../../../../core/widgets/qf_error_view.dart';
 
 class KhatamArchivePage extends StatelessWidget {
   const KhatamArchivePage({super.key});
@@ -133,7 +135,6 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
         final initialLoading =
             state is KhatamArchiveInitial || state is KhatamArchiveLoading;
         final initialError = state is KhatamArchiveError;
-        final errorMessage = state is KhatamArchiveError ? state.message : '';
         final loaded = state is KhatamArchiveLoaded ? state : null;
 
         return Scaffold(
@@ -153,7 +154,6 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
                 ? const _ArchiveLoadingView()
                 : initialError
                 ? _ArchiveErrorView(
-                    message: errorMessage,
                     onRetry: () => context.read<KhatamArchiveBloc>().add(
                       const RetryKhatamArchivesEvent(),
                     ),
@@ -518,50 +518,15 @@ class _ArchiveLoadingRow extends StatelessWidget {
 }
 
 class _ArchiveErrorView extends StatelessWidget {
-  const _ArchiveErrorView({required this.message, required this.onRetry});
+  const _ArchiveErrorView({required this.onRetry});
 
-  final String message;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final l10n = context.l10n;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(QurafySpacing.space8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              l10n.khatamArchiveLoadErrorTitle,
-              style: typography.body.copyWith(
-                color: colors.ink,
-                fontWeight: FontWeight.w600,
-                fontSize: 16.0,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: QurafySpacing.space2),
-            Text(
-              message,
-              style: typography.body.copyWith(
-                color: colors.muted,
-                fontSize: 14.0,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: QurafySpacing.space3),
-            TextButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(LucideIcons.refreshCw, size: 16.0),
-              label: Text(l10n.commonRetry),
-              style: TextButton.styleFrom(minimumSize: const Size(44.0, 44.0)),
-            ),
-          ],
-        ),
-      ),
+    return QfErrorView(
+      category: errorCategoryFromCode(null),
+      onRetry: onRetry,
     );
   }
 }

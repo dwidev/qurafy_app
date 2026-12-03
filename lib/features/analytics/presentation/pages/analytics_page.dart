@@ -7,7 +7,6 @@ import '../../../../core/constants/feature_keys.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/date_period_tabs.dart';
 import '../../../../core/widgets/period_navigator_header.dart';
@@ -41,6 +40,8 @@ import '../widgets/streak_card.dart';
 import '../widgets/time_distribution_card.dart';
 import '../widgets/weekly_comparison_card.dart';
 import '../widgets/yearly_month_grid.dart';
+import '../../../../core/errors/error_category.dart';
+import '../../../../core/widgets/qf_error_view.dart';
 
 class AnalyticsPage extends StatelessWidget {
   const AnalyticsPage({super.key});
@@ -184,44 +185,10 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                       }
 
                       if (state is AnalyticsFailure) {
-                        return Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(QurafySpacing.space6),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  LucideIcons.alertCircle,
-                                  size: 40,
-                                  color: colors.faint,
-                                ),
-                                const SizedBox(height: QurafySpacing.space3),
-                                Text(
-                                  l10n.analyticsLoadFailedTitle,
-                                  style: typography.heading.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: colors.ink,
-                                  ),
-                                ),
-                                const SizedBox(height: QurafySpacing.space1),
-                                Text(
-                                  state.message,
-                                  textAlign: TextAlign.center,
-                                  style: typography.caption.copyWith(
-                                    color: colors.muted,
-                                  ),
-                                ),
-                                const SizedBox(height: QurafySpacing.space4),
-                                QfButton(
-                                  label: l10n.commonRetry,
-                                  onPressed: () {
-                                    context.read<AnalyticsBloc>().add(
-                                      const LoadAnalyticsEvent(),
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
+                        return QfErrorView(
+                          category: errorCategoryFromCode(null),
+                          onRetry: () => context.read<AnalyticsBloc>().add(
+                            const LoadAnalyticsEvent(),
                           ),
                         );
                       }

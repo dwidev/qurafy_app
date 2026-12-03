@@ -30,6 +30,8 @@ import 'group_stage_view.dart';
 import '../widgets/join_by_code_dialog.dart';
 import 'create_group_page.dart';
 import 'scan_qr_page.dart';
+import '../../../../core/errors/error_category.dart';
+import '../../../../core/widgets/qf_error_view.dart';
 
 /// Isi tab "Bareng".
 ///
@@ -121,11 +123,7 @@ class _KhatamGroupHomeView extends StatelessWidget {
         }
         if (state is MyGroupFailure && group == null) {
           return _HomeError(
-            message: localizedKhatamGroupError(
-              context.l10n,
-              state.code,
-              state.message,
-            ),
+            category: errorCategoryFromCode(state.code),
             onRetry: () => context.read<MyGroupBloc>().add(const LoadMyGroup()),
           );
         }
@@ -876,53 +874,13 @@ class _ModeRow extends StatelessWidget {
 
 /// Keadaan gagal memuat grup.
 class _HomeError extends StatelessWidget {
-  final String message;
+  final ErrorCategory category;
   final VoidCallback onRetry;
 
-  const _HomeError({required this.message, required this.onRetry});
+  const _HomeError({required this.category, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final l10n = context.l10n;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(QurafySpacing.space8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(LucideIcons.cloudOff, size: 30.0, color: colors.muted),
-            const SizedBox(height: QurafySpacing.space4),
-            Text(
-              l10n.khatamGroupLoadFailed,
-              textAlign: TextAlign.center,
-              style: typography.heading.copyWith(
-                color: colors.ink,
-                fontWeight: FontWeight.w600,
-                fontSize: 17.0,
-              ),
-            ),
-            const SizedBox(height: QurafySpacing.space2),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: typography.caption.copyWith(
-                color: colors.muted,
-                fontSize: 12.5,
-              ),
-            ),
-            const SizedBox(height: QurafySpacing.space4),
-            QfButton(
-              onPressed: onRetry,
-              variant: QfButtonVariant.secondary,
-              size: QfButtonSize.md,
-              label: context.l10n.commonRetry,
-            ),
-          ],
-        ),
-      ),
-    );
+    return QfErrorView(category: category, onRetry: onRetry);
   }
 }

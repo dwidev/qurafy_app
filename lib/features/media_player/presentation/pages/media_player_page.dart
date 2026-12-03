@@ -41,6 +41,8 @@ import '../widgets/player_source_card.dart';
 import '../widgets/player_transport_controls.dart';
 import '../widgets/qari_picker_sheet.dart';
 import '../widgets/surah_picker_sheet.dart';
+import '../../../../core/errors/error_category.dart';
+import '../../../../core/widgets/qf_error_view.dart';
 
 /// Layar pemutar murottal per surah: satu track = satu surah penuh.
 ///
@@ -273,6 +275,9 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
           ? _resolveCatalogError(l10n, catalog)
           : _resolvePlaybackError(l10n, playback);
       return _PlayerError(
+        category: isCatalogError
+            ? ErrorCategory.server
+            : ErrorCategory.system,
         message: message,
         onRetry: () {
           if (isCatalogError) {
@@ -600,49 +605,23 @@ class _PlayerSkeleton extends StatelessWidget {
 }
 
 class _PlayerError extends StatelessWidget {
+  final ErrorCategory category;
   final String message;
   final VoidCallback onRetry;
 
-  const _PlayerError({required this.message, required this.onRetry});
+  const _PlayerError({
+    required this.category,
+    required this.message,
+    required this.onRetry,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
     return SafeArea(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(LucideIcons.cloudOff, size: 28.0, color: colors.faint),
-              const SizedBox(height: 12.0),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: typography.body.copyWith(color: colors.muted),
-              ),
-              const SizedBox(height: 12.0),
-              TextButton.icon(
-                onPressed: onRetry,
-                icon: Icon(
-                  LucideIcons.refreshCw,
-                  size: 16.0,
-                  color: colors.accent,
-                ),
-                label: Text(
-                  context.l10n.commonRetry,
-                  style: typography.caption.copyWith(
-                    color: colors.accent,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+      child: QfErrorView(
+        category: category,
+        subtitle: message,
+        onRetry: onRetry,
       ),
     );
   }

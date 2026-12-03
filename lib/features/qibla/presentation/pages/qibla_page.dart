@@ -5,8 +5,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
+import '../../../../core/errors/error_category.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/qf_error_view.dart';
 import '../bloc/qibla_bloc.dart';
 import '../bloc/qibla_event.dart';
 import '../bloc/qibla_state.dart';
@@ -192,6 +194,16 @@ class _ErrorView extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final l10n = context.l10n;
+
+    // Kegagalan yang tidak punya penjelasan sendiri memakai tampilan galat
+    // standar, bukan pesan umum yang ditempel di tengah layar.
+    if (error.kind == QiblaErrorKind.custom) {
+      return QfErrorView(
+        category: ErrorCategory.system,
+        onRetry: () => context.read<QiblaBloc>().add(const QiblaStarted()),
+      );
+    }
+
     final message = switch (error.kind) {
       QiblaErrorKind.sensorTimeout => l10n.qiblaSensorTimeout,
       QiblaErrorKind.sensorUnavailable => l10n.qiblaSensorUnavailable,

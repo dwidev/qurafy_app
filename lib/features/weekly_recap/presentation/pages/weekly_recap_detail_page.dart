@@ -7,7 +7,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/utils/reading_duration.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
@@ -23,6 +22,8 @@ import '../../domain/entities/weekly_recap.dart';
 import '../../domain/entities/weekly_recap_helpers.dart';
 import '../cubit/weekly_recap_cubit.dart';
 import '../cubit/weekly_recap_state.dart';
+import '../../../../core/errors/error_category.dart';
+import '../../../../core/widgets/qf_error_view.dart';
 
 /// Label progres hari ("Hari 1 dari 30") dalam bahasa aktif.
 String _dayProgressLabel(BuildContext context, WeeklyDaySchedule? schedule) {
@@ -148,11 +149,7 @@ class _WeeklyRecapDetailViewState extends State<_WeeklyRecapDetailView> {
                 );
               }
               return _ErrorView(
-                message: localizedFailureMessage(
-                  context,
-                  code: state.code,
-                  message: state.message,
-                ),
+                category: errorCategoryFromCode(state.code),
                 onRetry: () =>
                     context.read<WeeklyRecapCubit>().load(weekStart: weekStart),
               );
@@ -1645,54 +1642,14 @@ class _ProRequiredView extends StatelessWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  final String message;
+  final ErrorCategory category;
   final VoidCallback onRetry;
 
-  const _ErrorView({required this.message, required this.onRetry});
+  const _ErrorView({required this.category, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Padding(
-      padding: const EdgeInsets.all(QurafySpacing.space6),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: colors.edgeSoft,
-              borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
-            ),
-            child: Icon(LucideIcons.alertCircle, color: colors.faint, size: 28),
-          ),
-          const SizedBox(height: QurafySpacing.space4),
-          Text(
-            context.l10n.commonLoadFailed,
-            style: typography.heading.copyWith(
-              fontWeight: FontWeight.bold,
-              color: colors.ink,
-              fontSize: 20.0,
-            ),
-          ),
-          const SizedBox(height: QurafySpacing.space2),
-          Text(
-            message,
-            style: typography.body.copyWith(color: colors.muted, height: 1.5),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: QurafySpacing.space5),
-          QfButton(
-            label: context.l10n.commonRetry,
-            icon: LucideIcons.refreshCw,
-            onPressed: onRetry,
-          ),
-        ],
-      ),
-    );
+    return QfErrorView(category: category, onRetry: onRetry);
   }
 }
 

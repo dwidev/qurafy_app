@@ -5,11 +5,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../../core/constants/app_env.dart';
-import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
+import '../../../../core/errors/error_category.dart';
+import '../../../../core/widgets/qf_error_view.dart';
 
 /// Satu layar webview untuk dokumen legal (privasi & ketentuan).
 ///
@@ -222,39 +222,9 @@ class _ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Center(
-      child: Padding(
-        padding: QurafySpacing.all6,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(LucideIcons.cloudOff, size: 32, color: colors.faint),
-            const SizedBox(height: QurafySpacing.space3),
-            Text(
-              context.l10n.legalLoadFailedTitle,
-              style: typography.body.copyWith(
-                color: colors.ink,
-                fontWeight: FontWeight.w600,
-                fontSize: 15.0,
-              ),
-            ),
-            const SizedBox(height: QurafySpacing.space1),
-            Text(
-              context.l10n.legalLoadFailedSubtitle,
-              textAlign: TextAlign.center,
-              style: typography.body.copyWith(
-                color: colors.muted,
-                fontSize: 13.0,
-              ),
-            ),
-            const SizedBox(height: QurafySpacing.space5),
-            QfButton(label: context.l10n.commonRetry, onPressed: onRetry),
-          ],
-        ),
-      ),
+    return QfErrorView(
+      category: errorCategoryFromCode(null),
+      onRetry: onRetry,
     );
   }
 }

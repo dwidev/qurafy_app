@@ -6,11 +6,12 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/errors/error_category.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/localization/failure_copy.dart';
-import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_segmented_tabs.dart';
+import 'package:qurafy_app/core/widgets/qf_error_view.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
@@ -342,33 +343,9 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
     }
 
     if (state is NotificationListError) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(QurafySpacing.space8),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(LucideIcons.alertCircle, size: 36, color: colors.muted),
-              const SizedBox(height: QurafySpacing.space3),
-              Text(
-                localizedFailureMessage(
-                  context,
-                  code: state.code,
-                  message: state.message,
-                ),
-                style: typography.body.copyWith(color: colors.ink),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: QurafySpacing.space4),
-              QfButton(
-                variant: QfButtonVariant.dark,
-                size: QfButtonSize.md,
-                label: l10n.commonRetry,
-                onPressed: _reload,
-              ),
-            ],
-          ),
-        ),
+      return QfErrorView(
+        category: errorCategoryFromCode(state.code),
+        onRetry: _reload,
       );
     }
 

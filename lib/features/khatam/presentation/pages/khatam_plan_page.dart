@@ -7,9 +7,11 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
+import '../../../../core/errors/error_category.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/qf_error_view.dart';
 import '../../../../core/widgets/qf_consistency_heatmap.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
@@ -692,7 +694,14 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                     ),
                 ],
               ),
-              body: hasActivePlan
+              body: state is KhatamPlanError
+                  ? QfErrorView(
+                      category: errorCategoryFromCode(state.code),
+                      onRetry: () => context.read<KhatamPlanBloc>().add(
+                        LoadActivePlanOverviewEvent(forceRefresh: true),
+                      ),
+                    )
+                  : hasActivePlan
                   ? RefreshIndicator(
                       color: colors.accent,
                       backgroundColor: colors.surface,
