@@ -5,6 +5,7 @@ import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../analytics/presentation/widgets/reading_bar_chart.dart';
 import '../../domain/entities/khatam_group_analytics.dart';
 import '../../domain/entities/weekly_activity_group.dart';
+import '../l10n/khatam_group_labels.dart';
 
 /// Kartu **aktivitas membaca mingguan grup** — menit baca grup per hari
 /// **Senin–Minggu** untuk **pekan berjalan**, persis tata letak kartu personal
@@ -52,7 +53,7 @@ class GroupWeeklyActivityCard extends StatelessWidget {
       radius: 20.0,
       padding: const EdgeInsets.fromLTRB(16.0, 15.0, 16.0, 14.0),
       child: Text(
-        'Belum ada catatan menit membaca pekan ini.',
+        context.l10n.khatamGroupNoWeeklyActivity,
         style: typography.caption.copyWith(
           color: colors.muted,
           fontSize: 12.5,
@@ -90,7 +91,7 @@ class GroupWeeklyActivityCard extends StatelessWidget {
       // menampilkan label "Menit / Hari" di kanan.
       title: '',
       totalMinutes: total,
-      totalLabel: 'menit dibaca bersama',
+      totalLabel: context.l10n.khatamGroupMinutesReadTogether,
       selectedIndex: selectedIndex,
       onBarTap: onBarTap,
     );
@@ -101,26 +102,11 @@ class GroupWeeklyActivityCard extends StatelessWidget {
   /// Disediakan untuk halaman yang memilih sebuah bar: server mengirim `date`
   /// per bar sejak awal, tetapi bar hanya berlabel satu huruf hari sehingga
   /// tak bisa dibedakan antar pekan.
-  static String dateLabelOf(KhatamWeeklyBar bar) {
-    final date = bar.date;
-    return '${bar.day}, ${date.day} ${_month(date.month)} ${date.year}';
+  static String dateLabelOf(BuildContext context, KhatamWeeklyBar bar) {
+    final l10n = context.l10n;
+    return l10n.khatamGroupWeekdayDate(
+      khatamGroupWeekdayName(l10n, bar.date),
+      khatamGroupLongDate(l10n, bar.date),
+    );
   }
-
-  static const _monthNames = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-
-  static String _month(int month) =>
-      (month >= 1 && month <= 12) ? _monthNames[month - 1] : '';
 }

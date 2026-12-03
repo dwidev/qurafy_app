@@ -8,6 +8,7 @@ import '../../../../../core/extensions/context_extension.dart';
 
 import '../../../domain/entities/khatam_group.dart';
 import '../../../domain/entities/khatam_group_member.dart';
+import '../../l10n/khatam_group_labels.dart';
 import '../group_member_avatar.dart';
 
 /// Delegate untuk header sliver animasi pada layar Detail grup.
@@ -35,21 +36,6 @@ class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
   });
 
   bool get hasLeading => headerLeading != null;
-
-  static const List<String> _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agt',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
 
   @override
   double get minExtent => statusBarHeight + kToolbarHeight;
@@ -88,23 +74,22 @@ class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
     final collapseDelta = (maxExtent - minExtent).clamp(1.0, double.infinity);
     final progress = (shrinkOffset / collapseDelta).clamp(0.0, 1.0);
 
-    final targetLabel =
-        '${group.targetDate.day} ${_months[group.targetDate.month - 1]} ${group.targetDate.year}';
+    final targetLabel = khatamGroupLongDate(context.l10n, group.targetDate);
     final isComplete =
         group.status == KhatamGroupStatus.completed &&
         group.collectiveProgressPercent >= 100;
     final isEnded = group.status == KhatamGroupStatus.completed && !isComplete;
-    final modeLabel = group.mode == KhatamGroupMode.estafet
-        ? 'Estafet'
-        : 'Khatam bersama';
+    final modeLabel = group.mode.localizedLabel(context.l10n);
     final modeIcon = group.mode == KhatamGroupMode.estafet
         ? LucideIcons.repeat2
         : LucideIcons.usersRound;
     final stateSuffix = isComplete
-        ? ' · sudah tuntas'
+        ? context.l10n.khatamGroupSuffixAlreadyComplete
         : isEnded
-        ? ' · sudah berakhir'
-        : (group.daysRemaining == 0 ? ' · lewat target' : '');
+        ? context.l10n.khatamGroupSuffixAlreadyEnded
+        : (group.daysRemaining == 0
+              ? context.l10n.khatamGroupSuffixPastTarget
+              : '');
 
     final expandedTitleOpacity = (1.0 - progress * 1.8).clamp(0.0, 1.0);
     final expandedTitleOffset = Offset(0, -12.0 * progress);
@@ -200,7 +185,11 @@ class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
                               const SizedBox(width: 6.0),
                               Flexible(
                                 child: Text(
-                                  '$modeLabel · target $targetLabel$stateSuffix',
+                                  context.l10n.khatamGroupHeaderMeta(
+                                    modeLabel,
+                                    targetLabel,
+                                    stateSuffix,
+                                  ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: typography.caption.copyWith(
@@ -243,7 +232,9 @@ class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
                           child: Opacity(
                             opacity: memberCountLabelOpacity,
                             child: Text(
-                              '${group.memberCount} anggota',
+                              context.l10n.khatamGroupMemberCount(
+                                group.memberCount,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: typography.caption.copyWith(
@@ -289,7 +280,10 @@ class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
                             ),
                             const SizedBox(height: 1.5),
                             Text(
-                              '$modeLabel · target $targetLabel',
+                              context.l10n.khatamGroupHeaderMetaShort(
+                                modeLabel,
+                                targetLabel,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: typography.caption.copyWith(

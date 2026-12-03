@@ -12,6 +12,7 @@ import '../../../../../core/widgets/inputs/qf_text_field.dart';
 import '../../../../../core/widgets/qf_snack_bar.dart';
 
 import '../../bloc/group_settings/group_settings_bloc.dart';
+import '../../l10n/khatam_group_labels.dart';
 
 /// Pengaturan grup — identitas grup saja: nama dan tanggal target.
 ///
@@ -101,7 +102,7 @@ class _GroupSettingsViewState extends State<_GroupSettingsView> {
     setState(() => _savedName = name);
     context.read<GroupSettingsBloc>().add(SaveGroupName(name));
     FocusScope.of(context).unfocus();
-    QfSnackBar.success(context, 'Nama grup diperbarui.');
+    QfSnackBar.success(context, context.l10n.khatamGroupNameUpdated);
   }
 
   Future<void> _pickTargetDate() async {
@@ -125,7 +126,7 @@ class _GroupSettingsViewState extends State<_GroupSettingsView> {
         '${picked.month.toString().padLeft(2, '0')}-'
         '${picked.day.toString().padLeft(2, '0')}';
     context.read<GroupSettingsBloc>().add(SaveTargetDate(wire));
-    QfSnackBar.success(context, 'Tanggal target diperbarui.');
+    QfSnackBar.success(context, context.l10n.khatamGroupTargetUpdated);
   }
 
   @override
@@ -144,7 +145,7 @@ class _GroupSettingsViewState extends State<_GroupSettingsView> {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Pengaturan grup',
+          context.l10n.khatamGroupSettingsTitle,
           style: typography.heading.copyWith(
             color: colors.ink,
             fontWeight: FontWeight.w500,
@@ -184,10 +185,10 @@ class _GroupSettingsViewState extends State<_GroupSettingsView> {
             const SizedBox(height: QurafySpacing.space3),
             _SettingsTile(
               icon: LucideIcons.calendarDays,
-              title: 'Tanggal target',
+              title: context.l10n.khatamGroupTargetDate,
               subtitle: _targetDate == null
-                  ? 'Belum ditetapkan'
-                  : _formatDate(_targetDate!),
+                  ? context.l10n.khatamGroupTargetNotSet
+                  : khatamGroupLongDate(context.l10n, _targetDate!),
               trailing: Icon(
                 LucideIcons.chevronRight,
                 size: 18.0,
@@ -200,24 +201,6 @@ class _GroupSettingsViewState extends State<_GroupSettingsView> {
       ),
     );
   }
-
-  static const List<String> _months = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-  ];
-
-  String _formatDate(DateTime date) =>
-      '${date.day} ${_months[date.month - 1]} ${date.year}';
 }
 
 /// Kolom nama grup + tombol "Simpan" yang hanya aktif saat ada perubahan.
@@ -254,7 +237,7 @@ class _NameEditor extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Nama grup',
+                  context.l10n.khatamGroupGroupName,
                   style: context.typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 12.0,
@@ -286,7 +269,7 @@ class _NameEditor extends StatelessWidget {
           ),
           const SizedBox(width: QurafySpacing.space2),
           QfButton(
-            label: 'Simpan',
+            label: context.l10n.coreSaveLabel,
             variant: QfButtonVariant.dark,
             size: QfButtonSize.sm,
             onPressed: onSave,

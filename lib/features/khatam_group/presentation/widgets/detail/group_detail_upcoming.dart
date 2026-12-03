@@ -6,6 +6,7 @@ import '../../../../../core/extensions/context_extension.dart';
 
 import '../../../domain/entities/khatam_relay_slot.dart';
 
+import '../../l10n/khatam_group_labels.dart';
 import '../group_member_avatar.dart';
 
 /// Satu giliran berikutnya sebagai baris datar di atas kertas, tanpa kartu.
@@ -19,21 +20,6 @@ class UpcomingSlotRow extends StatelessWidget {
 
   const UpcomingSlotRow({super.key, required this.slot, this.index = 1});
 
-  static const List<String> _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agt',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-
   @override
   Widget build(BuildContext context) {
     final typography = context.typography;
@@ -41,9 +27,11 @@ class UpcomingSlotRow extends StatelessWidget {
 
     final holder = slot.member;
     final startTime = slot.timeRange.split('–').first.trim();
-    final dateLabel =
-        'Hari ${slot.dayNumber} · ${slot.date.day} '
-        '${_months[slot.date.month - 1]}';
+    final l10n = context.l10n;
+    final dateLabel = l10n.khatamGroupDayDate(
+      slot.dayNumber,
+      khatamGroupShortDate(l10n, slot.date),
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10.0),
@@ -89,7 +77,10 @@ class UpcomingSlotRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 3.0),
                 Text(
-                  '${slot.holderLabel} · $dateLabel',
+                  l10n.khatamGroupHolderAndDate(
+                    slot.localizedHolderLabel(l10n),
+                    dateLabel,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(

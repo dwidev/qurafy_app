@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_info_dialog.dart';
 import '../../domain/entities/khatam_group.dart';
+import '../l10n/khatam_group_labels.dart';
 
 /// Penjelasan **cara kerja** satu mode Khatam Bareng — popup informasi.
 ///
@@ -15,18 +17,20 @@ class GroupModeInfoSheet {
   GroupModeInfoSheet._();
 
   static Future<void> show(BuildContext context, KhatamGroupMode mode) {
-    final spec = _ModeInfo.of(mode);
+    final l10n = context.l10n;
+    final spec = _ModeInfo.of(l10n, mode);
     return QfInfoDialog.show(
       context: context,
-      title: mode.label,
+      title: mode.localizedLabel(l10n),
       icon: spec.icon,
       sections: [
         QfInfoSection(spec.tagline),
-        QfInfoSection(spec.steps.join('\n\n'), heading: 'Cara kerjanya'),
-        QfInfoSection(spec.note, heading: 'Kapan memilih ini'),
-        const QfInfoSection(
-          'Mode terkunci setelah grup dibuat — tidak bisa diganti.',
+        QfInfoSection(
+          spec.steps.join('\n\n'),
+          heading: l10n.khatamGroupHowItWorks,
         ),
+        QfInfoSection(spec.note, heading: l10n.khatamGroupWhenToChoose),
+        QfInfoSection(l10n.khatamGroupModeLockedInfo),
       ],
     );
   }
@@ -46,38 +50,29 @@ class _ModeInfo {
     required this.note,
   });
 
-  static _ModeInfo of(KhatamGroupMode mode) {
+  static _ModeInfo of(AppLocalizations l10n, KhatamGroupMode mode) {
     switch (mode) {
       case KhatamGroupMode.estafet:
-        return const _ModeInfo(
+        return _ModeInfo(
           icon: LucideIcons.repeat2,
-          tagline: 'Bacaan dibagi rata — tiap orang bagiannya sendiri.',
+          tagline: l10n.khatamGroupModeRelayDesc,
           steps: [
-            'Seluruh Al-Qur\'an dibagi jadi beberapa porsi, satu porsi untuk '
-                'tiap anggota.',
-            'Setiap porsi punya jadwalnya sendiri — kamu membaca bagianmu kapan '
-                'saja di rentang waktunya, tak perlu menunggu giliran orang lain.',
-            'Beberapa anggota bisa membaca di hari yang sama, karena bagiannya '
-                'berbeda. Porsi yang kosong bisa diambil anggota lain lewat relay.',
+            l10n.khatamGroupModeRelaySheetDesc,
+            l10n.khatamGroupModeRelaySheetSchedule,
+            l10n.khatamGroupModeRelaySheetRelay,
           ],
-          note:
-              'Cocok untuk keluarga atau teman yang ingin menuntaskan satu '
-              'khatam penuh tanpa semua orang membaca di waktu yang sama.',
+          note: l10n.khatamGroupModeRelaySheetWhen,
         );
       case KhatamGroupMode.bersama:
-        return const _ModeInfo(
+        return _ModeInfo(
           icon: LucideIcons.usersRound,
-          tagline: 'Satu bagian yang sama, dibaca bersama.',
+          tagline: l10n.khatamGroupModeTogetherDesc,
           steps: [
-            'Kalian sepakat pada satu rentang, mis. Juz 30.',
-            'Semua anggota membaca bagian yang sama — tanpa pembagian porsi, '
-                'tanpa giliran.',
-            'Kemajuan dihitung sebagai satu angka kelompok: berapa anggota '
-                'sudah menuntaskan bacaan hari itu dari total anggota.',
+            l10n.khatamGroupModeTogetherSheetRange,
+            l10n.khatamGroupModeTogetherSheetBody,
+            l10n.khatamGroupModeTogetherSheetProgress,
           ],
-          note:
-              'Cocok untuk kelompok yang ingin berjalan beriringan pada '
-              'bagian yang sama, mis. satu juz per pekan.',
+          note: l10n.khatamGroupModeTogetherSheetWhen,
         );
     }
   }

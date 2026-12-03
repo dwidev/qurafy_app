@@ -20,7 +20,7 @@ class _DeleteGroupDialogState extends State<DeleteGroupDialog> {
   final TextEditingController _controller = TextEditingController();
 
   /// Kata kunci yang harus diketik persis (tanpa peduli huruf besar/kecil).
-  static const String _keyword = 'hapus';
+  String get _keyword => context.l10n.khatamGroupDelete.toLowerCase();
 
   bool get _canConfirm => _controller.text.trim().toLowerCase() == _keyword;
 
@@ -42,7 +42,7 @@ class _DeleteGroupDialogState extends State<DeleteGroupDialog> {
         borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
       ),
       title: Text(
-        'Hapus grup permanen?',
+        context.l10n.khatamGroupDeleteGroupTitle,
         style: typography.heading.copyWith(
           color: colors.ink,
           fontSize: 17.0,
@@ -54,8 +54,7 @@ class _DeleteGroupDialogState extends State<DeleteGroupDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Grup "${widget.groupName}" akan dihapus untuk semua anggota. '
-            'Tindakan ini tidak bisa dibatalkan.',
+            context.l10n.khatamGroupDeleteGroupBody(widget.groupName),
             style: typography.body.copyWith(
               color: colors.muted,
               fontSize: 14.0,
@@ -63,24 +62,11 @@ class _DeleteGroupDialogState extends State<DeleteGroupDialog> {
             ),
           ),
           const SizedBox(height: QurafySpacing.space4),
-          Text.rich(
-            TextSpan(
-              text: 'Ketik ',
-              style: typography.caption.copyWith(
-                color: colors.muted,
-                fontSize: 12.5,
-              ),
-              children: [
-                TextSpan(
-                  text: _keyword,
-                  style: typography.caption.copyWith(
-                    color: colors.ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12.5,
-                  ),
-                ),
-                const TextSpan(text: ' untuk mengonfirmasi.'),
-              ],
+          Text(
+            context.l10n.khatamGroupTypeToConfirm(_keyword),
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 12.5,
             ),
           ),
           const SizedBox(height: QurafySpacing.space2),
@@ -107,7 +93,7 @@ class _DeleteGroupDialogState extends State<DeleteGroupDialog> {
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
           child: Text(
-            'Batal',
+            context.l10n.commonCancel,
             style: typography.label.copyWith(
               color: colors.body,
               fontWeight: FontWeight.w500,
@@ -119,7 +105,7 @@ class _DeleteGroupDialogState extends State<DeleteGroupDialog> {
           // Aktif hanya setelah kata kunci diketik tepat.
           onPressed: _canConfirm ? () => Navigator.of(context).pop(true) : null,
           child: Text(
-            'Hapus permanen',
+            context.l10n.khatamGroupDeletePermanent,
             style: typography.label.copyWith(
               color: _canConfirm ? destructiveColor : colors.faint,
               fontWeight: FontWeight.w600,
@@ -175,7 +161,7 @@ class SeeAllRow extends StatelessWidget {
             const SizedBox(width: 9.0),
             Expanded(
               child: Text(
-                'Lihat semua giliran',
+                context.l10n.khatamGroupSeeAllTurns,
                 style: typography.body.copyWith(
                   color: colors.ink,
                   fontWeight: FontWeight.w600,
@@ -342,7 +328,7 @@ class ArchivedNote extends StatelessWidget {
               Icon(LucideIcons.archive, size: 16.0, color: colors.muted),
               const SizedBox(width: QurafySpacing.space2),
               Text(
-                'Grup ini terarsip',
+                context.l10n.khatamGroupGroupArchived,
                 style: typography.body.copyWith(
                   color: colors.ink,
                   fontWeight: FontWeight.w600,
@@ -353,7 +339,7 @@ class ArchivedNote extends StatelessWidget {
           ),
           const SizedBox(height: 4.0),
           Text(
-            'Riwayat bacaan tetap tersimpan. Pulihkan untuk melanjutkan bareng lagi.',
+            context.l10n.khatamGroupArchivedBody,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 12.0,
@@ -374,7 +360,7 @@ class ArchivedNote extends StatelessWidget {
               ),
             ),
             child: Text(
-              'Pulihkan grup',
+              context.l10n.khatamGroupRestoreGroup,
               style: typography.caption.copyWith(
                 color: colors.ink,
                 fontSize: 12.5,
@@ -460,7 +446,7 @@ class DetailError extends StatelessWidget {
               Icon(LucideIcons.cloudOff, size: 40.0, color: colors.faint),
               const SizedBox(height: QurafySpacing.space4),
               Text(
-                'Gagal memuat grup',
+                context.l10n.khatamGroupGroupLoadFailed,
                 textAlign: TextAlign.center,
                 style: typography.heading.copyWith(
                   color: colors.ink,
@@ -484,7 +470,7 @@ class DetailError extends StatelessWidget {
                 variant: QfButtonVariant.dark,
                 size: QfButtonSize.md,
                 icon: LucideIcons.rotateCcw,
-                label: 'Coba lagi',
+                label: context.l10n.commonRetry,
               ),
             ],
           ),

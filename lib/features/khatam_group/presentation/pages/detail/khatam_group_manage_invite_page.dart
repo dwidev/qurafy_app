@@ -11,6 +11,7 @@ import '../../../../../core/widgets/qf_native_confirm_dialog.dart';
 import '../../../../../core/widgets/qf_snack_bar.dart';
 
 import '../../bloc/manage_invite/manage_invite_bloc.dart';
+import '../../l10n/khatam_group_labels.dart';
 import '../../widgets/group_lobby_view.dart' show GroupInviteHero;
 
 /// Kelola undangan (host) — `docs` §9.
@@ -56,30 +57,30 @@ class _ManageInviteView extends StatelessWidget {
 
   /// Sebutan grup untuk salinan: nama asli bila ada, "grup ini" bila tidak —
   /// supaya kalimat tetap mulus walau nama tak tersedia.
-  String get _groupLabel {
+  String _groupLabel(AppLocalizations l10n) {
     final name = groupName?.trim();
-    return (name == null || name.isEmpty) ? 'grup ini' : '"$name"';
+    return (name == null || name.isEmpty)
+        ? l10n.khatamGroupThisGroup
+        : '"$name"';
   }
 
   Future<void> _stopInvite(BuildContext context) async {
     final confirmed = await QfNativeConfirmDialog.show(
       context: context,
-      title: 'Stop undangan',
-      message:
-          'Anggota baru tak akan bisa bergabung lagi lewat QR, tautan, atau '
-          'kode ini. Grup tetap berjalan seperti biasa.',
-      confirmLabel: 'Stop undangan',
-      cancelLabel: 'Batal',
+      title: context.l10n.khatamGroupStopInvite,
+      message: context.l10n.khatamGroupStopInviteBody,
+      confirmLabel: context.l10n.khatamGroupStopInvite,
+      cancelLabel: context.l10n.commonCancel,
       isDestructive: true,
     );
     if (confirmed != true || !context.mounted) return;
     context.read<ManageInviteBloc>().add(const CloseInvite());
-    QfSnackBar.success(context, 'Undangan ditutup.');
+    QfSnackBar.success(context, context.l10n.khatamGroupInviteClosed);
   }
 
   Future<void> _reopenInvite(BuildContext context) async {
     context.read<ManageInviteBloc>().add(const ReopenInviteEvent());
-    QfSnackBar.success(context, 'Undangan dibuka lagi.');
+    QfSnackBar.success(context, context.l10n.khatamGroupInviteReopened);
   }
 
   @override
@@ -98,7 +99,7 @@ class _ManageInviteView extends StatelessWidget {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Undang anggota',
+          context.l10n.khatamGroupInviteMembers,
           style: typography.heading.copyWith(
             color: colors.ink,
             fontWeight: FontWeight.w600,
@@ -123,10 +124,15 @@ class _ManageInviteView extends StatelessWidget {
               Text(
                 !isActive
                     ? (isClosed
-                          ? 'Undangan untuk $_groupLabel sudah ditutup.'
-                          : 'Undangan untuk $_groupLabel sudah tak berlaku.')
-                    : 'Bagikan QR, tautan, atau kode agar orang lain bisa '
-                          'bergabung ke $_groupLabel.',
+                          ? context.l10n.khatamGroupInviteClosedFor(
+                              _groupLabel(context.l10n),
+                            )
+                          : context.l10n.khatamGroupInviteExpiredFor(
+                              _groupLabel(context.l10n),
+                            ))
+                    : context.l10n.khatamGroupShareInviteFor(
+                        _groupLabel(context.l10n),
+                      ),
                 style: typography.body.copyWith(
                   color: colors.muted,
                   fontSize: 14.0,
@@ -150,7 +156,7 @@ class _ManageInviteView extends StatelessWidget {
                   variant: QfButtonVariant.secondary,
                   size: QfButtonSize.lg,
                   icon: LucideIcons.refreshCw,
-                  label: 'Buka undangan lagi',
+                  label: context.l10n.khatamGroupReopenInvite,
                 )
               else
                 QfButton(
@@ -158,7 +164,7 @@ class _ManageInviteView extends StatelessWidget {
                   variant: QfButtonVariant.destructive,
                   size: QfButtonSize.lg,
                   icon: LucideIcons.ban,
-                  label: 'Stop undangan',
+                  label: context.l10n.khatamGroupStopInvite,
                 ),
             ],
           );

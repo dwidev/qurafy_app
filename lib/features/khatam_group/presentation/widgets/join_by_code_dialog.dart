@@ -149,6 +149,7 @@ class _JoinByCodeDialogState extends State<JoinByCodeDialog> {
                     _StatusLine.connecting(
                       colors: colors,
                       typography: typography,
+                      label: context.l10n.khatamGroupConnecting,
                     )
                   else if (_error != null)
                     _ErrorNotice(message: _error!),
@@ -179,12 +180,8 @@ class _StatusLine extends StatelessWidget {
   const _StatusLine.connecting({
     required QurafyColors colors,
     required QurafyTypography typography,
-  }) : this(
-         label: 'Menghubungkan…',
-         isBusy: true,
-         colors: colors,
-         typography: typography,
-       );
+    required String label,
+  }) : this(label: label, isBusy: true, colors: colors, typography: typography);
 
   @override
   Widget build(BuildContext context) {
@@ -231,7 +228,7 @@ class _Header extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Gabung dengan kode',
+                context.l10n.khatamGroupJoinWithCode,
                 style: typography.heading.copyWith(
                   color: colors.ink,
                   fontWeight: FontWeight.w700,
@@ -240,7 +237,7 @@ class _Header extends StatelessWidget {
               ),
               const SizedBox(height: 2.0),
               Text(
-                'Masukkan kode unik grup untuk bergabung.',
+                context.l10n.khatamGroupJoinWithCodeBody,
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 12.5,

@@ -3,7 +3,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
-import '../../../../../core/utils/date_formatters.dart';
 import '../../../../../core/widgets/cards/qf_session_history_row.dart';
 import '../../../../../core/widgets/qf_progress_bar.dart';
 import '../../../../../core/widgets/sheets/reading_session_formatter.dart';
@@ -11,6 +10,7 @@ import '../../../../../core/widgets/sheets/reading_session_formatter.dart';
 import '../../../domain/entities/khatam_group.dart';
 import '../../../domain/entities/khatam_relay_slot.dart';
 
+import '../../l10n/khatam_group_labels.dart';
 import 'group_detail_primitives.dart';
 
 /// Jangkar dashboard: satu angka persentase besar + bilah, lalu deret fakta
@@ -124,30 +124,30 @@ class MyTurnBlock extends StatelessWidget {
     // padahal porsi masih terjadwal, atau sebaliknya.
     final String label;
     if (isDone) {
-      label = 'Selesai hari ini · Alhamdulillah';
+      label = context.l10n.khatamGroupTodayDone;
     } else if (isTaken) {
-      label = 'Giliranmu berjalan';
+      label = context.l10n.khatamGroupYourTurnActive;
     } else if (isMissed) {
-      label = 'Terlewat — giliranmu';
+      label = context.l10n.khatamGroupYourTurnMissed;
     } else if (isToday) {
-      label = 'Giliranmu hari ini';
+      label = context.l10n.khatamGroupYourTurnToday;
     } else if (isTomorrow) {
-      label = 'Giliranmu besok';
+      label = context.l10n.khatamGroupYourTurnTomorrow;
     } else {
-      label = 'Giliranmu · Hari ${slot.dayNumber}';
+      label = context.l10n.khatamGroupYourTurnDay(slot.dayNumber);
     }
 
     // Jam baca diangkat ke badge kanan atas — informasi paling dicari saat
     // giliran berjalan — sehingga baris meta cukup memuat rincian bacaan.
     final startTime = slot.timeRange.split('–').first.trim();
     final endTime = slot.timeRange.split('–').last.trim();
-    final meta = slotMetaLine(slot, '');
+    final meta = slotMetaLine(context.l10n, slot, '');
     final sessionSummary = slot.sessionSummary;
 
     // Porsi ini MILIKKU, jadi selalu bisa dibaca — terlepas dari `timeRange`
     // yang hanyalah perkiraan. "Menyembunyikan tombol baca di luar timeRange
     // adalah bug" (§3.20.0). Label tombol berasal dari entity.
-    final buttonLabel = slot.readActionLabel;
+    final buttonLabel = slot.localizedReadActionLabel(context.l10n);
 
     // Bobot kartu: berjalan atau giliran hari ini = aktif; masih scheduled dan
     // bukan hari ini = biasa (tetap tanpa gerbang).
@@ -185,7 +185,7 @@ class MyTurnBlock extends StatelessWidget {
               ] else if (!isDone && !isMissed) ...[
                 const SizedBox(width: 8.0),
                 TimeBadge(
-                  label: '± $startTime–$endTime',
+                  label: context.l10n.khatamGroupApproxTime(startTime, endTime),
                   isActive: isActive,
                   onDark: onDark,
                 ),
@@ -216,10 +216,15 @@ class MyTurnBlock extends StatelessWidget {
           const SizedBox(height: 10.0),
           MetaLine(
             parts: [
-              'Perkiraan giliran $startTime–$endTime',
+              context.l10n.khatamGroupExpectedTurn(startTime, endTime),
               isPast
-                  ? 'Hari ${slot.dayNumber} · ${formatShortDate(slot.date)}'
-                  : 'Selesai sebelum 24:00 · ${formatShortDate(slot.date)}',
+                  ? context.l10n.khatamGroupDayDate(
+                      slot.dayNumber,
+                      khatamGroupShortDate(context.l10n, slot.date),
+                    )
+                  : context.l10n.khatamGroupDoneBeforeMidnight(
+                      khatamGroupShortDate(context.l10n, slot.date),
+                    ),
             ],
             onDark: onDark,
           ),
@@ -277,7 +282,7 @@ class NoTurnTodayCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Tak ada giliran hari ini',
+                  context.l10n.khatamGroupNoTurnToday,
                   style: typography.body.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
@@ -286,8 +291,7 @@ class NoTurnTodayCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4.0),
                 Text(
-                  'Tidak ada yang perlu kamu baca sekarang. Giliran berikutnya '
-                  'ada di daftar di bawah.',
+                  context.l10n.khatamGroupNoTurnTodayBody,
                   style: typography.caption.copyWith(
                     color: Colors.white.withValues(alpha: 0.7),
                     fontSize: 12.5,
@@ -318,20 +322,20 @@ class KhatamCompleteCard extends StatelessWidget {
     final typography = context.typography;
 
     final isEstafet = mode == KhatamGroupMode.estafet;
-    final title = isEstafet ? 'Khatam berhasil!' : 'Khatam bersama selesai!';
+    final title = isEstafet
+        ? context.l10n.khatamGroupKhatamSuccess
+        : context.l10n.khatamGroupKhatamTogetherDone;
     final body = isEstafet
-        ? 'Seluruh porsi grup ini sudah tuntas dibaca. Alhamdulillah — tak ada '
-              'yang perlu dikejar lagi.'
-        : 'Seluruh anggota sudah menuntaskan bacaan bersama. Alhamdulillah — '
-              'tak ada yang perlu dikejar lagi.';
+        ? context.l10n.khatamGroupAllGroupPortionsDone
+        : context.l10n.khatamGroupAllMembersDoneTogether;
 
     return BlockCard(
       tone: BlockTone.active,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Overline(
-            label: 'Grup tuntas',
+          Overline(
+            label: context.l10n.khatamGroupGroupCompleted,
             showDone: true,
             color: Colors.white,
             onDark: true,
@@ -389,8 +393,8 @@ class MyTurnsAllReadCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Overline(
-            label: 'Giliranku tuntas',
+          Overline(
+            label: context.l10n.khatamGroupMyTurnDone,
             showDone: true,
             color: Colors.white,
             onDark: true,
@@ -407,7 +411,7 @@ class MyTurnsAllReadCard extends StatelessWidget {
               const SizedBox(width: 10.0),
               Expanded(
                 child: Text(
-                  'Semua giliranmu sudah dibaca',
+                  context.l10n.khatamGroupAllYourTurnsRead,
                   style: typography.heading.copyWith(
                     color: Colors.white,
                     fontSize: 18.0,
@@ -420,8 +424,7 @@ class MyTurnsAllReadCard extends StatelessWidget {
           ),
           const SizedBox(height: 10.0),
           Text(
-            'Tak ada giliranmu yang tersisa untuk hari ini. Alhamdulillah — '
-            'kamu bisa menenangkan hati sampai giliran berikutnya datang.',
+            context.l10n.khatamGroupAllYourTurnsReadBody,
             style: typography.body.copyWith(
               color: Colors.white.withValues(alpha: 0.8),
               fontSize: 13.5,
