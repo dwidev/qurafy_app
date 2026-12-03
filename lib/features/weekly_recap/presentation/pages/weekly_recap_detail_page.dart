@@ -23,6 +23,16 @@ import '../../domain/entities/weekly_recap_helpers.dart';
 import '../cubit/weekly_recap_cubit.dart';
 import '../cubit/weekly_recap_state.dart';
 
+/// Label progres hari ("Hari 1 dari 30") dalam bahasa aktif.
+String _dayProgressLabel(BuildContext context, WeeklyDaySchedule? schedule) {
+  final number = schedule?.dayNumber;
+  final total = schedule?.totalDays;
+  if (schedule == null || schedule.isGroup || number == null || total == null) {
+    return '';
+  }
+  return context.l10n.recapDayProgress(number, total);
+}
+
 /// Halaman rekap mingguan — laporan lengkap satu pekan yang sudah lewat.
 ///
 /// ## Satu bahasa dengan halaman Statistik
@@ -601,7 +611,7 @@ class _DayChartDetail extends StatelessWidget {
     final headlineSchedule = day.personalSchedule ?? day.groupSchedule;
     final surahRange = headlineSchedule?.formattedVerseRange ?? '';
     final surahRangeAr = headlineSchedule?.formattedArabicRange ?? '';
-    final dayProgress = headlineSchedule?.dayProgressLabel ?? '';
+    final dayProgress = _dayProgressLabel(context, headlineSchedule);
     final totalSessionCount = visible.fold<int>(
       0,
       (sum, s) =>
@@ -903,7 +913,7 @@ class _ScheduleBlock extends StatelessWidget {
     final planName = (schedule.planName ?? '').trim();
     final range = schedule.formattedVerseRange;
     final arabic = schedule.formattedArabicRange;
-    final dayProgress = schedule.dayProgressLabel;
+    final dayProgress = _dayProgressLabel(context, schedule);
     final sessionCount = schedule.sessionCount > 0
         ? schedule.sessionCount
         : schedule.sessions.length;

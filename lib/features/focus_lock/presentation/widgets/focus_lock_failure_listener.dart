@@ -1,9 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../bloc/focus_lock_bloc.dart';
 import '../bloc/focus_lock_state.dart';
+
+/// Pesan kegagalan kunci aplikasi dalam bahasa aktif.
+String _failureMessage(BuildContext context, FocusLockFailure failure) {
+  final l10n = context.l10n;
+  return switch (failure.code) {
+    'PICKER_UNAVAILABLE' => l10n.focusErrorPickerUnavailable,
+    'UNSUPPORTED_OS' => l10n.focusErrorUnsupportedOs,
+    'EMPTY_SELECTION' => l10n.focusErrorEmptySelection,
+    'APPLY_FAILED' => l10n.focusErrorApplyFailed,
+    _ => l10n.focusErrorGeneric,
+  };
+}
 
 /// Menampilkan kegagalan kunci aplikasi sebagai pesan yang terlihat user.
 ///
@@ -32,13 +45,14 @@ class FocusLockFailureListener extends StatelessWidget {
       listenWhen: (previous, current) =>
           current is FocusLockFailure &&
           (previous is! FocusLockFailure ||
+              previous.code != current.code ||
               previous.message != current.message),
       listener: (context, state) {
         if (state is! FocusLockFailure) return;
 
         // Kegagalan shield ditampilkan lewat toast mengambang agar terlihat
         // meski dipasang di akar aplikasi.
-        QfSnackBar.error(context, state.message);
+        QfSnackBar.error(context, _failureMessage(context, state));
       },
       child: child,
     );

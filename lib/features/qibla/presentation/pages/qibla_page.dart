@@ -195,6 +195,7 @@ class _ErrorView extends StatelessWidget {
     final message = switch (error.kind) {
       QiblaErrorKind.sensorTimeout => l10n.qiblaSensorTimeout,
       QiblaErrorKind.sensorUnavailable => l10n.qiblaSensorUnavailable,
+      QiblaErrorKind.locationUnavailable => l10n.qiblaLocationUnavailable,
       QiblaErrorKind.custom => error.message,
     };
 

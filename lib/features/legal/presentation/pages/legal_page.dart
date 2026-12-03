@@ -156,6 +156,12 @@ class _LegalPageState extends State<LegalPage> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final l10n = context.l10n;
+    final title = switch (widget.path) {
+      LegalPage.privacyPath => l10n.legalPrivacyTitle,
+      LegalPage.termsPath => l10n.legalTermsTitle,
+      _ => widget.title,
+    };
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -169,7 +175,7 @@ class _LegalPageState extends State<LegalPage> {
           onPressed: _goBack,
         ),
         title: Text(
-          widget.title,
+          title,
           style: typography.heading.copyWith(
             fontWeight: FontWeight.bold,
             color: colors.ink,

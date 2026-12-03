@@ -2,14 +2,18 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:injectable/injectable.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../../../core/di/injection.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/services/base_notification_presenter.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../domain/entities/adhan_settings.dart';
 import '../../domain/entities/prayer_alarm.dart';
-import '../../domain/entities/prayer_schedule.dart';
+import '../../domain/entities/prayer_schedule.dart' show PrayerType;
 import '../../domain/repositories/prayer_alarm_scheduler.dart';
 
 /// Penjadwal notifikasi waktu sholat.
@@ -59,6 +63,7 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
     if (alarms.isEmpty) return;
 
     final scheduleMode = await _resolveScheduleMode();
+    final l10n = await _localizedCopy();
     debugPrint(
       '[PrayerAlarm] jadwalkan ${alarms.length} alarm, mode=${settings.mode.name}, '
       'iosSound=${settings.mode == PrayerSoundMode.adhan ? iosAdhanSound : '-'}, '
@@ -70,11 +75,9 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
         prayerPayloadKey: alarm.prayer.name,
         'scheduledAt': alarm.time.millisecondsSinceEpoch,
       });
-      final title =
-          '${PrayerSchedule.getPrayerName(alarm.prayer)} ${_clock(alarm.time)}';
-      final body =
-          'Waktu ${PrayerSchedule.getPrayerName(alarm.prayer)} '
-          'telah masuk — $locationName';
+      final prayerName = _localizedPrayerName(l10n, alarm.prayer);
+      final title = l10n.prayerAlarmTitle(prayerName, _clock(alarm.time));
+      final body = l10n.prayerAlarmBody(prayerName, locationName);
 
       try {
         await _plugin.zonedSchedule(
@@ -82,7 +85,11 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
           title,
           body,
           tz.TZDateTime.from(alarm.time, tz.local),
-          _detailsFor(settings.mode, audibleInForeground: audibleInForeground),
+          _detailsFor(
+            l10n,
+            settings.mode,
+            audibleInForeground: audibleInForeground,
+          ),
           androidScheduleMode: scheduleMode,
           payload: payload,
         );
@@ -91,7 +98,14 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
           '[PrayerAlarm] adzan gagal untuk ${alarm.prayer.name}: '
           '${error.code}; jadwalkan senyap',
         );
-        await _scheduleSilently(alarm, title, body, payload, scheduleMode);
+        await _scheduleSilently(
+          l10n,
+          alarm,
+          title,
+          body,
+          payload,
+          scheduleMode,
+        );
       }
     }
   }
@@ -146,6 +160,7 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
   static const int _lastId = 7199;
 
   Future<void> _scheduleSilently(
+    AppLocalizations l10n,
     PrayerAlarm alarm,
     String title,
     String body,
@@ -158,7 +173,7 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
         title,
         body,
         tz.TZDateTime.from(alarm.time, tz.local),
-        _detailsFor(PrayerSoundMode.silent),
+        _detailsFor(l10n, PrayerSoundMode.silent),
         androidScheduleMode: scheduleMode,
         payload: payload,
       );
@@ -185,31 +200,32 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
         >();
     if (android == null) return;
 
+    final l10n = await _localizedCopy();
     await android.createNotificationChannel(
-      const AndroidNotificationChannel(
+      AndroidNotificationChannel(
         adhanChannelId,
-        'Adzan',
-        description: 'Suara adzan saat masuk waktu sholat.',
+        l10n.prayerChannelAdhanName,
+        description: l10n.prayerChannelAdhanDescription,
         importance: Importance.max,
-        sound: RawResourceAndroidNotificationSound(androidAdhanSound),
+        sound: const RawResourceAndroidNotificationSound(androidAdhanSound),
         enableVibration: false,
       ),
     );
     await android.createNotificationChannel(
-      const AndroidNotificationChannel(
+      AndroidNotificationChannel(
         vibrateChannelId,
-        'Getar waktu sholat',
-        description: 'Getar tanpa suara saat masuk waktu sholat.',
+        l10n.prayerChannelVibrateName,
+        description: l10n.prayerChannelVibrateDescription,
         importance: Importance.high,
         playSound: false,
         enableVibration: true,
       ),
     );
     await android.createNotificationChannel(
-      const AndroidNotificationChannel(
+      AndroidNotificationChannel(
         silentChannelId,
-        'Notifikasi waktu sholat',
-        description: 'Pemberitahuan tanpa suara dan tanpa getar.',
+        l10n.prayerChannelSilentName,
+        description: l10n.prayerChannelSilentDescription,
         importance: Importance.defaultImportance,
         playSound: false,
         enableVibration: false,
@@ -218,14 +234,15 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
   }
 
   NotificationDetails _detailsFor(
+    AppLocalizations l10n,
     PrayerSoundMode mode, {
     bool audibleInForeground = false,
   }) {
     return NotificationDetails(
       android: AndroidNotificationDetails(
         _channelFor(mode),
-        _channelName(mode),
-        channelDescription: _channelDescription(mode),
+        _channelName(l10n, mode),
+        channelDescription: _channelDescription(l10n, mode),
         importance: mode == PrayerSoundMode.silent
             ? Importance.defaultImportance
             : Importance.max,
@@ -261,26 +278,43 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
     }
   }
 
-  String _channelName(PrayerSoundMode mode) {
+  String _channelName(AppLocalizations l10n, PrayerSoundMode mode) {
     switch (mode) {
       case PrayerSoundMode.adhan:
-        return 'Adzan';
+        return l10n.prayerChannelAdhanName;
       case PrayerSoundMode.vibrateOnly:
-        return 'Getar waktu sholat';
+        return l10n.prayerChannelVibrateName;
       case PrayerSoundMode.silent:
-        return 'Notifikasi waktu sholat';
+        return l10n.prayerChannelSilentName;
     }
   }
 
-  String _channelDescription(PrayerSoundMode mode) {
+  String _channelDescription(AppLocalizations l10n, PrayerSoundMode mode) {
     switch (mode) {
       case PrayerSoundMode.adhan:
-        return 'Suara adzan saat masuk waktu sholat.';
+        return l10n.prayerChannelAdhanDescription;
       case PrayerSoundMode.vibrateOnly:
-        return 'Getar tanpa suara saat masuk waktu sholat.';
+        return l10n.prayerChannelVibrateDescription;
       case PrayerSoundMode.silent:
-        return 'Pemberitahuan tanpa suara dan tanpa getar.';
+        return l10n.prayerChannelSilentDescription;
     }
+  }
+
+  /// Teks notifikasi mengikuti bahasa aktif saat alarm dijadwalkan.
+  Future<AppLocalizations> _localizedCopy() {
+    final language = getIt<LocaleCubit>().state;
+    return AppLocalizations.delegate.load(Locale(language.code));
+  }
+
+  String _localizedPrayerName(AppLocalizations l10n, PrayerType type) {
+    return switch (type) {
+      PrayerType.subuh => l10n.prayerFajr,
+      PrayerType.terbit => l10n.prayerSunrise,
+      PrayerType.dzuhur => l10n.prayerDhuhr,
+      PrayerType.ashar => l10n.prayerAsr,
+      PrayerType.maghrib => l10n.prayerMaghrib,
+      PrayerType.isya => l10n.prayerIsha,
+    };
   }
 
   String _clock(DateTime time) {

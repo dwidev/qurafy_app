@@ -160,14 +160,14 @@ class _MilestoneShelfList extends StatelessWidget {
             isAchieved: (t) => t.code != null && unlockedCodes.contains(t.code),
             captionBuilder: (t, achieved) {
               if (achieved) return l10n.milestoneAchieved;
-              return switch (t.title) {
-                'Perintis Qurafy' => l10n.milestoneSpecialPioneer,
-                'Khatam Ramadan 2027' => l10n.milestoneSpecialKhatamRamadan,
-                'Penjaga Fajar' => l10n.milestoneSpecialDawnGuardian,
-                'Penjaga Malam' => l10n.milestoneSpecialNightGuardian,
-                'Ramadan 2027' => l10n.milestoneSpecialRamadan,
-                'Pendukung Qurafy' => l10n.milestoneSpecialSupporter,
-                'Anggota Pro' => l10n.milestoneSpecialProMember,
+              return switch (t.code) {
+                'pioneer_qurafy' => l10n.milestoneSpecialPioneer,
+                'ramadan_khatam_2027' => l10n.milestoneSpecialKhatamRamadan,
+                'dawn_guard' => l10n.milestoneSpecialDawnGuardian,
+                'night_guard' => l10n.milestoneSpecialNightGuardian,
+                'ramadan_presence_2027' => l10n.milestoneSpecialRamadan,
+                'supporter_qurafy' => l10n.milestoneSpecialSupporter,
+                'first_pro_member' => l10n.milestoneSpecialProMember,
                 _ => l10n.milestoneLocked,
               };
             },

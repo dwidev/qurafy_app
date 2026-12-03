@@ -63,8 +63,11 @@ class FocusLockReady extends FocusLockState {
 class FocusLockFailure extends FocusLockState {
   final String message;
 
-  const FocusLockFailure(this.message);
+  /// Kode kegagalan dari platform, dipakai UI untuk memilih pesan terlokalisasi.
+  final String? code;
+
+  const FocusLockFailure(this.message, {this.code});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, code];
 }

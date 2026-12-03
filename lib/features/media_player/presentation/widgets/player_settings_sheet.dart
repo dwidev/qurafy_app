@@ -181,7 +181,8 @@ class _PlayerSettingsSheetState extends State<PlayerSettingsSheet> {
                       const SizedBox(height: 10.0),
                       QfSegmentedTabs(
                         labels: [
-                          for (final speed in _speeds) formatPlayerSpeed(speed),
+                          for (final speed in _speeds)
+                            formatPlayerSpeed(context, speed),
                         ],
                         selectedIndex: speedIndex == -1 ? 1 : speedIndex,
                         onChanged: (index) =>

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/extensions/context_extension.dart';
@@ -8,9 +9,10 @@ import '../../domain/entities/player_repeat_mode.dart';
 import 'player_gradient_track_shape.dart';
 
 /// Label kecepatan putar yang dipakai tombol transport dan lembar pengaturan.
-String formatPlayerSpeed(double speed) {
+String formatPlayerSpeed(BuildContext context, double speed) {
   if (speed == speed.roundToDouble()) return '${speed.toInt()}×';
-  return '${speed.toString().replaceAll('.', ',')}×';
+  final locale = Localizations.localeOf(context).toString();
+  return '${NumberFormat.decimalPattern(locale).format(speed)}×';
 }
 
 /// Deret kendali utama: ulangi, sebelumnya, putar/jeda, berikutnya, kecepatan.
@@ -126,7 +128,7 @@ class PlayerTransportControls extends StatelessWidget {
               vertical: 10.0,
             ),
             child: Text(
-              formatPlayerSpeed(speed),
+              formatPlayerSpeed(context, speed),
               style: typography.label.copyWith(
                 color: colors.muted,
                 fontWeight: FontWeight.w600,
