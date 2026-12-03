@@ -28,6 +28,7 @@ import '../../widgets/detail/group_detail_open_slots.dart';
 import '../../widgets/detail/group_detail_primitives.dart';
 import '../../widgets/detail/group_detail_upcoming.dart';
 import '../../widgets/detail/group_slot_sessions_sheet.dart';
+import '../../../../../core/errors/error_category.dart';
 
 /// Isi layar Detail grup (`docs` §6 & §8).
 ///
@@ -246,11 +247,7 @@ class _GroupDetailBody extends StatelessWidget {
         builder: (context, state) {
           if (state.error != null && state.group == null) {
             return DetailError(
-              message: localizedKhatamGroupError(
-                context.l10n,
-                state.errorCode,
-                state.error,
-              ),
+              category: errorCategoryFromCode(state.errorCode),
               onRetry: () => context.read<GroupDetailBloc>().add(
                 const RefreshGroupDetail(),
               ),

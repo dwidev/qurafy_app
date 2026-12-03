@@ -7,13 +7,13 @@ import 'package:overlay_support/overlay_support.dart';
 import 'dart:ui';
 
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qurafy_app/core/constants/app_identity.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/errors/crashlytics_reporter.dart';
 import 'package:qurafy_app/core/localization/app_language.dart';
 import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/localization/localized_copy.dart';
@@ -51,11 +51,9 @@ Future<void> main() async {
   // 2. Initialize Firebase & Crashlytics
   try {
     await Firebase.initializeApp();
-    FlutterError.onError = (errorDetails) {
-      FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
-    };
+    FlutterError.onError = CrashlyticsReporter.reportFlutterError;
     PlatformDispatcher.instance.onError = (error, stack) {
-      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      CrashlyticsReporter.reportException(error, stack, fatal: true);
       return true;
     };
   } catch (_) {

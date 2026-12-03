@@ -5,10 +5,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/errors/error_category.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/localization/failure_copy.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/qf_info_dialog.dart';
+import 'package:qurafy_app/core/widgets/qf_error_view.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_progress.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
@@ -71,11 +72,7 @@ class _MilestonePageView extends StatelessWidget {
           }
           if (state is MilestoneError) {
             return _MilestoneErrorView(
-              message: localizedFailureMessage(
-                context,
-                code: state.code,
-                message: state.message,
-              ),
+              category: errorCategoryFromCode(state.code),
               onRetry: () => context.read<MilestoneCubit>().load(),
             );
           }
@@ -212,42 +209,17 @@ class _MilestoneSkeleton extends StatelessWidget {
 }
 
 class _MilestoneErrorView extends StatelessWidget {
-  final String message;
+  final ErrorCategory category;
   final VoidCallback onRetry;
 
-  const _MilestoneErrorView({required this.message, required this.onRetry});
+  const _MilestoneErrorView({
+    required this.category,
+    required this.onRetry,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(QurafySpacing.space6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: typography.body.copyWith(color: colors.muted),
-            ),
-            const SizedBox(height: QurafySpacing.space3),
-            TextButton(
-              onPressed: onRetry,
-              child: Text(
-                context.l10n.commonRetry,
-                style: typography.body.copyWith(
-                  color: colors.accent,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return QfErrorView(category: category, onRetry: onRetry);
   }
 }
 

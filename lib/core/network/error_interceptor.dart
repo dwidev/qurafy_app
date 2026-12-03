@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../errors/crashlytics_reporter.dart';
 import '../localization/app_language.dart';
 import 'api_error_messages.dart';
 import 'error/exceptions.dart';
@@ -7,6 +8,12 @@ import 'error/exceptions.dart';
 class ErrorInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
+    if (err.response != null) {
+      // Laporan dikirim apa adanya (setelah disanitasi) sebelum error diubah
+      // menjadi domain exception, karena body dan status hanya ada di sini.
+      CrashlyticsReporter.reportHttpError(err);
+    }
+
     if (err.type == DioExceptionType.connectionTimeout ||
         err.type == DioExceptionType.sendTimeout ||
         err.type == DioExceptionType.receiveTimeout ||

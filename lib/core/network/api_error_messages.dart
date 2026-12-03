@@ -455,7 +455,9 @@ String apiErrorMessage({
         ? 'Server sedang bermasalah. Coba lagi nanti.'
         : 'The server is having trouble. Try again later.';
   }
+  // Pesan cadangan untuk aksi (snackbar) ketika API tidak mengirim pesan.
+  // Halaman galat memakai `QfErrorView`, bukan teks ini.
   return isIndonesian
-      ? 'Terjadi kesalahan. Coba lagi.'
-      : 'Something went wrong. Try again.';
+      ? 'Mohon maaf, terjadi kesalahan server. Coba lagi.'
+      : 'Sorry, something went wrong on our server. Try again.';
 }

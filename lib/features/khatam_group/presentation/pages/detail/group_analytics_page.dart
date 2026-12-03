@@ -23,6 +23,8 @@ import '../../l10n/khatam_group_labels.dart';
 import '../../widgets/group_analytics_skeleton.dart';
 import '../../widgets/group_prayer_time_card.dart';
 import '../../widgets/group_weekly_activity_card.dart';
+import '../../../../../core/errors/error_category.dart';
+import '../../../../../core/widgets/qf_error_view.dart';
 
 /// Layar **Analitik grup** — perjalanan kolektif sebuah grup Khatam Bareng.
 ///
@@ -157,11 +159,7 @@ class _GroupAnalyticsView extends StatelessWidget {
             // ada pesan + tombol coba lagi.
             if (analyticsState.error != null && !analyticsState.isLoading) {
               return _AnalyticsError(
-                message: localizedKhatamGroupError(
-                  context.l10n,
-                  analyticsState.errorCode,
-                  analyticsState.error,
-                ),
+                category: errorCategoryFromCode(analyticsState.errorCode),
                 onRetry: () => context.read<GroupAnalyticsBloc>().add(
                   const LoadGroupAnalytics(),
                 ),
@@ -199,53 +197,14 @@ class _GroupAnalyticsView extends StatelessWidget {
 
 /// Keadaan gagal muat tanpa data: satu pesan jujur + tombol coba lagi.
 class _AnalyticsError extends StatelessWidget {
-  const _AnalyticsError({required this.message, required this.onRetry});
+  const _AnalyticsError({required this.category, required this.onRetry});
 
-  final String message;
+  final ErrorCategory category;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(QurafySpacing.space6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(LucideIcons.cloudOff, size: 28.0, color: colors.faint),
-            const SizedBox(height: QurafySpacing.space3),
-            Text(
-              context.l10n.khatamGroupAnalyticsLoadFailed,
-              textAlign: TextAlign.center,
-              style: typography.body.copyWith(
-                color: colors.ink,
-                fontWeight: FontWeight.w600,
-                fontSize: 14.0,
-              ),
-            ),
-            const SizedBox(height: 4.0),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: typography.caption.copyWith(
-                color: colors.muted,
-                fontSize: 12.0,
-                height: 1.45,
-              ),
-            ),
-            const SizedBox(height: QurafySpacing.space4),
-            OutlinedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(LucideIcons.refreshCw, size: 15.0),
-              label: Text(context.l10n.commonRetry),
-            ),
-          ],
-        ),
-      ),
-    );
+    return QfErrorView(category: category, onRetry: onRetry);
   }
 }
 

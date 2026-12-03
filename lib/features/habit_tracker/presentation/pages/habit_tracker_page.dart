@@ -6,10 +6,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
+import '../../../../core/errors/error_category.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
+import '../../../../core/widgets/qf_error_view.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/habit.dart';
 import '../bloc/habit_tracker_bloc.dart';
@@ -81,11 +83,7 @@ class _HabitTrackerView extends StatelessWidget {
               }
               if (state is HabitTrackerFailure) {
                 return _FailureBody(
-                  message: localizedFailureMessage(
-                    context,
-                    code: state.code,
-                    message: state.message,
-                  ),
+                  category: errorCategoryFromCode(state.code),
                   onRetry: () => context.read<HabitTrackerBloc>().add(
                     const LoadHabitsEvent(),
                   ),
@@ -389,35 +387,13 @@ class _AddHabitButton extends StatelessWidget {
 }
 
 class _FailureBody extends StatelessWidget {
-  final String message;
+  final ErrorCategory category;
   final VoidCallback onRetry;
 
-  const _FailureBody({required this.message, required this.onRetry});
+  const _FailureBody({required this.category, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typo = context.typography;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(QurafySpacing.space6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: typo.body.copyWith(fontSize: 13.0, color: colors.body),
-            ),
-            const SizedBox(height: QurafySpacing.space3),
-            TextButton(
-              onPressed: onRetry,
-              child: Text(context.l10n.commonRetry),
-            ),
-          ],
-        ),
-      ),
-    );
+    return QfErrorView(category: category, onRetry: onRetry);
   }
 }
