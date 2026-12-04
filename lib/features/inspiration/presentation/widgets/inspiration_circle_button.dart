@@ -32,7 +32,8 @@ class InspirationCircleButton extends StatelessWidget {
       icon: Icon(icon, size: size, color: color ?? colors.ink),
       style: IconButton.styleFrom(
         backgroundColor: colors.paper.withValues(alpha: 0.7),
-        minimumSize: const Size.square(36.0),
+        fixedSize: const Size.square(36.0),
+        shape: const CircleBorder(),
         padding: EdgeInsets.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
