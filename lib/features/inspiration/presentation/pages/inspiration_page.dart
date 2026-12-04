@@ -167,10 +167,10 @@ class _InspirationViewState extends State<_InspirationView> {
         padding: const EdgeInsets.all(QurafySpacing.space4),
         sliver: SliverGrid(
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: QurafySpacing.space3,
-            crossAxisSpacing: QurafySpacing.space3,
-            childAspectRatio: 1.45,
+            crossAxisCount: 3,
+            mainAxisSpacing: QurafySpacing.space2,
+            crossAxisSpacing: QurafySpacing.space2,
+            childAspectRatio: 0.8,
           ),
           delegate: SliverChildBuilderDelegate(
             (context, index) => const QfShimmer(child: SizedBox.expand()),
