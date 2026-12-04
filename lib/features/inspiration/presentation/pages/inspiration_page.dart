@@ -211,7 +211,7 @@ class _InspirationViewState extends State<_InspirationView> {
           crossAxisCount: 3,
           mainAxisSpacing: QurafySpacing.space2,
           crossAxisSpacing: QurafySpacing.space2,
-          childAspectRatio: 0.8,
+          childAspectRatio: 1,
         ),
         delegate: SliverChildBuilderDelegate((context, index) {
           final category = categories[index];

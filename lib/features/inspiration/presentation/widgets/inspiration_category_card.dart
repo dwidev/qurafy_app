@@ -14,14 +14,14 @@ class InspirationCategoryCard extends StatelessWidget {
   final InspirationCategory category;
   final VoidCallback onTap;
 
-  /// `width / height` (AspectRatio). Default 0,8 untuk grid tiga kolom.
+  /// `width / height` (AspectRatio). Default 1,0 untuk grid tiga kolom.
   final double aspectRatio;
 
   const InspirationCategoryCard({
     super.key,
     required this.category,
     required this.onTap,
-    this.aspectRatio = 0.8,
+    this.aspectRatio = 1.0,
   });
 
   @override
@@ -55,11 +55,11 @@ class InspirationCategoryCard extends StatelessWidget {
                   // Gradient gelap khas Qurafy dari bawah ke atas: judul dan
                   // jumlah ayat tetap terbaca walau foto punya langit terang.
                   colors: [
-                    colors.planSurfaceStart.withValues(alpha: 0.10),
-                    colors.planSurfaceEnd.withValues(alpha: 0.62),
-                    colors.planSurfaceStart.withValues(alpha: 0.97),
+                    colors.planSurfaceStart.withValues(alpha: 0.22),
+                    colors.planSurfaceEnd.withValues(alpha: 0.72),
+                    colors.planSurfaceStart.withValues(alpha: 0.98),
                   ],
-                  stops: const [0.18, 0.62, 1.0],
+                  stops: const [0.0, 0.52, 1.0],
                 ),
               ),
             ),
