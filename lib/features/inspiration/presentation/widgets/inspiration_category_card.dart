@@ -14,15 +14,15 @@ class InspirationCategoryCard extends StatelessWidget {
   final InspirationCategory category;
   final VoidCallback onTap;
 
-  /// `height / width`. Default persegi supaya kartu grid tidak terlalu
-  /// tinggi; foto 16:9 tetap terpotong sedikit di kiri-kanan.
+  /// `width / height` (AspectRatio). Default 1,2 supaya kartu grid ringkas
+  /// dan foto 16:9 tidak terpotong terlalu banyak.
   final double aspectRatio;
 
   const InspirationCategoryCard({
     super.key,
     required this.category,
     required this.onTap,
-    this.aspectRatio = 1.0,
+    this.aspectRatio = 1.2,
   });
 
   @override
@@ -76,7 +76,7 @@ class InspirationCategoryCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: typography.body.copyWith(
                       color: Colors.white,
-                      fontSize: 15.0,
+                      fontSize: 14.0,
                       fontWeight: FontWeight.w700,
                       height: 1.25,
                     ),
@@ -93,7 +93,7 @@ class InspirationCategoryCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: typography.caption.copyWith(
                             color: Colors.white.withValues(alpha: 0.75),
-                            fontSize: 11.0,
+                            fontSize: 10.5,
                           ),
                         ),
                       ),

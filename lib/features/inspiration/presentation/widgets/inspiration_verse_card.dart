@@ -30,8 +30,8 @@ class InspirationVerseCard extends StatelessWidget {
       surahNameArabic: verse.surahNameArabic,
       surahNumber: '${verse.surahNumber}',
       verseLabel: '${verse.ayahNumber}',
-      arabicText: verse.textUthmani,
-      translation: verse.translation,
+      arabicText: verse.displayText,
+      translation: verse.displayTranslation,
       positionLabel: verse.positionLabel,
     );
   }

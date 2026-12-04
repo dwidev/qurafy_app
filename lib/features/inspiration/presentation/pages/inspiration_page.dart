@@ -170,7 +170,7 @@ class _InspirationViewState extends State<_InspirationView> {
             crossAxisCount: 2,
             mainAxisSpacing: QurafySpacing.space3,
             crossAxisSpacing: QurafySpacing.space3,
-            childAspectRatio: 1.0,
+            childAspectRatio: 1.2,
           ),
           delegate: SliverChildBuilderDelegate(
             (context, index) => const QfShimmer(child: SizedBox.expand()),
@@ -278,16 +278,18 @@ class _Banner extends StatelessWidget {
                 ),
               DecoratedBox(
                 decoration: BoxDecoration(
+                  // Arah redesign: gelap khas Qurafy yang menguat ke bawah,
+                  // tanpa fade putih yang membuat judul terlihat pucat.
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      colors.planSurfaceStart.withValues(alpha: 0.70),
-                      colors.planSurfaceEnd.withValues(alpha: 0.30),
-                      colors.planSurfaceStart.withValues(alpha: 0.96),
-                      colors.paper,
+                      colors.planSurfaceStart.withValues(alpha: 0.55),
+                      colors.planSurfaceEnd.withValues(alpha: 0.55),
+                      colors.planSurfaceStart.withValues(alpha: 0.94),
+                      colors.planSurfaceStart,
                     ],
-                    stops: const [0.0, 0.35, 0.86, 1.0],
+                    stops: const [0.0, 0.45, 0.82, 1.0],
                   ),
                 ),
               ),
@@ -318,7 +320,7 @@ class _Banner extends StatelessWidget {
                       )
                     else ...[
                       Text(
-                        verse!.textUthmani,
+                        verse!.displayText,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.right,
@@ -331,7 +333,7 @@ class _Banner extends StatelessWidget {
                       ),
                       const SizedBox(height: 4.0),
                       Text(
-                        verse!.translation,
+                        verse!.displayTranslation,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: typography.body.copyWith(
