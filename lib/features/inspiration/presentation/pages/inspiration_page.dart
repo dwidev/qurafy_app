@@ -19,6 +19,7 @@ import '../cubit/inspiration_categories_cubit.dart';
 import '../cubit/inspiration_detail_cubit.dart';
 import '../widgets/inspiration_category_card.dart';
 import '../widgets/inspiration_arabic_text.dart';
+import '../widgets/inspiration_circle_button.dart';
 import '../widgets/inspiration_cover.dart';
 import 'inspiration_detail_page.dart';
 
@@ -270,9 +271,13 @@ class _Banner extends StatelessWidget {
       backgroundColor: colors.paper,
       surfaceTintColor: Colors.transparent,
       foregroundColor: colors.ink,
-      leading: IconButton(
-        icon: const Icon(LucideIcons.arrowLeft, size: 20.0),
-        onPressed: () => Navigator.of(context).maybePop(),
+      leading: Padding(
+        padding: const EdgeInsets.only(left: QurafySpacing.space2),
+        child: InspirationCircleButton(
+          icon: LucideIcons.arrowLeft,
+          size: 20.0,
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
       ),
       title: Text(
         l10n.homeShortcutInspiration,
@@ -335,15 +340,12 @@ class _Banner extends StatelessWidget {
                             ),
                           ),
                         ),
-                        IconButton(
+                        InspirationCircleButton(
+                          icon: LucideIcons.share2,
+                          size: 16.0,
+                          color: colors.accent,
                           onPressed: verse == null ? null : onShare,
                           tooltip: l10n.coreShareLabel,
-                          visualDensity: VisualDensity.compact,
-                          icon: Icon(
-                            LucideIcons.share2,
-                            size: 16.0,
-                            color: colors.muted,
-                          ),
                         ),
                       ],
                     ),

@@ -13,6 +13,7 @@ import 'package:qurafy_app/core/widgets/qf_error_view.dart';
 
 import '../../domain/entities/inspiration_category.dart';
 import '../cubit/inspiration_detail_cubit.dart';
+import '../widgets/inspiration_circle_button.dart';
 import '../widgets/inspiration_cover.dart';
 import '../widgets/inspiration_verse_card.dart';
 
@@ -138,9 +139,13 @@ class _DetailSlivers extends StatelessWidget {
           backgroundColor: colors.paper,
           surfaceTintColor: Colors.transparent,
           foregroundColor: colors.ink,
-          leading: IconButton(
-            icon: const Icon(LucideIcons.arrowLeft, size: 20.0),
-            onPressed: () => Navigator.of(context).maybePop(),
+          leading: Padding(
+            padding: const EdgeInsets.only(left: QurafySpacing.space2),
+            child: InspirationCircleButton(
+              icon: LucideIcons.arrowLeft,
+              size: 20.0,
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
           ),
           flexibleSpace: FlexibleSpaceBar(
             collapseMode: CollapseMode.parallax,
