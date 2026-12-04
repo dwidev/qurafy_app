@@ -42,9 +42,18 @@ void main() {
     },
   );
 
-  testWidgets('InspirationCard memakai HomeCard', (tester) async {
-    await pump(tester, const InspirationCard());
-    expect(find.byType(HomeCard), findsOneWidget);
+  testWidgets('InspirationCard adalah banner bertaut, bukan kartu teks', (
+    tester,
+  ) async {
+    var tapped = false;
+    await pump(tester, InspirationCard(onTap: () => tapped = true));
+
+    // Banner sengaja tidak memakai HomeCard: latarnya foto, bukan permukaan.
+    expect(find.byType(HomeCard), findsNothing);
+    expect(find.byType(InkWell), findsOneWidget);
+
+    await tester.tap(find.byType(InkWell));
+    expect(tapped, isTrue);
   });
 
   testWidgets('PersonalPlanInviteCard memakai HomeCard', (tester) async {

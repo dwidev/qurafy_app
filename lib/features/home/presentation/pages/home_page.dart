@@ -461,7 +461,9 @@ class _HomePageViewState extends State<_HomePageView>
                       );
                     },
                   ),
-                  inspiration: const InspirationCard(),
+                  inspiration: InspirationCard(
+                    onTap: () => context.push(AppRouter.inspirationPath),
+                  ),
                 );
               },
             ),
