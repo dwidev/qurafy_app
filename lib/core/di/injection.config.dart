@@ -334,6 +334,8 @@ import '../../features/onboarding/presentation/cubit/location_permission_cubit.d
     as _i418;
 import '../../features/onboarding/presentation/cubit/onboarding_gate_cubit.dart'
     as _i981;
+import '../../features/onboarding/presentation/cubit/onboarding_intro_cubit.dart'
+    as _i979;
 import '../../features/prayer_time/data/datasources/adhan_settings_local_data_source.dart'
     as _i969;
 import '../../features/prayer_time/data/datasources/prayer_alarm_local_data_source.dart'
@@ -841,6 +843,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i960.LocaleCubit>(
       () => _i960.LocaleCubit(gh<_i670.QurafyPreferenceStore>()),
+    );
+    gh.lazySingleton<_i979.OnboardingIntroCubit>(
+      () => _i979.OnboardingIntroCubit(gh<_i670.QurafyPreferenceStore>()),
     );
     gh.factory<_i874.GetGoldPricePerGramUseCase>(
       () => _i874.GetGoldPricePerGramUseCase(gh<_i712.GoldPriceRepository>()),
