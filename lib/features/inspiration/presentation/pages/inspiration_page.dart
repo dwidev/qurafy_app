@@ -12,6 +12,7 @@ import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/qf_error_view.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
+import 'package:qurafy_app/features/share_card/domain/entities/share_card_data.dart';
 
 import '../../domain/entities/inspiration_category.dart';
 import '../cubit/inspiration_categories_cubit.dart';
@@ -93,6 +94,19 @@ class _InspirationViewState extends State<_InspirationView> {
     context.push(InspirationDetailPage.pathFor(category.slug));
   }
 
+  void _shareVerse(BuildContext context, InspirationVerse verse) {
+    final data = ShareCardVerseData.fromVerse(
+      surahName: verse.surahName,
+      surahNameArabic: verse.surahNameArabic,
+      surahNumber: '${verse.surahNumber}',
+      verseLabel: '${verse.ayahNumber}',
+      arabicText: verse.displayText,
+      translation: verse.displayTranslation,
+      positionLabel: verse.positionLabel,
+    );
+    context.push(AppRouter.shareCardPath, extra: data);
+  }
+
   void _openVerse(BuildContext context, InspirationVerse verse) {
     context.push(
       '${AppRouter.quranReaderPath}'
@@ -128,6 +142,10 @@ class _InspirationViewState extends State<_InspirationView> {
                         current is InspirationDetailLoaded,
                     builder: (context, _) => _Banner(
                       verse: _todayVerse(today),
+                      onShare: () {
+                        final verse = _todayVerse(today);
+                        if (verse != null) _shareVerse(context, verse);
+                      },
                       onTap: () {
                         final verse = _todayVerse(today);
                         if (verse != null) _openVerse(context, verse);
@@ -230,8 +248,13 @@ class _InspirationViewState extends State<_InspirationView> {
 class _Banner extends StatelessWidget {
   final InspirationVerse? verse;
   final VoidCallback onTap;
+  final VoidCallback onShare;
 
-  const _Banner({required this.verse, required this.onTap});
+  const _Banner({
+    required this.verse,
+    required this.onTap,
+    required this.onShare,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -243,7 +266,7 @@ class _Banner extends StatelessWidget {
     return SliverAppBar(
       pinned: true,
       stretch: true,
-      expandedHeight: 300.0,
+      expandedHeight: 340.0,
       backgroundColor: colors.paper,
       surfaceTintColor: Colors.transparent,
       foregroundColor: colors.ink,
@@ -276,79 +299,122 @@ class _Banner extends StatelessWidget {
               ),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  // Sama seperti header detail: foto atas dengan gradient yang
-                  // melebur ke paper, lalu teks duduk di area terang.
+                  // Scrim putih hanya di tepi atas (judul) dan bawah (panel),
+                  // foto tetap terlihat di tengah.
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
                       colors.paper.withValues(alpha: 0.88),
-                      colors.paper.withValues(alpha: 0.18),
+                      colors.paper.withValues(alpha: 0.15),
                       colors.paper.withValues(alpha: 0.0),
-                      colors.paper.withValues(alpha: 0.92),
                       colors.paper,
                     ],
-                    stops: const [0.0, 0.22, 0.45, 0.88, 1.0],
+                    stops: const [0.0, 0.2, 0.45, 1.0],
                   ),
                 ),
               ),
               Positioned(
-                left: QurafySpacing.space4,
-                right: QurafySpacing.space4,
-                bottom: QurafySpacing.space4,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.inspirationTodayTitle,
-                      style: typography.caption.copyWith(
-                        color: colors.muted,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.2,
-                      ),
+                left: QurafySpacing.space3,
+                right: QurafySpacing.space3,
+                bottom: 0,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(
+                    QurafySpacing.space4,
+                    QurafySpacing.space2,
+                    QurafySpacing.space2,
+                    QurafySpacing.space4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(20.0),
                     ),
-                    const SizedBox(height: 6.0),
-                    if (verse == null)
-                      Text(
-                        l10n.inspirationTodayLoading,
-                        style: typography.body.copyWith(
-                          color: colors.muted,
-                          fontSize: 13.0,
-                        ),
-                      )
-                    else ...[
-                      InspirationArabicText(
-                        verse: verse!,
-                        maxLines: 2,
-                        style: typography.arabic.copyWith(
-                          color: colors.ink,
-                          height: 1.7,
-                          fontSize: 20.0,
-                        ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              l10n.inspirationTodayTitle,
+                              style: typography.body.copyWith(
+                                color: colors.ink,
+                                fontSize: 13.0,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: verse == null ? null : onShare,
+                            tooltip: l10n.coreShareLabel,
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(
+                              LucideIcons.share2,
+                              size: 17.0,
+                              color: colors.muted,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 4.0),
-                      Text(
-                        verse!.displayTranslation,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: typography.body.copyWith(
-                          color: colors.muted,
-                          fontSize: 12.5,
-                          height: 1.4,
+                      if (verse == null)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            right: QurafySpacing.space2,
+                          ),
+                          child: Text(
+                            l10n.inspirationTodayLoading,
+                            style: typography.body.copyWith(
+                              color: colors.muted,
+                              fontSize: 13.0,
+                            ),
+                          ),
+                        )
+                      else ...[
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            right: QurafySpacing.space2,
+                          ),
+                          child: InspirationArabicText(
+                            verse: verse!,
+                            maxLines: 2,
+                            style: typography.arabic.copyWith(
+                              color: colors.ink,
+                              height: 1.7,
+                              fontSize: 20.0,
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 6.0),
-                      Text(
-                        verse!.reference,
-                        style: typography.caption.copyWith(
-                          color: colors.accent,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
+                        const SizedBox(height: 4.0),
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            right: QurafySpacing.space2,
+                          ),
+                          child: Text(
+                            verse!.displayTranslation,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: typography.body.copyWith(
+                              color: colors.muted,
+                              fontSize: 12.5,
+                              height: 1.4,
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 4.0),
+                        Text(
+                          verse!.reference,
+                          style: typography.caption.copyWith(
+                            color: colors.accent,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ],
