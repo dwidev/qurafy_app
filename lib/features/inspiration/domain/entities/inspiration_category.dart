@@ -52,6 +52,14 @@ class InspirationVerse extends Equatable {
   final int verseNumber;
   final String positionLabel;
   final String textUthmani;
+
+  /// Varian huruf Imlaei dari BE. Dipakai kartu share karena sebagian ayat
+  /// Uthmani memuat tanda (mis. U+06DF) yang tidak ada glifnya di font kartu.
+  final String textImlaei;
+
+  /// Varian IndoPak, dipakai kartu share saat font IndoPak aktif.
+  final String textIndopak;
+
   final String translation;
   final String reference;
 
@@ -63,6 +71,8 @@ class InspirationVerse extends Equatable {
     this.verseNumber = 0,
     this.positionLabel = '',
     this.textUthmani = '',
+    this.textImlaei = '',
+    this.textIndopak = '',
     this.translation = '',
     this.reference = '',
   });
@@ -71,6 +81,10 @@ class InspirationVerse extends Equatable {
   /// (penanda waqf yang tidak didukung font app) dihilangkan, sama seperti teks
   /// terjemahan di reader.
   String get displayText => _clean(textUthmani);
+
+  /// Teks Arab untuk kartu share: Imlaei bila BE mengirimnya, fallback ke
+  /// Uthmani bersih.
+  String get shareArabicText => textImlaei.isEmpty ? displayText : textImlaei;
 
   /// Terjemahan siap tampil: tag HTML dan entitas dibuang.
   String get displayTranslation => _clean(translation);
@@ -112,6 +126,8 @@ class InspirationVerse extends Equatable {
     verseNumber,
     positionLabel,
     textUthmani,
+    textImlaei,
+    textIndopak,
     translation,
     reference,
   ];

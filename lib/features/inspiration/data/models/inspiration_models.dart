@@ -29,6 +29,8 @@ class InspirationVerseModel extends InspirationVerse {
     super.verseNumber,
     super.positionLabel,
     super.textUthmani,
+    super.textImlaei,
+    super.textIndopak,
     super.translation,
     super.reference,
   });
@@ -42,6 +44,8 @@ class InspirationVerseModel extends InspirationVerse {
       verseNumber: (json['verseNumber'] as num?)?.toInt() ?? 0,
       positionLabel: (json['positionLabel'] as String?) ?? '',
       textUthmani: (json['textUthmani'] as String?) ?? '',
+      textImlaei: (json['textImlaei'] as String?) ?? '',
+      textIndopak: (json['textIndopak'] as String?) ?? '',
       translation: (json['translation'] as String?) ?? '',
       reference: (json['reference'] as String?) ?? '',
     );
