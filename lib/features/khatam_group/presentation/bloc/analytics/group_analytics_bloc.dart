@@ -33,6 +33,19 @@ class RefreshGroupAnalytics extends GroupAnalyticsEvent {
   const RefreshGroupAnalytics();
 }
 
+/// Pindah pekan pada kartu aktivitas mingguan (§3.20.14 `?weekStart=`).
+///
+/// [weekStart] adalah Senin pekan yang diminta; server tetap men-clamp ke
+/// rentang grup.
+class ChangeAnalyticsWeek extends GroupAnalyticsEvent {
+  final DateTime weekStart;
+
+  const ChangeAnalyticsWeek(this.weekStart);
+
+  @override
+  List<Object?> get props => [weekStart];
+}
+
 /// Pindah bulan pada kalender konsistensi (§3.20.14 `?month=&year=`).
 ///
 /// [month] 1–12, [year] 4 digit. Memuat ulang analitik dengan bulan itu.
@@ -56,6 +69,9 @@ class GroupAnalyticsState extends Equatable {
   /// halaman — hanya kartu kalendernya yang menampilkan indikator.
   final bool isCalendarLoading;
 
+  /// Sedang memuat ulang **hanya** kartu aktivitas mingguan (ganti pekan).
+  final bool isWeeklyLoading;
+
   final KhatamGroupAnalytics? analytics;
   final String? error;
   final String? errorCode;
@@ -66,34 +82,44 @@ class GroupAnalyticsState extends Equatable {
   /// Tahun kalender yang sedang dipilih, atau `null` = tahun berjalan.
   final int? year;
 
+  /// Senin pekan yang dipilih (format `YYYY-MM-DD`), atau `null` = bawaan
+  /// server (pekan lalu, di-clamp ke rentang grup).
+  final String? weekStart;
+
   const GroupAnalyticsState({
     this.isLoading = true,
     this.isCalendarLoading = false,
+    this.isWeeklyLoading = false,
     this.analytics,
     this.error,
     this.errorCode,
     this.month,
     this.year,
+    this.weekStart,
   });
 
   GroupAnalyticsState copyWith({
     bool? isLoading,
     bool? isCalendarLoading,
+    bool? isWeeklyLoading,
     KhatamGroupAnalytics? analytics,
     String? error,
     String? errorCode,
     int? month,
     int? year,
+    String? weekStart,
     bool clearError = false,
   }) {
     return GroupAnalyticsState(
       isLoading: isLoading ?? this.isLoading,
       isCalendarLoading: isCalendarLoading ?? this.isCalendarLoading,
+      isWeeklyLoading: isWeeklyLoading ?? this.isWeeklyLoading,
       analytics: analytics ?? this.analytics,
       error: clearError ? null : (error ?? this.error),
       errorCode: clearError ? null : (errorCode ?? this.errorCode),
       month: month ?? this.month,
       year: year ?? this.year,
+      weekStart: weekStart ?? this.weekStart,
     );
   }
 
@@ -106,6 +132,8 @@ class GroupAnalyticsState extends Equatable {
     errorCode,
     month,
     year,
+    weekStart,
+    isWeeklyLoading,
   ];
 }
 
@@ -128,6 +156,7 @@ class GroupAnalyticsBloc
     on<LoadGroupAnalytics>(_onLoad);
     on<RefreshGroupAnalytics>(_onRefresh);
     on<ChangeAnalyticsMonth>(_onChangeMonth);
+    on<ChangeAnalyticsWeek>(_onChangeWeek);
 
     // Refresh analitik setiap kali sesi baca giliran baru tercatat di grup ini.
     _sessionCreatedSubscription = _watchGroupSessionCreated()
@@ -182,12 +211,35 @@ class GroupAnalyticsBloc
     await _fetch(emit);
   }
 
+  Future<void> _onChangeWeek(
+    ChangeAnalyticsWeek event,
+    Emitter<GroupAnalyticsState> emit,
+  ) async {
+    // Hanya kartu aktivitas mingguan yang menampilkan indikator.
+    emit(
+      state.copyWith(
+        isWeeklyLoading: true,
+        clearError: true,
+        weekStart: _formatDate(event.weekStart),
+      ),
+    );
+    await _fetch(emit);
+  }
+
+  /// Format `YYYY-MM-DD` untuk query `weekStart`.
+  static String _formatDate(DateTime date) {
+    return '${date.year.toString().padLeft(4, '0')}-'
+        '${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}';
+  }
+
   Future<void> _fetch(Emitter<GroupAnalyticsState> emit) async {
     final result = await _getAnalytics(
       GetGroupAnalyticsParams(
         groupId: groupId,
         month: state.month,
         year: state.year,
+        weekStart: state.weekStart,
       ),
     );
     result.fold(
@@ -195,6 +247,7 @@ class GroupAnalyticsBloc
         state.copyWith(
           isLoading: false,
           isCalendarLoading: false,
+          isWeeklyLoading: false,
           error: failure.message,
           errorCode: failure.code,
         ),
@@ -203,6 +256,7 @@ class GroupAnalyticsBloc
         state.copyWith(
           isLoading: false,
           isCalendarLoading: false,
+          isWeeklyLoading: false,
           analytics: analytics,
           clearError: true,
         ),

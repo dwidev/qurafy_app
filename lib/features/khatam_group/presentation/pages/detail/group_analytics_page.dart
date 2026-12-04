@@ -17,6 +17,7 @@ import '../../../../analytics/presentation/widgets/qurafy_consistency_calendar.d
 import '../../../domain/entities/khatam_group.dart';
 import '../../../domain/entities/khatam_group_analytics.dart';
 import '../../../domain/entities/khatam_group_member.dart';
+import '../../../domain/entities/weekly_activity_group.dart';
 import '../../bloc/analytics/group_analytics_bloc.dart';
 import '../../utils/group_consistency_calendar.dart';
 import '../../l10n/khatam_group_labels.dart';
@@ -203,7 +204,8 @@ class _GroupAnalyticsView extends StatelessWidget {
               // analitik selain keluar-masuk halaman.
               bloc.add(const RefreshGroupAnalytics());
               await bloc.stream.firstWhere(
-                (s) => !s.isLoading && !s.isCalendarLoading,
+                (s) =>
+                    !s.isLoading && !s.isCalendarLoading && !s.isWeeklyLoading,
               );
             },
             child: _AnalyticsBody(
@@ -214,6 +216,7 @@ class _GroupAnalyticsView extends StatelessWidget {
               viewerIsHost: viewerIsHost,
               analytics: analytics,
               isCalendarLoading: analyticsState.isCalendarLoading,
+              isWeeklyLoading: analyticsState.isWeeklyLoading,
               startDate: startDate,
               targetDate: targetDate,
             ),
@@ -249,6 +252,9 @@ class _AnalyticsBody extends StatelessWidget {
   /// kalendernya yang menampilkan indikator, bukan seluruh halaman.
   final bool isCalendarLoading;
 
+  /// Sedang memuat ulang kartu aktivitas mingguan (ganti pekan).
+  final bool isWeeklyLoading;
+
   /// Rentang perjalanan grup untuk batas navigasi bulan kalender.
   final DateTime? startDate;
   final DateTime? targetDate;
@@ -261,6 +267,7 @@ class _AnalyticsBody extends StatelessWidget {
     required this.viewerIsHost,
     required this.analytics,
     required this.isCalendarLoading,
+    required this.isWeeklyLoading,
     this.startDate,
     this.targetDate,
   });
@@ -338,7 +345,12 @@ class _AnalyticsBody extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space5),
 
         // ── AKTIVITAS MINGGUAN: menit membaca grup per hari ────────────
-        _WeeklyActivitySection(analytics: analytics),
+        _WeeklyActivitySection(
+          analytics: analytics,
+          isWeeklyLoading: isWeeklyLoading,
+          startDate: startDate,
+          targetDate: targetDate,
+        ),
 
         const SizedBox(height: QurafySpacing.space5),
 
@@ -1913,20 +1925,29 @@ class _PendingTag extends StatelessWidget {
   }
 }
 
-/// Seksi **Aktivitas mingguan** — baris judul di luar kartu (dengan label
-/// rentang pekan), lalu kartu menit grup per hari.
+/// Seksi **Aktivitas mingguan** — judul seksi, navigator pekan, lalu kartu
+/// menit grup per hari.
 ///
-/// Server mengirim **satu pekan lalu** (§3.20.14 `WeeklyActivityGroup`),
-/// jadi tak ada navigasi minggu — label [KhatamWeeklyActivityGroup.weekRange]
-/// langsung dipakai di judul.
+/// Satu pekan per permintaan (§3.20.14 `WeeklyActivityGroup`). Panah kiri/
+/// kanan meminta pekan lain lewat `weekStart`, dibatasi dari Senin startDate
+/// sampai Senin pekan ini atau Senin targetDate. Label selalu dari
+/// [KhatamWeeklyActivityGroup.weekRange] milik payload server.
 ///
 /// Mengetuk sebuah bar menyebut **tanggal lengkapnya** di bawah judul. Bar
 /// hanya berlabel satu huruf hari (`S`, `S`, `R`…), sehingga tanpa ini pekan
 /// mana pun terbaca sama dan `bars[].date` dari server tak berguna.
 class _WeeklyActivitySection extends StatefulWidget {
   final KhatamGroupAnalytics analytics;
+  final bool isWeeklyLoading;
+  final DateTime? startDate;
+  final DateTime? targetDate;
 
-  const _WeeklyActivitySection({required this.analytics});
+  const _WeeklyActivitySection({
+    required this.analytics,
+    required this.isWeeklyLoading,
+    this.startDate,
+    this.targetDate,
+  });
 
   @override
   State<_WeeklyActivitySection> createState() => _WeeklyActivitySectionState();
@@ -1958,13 +1979,16 @@ class _WeeklyActivitySectionState extends State<_WeeklyActivitySection> {
         ? _selectedIndex
         : null;
 
+    final navigator = _buildNavigator(context, bars);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SectionTitle(
-          title: context.l10n.khatamGroupWeeklyActivity,
-          hint: activity.weekRange,
-        ),
+        _SectionTitle(title: context.l10n.khatamGroupWeeklyActivity),
+        if (navigator != null) ...[
+          const SizedBox(height: QurafySpacing.space1),
+          navigator,
+        ],
         const SizedBox(height: QurafySpacing.space3),
         GroupWeeklyActivityCard(
           activity: activity,
@@ -2005,6 +2029,54 @@ class _WeeklyActivitySectionState extends State<_WeeklyActivitySection> {
           ),
         ],
       ],
+    );
+  }
+
+  /// Senin dari sebuah tanggal — acuan minggu Senin–Minggu.
+  static DateTime _mondayOf(DateTime date) => DateTime(
+    date.year,
+    date.month,
+    date.day,
+  ).subtract(Duration(days: date.weekday - 1));
+
+  /// Navigator pekan: mundur sampai Senin startDate, maju sampai Senin pekan
+  /// ini atau Senin targetDate. Label memakai `weekRange` dari server, jadi
+  /// tidak ada label optimistis.
+  Widget? _buildNavigator(BuildContext context, List<KhatamWeeklyBar> bars) {
+    if (bars.isEmpty) return null;
+
+    final l10n = context.l10n;
+    final selected = _mondayOf(bars.first.date);
+
+    // Rentang grup: dari parameter rute, atau fallback ke rangeStart/rangeEnd
+    // analitik kalau rute lama tidak mengirimnya. Server selalu mengirim
+    // keduanya, jadi panah tidak pernah mati karena parameter hilang.
+    final rangeStart = widget.startDate ?? widget.analytics.rangeStart;
+    final rangeEnd = widget.targetDate ?? widget.analytics.rangeEnd;
+
+    final nowMonday = _mondayOf(DateTime.now());
+    final endMonday = _mondayOf(rangeEnd);
+    final upper = endMonday.isBefore(nowMonday) ? endMonday : nowMonday;
+
+    var lower = _mondayOf(rangeStart);
+    if (lower.isAfter(upper)) lower = upper;
+
+    final atLower = !selected.isAfter(lower);
+    final atUpper = !selected.isBefore(upper);
+
+    void changeWeek(int deltaDays) {
+      context.read<GroupAnalyticsBloc>().add(
+        ChangeAnalyticsWeek(selected.add(Duration(days: deltaDays))),
+      );
+    }
+
+    return PeriodNavigatorHeader(
+      label: widget.analytics.weeklyActivity?.weekRange ?? '',
+      previousTooltip: l10n.khatamGroupPrevWeek,
+      nextTooltip: l10n.khatamGroupNextWeek,
+      isNextDisabled: widget.isWeeklyLoading || atUpper,
+      onPrevious: atLower ? null : () => changeWeek(-7),
+      onNext: atUpper ? null : () => changeWeek(7),
     );
   }
 }

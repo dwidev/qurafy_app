@@ -337,8 +337,9 @@ class KhatamGroupAnalytics extends Equatable {
   final DateTime rangeStart;
   final DateTime rangeEnd;
 
-  /// Aktivitas menit per hari pada pekan lalu (§3.20.14
-  /// `WeeklyActivityGroup`). `null` bila server belum mengirim (payload lama).
+  /// Aktivitas menit per hari untuk satu pekan (§3.20.14 `WeeklyActivityGroup`).
+  /// Bawaannya pekan lalu, dan bisa pekan lain lewat query `weekStart` yang
+  /// di-clamp server ke rentang grup. `null` bila server belum mengirim.
   final KhatamWeeklyActivityGroup? weeklyActivity;
 
   /// Sebaran jam sesi baca grup menurut waktu sholat (dari `startedAt` sesi).

@@ -78,6 +78,7 @@ abstract class KhatamGroupRemoteDataSource {
     String groupId, {
     int? month,
     int? year,
+    String? weekStart,
   });
   Future<KhatamMemberRelayAnalytics> getMemberRelayAnalytics(
     String groupId,
@@ -305,10 +306,15 @@ class KhatamGroupRemoteDataSourceImpl implements KhatamGroupRemoteDataSource {
     String groupId, {
     int? month,
     int? year,
+    String? weekStart,
   }) async {
     final response = await _client.get(
       ApiEndpoints.groupAnalytics(groupId),
-      queryParameters: {'month': ?month, 'year': ?year},
+      queryParameters: {
+        'month': ?month,
+        'year': ?year,
+        'weekStart': ?weekStart,
+      },
     );
     final raw = response.data as Map<String, dynamic>;
     return GroupAnalyticsModel.fromJson(raw['data'] as Map<String, dynamic>);
