@@ -54,12 +54,14 @@ class InspirationCategoryCard extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   // Gradient gelap khas Qurafy dari bawah ke atas: judul dan
                   // jumlah ayat tetap terbaca walau foto punya langit terang.
+                  // Hitam netral hanya di bagian bawah; atas dibiarkan terang
+                  // supaya foto tetap jadi fokus.
                   colors: [
-                    colors.planSurfaceStart.withValues(alpha: 0.22),
-                    colors.planSurfaceEnd.withValues(alpha: 0.72),
-                    colors.planSurfaceStart.withValues(alpha: 0.98),
+                    Colors.black.withValues(alpha: 0.0),
+                    Colors.black.withValues(alpha: 0.18),
+                    Colors.black.withValues(alpha: 0.82),
                   ],
-                  stops: const [0.0, 0.52, 1.0],
+                  stops: const [0.0, 0.42, 1.0],
                 ),
               ),
             ),
