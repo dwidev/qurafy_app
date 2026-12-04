@@ -458,7 +458,7 @@ void main() {
     // sebelumnya ditulis dua kali (di halaman dan di kartu mingguan).
     expect(find.text('Aktivitas mingguan'), findsOneWidget);
     expect(
-      find.text('Belum ada catatan menit membaca pekan ini.'),
+      find.text('Belum ada catatan menit membaca pekan lalu.'),
       findsOneWidget,
     );
     // Seksi yang memang ada tetap tampil.

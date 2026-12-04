@@ -337,7 +337,7 @@ class KhatamGroupAnalytics extends Equatable {
   final DateTime rangeStart;
   final DateTime rangeEnd;
 
-  /// Aktivitas menit per hari pada pekan berjalan (§3.20.14
+  /// Aktivitas menit per hari pada pekan lalu (§3.20.14
   /// `WeeklyActivityGroup`). `null` bila server belum mengirim (payload lama).
   final KhatamWeeklyActivityGroup? weeklyActivity;
 

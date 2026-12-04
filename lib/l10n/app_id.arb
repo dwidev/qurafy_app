@@ -2086,7 +2086,7 @@
   "khatamGroupPrimeTime": "Waktu utama",
   "khatamGroupReadingDuration": "Durasi baca",
   "khatamGroupMinutes": "{count} menit",
-  "khatamGroupNoWeeklyActivity": "Belum ada catatan menit membaca pekan ini.",
+  "khatamGroupNoWeeklyActivity": "Belum ada catatan menit membaca pekan lalu.",
   "khatamGroupMinutesReadTogether": "menit dibaca bersama",
   "khatamGroupWeekdayDate": "{day}, {date}",
   "khatamGroupJoinWithCode": "Gabung dengan kode",

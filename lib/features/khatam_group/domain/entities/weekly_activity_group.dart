@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../analytics/domain/entities/analytics_duration.dart';
 
-/// Satu batang aktivitas per hari pada pekan berjalan (§3.20.14 `WeeklyBar`).
+/// Satu batang aktivitas per hari pada pekan lalu (§3.20.14 `WeeklyBar`).
 class KhatamWeeklyBar extends Equatable {
   /// Label hari singkat, mis. `"Sen"`.
   final String day;
@@ -25,7 +25,7 @@ class KhatamWeeklyBar extends Equatable {
   List<Object?> get props => [day, date, duration, isToday];
 }
 
-/// Aktivitas per hari pada pekan berjalan (Senin–Minggu) di zona host
+/// Aktivitas per hari pada pekan lalu (Senin–Minggu) di zona host
 /// (§3.20.14 `WeeklyActivityGroup`).
 class KhatamWeeklyActivityGroup extends Equatable {
   /// Label rentang pekan, mis. `"7 – 13 Sep"`.
