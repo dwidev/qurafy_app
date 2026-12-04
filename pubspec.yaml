@@ -103,6 +103,7 @@ flutter:
     - assets/images/
     - assets/images/reciters/
     - assets/images/adhan/
+    - assets/images/inspiration/
     - assets/quran/
     - assets/audio/adhan/
     - assets/videos/

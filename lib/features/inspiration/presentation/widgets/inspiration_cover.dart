@@ -10,11 +10,17 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 class InspirationCover extends StatelessWidget {
   final String slug;
 
-  /// Lebar logis tempat gambar dirender; dipakai untuk `cacheWidth` supaya
-  /// foto besar tidak didecode penuh.
+  /// Ukuran logis tempat gambar dirender; dipakai untuk `cacheWidth` /
+  /// `cacheHeight` supaya foto 1080px tidak didecode penuh.
   final double width;
+  final double? height;
 
-  const InspirationCover({super.key, required this.slug, required this.width});
+  const InspirationCover({
+    super.key,
+    required this.slug,
+    required this.width,
+    this.height,
+  });
 
   static String assetPathFor(String slug) =>
       'assets/images/inspiration/$slug.jpg';
@@ -24,11 +30,15 @@ class InspirationCover extends StatelessWidget {
     final colors = context.colors;
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final cacheWidth = (width * dpr).round().clamp(1, 2400);
+    final cacheHeight = height == null
+        ? null
+        : (height! * dpr).round().clamp(1, 2400);
 
     return Image.asset(
       assetPathFor(slug),
       fit: BoxFit.cover,
       cacheWidth: cacheWidth,
+      cacheHeight: cacheHeight,
       errorBuilder: (context, error, stackTrace) => DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(

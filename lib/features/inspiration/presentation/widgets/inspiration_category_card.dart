@@ -35,7 +35,11 @@ class InspirationCategoryCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            InspirationCover(slug: category.slug, width: cardWidth),
+            InspirationCover(
+              slug: category.slug,
+              width: cardWidth,
+              height: cardWidth * 1.25,
+            ),
             // Overlay gelap dari token permukaan gelap, bukan hitam netral.
             DecoratedBox(
               decoration: BoxDecoration(
