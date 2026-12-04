@@ -4189,6 +4189,8 @@
   },
   "khatamGroupConsistency": "Group consistency",
   "khatamGroupPrevMonth": "Previous month",
+  "khatamGroupPrevWeek": "Previous week",
+  "khatamGroupNextWeek": "Next week",
   "khatamGroupNextMonth": "Next month",
   "khatamGroupMinutesRead": "{count} min read",
   "@khatamGroupMinutesRead": {

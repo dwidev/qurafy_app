@@ -237,7 +237,13 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
     String groupId, {
     int? month,
     int? year,
-  }) => _remote.getGroupAnalytics(groupId, month: month, year: year);
+    String? weekStart,
+  }) => _remote.getGroupAnalytics(
+    groupId,
+    month: month,
+    year: year,
+    weekStart: weekStart,
+  );
 
   @override
   Future<KhatamMemberRelayAnalytics> getMemberRelayAnalytics(

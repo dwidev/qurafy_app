@@ -314,6 +314,7 @@ abstract class KhatamGroupRepository {
     String groupId, {
     int? month,
     int? year,
+    String? weekStart,
   });
 
   /// `GET /groups/{id}/analytics/relay/{userId}` — rincian bacaan satu anggota.
