@@ -34,7 +34,9 @@ import '../../features/khatam_group/presentation/pages/detail/khatam_group_setti
 import '../../features/notification/presentation/pages/notification_info_page.dart';
 import '../../features/notification/presentation/pages/notification_page.dart';
 import '../../features/notification/presentation/pages/notification_settings_page.dart';
+import '../../features/onboarding/presentation/cubit/onboarding_intro_cubit.dart';
 import '../../features/onboarding/presentation/pages/location_permission_page.dart';
+import '../../features/onboarding/presentation/pages/onboarding_intro_page.dart';
 import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/journey/presentation/pages/journey_calendar_page.dart';
 import '../../features/milestone/presentation/pages/milestone_activity_page.dart';
@@ -127,6 +129,7 @@ class AppRouter {
 
   /// Halaman izin akses lokasi (sebelum masuk dashboard).
   static const String locationPermissionPath = '/onboarding/location';
+  static const String onboardingIntroPath = OnboardingIntroPage.path;
 
   /// Tab daftar Khatam Bareng (bagian dari shell bottom bar).
   static const String khatamGroupListPath = '/home/groups';
@@ -218,6 +221,15 @@ class AppRouter {
   static final GoRouter router = GoRouter(
     navigatorKey: navigatorKey,
     initialLocation: splashPath,
+    // Pemasangan pertama langsung ke perkenalan, tanpa splash. Pengguna lama
+    // (flag sudah ada) tetap melihat splash seperti biasa.
+    redirect: (context, state) {
+      if (state.matchedLocation == splashPath &&
+          !getIt<OnboardingIntroCubit>().state) {
+        return onboardingIntroPath;
+      }
+      return null;
+    },
 
     routes: [
       GoRoute(
@@ -227,6 +239,21 @@ class AppRouter {
       GoRoute(
         path: guestQuranPath,
         builder: (context, state) => const GuestShell(),
+      ),
+      GoRoute(
+        path: onboardingIntroPath,
+        builder: (context, state) => OnboardingIntroPage(
+          // Selesai onboarding langsung ke login, tanpa splash di antaranya.
+          // `go` mengganti lokasi (bukan push), jadi splash/onboarding tidak
+          // tersisa di stack dan tidak bisa di-back dari login.
+          onDone: () {
+            // Pengguna terautentikasi tidak mungkin sampai di sini pada alur
+            // first install (flag diset sebelum login); dijaga saja supaya
+            // tidak membuka halaman login untuk sesi yang sudah masuk.
+            final authenticated = getIt<AuthBloc>().state is Authenticated;
+            context.go(authenticated ? dashboardPath : loginPath);
+          },
+        ),
       ),
       GoRoute(
         path: locationPermissionPath,

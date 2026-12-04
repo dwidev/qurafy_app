@@ -11,6 +11,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_event.dart';
 import '../../../onboarding/presentation/cubit/onboarding_gate_cubit.dart';
+import '../../../onboarding/presentation/cubit/onboarding_intro_cubit.dart';
 import '../../../onboarding/presentation/cubit/onboarding_gate_state.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../bloc/splash_bloc.dart';
@@ -29,6 +30,9 @@ class SplashPage extends StatelessWidget {
         ),
         BlocProvider<OnboardingGateCubit>(
           create: (_) => getIt<OnboardingGateCubit>(),
+        ),
+        BlocProvider<OnboardingIntroCubit>.value(
+          value: getIt<OnboardingIntroCubit>(),
         ),
       ],
       child: const _SplashPageView(),
@@ -82,6 +86,14 @@ class _SplashPageViewState extends State<_SplashPageView> {
   void _navigate(SplashState state) {
     if (_hasNavigated || !mounted) return;
     _hasNavigated = true;
+
+    // Perkenalan pemasangan pertama tampil sebelum login: keputusannya diambil
+    // di sini supaya pengguna baru melihatnya sekali, lalu kembali ke splash
+    // untuk lanjut ke login atau dashboard.
+    if (!context.read<OnboardingIntroCubit>().state) {
+      context.go(AppRouter.onboardingIntroPath);
+      return;
+    }
 
     if (state is SplashAuthenticated) {
       context.read<EntitlementCubit>().start();

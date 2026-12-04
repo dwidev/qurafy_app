@@ -205,7 +205,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
     required double morph,
   }) {
     if (widget.trophies.length == 1) {
-      return _RevealBadge(
+      return TrophyRevealBadge(
         trophy: _trophy,
         achieved: widget.achieved,
         progress: reduceMotion ? 1.0 : _controller.value,
@@ -271,7 +271,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
                                 ? 1.0
                                 : (morph > 0.01 ? 0.0 : 0.6),
                             duration: const Duration(milliseconds: 200),
-                            child: _RevealBadge(
+                            child: TrophyRevealBadge(
                               trophy: widget.trophies[i],
                               achieved: widget.achieved,
                               progress: i == _index || reduceMotion
@@ -694,16 +694,24 @@ class _TrophyRevealState extends State<_TrophyReveal>
 }
 
 /// Lencana yang membesar, berputar satu putaran, lalu berkilau di atas cahaya radiant.
-class _RevealBadge extends StatelessWidget {
-  final MilestoneTrophy trophy;
+/// Animasi lencana yang dipakai dialog pencapaian dan onboarding:
+/// membesar, berputar satu putaran (3D), lalu berkilau.
+class TrophyRevealBadge extends StatelessWidget {
+  /// Trofi yang digambar. Boleh null bila [child] diberikan langsung.
+  final MilestoneTrophy? trophy;
   final bool achieved;
   final double progress;
   final double ambientRotation;
   final double radiantOpacity;
   final double size;
 
-  const _RevealBadge({
-    required this.trophy,
+  /// Widget lencana pengganti bila tidak memakai [trophy] (mis. medali Pro).
+  final Widget? child;
+
+  const TrophyRevealBadge({
+    super.key,
+    this.trophy,
+    this.child,
     required this.achieved,
     required this.progress,
     required this.ambientRotation,
@@ -721,17 +729,20 @@ class _RevealBadge extends StatelessWidget {
         0.28 * Curves.easeOutBack.transform((progress / 0.6).clamp(0.0, 1.0));
     final shine = ((progress - 0.55) / 0.45).clamp(0.0, 1.0);
 
-    Widget badgeWidget = TrophyBadge(
-      target: trophy.target,
-      tier: trophy.tier,
-      achieved: achieved,
-      size: size,
-      shape: trophy.shape,
-      icon: trophy.icon,
-      customLabel: trophy.customLabel,
-      imageAsset: trophy.imageAsset,
-      ornamented: true,
-    );
+    final source = trophy;
+    Widget badgeWidget =
+        child ??
+        TrophyBadge(
+          target: source!.target,
+          tier: source.tier,
+          achieved: achieved,
+          size: size,
+          shape: source.shape,
+          icon: source.icon,
+          customLabel: source.customLabel,
+          imageAsset: source.imageAsset,
+          ornamented: true,
+        );
 
     if (shine > 0.0 && shine < 1.0) {
       badgeWidget = ShaderMask(
@@ -751,20 +762,22 @@ class _RevealBadge extends StatelessWidget {
     }
 
     final isLegendary =
-        trophy.tier == TrophyTier.legendary ||
-        trophy.shape == TrophyShape.crown ||
-        trophy.shape == TrophyShape.tripleCrown ||
-        trophy.shape == TrophyShape.crescent ||
-        trophy.shape == TrophyShape.dome ||
-        trophy.shape == TrophyShape.mihrab ||
-        trophy.shape == TrophyShape.lantern ||
-        trophy.shape == TrophyShape.shamsa ||
-        trophy.shape == TrophyShape.gate ||
-        trophy.shape == TrophyShape.gem ||
-        trophy.shape == TrophyShape.celestial;
+        source != null &&
+        (source.tier == TrophyTier.legendary ||
+            source.shape == TrophyShape.crown ||
+            source.shape == TrophyShape.tripleCrown ||
+            source.shape == TrophyShape.crescent ||
+            source.shape == TrophyShape.dome ||
+            source.shape == TrophyShape.mihrab ||
+            source.shape == TrophyShape.lantern ||
+            source.shape == TrophyShape.shamsa ||
+            source.shape == TrophyShape.gate ||
+            source.shape == TrophyShape.gem ||
+            source.shape == TrophyShape.celestial);
     final isStar =
-        trophy.shape == TrophyShape.star ||
-        (trophy.shape == null && trophy.tier == TrophyTier.mythic);
+        source != null &&
+        (source.shape == TrophyShape.star ||
+            (source.shape == null && source.tier == TrophyTier.mythic));
     final hasRadiance = isLegendary || isStar;
 
     return SizedBox(
