@@ -104,6 +104,7 @@
   },
   "inspirationEmpty": "No inspiration categories yet.",
   "inspirationCategoryNotFound": "Category not found.",
+  "inspirationTodayLoading": "Preparing today's ayah…",
   "inspirationTodayTitle": "Today's inspiration",
   "inspirationAllCategories": "All categories",
   "prayerFajr": "Fajr",

@@ -14,15 +14,15 @@ class InspirationCategoryCard extends StatelessWidget {
   final InspirationCategory category;
   final VoidCallback onTap;
 
-  /// `height / width`. Default portrait untuk grid; kartu "Inspirasi hari
-  /// ini" memakai 16:9.
+  /// `height / width`. Default persegi supaya kartu grid tidak terlalu
+  /// tinggi; foto 16:9 tetap terpotong sedikit di kiri-kanan.
   final double aspectRatio;
 
   const InspirationCategoryCard({
     super.key,
     required this.category,
     required this.onTap,
-    this.aspectRatio = 0.9,
+    this.aspectRatio = 1.0,
   });
 
   @override

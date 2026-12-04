@@ -8,17 +8,19 @@ import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/errors/error_category.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/localization/locale_cubit.dart';
+import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/qf_error_view.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 
 import '../../domain/entities/inspiration_category.dart';
 import '../cubit/inspiration_categories_cubit.dart';
+import '../cubit/inspiration_detail_cubit.dart';
 import '../widgets/inspiration_category_card.dart';
 import '../widgets/inspiration_cover.dart';
 import 'inspiration_detail_page.dart';
 
-/// Katalog inspirasi: banner parallax, satu kartu "Inspirasi hari ini", lalu
+/// Katalog inspirasi: banner parallax berisi ayat "Inspirasi hari ini", lalu
 /// grid dua kolom berisi semua kategori.
 class InspirationPage extends StatelessWidget {
   static const String path = '/inspiration';
@@ -29,71 +31,133 @@ class InspirationPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final lang = context.read<LocaleCubit>().state.code;
 
-    return BlocProvider(
-      create: (_) => getIt<InspirationCategoriesCubit>()..load(lang),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => getIt<InspirationCategoriesCubit>()..load(lang),
+        ),
+        BlocProvider(create: (_) => getIt<InspirationDetailCubit>()),
+      ],
       child: const _InspirationView(),
     );
   }
 }
 
-class _InspirationView extends StatelessWidget {
+class _InspirationView extends StatefulWidget {
   const _InspirationView();
 
-  /// Kategori "hari ini" dipilih dari tanggal supaya stabil dalam sehari dan
-  /// tidak berubah setiap rebuild.
-  InspirationCategory? _todayCategory(List<InspirationCategory> categories) {
-    if (categories.isEmpty) return null;
+  @override
+  State<_InspirationView> createState() => _InspirationViewState();
+}
+
+class _InspirationViewState extends State<_InspirationView> {
+  /// Indeks hari (stabil dalam sehari) untuk memilih kategori & ayat.
+  static int get _dayIndex {
     final now = DateTime.now();
-    final dayIndex = DateTime(
+    return DateTime(
       now.year,
       now.month,
       now.day,
-    ).difference(DateTime(2026, 1, 1)).inDays;
-    return categories[dayIndex.abs() % categories.length];
+    ).difference(DateTime(2026, 1, 1)).inDays.abs();
+  }
+
+  String? _loadedSlug;
+
+  InspirationCategory? _todayCategory(List<InspirationCategory> categories) {
+    if (categories.isEmpty) return null;
+    return categories[_dayIndex % categories.length];
+  }
+
+  /// Ayat hari ini diambil dari detail kategori hari itu (memakai cache yang
+  /// sama), bukan request baru per ayat.
+  InspirationVerse? _todayVerse(InspirationCategory? category) {
+    if (category == null || _loadedSlug != category.slug) return null;
+    final state = context.read<InspirationDetailCubit>().state;
+    if (state is! InspirationDetailLoaded) return null;
+    final verses = state.detail.verses;
+    if (verses.isEmpty) return null;
+    return verses[_dayIndex % verses.length];
+  }
+
+  void _loadToday(InspirationCategory category) {
+    if (_loadedSlug == category.slug) return;
+    _loadedSlug = category.slug;
+    context.read<InspirationDetailCubit>().load(
+      slug: category.slug,
+      lang: context.read<LocaleCubit>().state.code,
+    );
   }
 
   void _open(BuildContext context, InspirationCategory category) {
     context.push(InspirationDetailPage.pathFor(category.slug));
   }
 
+  void _openVerse(BuildContext context, InspirationVerse verse) {
+    context.push(
+      '${AppRouter.quranReaderPath}'
+      '?surahName=${Uri.encodeComponent(verse.surahName)}'
+      '&chapter=${verse.chapterNumber}'
+      '&initialVerse=${verse.ayahNumber}',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.colors.paper,
-      body: BlocBuilder<InspirationCategoriesCubit, InspirationCategoriesState>(
-        builder: (context, state) {
-          final categories = state is InspirationCategoriesLoaded
-              ? state.categories
-              : const <InspirationCategory>[];
-          final today = _todayCategory(categories);
+      body:
+          BlocConsumer<InspirationCategoriesCubit, InspirationCategoriesState>(
+            listener: (context, state) {
+              if (state is InspirationCategoriesLoaded) {
+                final today = _todayCategory(state.categories);
+                if (today != null) _loadToday(today);
+              }
+            },
+            builder: (context, state) {
+              final categories = state is InspirationCategoriesLoaded
+                  ? state.categories
+                  : const <InspirationCategory>[];
+              final today = _todayCategory(categories);
 
-          return CustomScrollView(
-            slivers: [
-              _Banner(featured: today),
-              if (state is InspirationCategoriesLoading) ..._loadingSlivers(),
-              if (state is InspirationCategoriesError)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: QfErrorView(
-                    category: errorCategoryFromCode(state.code),
-                    onRetry: () => context
-                        .read<InspirationCategoriesCubit>()
-                        .load(context.read<LocaleCubit>().state.code),
+              return CustomScrollView(
+                slivers: [
+                  BlocBuilder<InspirationDetailCubit, InspirationDetailState>(
+                    buildWhen: (previous, current) =>
+                        previous.runtimeType != current.runtimeType ||
+                        current is InspirationDetailLoaded,
+                    builder: (context, _) => _Banner(
+                      coverSlug: today?.slug,
+                      verse: _todayVerse(today),
+                      onTap: () {
+                        final verse = _todayVerse(today);
+                        if (verse != null) _openVerse(context, verse);
+                      },
+                    ),
                   ),
-                ),
-              if (state is InspirationCategoriesLoaded) ...[
-                if (categories.isEmpty)
-                  SliverFillRemaining(hasScrollBody: false, child: _Empty())
-                else ...[
-                  if (today != null) _todaySliver(context, today),
-                  _allCategoriesHeader(context),
-                  _gridSliver(context, categories),
+                  if (state is InspirationCategoriesLoading)
+                    ..._loadingSlivers(),
+                  if (state is InspirationCategoriesError)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: QfErrorView(
+                        category: errorCategoryFromCode(state.code),
+                        onRetry: () => context
+                            .read<InspirationCategoriesCubit>()
+                            .load(context.read<LocaleCubit>().state.code),
+                      ),
+                    ),
+                  if (state is InspirationCategoriesLoaded) ...[
+                    if (categories.isEmpty)
+                      SliverFillRemaining(hasScrollBody: false, child: _Empty())
+                    else ...[
+                      _allCategoriesHeader(context),
+                      _gridSliver(context, categories),
+                    ],
+                  ],
                 ],
-              ],
-            ],
-          );
-        },
-      ),
+              );
+            },
+          ),
     );
   }
 
@@ -106,7 +170,7 @@ class _InspirationView extends StatelessWidget {
             crossAxisCount: 2,
             mainAxisSpacing: QurafySpacing.space3,
             crossAxisSpacing: QurafySpacing.space3,
-            childAspectRatio: 0.9,
+            childAspectRatio: 1.0,
           ),
           delegate: SliverChildBuilderDelegate(
             (context, index) => const QfShimmer(child: SizedBox.expand()),
@@ -115,32 +179,6 @@ class _InspirationView extends StatelessWidget {
         ),
       ),
     ];
-  }
-
-  Widget _todaySliver(BuildContext context, InspirationCategory today) {
-    final l10n = context.l10n;
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          QurafySpacing.space4,
-          QurafySpacing.space5,
-          QurafySpacing.space4,
-          0,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            QfSectionLabel(l10n.inspirationTodayTitle),
-            const SizedBox(height: QurafySpacing.space2),
-            InspirationCategoryCard(
-              category: today,
-              aspectRatio: 16 / 9,
-              onTap: () => _open(context, today),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   Widget _allCategoriesHeader(BuildContext context) {
@@ -171,9 +209,9 @@ class _InspirationView extends StatelessWidget {
       sliver: SliverGrid(
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
-          mainAxisSpacing: QurafySpacing.space3,
-          crossAxisSpacing: QurafySpacing.space3,
-          childAspectRatio: 0.9,
+          mainAxisSpacing: QurafySpacing.space2,
+          crossAxisSpacing: QurafySpacing.space2,
+          childAspectRatio: 1.0,
         ),
         delegate: SliverChildBuilderDelegate((context, index) {
           final category = categories[index];
@@ -187,24 +225,30 @@ class _InspirationView extends StatelessWidget {
   }
 }
 
-/// Banner parallax: cover kategori hari ini (atau gradient bila belum ada),
-/// melebur ke paper di bawah.
+/// Banner parallax: cover kategori hari ini, dan ayat "Inspirasi hari ini"
+/// langsung di area judulnya.
 class _Banner extends StatelessWidget {
-  final InspirationCategory? featured;
+  final String? coverSlug;
+  final InspirationVerse? verse;
+  final VoidCallback onTap;
 
-  const _Banner({required this.featured});
+  const _Banner({
+    required this.coverSlug,
+    required this.verse,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final typography = context.typography;
+    final l10n = context.l10n;
     final width = MediaQuery.sizeOf(context).width;
 
     return SliverAppBar(
       pinned: true,
       stretch: true,
-      expandedHeight: 210.0,
-      // Bar gelap khas Qurafy: judul putih tetap terbaca saat banner
-      // menyusut jadi app bar.
+      expandedHeight: 300.0,
       backgroundColor: colors.planSurfaceStart,
       surfaceTintColor: Colors.transparent,
       foregroundColor: Colors.white,
@@ -213,8 +257,8 @@ class _Banner extends StatelessWidget {
         onPressed: () => Navigator.of(context).maybePop(),
       ),
       title: Text(
-        context.l10n.homeShortcutInspiration,
-        style: context.typography.heading.copyWith(
+        l10n.homeShortcutInspiration,
+        style: typography.heading.copyWith(
           color: Colors.white,
           fontWeight: FontWeight.w700,
           fontSize: 18.0,
@@ -223,29 +267,94 @@ class _Banner extends StatelessWidget {
       flexibleSpace: FlexibleSpaceBar(
         collapseMode: CollapseMode.parallax,
         stretchModes: const [StretchMode.zoomBackground, StretchMode.fadeTitle],
-        background: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (featured != null)
-              RepaintBoundary(
-                child: InspirationCover(slug: featured!.slug, width: width),
-              ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    colors.planSurfaceStart.withValues(alpha: 0.65),
-                    colors.planSurfaceEnd.withValues(alpha: 0.15),
-                    colors.planSurfaceEnd.withValues(alpha: 0.9),
-                    colors.paper,
-                  ],
-                  stops: const [0.0, 0.4, 0.85, 1.0],
+        background: GestureDetector(
+          onTap: onTap,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (coverSlug != null)
+                RepaintBoundary(
+                  child: InspirationCover(slug: coverSlug!, width: width),
+                ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      colors.planSurfaceStart.withValues(alpha: 0.70),
+                      colors.planSurfaceEnd.withValues(alpha: 0.30),
+                      colors.planSurfaceStart.withValues(alpha: 0.96),
+                      colors.paper,
+                    ],
+                    stops: const [0.0, 0.35, 0.86, 1.0],
+                  ),
                 ),
               ),
-            ),
-          ],
+              Positioned(
+                left: QurafySpacing.space4,
+                right: QurafySpacing.space4,
+                bottom: QurafySpacing.space4,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.inspirationTodayTitle,
+                      style: typography.caption.copyWith(
+                        color: Colors.white.withValues(alpha: 0.82),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 6.0),
+                    if (verse == null)
+                      Text(
+                        l10n.inspirationTodayLoading,
+                        style: typography.body.copyWith(
+                          color: Colors.white.withValues(alpha: 0.7),
+                          fontSize: 13.0,
+                        ),
+                      )
+                    else ...[
+                      Text(
+                        verse!.textUthmani,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                        textDirection: TextDirection.rtl,
+                        style: typography.arabic.copyWith(
+                          color: Colors.white,
+                          height: 1.7,
+                          fontSize: 20.0,
+                        ),
+                      ),
+                      const SizedBox(height: 4.0),
+                      Text(
+                        verse!.translation,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: typography.body.copyWith(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          fontSize: 12.5,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 6.0),
+                      Text(
+                        verse!.reference,
+                        style: typography.caption.copyWith(
+                          color: Colors.white.withValues(alpha: 0.7),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
