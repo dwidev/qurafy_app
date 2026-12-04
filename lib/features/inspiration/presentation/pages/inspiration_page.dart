@@ -275,19 +275,18 @@ class _Banner extends StatelessWidget {
               ),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  // Atas bersih supaya foto + parallax terlihat, lalu gradient
-                  // gelap khas Qurafy menguat ke bawah untuk ayat hari ini —
-                  // sama seperti gradient kartu kategori.
+                  // Sama seperti header detail: foto atas dengan gradient yang
+                  // melebur ke paper, lalu teks duduk di area terang.
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      colors.planSurfaceStart.withValues(alpha: 0.0),
                       colors.planSurfaceEnd.withValues(alpha: 0.35),
-                      colors.planSurfaceStart.withValues(alpha: 0.92),
-                      colors.planSurfaceStart,
+                      colors.planSurfaceEnd.withValues(alpha: 0.0),
+                      colors.paper.withValues(alpha: 0.92),
+                      colors.paper,
                     ],
-                    stops: const [0.0, 0.45, 0.86, 1.0],
+                    stops: const [0.0, 0.45, 0.9, 1.0],
                   ),
                 ),
               ),
@@ -301,7 +300,7 @@ class _Banner extends StatelessWidget {
                     Text(
                       l10n.inspirationTodayTitle,
                       style: typography.caption.copyWith(
-                        color: Colors.white.withValues(alpha: 0.82),
+                        color: colors.muted,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.2,
@@ -312,7 +311,7 @@ class _Banner extends StatelessWidget {
                       Text(
                         l10n.inspirationTodayLoading,
                         style: typography.body.copyWith(
-                          color: Colors.white.withValues(alpha: 0.7),
+                          color: colors.muted,
                           fontSize: 13.0,
                         ),
                       )
@@ -324,7 +323,7 @@ class _Banner extends StatelessWidget {
                         textAlign: TextAlign.right,
                         textDirection: TextDirection.rtl,
                         style: typography.arabic.copyWith(
-                          color: Colors.white,
+                          color: colors.ink,
                           height: 1.7,
                           fontSize: 20.0,
                         ),
@@ -335,7 +334,7 @@ class _Banner extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: typography.body.copyWith(
-                          color: Colors.white.withValues(alpha: 0.9),
+                          color: colors.muted,
                           fontSize: 12.5,
                           height: 1.4,
                         ),
@@ -344,7 +343,7 @@ class _Banner extends StatelessWidget {
                       Text(
                         verse!.reference,
                         style: typography.caption.copyWith(
-                          color: Colors.white.withValues(alpha: 0.7),
+                          color: colors.accent,
                           fontSize: 10.5,
                           fontWeight: FontWeight.w600,
                         ),
