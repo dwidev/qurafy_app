@@ -14,10 +14,15 @@ class InspirationCategoryCard extends StatelessWidget {
   final InspirationCategory category;
   final VoidCallback onTap;
 
+  /// `height / width`. Default portrait untuk grid; kartu "Inspirasi hari
+  /// ini" memakai 16:9.
+  final double aspectRatio;
+
   const InspirationCategoryCard({
     super.key,
     required this.category,
     required this.onTap,
+    this.aspectRatio = 0.9,
   });
 
   @override
@@ -31,17 +36,16 @@ class InspirationCategoryCard extends StatelessWidget {
       padding: EdgeInsets.zero,
       onTap: onTap,
       child: AspectRatio(
-        // Sedikit lebih pendek dari 4:5 supaya foto 16:9 tidak terpotong
-        // terlalu banyak di sisi kiri-kanan.
-        aspectRatio: 0.9,
+        aspectRatio: aspectRatio,
         child: Stack(
           fit: StackFit.expand,
           children: [
             InspirationCover(
               slug: category.slug,
               width: cardWidth,
-              height: cardWidth / 0.9,
-              alignment: const Alignment(-0.2, 0.0),
+              alignment: aspectRatio > 1
+                  ? Alignment.center
+                  : const Alignment(-0.2, 0.0),
             ),
             // Overlay gelap dari token permukaan gelap, bukan hitam netral.
             DecoratedBox(
@@ -49,14 +53,14 @@ class InspirationCategoryCard extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  // Lebih pekat di bawah: beberapa foto punya langit terang,
-                  // judul dan jumlah ayat harus tetap terbaca.
+                  // Gradient gelap khas Qurafy dari bawah ke atas: judul dan
+                  // jumlah ayat tetap terbaca walau foto punya langit terang.
                   colors: [
-                    colors.planSurfaceEnd.withValues(alpha: 0.0),
-                    colors.planSurfaceEnd.withValues(alpha: 0.55),
-                    colors.planSurfaceEnd.withValues(alpha: 0.94),
+                    colors.planSurfaceStart.withValues(alpha: 0.0),
+                    colors.planSurfaceEnd.withValues(alpha: 0.58),
+                    colors.planSurfaceStart.withValues(alpha: 0.97),
                   ],
-                  stops: const [0.28, 0.62, 1.0],
+                  stops: const [0.26, 0.66, 1.0],
                 ),
               ),
             ),

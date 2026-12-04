@@ -90,6 +90,8 @@
   "inspirationAyahCount": "{count} ayat",
   "inspirationEmpty": "Belum ada kategori inspirasi.",
   "inspirationCategoryNotFound": "Kategori tidak ditemukan.",
+  "inspirationTodayTitle": "Inspirasi hari ini",
+  "inspirationAllCategories": "Semua kategori",
   "prayerFajr": "Subuh",
   "prayerSunrise": "Terbit",
   "prayerDhuhr": "Dzuhur",

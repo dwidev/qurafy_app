@@ -150,11 +150,7 @@ class _DetailSlivers extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 RepaintBoundary(
-                  child: InspirationCover(
-                    slug: detail.slug,
-                    width: width,
-                    height: 230.0,
-                  ),
+                  child: InspirationCover(slug: detail.slug, width: width),
                 ),
                 DecoratedBox(
                   decoration: BoxDecoration(
