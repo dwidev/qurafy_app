@@ -175,7 +175,7 @@ class _InspirationViewState extends State<_InspirationView> {
             crossAxisCount: 2,
             mainAxisSpacing: QurafySpacing.space3,
             crossAxisSpacing: QurafySpacing.space3,
-            childAspectRatio: 1.2,
+            childAspectRatio: 1.45,
           ),
           delegate: SliverChildBuilderDelegate(
             (context, index) => const QfShimmer(child: SizedBox.expand()),
