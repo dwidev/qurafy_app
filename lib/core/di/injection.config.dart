@@ -109,6 +109,20 @@ import '../../features/habit_tracker/domain/usecases/watch_prayer_done_changed_u
 import '../../features/habit_tracker/presentation/bloc/habit_tracker_bloc.dart'
     as _i122;
 import '../../features/home/presentation/bloc/home_bloc.dart' as _i202;
+import '../../features/inspiration/data/datasources/inspiration_remote_data_source.dart'
+    as _i21;
+import '../../features/inspiration/data/repositories/inspiration_repository_impl.dart'
+    as _i547;
+import '../../features/inspiration/domain/repositories/inspiration_repository.dart'
+    as _i931;
+import '../../features/inspiration/domain/usecases/get_inspiration_categories_use_case.dart'
+    as _i1003;
+import '../../features/inspiration/domain/usecases/get_inspiration_category_use_case.dart'
+    as _i253;
+import '../../features/inspiration/presentation/cubit/inspiration_categories_cubit.dart'
+    as _i727;
+import '../../features/inspiration/presentation/cubit/inspiration_detail_cubit.dart'
+    as _i628;
 import '../../features/journey/data/datasources/calendar_remote_data_source.dart'
     as _i259;
 import '../../features/journey/data/repositories/calendar_repository_impl.dart'
@@ -899,6 +913,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i910.MediaSettingsRepository>(),
       ),
     );
+    gh.lazySingleton<_i21.InspirationRemoteDataSource>(
+      () => _i21.InspirationRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
     gh.lazySingleton<_i994.QiblaRepository>(
       () => _i232.QiblaRepositoryImpl(
         gh<_i997.QiblaLocalDataSource>(),
@@ -1133,6 +1150,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i795.GetKhatamArchiveShareSummaryUseCase>(),
       ),
     );
+    gh.lazySingleton<_i931.InspirationRepository>(
+      () => _i547.InspirationRepositoryImpl(
+        gh<_i21.InspirationRemoteDataSource>(),
+        gh<_i427.QurafyInMemoryCacheManager>(),
+      ),
+    );
     gh.lazySingleton<_i579.HabitRepository>(
       () => _i951.HabitRepositoryImpl(gh<_i115.HabitRemoteDataSource>()),
     );
@@ -1342,6 +1365,16 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i728.WatchRemindersUseCase>(
       () => _i728.WatchRemindersUseCase(gh<_i488.ReminderRepository>()),
     );
+    gh.factory<_i1003.GetInspirationCategoriesUseCase>(
+      () => _i1003.GetInspirationCategoriesUseCase(
+        gh<_i931.InspirationRepository>(),
+      ),
+    );
+    gh.factory<_i253.GetInspirationCategoryUseCase>(
+      () => _i253.GetInspirationCategoryUseCase(
+        gh<_i931.InspirationRepository>(),
+      ),
+    );
     gh.factory<_i885.SavedVersesBloc>(
       () => _i885.SavedVersesBloc(
         gh<_i918.GetSavedVersesUseCase>(),
@@ -1351,6 +1384,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i559.DeleteSavedVerseByVerseUseCase>(),
         gh<_i903.UpdateBookmarkNoteUseCase>(),
         gh<_i975.DeleteSavedVerseUseCase>(),
+      ),
+    );
+    gh.factory<_i727.InspirationCategoriesCubit>(
+      () => _i727.InspirationCategoriesCubit(
+        gh<_i1003.GetInspirationCategoriesUseCase>(),
       ),
     );
     gh.factory<_i856.NotificationListBloc>(
@@ -1370,6 +1408,11 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i206.GetScheduleShareSummaryUseCase(
         gh<_i652.KhatamRepository>(),
         gh<_i989.KhatamGroupRepository>(),
+      ),
+    );
+    gh.factory<_i628.InspirationDetailCubit>(
+      () => _i628.InspirationDetailCubit(
+        gh<_i253.GetInspirationCategoryUseCase>(),
       ),
     );
     gh.factory<_i140.ReminderPushBloc>(
