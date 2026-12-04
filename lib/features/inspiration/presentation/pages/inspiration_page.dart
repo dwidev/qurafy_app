@@ -295,11 +295,9 @@ class _Banner extends StatelessWidget {
                   slug: '',
                   assetPath: InspirationCover.bannerAsset,
                   width: width,
+                  tint: Colors.black.withValues(alpha: 0.15),
                 ),
               ),
-              // Foto digelapkan sedikit supaya teks di atasnya lebih terbaca;
-              // scrim paper tetap paling atas agar area teks tetap terang.
-              const ColoredBox(color: Color(0x26000000)),
               DecoratedBox(
                 decoration: BoxDecoration(
                   // Sama seperti header detail: foto atas dengan gradient yang
@@ -344,7 +342,7 @@ class _Banner extends StatelessWidget {
                           icon: Icon(
                             LucideIcons.share2,
                             size: 16.0,
-                            color: colors.accent,
+                            color: colors.muted,
                           ),
                         ),
                       ],

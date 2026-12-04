@@ -25,12 +25,17 @@ class InspirationCover extends StatelessWidget {
   /// Jalur aset khusus (mis. banner halaman); bila kosong memakai [slug].
   final String? assetPath;
 
+  /// Warna yang di-blend ke foto (mis. hitam transparan agar teks di atasnya
+  /// terbaca). `null` = foto apa adanya.
+  final Color? tint;
+
   const InspirationCover({
     super.key,
     required this.slug,
     required this.width,
     this.alignment = Alignment.center,
     this.assetPath,
+    this.tint,
   });
 
   /// Banner besar halaman katalog — satu aset, bukan cover kategori.
@@ -50,6 +55,8 @@ class InspirationCover extends StatelessWidget {
       fit: BoxFit.cover,
       alignment: alignment,
       cacheWidth: cacheWidth,
+      color: tint,
+      colorBlendMode: tint == null ? null : BlendMode.darken,
       errorBuilder: (context, error, stackTrace) => DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
