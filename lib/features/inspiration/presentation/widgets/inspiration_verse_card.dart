@@ -71,7 +71,11 @@ class InspirationVerseCard extends StatelessWidget {
                 tooltip: context.l10n.coreShareLabel,
                 onPressed: () =>
                     context.push(AppRouter.shareCardPath, extra: _shareData()),
-                icon: Icon(LucideIcons.share2, size: 16.0, color: colors.muted),
+                icon: Icon(
+                  LucideIcons.share2,
+                  size: 18.0,
+                  color: colors.accent,
+                ),
               ),
             ],
           ),

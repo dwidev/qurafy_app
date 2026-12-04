@@ -297,6 +297,9 @@ class _Banner extends StatelessWidget {
                   width: width,
                 ),
               ),
+              // Foto digelapkan sedikit supaya teks di atasnya lebih terbaca;
+              // scrim paper tetap paling atas agar area teks tetap terang.
+              const ColoredBox(color: Color(0x26000000)),
               DecoratedBox(
                 decoration: BoxDecoration(
                   // Sama seperti header detail: foto atas dengan gradient yang
@@ -341,7 +344,7 @@ class _Banner extends StatelessWidget {
                           icon: Icon(
                             LucideIcons.share2,
                             size: 16.0,
-                            color: colors.muted,
+                            color: colors.accent,
                           ),
                         ),
                       ],
