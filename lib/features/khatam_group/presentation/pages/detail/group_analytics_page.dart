@@ -2048,17 +2048,17 @@ class _WeeklyActivitySectionState extends State<_WeeklyActivitySection> {
     final l10n = context.l10n;
     final selected = _mondayOf(bars.first.date);
 
-    final now = DateTime.now();
-    var upper = _mondayOf(now);
-    final target = widget.targetDate;
-    if (target != null) {
-      final targetMonday = _mondayOf(target);
-      if (targetMonday.isBefore(upper)) upper = targetMonday;
-    }
+    // Rentang grup: dari parameter rute, atau fallback ke rangeStart/rangeEnd
+    // analitik kalau rute lama tidak mengirimnya. Server selalu mengirim
+    // keduanya, jadi panah tidak pernah mati karena parameter hilang.
+    final rangeStart = widget.startDate ?? widget.analytics.rangeStart;
+    final rangeEnd = widget.targetDate ?? widget.analytics.rangeEnd;
 
-    var lower = widget.startDate != null
-        ? _mondayOf(widget.startDate!)
-        : _mondayOf(bars.first.date);
+    final nowMonday = _mondayOf(DateTime.now());
+    final endMonday = _mondayOf(rangeEnd);
+    final upper = endMonday.isBefore(nowMonday) ? endMonday : nowMonday;
+
+    var lower = _mondayOf(rangeStart);
     if (lower.isAfter(upper)) lower = upper;
 
     final atLower = !selected.isAfter(lower);

@@ -120,9 +120,10 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   /// mengembalikan hasil — kontrol penuh atas kapan fetch selesai di test.
   Completer<void>? analyticsGate;
 
-  /// Bulan/tahun terakhir yang diminta ke `getGroupAnalytics`.
+  /// Bulan/tahun/pekan terakhir yang diminta ke `getGroupAnalytics`.
   int? lastAnalyticsMonth;
   int? lastAnalyticsYear;
+  String? lastAnalyticsWeekStart;
 
   KhatamMemberRelayAnalytics? memberRelayAnalytics;
   List<KhatamGroupArchiveSummary> history = const [];
@@ -460,9 +461,11 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
     String groupId, {
     int? month,
     int? year,
+    String? weekStart,
   }) async {
     lastAnalyticsMonth = month;
     lastAnalyticsYear = year;
+    lastAnalyticsWeekStart = weekStart;
     if (analyticsDelay > Duration.zero) {
       await Future<void>.delayed(analyticsDelay);
     }

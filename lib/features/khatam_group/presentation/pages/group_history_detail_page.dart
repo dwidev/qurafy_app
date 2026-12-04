@@ -162,7 +162,9 @@ class _HistoryBody extends StatelessWidget {
             '&mode=${group.mode.wireValue}'
             '&members=${members.length}'
             '&host=${group.viewerIsHost ? 1 : 0}'
-            '&reveal=${group.isReadOnly ? 1 : 0}',
+            '&reveal=${group.isReadOnly ? 1 : 0}'
+            '&startDate=${_isoDate(group.startDate)}'
+            '&targetDate=${_isoDate(group.targetDate)}',
           ),
         ),
 
@@ -440,4 +442,12 @@ class _MemberChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Format query tanggal `YYYY-MM-DD` (nilai kosong untuk null).
+String _isoDate(DateTime? date) {
+  if (date == null) return '';
+  return '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
 }
