@@ -135,9 +135,9 @@ class _DetailSlivers extends StatelessWidget {
           expandedHeight: 230.0,
           // Bar gelap khas Qurafy supaya panah putih tetap terbaca saat
           // header menyusut di atas halaman putih.
-          backgroundColor: colors.planSurfaceStart,
+          backgroundColor: colors.paper,
           surfaceTintColor: Colors.transparent,
-          foregroundColor: Colors.white,
+          foregroundColor: colors.ink,
           leading: IconButton(
             icon: const Icon(LucideIcons.arrowLeft, size: 20.0),
             onPressed: () => Navigator.of(context).maybePop(),
@@ -160,8 +160,8 @@ class _DetailSlivers extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        colors.planSurfaceEnd.withValues(alpha: 0.35),
-                        colors.planSurfaceEnd.withValues(alpha: 0.0),
+                        colors.paper.withValues(alpha: 0.88),
+                        colors.paper.withValues(alpha: 0.0),
                         colors.paper,
                       ],
                       stops: const [0.0, 0.45, 1.0],

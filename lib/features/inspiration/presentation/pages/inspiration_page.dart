@@ -17,6 +17,7 @@ import '../../domain/entities/inspiration_category.dart';
 import '../cubit/inspiration_categories_cubit.dart';
 import '../cubit/inspiration_detail_cubit.dart';
 import '../widgets/inspiration_category_card.dart';
+import '../widgets/inspiration_arabic_text.dart';
 import '../widgets/inspiration_cover.dart';
 import 'inspiration_detail_page.dart';
 
@@ -243,9 +244,9 @@ class _Banner extends StatelessWidget {
       pinned: true,
       stretch: true,
       expandedHeight: 300.0,
-      backgroundColor: colors.planSurfaceStart,
+      backgroundColor: colors.paper,
       surfaceTintColor: Colors.transparent,
-      foregroundColor: Colors.white,
+      foregroundColor: colors.ink,
       leading: IconButton(
         icon: const Icon(LucideIcons.arrowLeft, size: 20.0),
         onPressed: () => Navigator.of(context).maybePop(),
@@ -253,7 +254,7 @@ class _Banner extends StatelessWidget {
       title: Text(
         l10n.homeShortcutInspiration,
         style: typography.heading.copyWith(
-          color: Colors.white,
+          color: colors.ink,
           fontWeight: FontWeight.w700,
           fontSize: 18.0,
         ),
@@ -281,12 +282,13 @@ class _Banner extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      colors.planSurfaceEnd.withValues(alpha: 0.35),
-                      colors.planSurfaceEnd.withValues(alpha: 0.0),
+                      colors.paper.withValues(alpha: 0.88),
+                      colors.paper.withValues(alpha: 0.18),
+                      colors.paper.withValues(alpha: 0.0),
                       colors.paper.withValues(alpha: 0.92),
                       colors.paper,
                     ],
-                    stops: const [0.0, 0.45, 0.9, 1.0],
+                    stops: const [0.0, 0.22, 0.45, 0.88, 1.0],
                   ),
                 ),
               ),
@@ -316,12 +318,9 @@ class _Banner extends StatelessWidget {
                         ),
                       )
                     else ...[
-                      Text(
-                        verse!.displayText,
+                      InspirationArabicText(
+                        verse: verse!,
                         maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.right,
-                        textDirection: TextDirection.rtl,
                         style: typography.arabic.copyWith(
                           color: colors.ink,
                           height: 1.7,

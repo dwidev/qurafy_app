@@ -9,6 +9,7 @@ import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/features/share_card/domain/entities/share_card_data.dart';
 
 import '../../domain/entities/inspiration_category.dart';
+import 'inspiration_arabic_text.dart';
 
 /// Kartu ayat read-only: teks Arab, terjemahan, referensi, aksi share.
 ///
@@ -75,10 +76,8 @@ class InspirationVerseCard extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.only(right: QurafySpacing.space2),
-            child: Text(
-              verse.textUthmani,
-              textAlign: TextAlign.right,
-              textDirection: TextDirection.rtl,
+            child: InspirationArabicText(
+              verse: verse,
               style: typography.arabic.copyWith(color: colors.ink, height: 1.9),
             ),
           ),
@@ -86,7 +85,7 @@ class InspirationVerseCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: QurafySpacing.space2),
             child: Text(
-              verse.translation,
+              verse.displayTranslation,
               style: typography.body.copyWith(
                 color: colors.ink.withValues(alpha: 0.85),
                 fontSize: 14.0,
