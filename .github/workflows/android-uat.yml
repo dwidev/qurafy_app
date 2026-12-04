@@ -1,9 +1,10 @@
 name: Android UAT → Firebase App Distribution
 
 on:
-  pull_request:
-    types: [closed]
-    branches: [development]
+  # Auto-run saat PR merge dimatikan 2026-12-04: build selalu gagal dengan
+  # "Caught exception: Already watching path: .../android" (Gradle exit 143),
+  # jadi setiap merge development memicu run merah tanpa APK. Jalankan manual
+  # lewat workflow_dispatch sampai penyebabnya diperbaiki.
   workflow_dispatch:
     inputs:
       groups:
