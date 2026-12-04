@@ -208,10 +208,10 @@ class _InspirationViewState extends State<_InspirationView> {
       ),
       sliver: SliverGrid(
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
+          crossAxisCount: 3,
           mainAxisSpacing: QurafySpacing.space2,
           crossAxisSpacing: QurafySpacing.space2,
-          childAspectRatio: 1.0,
+          childAspectRatio: 0.8,
         ),
         delegate: SliverChildBuilderDelegate((context, index) {
           final category = categories[index];
