@@ -146,7 +146,9 @@ class _GroupCompletionGateState extends State<GroupCompletionGate> {
       '&mode=${group.mode.wireValue}'
       '&members=${group.memberCount}'
       '&host=${group.viewerIsHost ? 1 : 0}'
-      '&reveal=1',
+      '&reveal=1'
+      '&startDate=${_isoDate(group.startDate)}'
+      '&targetDate=${_isoDate(group.targetDate)}',
     );
   }
 }
@@ -398,4 +400,12 @@ class _OverlayAction extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Format query tanggal `YYYY-MM-DD` (nilai kosong untuk null).
+String _isoDate(DateTime? date) {
+  if (date == null) return '';
+  return '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
 }

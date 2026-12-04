@@ -8,7 +8,7 @@ import '../../domain/entities/weekly_activity_group.dart';
 import '../l10n/khatam_group_labels.dart';
 
 /// Kartu **aktivitas membaca mingguan grup** — menit baca grup per hari
-/// **Senin–Minggu** untuk **pekan berjalan**, persis tata letak kartu personal
+/// **Senin–Minggu** untuk **pekan lalu**, persis tata letak kartu personal
 /// "Aktivitas membaca minggu ini".
 ///
 /// Kartu ini versi **grup** dari kartu personal dan memakai widget dasar yang
@@ -18,7 +18,7 @@ import '../l10n/khatam_group_labels.dart';
 ///  - **Tanpa lapisan pribadi** — hanya menit grup.
 ///  - **Tanpa legenda** Pribadi/Grup.
 ///  - **Tanpa garis target** — kartu grup tidak menetapkan target harian.
-///  - **Ada baris total** menit minggu ini.
+///  - **Ada baris total** menit pekan lalu.
 ///
 /// Sumber menit: [KhatamGroupAnalytics.weeklyActivity] (§3.20.14
 /// `WeeklyActivityGroup`). Bila server belum mengirimnya (`null`), halaman

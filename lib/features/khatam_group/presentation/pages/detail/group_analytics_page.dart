@@ -81,6 +81,11 @@ class GroupAnalyticsPage extends StatelessWidget {
   /// dibuka, termasuk yang menyembunyikan progresnya.
   final bool revealProgress;
 
+  /// Tanggal mulai & target grup, dioper lewat rute. Dipakai membatasi
+  /// navigasi bulan kalender ke rentang perjalanan grup.
+  final DateTime? startDate;
+  final DateTime? targetDate;
+
   const GroupAnalyticsPage({
     super.key,
     required this.groupId,
@@ -89,14 +94,30 @@ class GroupAnalyticsPage extends StatelessWidget {
     this.memberCount,
     this.viewerIsHost = false,
     this.revealProgress = false,
+    this.startDate,
+    this.targetDate,
   });
 
   @override
   Widget build(BuildContext context) {
+    // Fetch pertama langsung meminta bulan yang benar: bulan berjalan, atau
+    // bulan targetDate bila grup sudah selesai (tidak perlu request kedua).
+    final now = DateTime.now();
+    var initialMonth = now.month;
+    var initialYear = now.year;
+    final target = targetDate;
+    if (target != null) {
+      final targetMonth = DateTime(target.year, target.month);
+      if (targetMonth.isBefore(DateTime(now.year, now.month))) {
+        initialMonth = target.month;
+        initialYear = target.year;
+      }
+    }
+
     return BlocProvider(
       create: (_) =>
           GetIt.I<GroupAnalyticsBloc>(param1: groupId)
-            ..add(const LoadGroupAnalytics()),
+            ..add(LoadGroupAnalytics(month: initialMonth, year: initialYear)),
       child: _GroupAnalyticsView(
         groupId: groupId,
         groupName: groupName,
@@ -105,6 +126,8 @@ class GroupAnalyticsPage extends StatelessWidget {
         // Anak-anak hanya mengenal `viewerIsHost`; grup berakhir diperlakukan
         // setara host untuk urusan visibilitas.
         viewerIsHost: viewerIsHost || revealProgress,
+        startDate: startDate,
+        targetDate: targetDate,
       ),
     );
   }
@@ -116,6 +139,8 @@ class _GroupAnalyticsView extends StatelessWidget {
   final String? mode;
   final int? memberCount;
   final bool viewerIsHost;
+  final DateTime? startDate;
+  final DateTime? targetDate;
 
   const _GroupAnalyticsView({
     required this.groupId,
@@ -123,6 +148,8 @@ class _GroupAnalyticsView extends StatelessWidget {
     required this.mode,
     required this.memberCount,
     required this.viewerIsHost,
+    this.startDate,
+    this.targetDate,
   });
 
   @override
@@ -187,6 +214,8 @@ class _GroupAnalyticsView extends StatelessWidget {
               viewerIsHost: viewerIsHost,
               analytics: analytics,
               isCalendarLoading: analyticsState.isCalendarLoading,
+              startDate: startDate,
+              targetDate: targetDate,
             ),
           );
         },
@@ -220,6 +249,10 @@ class _AnalyticsBody extends StatelessWidget {
   /// kalendernya yang menampilkan indikator, bukan seluruh halaman.
   final bool isCalendarLoading;
 
+  /// Rentang perjalanan grup untuk batas navigasi bulan kalender.
+  final DateTime? startDate;
+  final DateTime? targetDate;
+
   const _AnalyticsBody({
     required this.groupId,
     required this.groupName,
@@ -228,6 +261,8 @@ class _AnalyticsBody extends StatelessWidget {
     required this.viewerIsHost,
     required this.analytics,
     required this.isCalendarLoading,
+    this.startDate,
+    this.targetDate,
   });
 
   @override
@@ -322,6 +357,8 @@ class _AnalyticsBody extends StatelessWidget {
         _GroupConsistencySection(
           analytics: analytics,
           isCalendarLoading: isCalendarLoading,
+          startDate: startDate,
+          targetDate: targetDate,
         ),
 
         const SizedBox(height: QurafySpacing.space5),
@@ -802,6 +839,14 @@ class _ProgressChart extends StatelessWidget {
     return ((clamped + 19) ~/ 20) * 20;
   }
 
+  /// Titik hanya ditebalkan bila tanggalnya benar-benar hari ini.
+  static bool _isToday(DateTime date) {
+    final now = DateTime.now();
+    return date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -933,7 +978,7 @@ class _ProgressChart extends StatelessWidget {
                                     ),
                                     child: _Bar(
                                       percent: points[i].percent,
-                                      isToday: i == points.length - 1,
+                                      isToday: _isToday(points[i].date),
                                       maxPercent: axisMax,
                                     ),
                                   ),
@@ -975,7 +1020,12 @@ class _ProgressChart extends StatelessWidget {
                     style: legendStyle,
                   ),
                   const Spacer(),
-                  Text(context.l10n.coreTodayLabel, style: legendStyle),
+                  // Titik terakhir belum tentu hari ini (grup selesai memakai
+                  // targetDate), jadi label memakai rangeEnd dari server.
+                  Text(
+                    khatamGroupShortDate(context.l10n, analytics.rangeEnd),
+                    style: legendStyle,
+                  ),
                 ],
               ),
             ),
@@ -1866,7 +1916,7 @@ class _PendingTag extends StatelessWidget {
 /// Seksi **Aktivitas mingguan** — baris judul di luar kartu (dengan label
 /// rentang pekan), lalu kartu menit grup per hari.
 ///
-/// Server mengirim **satu pekan berjalan** (§3.20.14 `WeeklyActivityGroup`),
+/// Server mengirim **satu pekan lalu** (§3.20.14 `WeeklyActivityGroup`),
 /// jadi tak ada navigasi minggu — label [KhatamWeeklyActivityGroup.weekRange]
 /// langsung dipakai di judul.
 ///
@@ -1971,10 +2021,14 @@ class _WeeklyActivitySectionState extends State<_WeeklyActivitySection> {
 class _GroupConsistencySection extends StatelessWidget {
   final KhatamGroupAnalytics analytics;
   final bool isCalendarLoading;
+  final DateTime? startDate;
+  final DateTime? targetDate;
 
   const _GroupConsistencySection({
     required this.analytics,
     required this.isCalendarLoading,
+    this.startDate,
+    this.targetDate,
   });
 
   @override
@@ -1998,6 +2052,8 @@ class _GroupConsistencySection extends StatelessWidget {
     return _ServerCalendarSection(
       calendar: calendar,
       isLoading: isCalendarLoading,
+      startDate: startDate,
+      targetDate: targetDate,
     );
   }
 }
@@ -2013,9 +2069,16 @@ class _ServerCalendarSection extends StatefulWidget {
   /// kalender saja, tanpa me-reload seluruh halaman.
   final bool isLoading;
 
+  /// Awal & akhir perjalanan grup. Bila ada, panah bulan dibatasi ke rentang
+  /// bulan [startDate]..min(bulan berjalan, [targetDate]).
+  final DateTime? startDate;
+  final DateTime? targetDate;
+
   const _ServerCalendarSection({
     required this.calendar,
     required this.isLoading,
+    this.startDate,
+    this.targetDate,
   });
 
   @override
@@ -2032,8 +2095,10 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
   @override
   void initState() {
     super.initState();
-    _month = widget.calendar.month;
-    _year = widget.calendar.year;
+    // Bulan awal ikut dijepit ke rentang grup (clamp lokal, tanpa request).
+    final bounded = _boundedMonth(widget.calendar.month, widget.calendar.year);
+    _month = bounded.$1;
+    _year = bounded.$2;
   }
 
   @override
@@ -2042,25 +2107,60 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
     // Sinkronkan ke bulan terbaru dari server begitu payload baru tiba
     // (identitas objek berubah). Abaikan perubahan lain (mis. isLoading).
     if (oldWidget.calendar != widget.calendar) {
-      _month = widget.calendar.month;
-      _year = widget.calendar.year;
+      final bounded = _boundedMonth(
+        widget.calendar.month,
+        widget.calendar.year,
+      );
+      _month = bounded.$1;
+      _year = bounded.$2;
     }
+  }
+
+  /// Bulan paling awal yang boleh dilihat: bulan `startDate`, bila ada.
+  DateTime? get _lowerMonth {
+    final start = widget.startDate;
+    return start == null ? null : DateTime(start.year, start.month);
+  }
+
+  /// Bulan paling akhir: bulan berjalan, atau bulan `targetDate` bila lebih
+  /// awal (grup yang sudah selesai tidak bisa digeser ke masa depan).
+  DateTime get _upperMonth {
+    final now = DateTime.now();
+    var upper = DateTime(now.year, now.month);
+    final target = widget.targetDate;
+    if (target != null) {
+      final targetMonth = DateTime(target.year, target.month);
+      if (targetMonth.isBefore(upper)) upper = targetMonth;
+    }
+    return upper;
+  }
+
+  /// Jaga bulan tetap di dalam rentang walau panah ditekan cepat berkali-kali.
+  (int, int) _boundedMonth(int month, int year) {
+    var value = DateTime(year, month);
+    final upper = _upperMonth;
+    final lower = _lowerMonth;
+    if (value.isAfter(upper)) value = upper;
+    if (lower != null && value.isBefore(lower)) value = lower;
+    return (value.month, value.year);
   }
 
   /// Geser label bulan lokal seketika (tanpa request) — dipanggil saat panah
   /// ditekan, sebelum debounce selesai.
   void _applyMonth(int month, int year) {
+    final bounded = _boundedMonth(month, year);
     setState(() {
-      _month = month;
-      _year = year;
+      _month = bounded.$1;
+      _year = bounded.$2;
     });
   }
 
   /// Minta bulan [month]/[year] ke server — dipanggil oleh [PeriodNavigatorHeader]
   /// setelah debounce (hanya tap terakhir yang menembak API).
   void _requestMonth(int month, int year) {
+    final bounded = _boundedMonth(month, year);
     context.read<GroupAnalyticsBloc>().add(
-      ChangeAnalyticsMonth(month: month, year: year),
+      ChangeAnalyticsMonth(month: bounded.$1, year: bounded.$2),
     );
   }
 
@@ -2071,8 +2171,11 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
     final weeks = GroupConsistencyCalendar.weeksFromServer(calendar);
 
     // Batas atas = bulan berjalan; tak boleh maju ke masa depan.
-    final now = DateTime.now();
-    final isCurrentMonth = _year == now.year && _month == now.month;
+    final selected = DateTime(_year, _month);
+    final lower = _lowerMonth;
+    final upper = _upperMonth;
+    final atLower = lower != null && !selected.isAfter(lower);
+    final atUpper = !selected.isBefore(upper);
 
     // Label bulan memakai `monthLabel` dari server (§3.20.14) — sebelumnya
     // dibuang lalu dibangun ulang di klien dari nama bulan Indonesia, sehingga
@@ -2103,11 +2206,13 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
         label: monthLabel,
         previousTooltip: context.l10n.khatamGroupPrevMonth,
         nextTooltip: context.l10n.khatamGroupNextMonth,
-        isNextDisabled: widget.isLoading || isCurrentMonth,
-        onPreviousTap: () => _applyMonth(prev.$1, prev.$2),
-        onPrevious: () => _requestMonth(prev.$1, prev.$2),
-        onNextTap: isCurrentMonth ? null : () => _applyMonth(next.$1, next.$2),
-        onNext: isCurrentMonth ? null : () => _requestMonth(next.$1, next.$2),
+        isNextDisabled: widget.isLoading || atUpper,
+        // Panah kiri nonaktif di bulan startDate; kanan di bulan berjalan
+        // atau targetDate, mana yang lebih awal.
+        onPreviousTap: atLower ? null : () => _applyMonth(prev.$1, prev.$2),
+        onPrevious: atLower ? null : () => _requestMonth(prev.$1, prev.$2),
+        onNextTap: atUpper ? null : () => _applyMonth(next.$1, next.$2),
+        onNext: atUpper ? null : () => _requestMonth(next.$1, next.$2),
       ),
       monthTitle: monthLabel,
       streakDays: calendar.activeDays,

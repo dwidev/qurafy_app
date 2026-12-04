@@ -547,6 +547,10 @@ class AppRouter {
             // Grup berakhir: progres seluruh anggota dibuka, termasuk yang
             // menyembunyikan progresnya (data historis read-only).
             revealProgress: query['reveal'] == '1',
+            // Rentang grup untuk membatasi navigasi bulan kalender; format
+            // query YYYY-MM-DD, nilai kosong/tak valid menjadi null.
+            startDate: DateTime.tryParse(query['startDate'] ?? ''),
+            targetDate: DateTime.tryParse(query['targetDate'] ?? ''),
           );
         },
       ),

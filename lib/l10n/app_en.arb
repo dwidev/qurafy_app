@@ -4777,7 +4777,7 @@
       }
     }
   },
-  "khatamGroupNoWeeklyActivity": "No reading minutes recorded this week.",
+  "khatamGroupNoWeeklyActivity": "No reading minutes recorded last week.",
   "khatamGroupMinutesReadTogether": "minutes read together",
   "khatamGroupWeekdayDate": "{day}, {date}",
   "@khatamGroupWeekdayDate": {

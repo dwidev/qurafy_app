@@ -18,7 +18,15 @@ abstract class GroupAnalyticsEvent extends Equatable {
 }
 
 class LoadGroupAnalytics extends GroupAnalyticsEvent {
-  const LoadGroupAnalytics();
+  /// Bulan kalender yang diminta pada pemuatan pertama, atau `null` = ikuti
+  /// bulan yang sudah ada / bulan berjalan.
+  final int? month;
+  final int? year;
+
+  const LoadGroupAnalytics({this.month, this.year});
+
+  @override
+  List<Object?> get props => [month, year];
 }
 
 class RefreshGroupAnalytics extends GroupAnalyticsEvent {
@@ -137,7 +145,17 @@ class GroupAnalyticsBloc
     LoadGroupAnalytics event,
     Emitter<GroupAnalyticsState> emit,
   ) async {
-    emit(state.copyWith(isLoading: true, clearError: true));
+    // `copyWith` memakai `??`, jadi reload tanpa month/year tetap di bulan
+    // yang sedang dipilih; pemuatan pertama mengirim bulan hasil hitungan
+    // halaman (mis. targetDate untuk grup selesai).
+    emit(
+      state.copyWith(
+        isLoading: true,
+        clearError: true,
+        month: event.month,
+        year: event.year,
+      ),
+    );
     await _fetch(emit);
   }
 
