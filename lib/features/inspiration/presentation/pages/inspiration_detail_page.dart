@@ -132,7 +132,7 @@ class _DetailSlivers extends StatelessWidget {
         SliverAppBar(
           pinned: true,
           stretch: true,
-          expandedHeight: 260.0,
+          expandedHeight: 230.0,
           backgroundColor: colors.paper,
           surfaceTintColor: Colors.transparent,
           foregroundColor: Colors.white,
@@ -153,7 +153,7 @@ class _DetailSlivers extends StatelessWidget {
                   child: InspirationCover(
                     slug: detail.slug,
                     width: width,
-                    height: 260.0,
+                    height: 230.0,
                   ),
                 ),
                 DecoratedBox(
