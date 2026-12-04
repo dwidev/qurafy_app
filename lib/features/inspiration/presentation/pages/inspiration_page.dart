@@ -281,9 +281,9 @@ class _Banner extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      colors.planSurfaceStart.withValues(alpha: 0.55),
-                      colors.planSurfaceEnd.withValues(alpha: 0.55),
-                      colors.planSurfaceStart.withValues(alpha: 0.94),
+                      colors.planSurfaceStart.withValues(alpha: 0.62),
+                      colors.planSurfaceEnd.withValues(alpha: 0.60),
+                      colors.planSurfaceStart.withValues(alpha: 0.95),
                       colors.planSurfaceStart,
                     ],
                     stops: const [0.0, 0.45, 0.82, 1.0],
