@@ -26,7 +26,6 @@ class InspirationCategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final typography = context.typography;
     final cardWidth = (MediaQuery.sizeOf(context).width - 3 * 16) / 2;
 
