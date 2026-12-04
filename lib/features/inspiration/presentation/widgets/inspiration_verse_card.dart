@@ -9,11 +9,13 @@ import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/features/share_card/domain/entities/share_card_data.dart';
 
 import '../../domain/entities/inspiration_category.dart';
+import 'inspiration_arabic_text.dart';
 
 /// Kartu ayat read-only: teks Arab, terjemahan, referensi, aksi share.
 ///
-/// Sengaja bukan `QfVerseCard`: kartu itu membawa audio, tooltip kata, dan
-/// tab — berat untuk daftar inspirasi yang hanya perlu dibaca.
+/// Bukan `QfVerseCard`: kartu itu membawa audio, tooltip kata, dan tab — berat
+/// untuk daftar inspirasi. Teks Arabnya tetap dirender lewat jalur yang sama
+/// ([InspirationArabicText]) supaya tampilannya identik dengan reader.
 class InspirationVerseCard extends StatelessWidget {
   final InspirationVerse verse;
   final VoidCallback onTap;
@@ -30,8 +32,8 @@ class InspirationVerseCard extends StatelessWidget {
       surahNameArabic: verse.surahNameArabic,
       surahNumber: '${verse.surahNumber}',
       verseLabel: '${verse.ayahNumber}',
-      arabicText: verse.textUthmani,
-      translation: verse.translation,
+      arabicText: verse.displayText,
+      translation: verse.displayTranslation,
       positionLabel: verse.positionLabel,
     );
   }
@@ -69,24 +71,23 @@ class InspirationVerseCard extends StatelessWidget {
                 tooltip: context.l10n.coreShareLabel,
                 onPressed: () =>
                     context.push(AppRouter.shareCardPath, extra: _shareData()),
-                icon: Icon(LucideIcons.share2, size: 16.0, color: colors.muted),
+                icon: Icon(
+                  LucideIcons.share2,
+                  size: 18.0,
+                  color: colors.accent,
+                ),
               ),
             ],
           ),
           Padding(
             padding: const EdgeInsets.only(right: QurafySpacing.space2),
-            child: Text(
-              verse.textUthmani,
-              textAlign: TextAlign.right,
-              textDirection: TextDirection.rtl,
-              style: typography.arabic.copyWith(color: colors.ink, height: 1.9),
-            ),
+            child: InspirationArabicText(verse: verse),
           ),
           const SizedBox(height: QurafySpacing.space3),
           Padding(
             padding: const EdgeInsets.only(right: QurafySpacing.space2),
             child: Text(
-              verse.translation,
+              verse.displayTranslation,
               style: typography.body.copyWith(
                 color: colors.ink.withValues(alpha: 0.85),
                 fontSize: 14.0,

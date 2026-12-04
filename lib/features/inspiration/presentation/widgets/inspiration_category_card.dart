@@ -14,15 +14,18 @@ class InspirationCategoryCard extends StatelessWidget {
   final InspirationCategory category;
   final VoidCallback onTap;
 
+  /// `width / height` (AspectRatio). Default 1,0 untuk grid tiga kolom.
+  final double aspectRatio;
+
   const InspirationCategoryCard({
     super.key,
     required this.category,
     required this.onTap,
+    this.aspectRatio = 1.0,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final typography = context.typography;
     final cardWidth = (MediaQuery.sizeOf(context).width - 3 * 16) / 2;
 
@@ -31,17 +34,16 @@ class InspirationCategoryCard extends StatelessWidget {
       padding: EdgeInsets.zero,
       onTap: onTap,
       child: AspectRatio(
-        // Sedikit lebih pendek dari 4:5 supaya foto 16:9 tidak terpotong
-        // terlalu banyak di sisi kiri-kanan.
-        aspectRatio: 0.9,
+        aspectRatio: aspectRatio,
         child: Stack(
           fit: StackFit.expand,
           children: [
             InspirationCover(
               slug: category.slug,
               width: cardWidth,
-              height: cardWidth / 0.9,
-              alignment: const Alignment(-0.2, 0.0),
+              alignment: aspectRatio > 1
+                  ? Alignment.center
+                  : const Alignment(-0.2, 0.0),
             ),
             // Overlay gelap dari token permukaan gelap, bukan hitam netral.
             DecoratedBox(
@@ -49,14 +51,16 @@ class InspirationCategoryCard extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  // Lebih pekat di bawah: beberapa foto punya langit terang,
-                  // judul dan jumlah ayat harus tetap terbaca.
+                  // Gradient gelap khas Qurafy dari bawah ke atas: judul dan
+                  // jumlah ayat tetap terbaca walau foto punya langit terang.
+                  // Hitam netral hanya di bagian bawah; atas dibiarkan terang
+                  // supaya foto tetap jadi fokus.
                   colors: [
-                    colors.planSurfaceEnd.withValues(alpha: 0.0),
-                    colors.planSurfaceEnd.withValues(alpha: 0.55),
-                    colors.planSurfaceEnd.withValues(alpha: 0.94),
+                    Colors.black.withValues(alpha: 0.0),
+                    Colors.black.withValues(alpha: 0.18),
+                    Colors.black.withValues(alpha: 0.82),
                   ],
-                  stops: const [0.28, 0.62, 1.0],
+                  stops: const [0.0, 0.42, 1.0],
                 ),
               ),
             ),
@@ -72,7 +76,7 @@ class InspirationCategoryCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: typography.body.copyWith(
                       color: Colors.white,
-                      fontSize: 15.0,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                       height: 1.25,
                     ),
@@ -89,7 +93,7 @@ class InspirationCategoryCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: typography.caption.copyWith(
                             color: Colors.white.withValues(alpha: 0.75),
-                            fontSize: 11.0,
+                            fontSize: 10.5,
                           ),
                         ),
                       ),
