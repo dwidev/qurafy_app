@@ -22,12 +22,19 @@ class InspirationCover extends StatelessWidget {
   /// sedikit di kiri-tengah, jadi bukan tepat center.
   final Alignment alignment;
 
+  /// Jalur aset khusus (mis. banner halaman); bila kosong memakai [slug].
+  final String? assetPath;
+
   const InspirationCover({
     super.key,
     required this.slug,
     required this.width,
     this.alignment = Alignment.center,
+    this.assetPath,
   });
+
+  /// Banner besar halaman katalog — satu aset, bukan cover kategori.
+  static const String bannerAsset = 'assets/images/inspiration/inspiration.jpg';
 
   static String assetPathFor(String slug) =>
       'assets/images/inspiration/$slug.jpg';
@@ -39,7 +46,7 @@ class InspirationCover extends StatelessWidget {
     final cacheWidth = (width * dpr).round().clamp(1, 2400);
 
     return Image.asset(
-      assetPathFor(slug),
+      assetPath ?? assetPathFor(slug),
       fit: BoxFit.cover,
       alignment: alignment,
       cacheWidth: cacheWidth,

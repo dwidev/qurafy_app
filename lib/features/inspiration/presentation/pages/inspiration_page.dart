@@ -126,7 +126,6 @@ class _InspirationViewState extends State<_InspirationView> {
                         previous.runtimeType != current.runtimeType ||
                         current is InspirationDetailLoaded,
                     builder: (context, _) => _Banner(
-                      coverSlug: today?.slug,
                       verse: _todayVerse(today),
                       onTap: () {
                         final verse = _todayVerse(today);
@@ -228,15 +227,10 @@ class _InspirationViewState extends State<_InspirationView> {
 /// Banner parallax: cover kategori hari ini, dan ayat "Inspirasi hari ini"
 /// langsung di area judulnya.
 class _Banner extends StatelessWidget {
-  final String? coverSlug;
   final InspirationVerse? verse;
   final VoidCallback onTap;
 
-  const _Banner({
-    required this.coverSlug,
-    required this.verse,
-    required this.onTap,
-  });
+  const _Banner({required this.verse, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -272,10 +266,13 @@ class _Banner extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (coverSlug != null)
-                RepaintBoundary(
-                  child: InspirationCover(slug: coverSlug!, width: width),
+              RepaintBoundary(
+                child: InspirationCover(
+                  slug: '',
+                  assetPath: InspirationCover.bannerAsset,
+                  width: width,
                 ),
+              ),
               DecoratedBox(
                 decoration: BoxDecoration(
                   // Arah redesign: gelap khas Qurafy yang menguat ke bawah,
