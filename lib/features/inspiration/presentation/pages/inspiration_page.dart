@@ -380,9 +380,8 @@ class _Banner extends StatelessWidget {
                           child: InspirationArabicText(
                             verse: verse!,
                             maxLines: 2,
-                            style: typography.arabic.copyWith(
+                            style: QurafyTypography.getArabicTextStyle(
                               color: colors.ink,
-                              height: 1.7,
                               fontSize: 20.0,
                             ),
                           ),
