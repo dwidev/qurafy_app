@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/errors/error_category.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
@@ -32,19 +31,14 @@ class InspirationPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final lang = context.read<LocaleCubit>().state.code;
 
-    // Inspiration sengaja selalu gelap: cover dan banner terasa seperti
-    // galeri malam, bukan halaman pengaturan biasa.
-    return Theme(
-      data: QurafyTheme.dark,
-      child: MultiBlocProvider(
-        providers: [
-          BlocProvider(
-            create: (_) => getIt<InspirationCategoriesCubit>()..load(lang),
-          ),
-          BlocProvider(create: (_) => getIt<InspirationDetailCubit>()),
-        ],
-        child: const _InspirationView(),
-      ),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => getIt<InspirationCategoriesCubit>()..load(lang),
+        ),
+        BlocProvider(create: (_) => getIt<InspirationDetailCubit>()),
+      ],
+      child: const _InspirationView(),
     );
   }
 }

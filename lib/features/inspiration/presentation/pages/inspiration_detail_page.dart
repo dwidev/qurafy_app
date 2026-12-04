@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/errors/error_category.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
@@ -29,13 +28,10 @@ class InspirationDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final lang = context.read<LocaleCubit>().state.code;
 
-    return Theme(
-      data: QurafyTheme.dark,
-      child: BlocProvider(
-        create: (_) =>
-            getIt<InspirationDetailCubit>()..load(slug: slug, lang: lang),
-        child: _DetailView(slug: slug),
-      ),
+    return BlocProvider(
+      create: (_) =>
+          getIt<InspirationDetailCubit>()..load(slug: slug, lang: lang),
+      child: _DetailView(slug: slug),
     );
   }
 }
@@ -137,7 +133,9 @@ class _DetailSlivers extends StatelessWidget {
           pinned: true,
           stretch: true,
           expandedHeight: 230.0,
-          backgroundColor: colors.paper,
+          // Bar gelap khas Qurafy supaya panah putih tetap terbaca saat
+          // header menyusut di atas halaman putih.
+          backgroundColor: colors.planSurfaceStart,
           surfaceTintColor: Colors.transparent,
           foregroundColor: Colors.white,
           leading: IconButton(
