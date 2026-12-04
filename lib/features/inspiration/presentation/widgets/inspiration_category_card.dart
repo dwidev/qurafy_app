@@ -31,14 +31,17 @@ class InspirationCategoryCard extends StatelessWidget {
       padding: EdgeInsets.zero,
       onTap: onTap,
       child: AspectRatio(
-        aspectRatio: 4 / 5,
+        // Sedikit lebih pendek dari 4:5 supaya foto 16:9 tidak terpotong
+        // terlalu banyak di sisi kiri-kanan.
+        aspectRatio: 0.9,
         child: Stack(
           fit: StackFit.expand,
           children: [
             InspirationCover(
               slug: category.slug,
               width: cardWidth,
-              height: cardWidth * 1.25,
+              height: cardWidth / 0.9,
+              alignment: const Alignment(-0.2, 0.0),
             ),
             // Overlay gelap dari token permukaan gelap, bukan hitam netral.
             DecoratedBox(
@@ -46,11 +49,14 @@ class InspirationCategoryCard extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
+                  // Lebih pekat di bawah: beberapa foto punya langit terang,
+                  // judul dan jumlah ayat harus tetap terbaca.
                   colors: [
                     colors.planSurfaceEnd.withValues(alpha: 0.0),
-                    colors.planSurfaceEnd.withValues(alpha: 0.85),
+                    colors.planSurfaceEnd.withValues(alpha: 0.55),
+                    colors.planSurfaceEnd.withValues(alpha: 0.94),
                   ],
-                  stops: const [0.35, 1.0],
+                  stops: const [0.28, 0.62, 1.0],
                 ),
               ),
             ),

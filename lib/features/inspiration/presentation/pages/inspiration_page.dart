@@ -69,7 +69,7 @@ class _InspirationView extends StatelessWidget {
                 crossAxisCount: 2,
                 mainAxisSpacing: QurafySpacing.space3,
                 crossAxisSpacing: QurafySpacing.space3,
-                childAspectRatio: 4 / 5,
+                childAspectRatio: 0.9,
               ),
               itemCount: 6,
               itemBuilder: (context, index) =>
@@ -109,7 +109,7 @@ class _InspirationView extends StatelessWidget {
               crossAxisCount: 2,
               mainAxisSpacing: QurafySpacing.space3,
               crossAxisSpacing: QurafySpacing.space3,
-              childAspectRatio: 4 / 5,
+              childAspectRatio: 0.9,
             ),
             itemCount: categories.length,
             itemBuilder: (context, index) {

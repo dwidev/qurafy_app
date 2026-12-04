@@ -15,11 +15,16 @@ class InspirationCover extends StatelessWidget {
   final double width;
   final double? height;
 
+  /// Titik fokus saat foto 16:9 dipotong ke kartu portrait. Subjek foto owner
+  /// sedikit di kiri-tengah, jadi bukan tepat center.
+  final Alignment alignment;
+
   const InspirationCover({
     super.key,
     required this.slug,
     required this.width,
     this.height,
+    this.alignment = Alignment.center,
   });
 
   static String assetPathFor(String slug) =>
@@ -37,6 +42,7 @@ class InspirationCover extends StatelessWidget {
     return Image.asset(
       assetPathFor(slug),
       fit: BoxFit.cover,
+      alignment: alignment,
       cacheWidth: cacheWidth,
       cacheHeight: cacheHeight,
       errorBuilder: (context, error, stackTrace) => DecoratedBox(
