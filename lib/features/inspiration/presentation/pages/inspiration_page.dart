@@ -266,7 +266,7 @@ class _Banner extends StatelessWidget {
     return SliverAppBar(
       pinned: true,
       stretch: true,
-      expandedHeight: 340.0,
+      expandedHeight: 300.0,
       backgroundColor: colors.paper,
       surfaceTintColor: Colors.transparent,
       foregroundColor: colors.ink,
@@ -299,121 +299,93 @@ class _Banner extends StatelessWidget {
               ),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  // Scrim putih hanya di tepi atas (judul) dan bawah (panel),
-                  // foto tetap terlihat di tengah.
+                  // Sama seperti header detail: foto atas dengan gradient yang
+                  // melebur ke paper, lalu teks duduk di area terang.
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
                       colors.paper.withValues(alpha: 0.88),
-                      colors.paper.withValues(alpha: 0.15),
+                      colors.paper.withValues(alpha: 0.18),
                       colors.paper.withValues(alpha: 0.0),
+                      colors.paper.withValues(alpha: 0.92),
                       colors.paper,
                     ],
-                    stops: const [0.0, 0.2, 0.45, 1.0],
+                    stops: const [0.0, 0.22, 0.45, 0.88, 1.0],
                   ),
                 ),
               ),
               Positioned(
-                left: QurafySpacing.space3,
-                right: QurafySpacing.space3,
-                bottom: 0,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(
-                    QurafySpacing.space4,
-                    QurafySpacing.space2,
-                    QurafySpacing.space2,
-                    QurafySpacing.space4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(20.0),
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l10n.inspirationTodayTitle,
-                              style: typography.body.copyWith(
-                                color: colors.ink,
-                                fontSize: 13.0,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: verse == null ? null : onShare,
-                            tooltip: l10n.coreShareLabel,
-                            visualDensity: VisualDensity.compact,
-                            icon: Icon(
-                              LucideIcons.share2,
-                              size: 17.0,
-                              color: colors.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (verse == null)
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            right: QurafySpacing.space2,
-                          ),
+                left: QurafySpacing.space4,
+                right: QurafySpacing.space4,
+                bottom: QurafySpacing.space4,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
                           child: Text(
-                            l10n.inspirationTodayLoading,
+                            l10n.inspirationTodayTitle,
                             style: typography.body.copyWith(
-                              color: colors.muted,
-                              fontSize: 13.0,
-                            ),
-                          ),
-                        )
-                      else ...[
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            right: QurafySpacing.space2,
-                          ),
-                          child: InspirationArabicText(
-                            verse: verse!,
-                            maxLines: 2,
-                            style: QurafyTypography.getArabicTextStyle(
                               color: colors.ink,
-                              fontSize: 20.0,
+                              fontSize: 13.0,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 4.0),
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            right: QurafySpacing.space2,
-                          ),
-                          child: Text(
-                            verse!.displayTranslation,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: typography.body.copyWith(
-                              color: colors.muted,
-                              fontSize: 12.5,
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 4.0),
-                        Text(
-                          verse!.reference,
-                          style: typography.caption.copyWith(
-                            color: colors.accent,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
+                        IconButton(
+                          onPressed: verse == null ? null : onShare,
+                          tooltip: l10n.coreShareLabel,
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(
+                            LucideIcons.share2,
+                            size: 16.0,
+                            color: colors.muted,
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 2.0),
+                    if (verse == null)
+                      Text(
+                        l10n.inspirationTodayLoading,
+                        style: typography.body.copyWith(
+                          color: colors.muted,
+                          fontSize: 13.0,
+                        ),
+                      )
+                    else ...[
+                      InspirationArabicText(
+                        verse: verse!,
+                        maxLines: 2,
+                        style: QurafyTypography.getArabicTextStyle(
+                          color: colors.ink,
+                          fontSize: 20.0,
+                        ),
+                      ),
+                      const SizedBox(height: 4.0),
+                      Text(
+                        verse!.displayTranslation,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: typography.body.copyWith(
+                          color: colors.muted,
+                          fontSize: 12.5,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 6.0),
+                      Text(
+                        verse!.reference,
+                        style: typography.caption.copyWith(
+                          color: colors.accent,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
             ],
