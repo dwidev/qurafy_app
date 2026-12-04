@@ -94,6 +94,16 @@
   "onboardingIntroBodyAnalytics": "Pages, verses, and reading time add up neatly, so you can see your habit grow.",
   "onboardingIntroTitleJourney": "A journey you can see",
   "onboardingIntroBodyJourney": "Your journey and streak sum up the days you have read, without judging or comparing.",
+  "inspirationAyahCount": "{count} ayahs",
+  "@inspirationAyahCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inspirationEmpty": "No inspiration categories yet.",
+  "inspirationCategoryNotFound": "Category not found.",
   "prayerFajr": "Fajr",
   "prayerSunrise": "Sunrise",
   "prayerDhuhr": "Dhuhr",
@@ -118,6 +128,7 @@
   "homeGreetingWithName": "Assalamu'alaikum, {name}",
   "homeShortcutMurottal": "Murottal",
   "homeShortcutSaved": "Saved",
+  "homeShortcutInspiration": "Inspiration",
   "homeShortcutZikir": "Dhikr",
   "homeShortcutHifz": "Hifz",
   "homeAnalyticsTitle": "Reading statistics & analysis",

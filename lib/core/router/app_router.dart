@@ -11,6 +11,8 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/dashboard/guest_shell.dart';
 import '../../features/dashboard/home_screen.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/inspiration/presentation/pages/inspiration_detail_page.dart';
+import '../../features/inspiration/presentation/pages/inspiration_page.dart';
 import '../../features/quran/domain/entities/position.dart';
 import '../../features/khatam/presentation/pages/create_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_archive_detail_page.dart';
@@ -104,6 +106,7 @@ class AppRouter {
   static const String notificationSettingsPath = '/settings/notifications';
   static const String notificationInfoPath = NotificationInfoPage.path;
   static const String analyticsPath = '/analytics';
+  static const String inspirationPath = InspirationPage.path;
   static const String weeklyRecapPath = '/recaps/weekly';
   static const String shareCardPath = '/share-card';
   static const String shareCardSessionPath = '/share-card/tilawah';
@@ -303,6 +306,15 @@ class AppRouter {
       GoRoute(
         path: analyticsPath,
         builder: (context, state) => const AnalyticsPage(),
+      ),
+      GoRoute(
+        path: inspirationPath,
+        builder: (context, state) => const InspirationPage(),
+      ),
+      GoRoute(
+        path: '$inspirationPath/:slug',
+        builder: (context, state) =>
+            InspirationDetailPage(slug: state.pathParameters['slug'] ?? ''),
       ),
       GoRoute(
         path: weeklyRecapPath,

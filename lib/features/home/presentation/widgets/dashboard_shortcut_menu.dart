@@ -65,6 +65,11 @@ class DashboardShortcutMenu extends StatelessWidget {
         icon: LucideIcons.bookOpen,
         route: AppRouter.hifzPath,
       ),
+      DashboardShortcutItem(
+        label: l10n.homeShortcutInspiration,
+        icon: LucideIcons.sparkles,
+        route: AppRouter.inspirationPath,
+      ),
     ];
 
     return IntrinsicHeight(
