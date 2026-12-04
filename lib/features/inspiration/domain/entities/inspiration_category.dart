@@ -67,6 +67,29 @@ class InspirationVerse extends Equatable {
     this.reference = '',
   });
 
+  /// Teks Arab siap tampil: markup tajwid/footnote dibuang dan karakter PUA
+  /// (penanda waqf yang tidak didukung font app) dihilangkan, sama seperti teks
+  /// terjemahan di reader.
+  String get displayText => _clean(textUthmani);
+
+  /// Terjemahan siap tampil: tag HTML dan entitas dibuang.
+  String get displayTranslation => _clean(translation);
+
+  static String _clean(String text) {
+    // Catatan kaki (footnote) dibuang utuh, bukan hanya tag-nya, supaya angka
+    // kecil dari markup tidak ikut tampil. Tag lain cukup dilepas.
+    final withoutFootnotes = text.replaceAll(
+      RegExp(r'<sup[^>]*>.*?</sup>', caseSensitive: false, dotAll: true),
+      '',
+    );
+    final withoutMarkup = withoutFootnotes.replaceAll(
+      RegExp(r'<[^>]*>|&[^;]+;'),
+      '',
+    );
+    final withoutPua = withoutMarkup.replaceAll(RegExp(r'[\uE000-\uF8FF]'), '');
+    return withoutPua.replaceAll(RegExp(r'[ \t]+'), ' ').trim();
+  }
+
   /// `"2:153"` → chapter 2, ayat 153.
   int get chapterNumber {
     final parsed = int.tryParse(verseKey.split(':').first);

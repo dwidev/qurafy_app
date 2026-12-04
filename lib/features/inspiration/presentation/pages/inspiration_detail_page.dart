@@ -13,6 +13,7 @@ import 'package:qurafy_app/core/widgets/qf_error_view.dart';
 
 import '../../domain/entities/inspiration_category.dart';
 import '../cubit/inspiration_detail_cubit.dart';
+import '../widgets/inspiration_circle_button.dart';
 import '../widgets/inspiration_cover.dart';
 import '../widgets/inspiration_verse_card.dart';
 
@@ -133,12 +134,18 @@ class _DetailSlivers extends StatelessWidget {
           pinned: true,
           stretch: true,
           expandedHeight: 230.0,
+          // Bar gelap khas Qurafy supaya panah putih tetap terbaca saat
+          // header menyusut di atas halaman putih.
           backgroundColor: colors.paper,
           surfaceTintColor: Colors.transparent,
-          foregroundColor: Colors.white,
-          leading: IconButton(
-            icon: const Icon(LucideIcons.arrowLeft, size: 20.0),
-            onPressed: () => Navigator.of(context).maybePop(),
+          foregroundColor: colors.ink,
+          leading: Padding(
+            padding: const EdgeInsets.only(left: QurafySpacing.space2),
+            child: InspirationCircleButton(
+              icon: LucideIcons.arrowLeft,
+              size: 20.0,
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
           ),
           flexibleSpace: FlexibleSpaceBar(
             collapseMode: CollapseMode.parallax,
@@ -150,11 +157,7 @@ class _DetailSlivers extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 RepaintBoundary(
-                  child: InspirationCover(
-                    slug: detail.slug,
-                    width: width,
-                    height: 230.0,
-                  ),
+                  child: InspirationCover(slug: detail.slug, width: width),
                 ),
                 DecoratedBox(
                   decoration: BoxDecoration(
@@ -162,8 +165,8 @@ class _DetailSlivers extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        colors.planSurfaceEnd.withValues(alpha: 0.35),
-                        colors.planSurfaceEnd.withValues(alpha: 0.0),
+                        colors.paper.withValues(alpha: 0.88),
+                        colors.paper.withValues(alpha: 0.0),
                         colors.paper,
                       ],
                       stops: const [0.0, 0.45, 1.0],

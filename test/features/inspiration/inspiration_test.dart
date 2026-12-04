@@ -66,6 +66,18 @@ class _FakeRemote implements InspirationRemoteDataSource {
 }
 
 void main() {
+  test('teks ayat dibersihkan dari markup dan PUA', () {
+    const verse = InspirationVerse(
+      verseKey: '2:153',
+      surahName: 'Al-Baqarah',
+      textUthmani: 'يَ<rule class=tajweed>ٰٓ</rule>أَيُّهَا\uE021',
+      translation: 'Wahai <sup>1</sup> orang beriman',
+    );
+
+    expect(verse.displayText, 'يَٰٓأَيُّهَا');
+    expect(verse.displayTranslation, 'Wahai orang beriman');
+  });
+
   group('repository cache', () {
     test('kategori dan detail memakai cache per bahasa', () async {
       final remote = _FakeRemote();
