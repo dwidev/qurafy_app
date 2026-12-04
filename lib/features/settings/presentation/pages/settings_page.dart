@@ -415,6 +415,13 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                             },
                           ),
                           SettingsItem(
+                            icon: LucideIcons.sparkles,
+                            title: l10n.homeShortcutInspiration,
+                            onTap: () {
+                              context.push(AppRouter.inspirationPath);
+                            },
+                          ),
+                          SettingsItem(
                             icon: LucideIcons.calculator,
                             title: l10n.settingsZakat,
                             onTap: () {
