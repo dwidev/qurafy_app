@@ -281,18 +281,19 @@ class _Banner extends StatelessWidget {
               ),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  // Arah redesign: gelap khas Qurafy yang menguat ke bawah,
-                  // tanpa fade putih yang membuat judul terlihat pucat.
+                  // Atas bersih supaya foto + parallax terlihat, lalu gradient
+                  // gelap khas Qurafy menguat ke bawah untuk ayat hari ini —
+                  // sama seperti gradient kartu kategori.
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      colors.planSurfaceStart.withValues(alpha: 0.62),
-                      colors.planSurfaceEnd.withValues(alpha: 0.60),
-                      colors.planSurfaceStart.withValues(alpha: 0.95),
+                      colors.planSurfaceStart.withValues(alpha: 0.0),
+                      colors.planSurfaceEnd.withValues(alpha: 0.35),
+                      colors.planSurfaceStart.withValues(alpha: 0.92),
                       colors.planSurfaceStart,
                     ],
-                    stops: const [0.0, 0.45, 0.82, 1.0],
+                    stops: const [0.0, 0.45, 0.86, 1.0],
                   ),
                 ),
               ),
