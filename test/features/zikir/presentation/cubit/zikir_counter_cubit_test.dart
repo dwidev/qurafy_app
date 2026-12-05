@@ -152,6 +152,24 @@ void main() {
   });
 
   test(
+    'flush saat app di-pause menulis segera tanpa menunggu debounce',
+    () async {
+      final store = await _store();
+      final cubit = await _cubit(store);
+
+      cubit.tap();
+      expect(store.read<String>(ZikirCounterCubit.storageKey), isNull);
+
+      cubit.flush();
+
+      final saved = jsonDecode(
+        store.read<String>(ZikirCounterCubit.storageKey)!,
+      );
+      expect(saved['count'], 1);
+    },
+  );
+
+  test(
     'data tersimpan yang rusak atau di luar katalog dimulai dari nol',
     () async {
       final corrupt = await _cubit(
