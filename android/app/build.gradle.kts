@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -126,6 +127,27 @@ android {
 
 // Release tidak boleh jatuh ke debug key: Play menolaknya, dan fallback diam-diam
 // mengirim build dengan identitas signing yang salah. Gagalkan sebelum build mulai.
+//
+// Prod juga tidak boleh lahir dari konfigurasi kosong. Flutter meneruskan
+// `--dart-define` / `--dart-define-from-file` ke Gradle sebagai satu property
+// `dart-defines` berisi daftar base64 "K=V". Nilai default di Dart adalah
+// BASE_URL kosong dan APP_KEY `qurafy_client_dev`, jadi tanpa pemeriksaan ini
+// build prod bisa sukses tetapi setiap request gagal di perangkat pengguna.
+fun dartDefines(): Map<String, String> {
+    val raw = project.findProperty("dart-defines") as String? ?: return emptyMap()
+    val parsed = mutableMapOf<String, String>()
+    for (encoded in raw.split(",")) {
+        val decoded = runCatching {
+            String(Base64.getDecoder().decode(encoded))
+        }.getOrNull() ?: continue
+        val separator = decoded.indexOf('=')
+        if (separator > 0) {
+            parsed[decoded.substring(0, separator)] = decoded.substring(separator + 1)
+        }
+    }
+    return parsed
+}
+
 tasks.configureEach {
     if (name.contains("Release", ignoreCase = true)) {
         doFirst {
@@ -134,10 +156,20 @@ tasks.configureEach {
                     check(hasUatKeystore) {
                         "android/key.uat.properties tidak ada atau belum lengkap (storeFile, storePassword, keyAlias, keyPassword). Build UAT wajib memakai upload keystore UAT."
                     }
-                name.contains("Prod", ignoreCase = true) ->
+                name.contains("Prod", ignoreCase = true) -> {
                     check(hasReleaseKeystore) {
                         "android/key.properties tidak ada atau belum lengkap (storeFile, storePassword, keyAlias, keyPassword). Build prod wajib memakai upload keystore prod; lihat docs/android-release-checklist.md §1."
                     }
+
+                    val defines = dartDefines()
+                    val baseUrl = defines["BASE_URL"].orEmpty()
+                    check(baseUrl.startsWith("https://")) {
+                        "Build prod tanpa BASE_URL https. Jalankan dengan --dart-define-from-file=.env.prod (BASE_URL sekarang: '${baseUrl}')."
+                    }
+                    check(defines["ENV"] == "prod") {
+                        "Build prod wajib ENV=prod lewat .env.prod (ENV sekarang: '${defines["ENV"].orEmpty()}')."
+                    }
+                }
             }
         }
     }

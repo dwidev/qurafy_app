@@ -20,6 +20,7 @@ import 'package:qurafy_app/core/localization/localized_copy.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/services/audio/chapter_audio_handler.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
+import 'package:qurafy_app/core/session/session_expiry_notifier.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
 import 'package:qurafy_app/core/services/reminder_notification_presenter.dart';
 import 'package:qurafy_app/core/services/reminder_push_notification_service.dart';
@@ -62,6 +63,16 @@ Future<void> main() async {
 
   // 3. Configure Dependencies (GetIt / Injectable)
   await configureDependencies();
+
+  // Sesi yang mati di lapisan jaringan (refresh token ditolak atau gagal)
+  // harus mengembalikan pengguna ke layar masuk. Tanpa listener ini, token
+  // sudah dihapus tetapi layar tetap menampilkan UI login-palsu.
+  final authBloc = getIt<AuthBloc>();
+  getIt<SessionExpiryNotifier>().onExpired.listen((_) {
+    if (!authBloc.isClosed && authBloc.state is Authenticated) {
+      authBloc.add(const AuthLogoutRequested());
+    }
+  });
 
   // 4. Zona waktu untuk penjadwalan alarm waktu sholat. Plugin notifikasi
   //    memakai `tz.local`, jadi zona perangkat harus dipasang sebelum alarm

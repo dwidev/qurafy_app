@@ -4,22 +4,26 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/schedule_filter.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/plan_timeline_header.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 void main() {
   Widget buildHeader({
     required String activeFilter,
     String activeFilterLabel = 'Semua',
     VoidCallback? onClearFilter,
-    VoidCallback? onOpenFilterMenu,
+    Widget? filterAction,
   }) {
     return MaterialApp(
       theme: QurafyTheme.light,
+      locale: const Locale('id'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: Scaffold(
         body: PlanTimelineHeader(
           activeFilter: activeFilter,
           activeFilterLabel: activeFilterLabel,
           onClearFilter: onClearFilter ?? () {},
-          onOpenFilterMenu: onOpenFilterMenu ?? () {},
+          filterAction: filterAction,
         ),
       ),
     );

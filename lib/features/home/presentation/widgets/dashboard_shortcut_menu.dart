@@ -60,11 +60,10 @@ class DashboardShortcutMenu extends StatelessWidget {
         icon: LucideIcons.circleDot,
         route: AppRouter.zikirCounterPath,
       ),
-      DashboardShortcutItem(
-        label: l10n.homeShortcutHifz,
-        icon: LucideIcons.bookOpen,
-        route: AppRouter.hifzPath,
-      ),
+      // Mode Hafalan disembunyikan sampai alurnya memakai data nyata. Layarnya
+      // masih demo (progres dan rekaman palsu), jadi entri ini tidak boleh
+      // tampil di rilis. Rute /hifz tetap ada untuk pengembangan.
+      // Buka lagi bersama item 0.3 di docs/release-hardening-roadmap.md.
     ];
 
     return IntrinsicHeight(

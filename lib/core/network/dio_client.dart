@@ -5,6 +5,7 @@ import '../constants/api_endpoints.dart';
 import '../di/injection.dart';
 import '../localization/locale_cubit.dart';
 import '../monitoring/alice_service.dart';
+import '../session/session_expiry_notifier.dart';
 import '../storage/secure_storage_service.dart';
 import 'auth_interceptor.dart';
 import 'basic_auth_interceptor.dart';
@@ -34,7 +35,12 @@ class DioClient {
       BasicAuthInterceptor(),
       TimezoneInterceptor(),
       LanguageInterceptor(() => getIt<LocaleCubit>().state),
-      AuthInterceptor(_storageService, _aliceService),
+      AuthInterceptor(
+        _storageService,
+        _aliceService,
+        null,
+        getIt<SessionExpiryNotifier>(),
+      ),
     ]);
 
     // 2. Alice Interceptor (diletakkan setelah header interceptors agar mencatat semua headers lengkap)

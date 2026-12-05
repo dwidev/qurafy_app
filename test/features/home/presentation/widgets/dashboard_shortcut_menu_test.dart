@@ -38,15 +38,15 @@ void main() {
       .widget<Opacity>(find.byKey(ValueKey<String>('reciter-fade-$id')))
       .opacity;
 
-  testWidgets('keempat pintasan muat di layar sempit tanpa luber', (
-    tester,
-  ) async {
+  testWidgets('pintasan muat di layar sempit tanpa luber', (tester) async {
     await pumpMenu(tester);
 
     expect(tester.takeException(), isNull);
-    for (final label in const ['Murottal', 'Tersimpan', 'Zikir', 'Hafalan']) {
+    for (final label in const ['Murottal', 'Tersimpan', 'Zikir']) {
       expect(find.text(label), findsOneWidget);
     }
+    // Mode Hafalan disembunyikan sampai datanya nyata (roadmap 0.3).
+    expect(find.text('Hafalan'), findsNothing);
   });
 
   testWidgets('menekan pintasan mengirim rutenya', (tester) async {
