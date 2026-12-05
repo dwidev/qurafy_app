@@ -4,6 +4,7 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_destructive_button.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
+import 'package:qurafy_app/core/widgets/avatar/qf_avatar.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 
 class ProfileCard extends StatelessWidget {
@@ -164,10 +165,6 @@ class ProfileCard extends StatelessWidget {
 }
 
 /// Avatar kotak kartu profil: foto bila ada, kalau tidak inisial nama.
-///
-/// Kliping di induk dan gambar diregangkan penuh — bukan `alignment` + `Image`
-/// berukuran intrinsik, yang membuat foto berhenti di tengah dan menyisakan
-/// celah di tepi kotak.
 class _ProfileAvatar extends StatelessWidget {
   final String name;
   final String? photo;
@@ -182,49 +179,22 @@ class _ProfileAvatar extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    final url = photo?.trim();
-    final hasPhoto = url != null && url.isNotEmpty;
-    // Decode di ukuran tampil × DPR, bukan resolusi asli foto.
-    final cacheSize = (_size * MediaQuery.devicePixelRatioOf(context))
-        .round()
-        .clamp(1, 1200);
-
-    return ClipRRect(
+    return QfAvatar(
+      // Foto profil selalu dari jaringan; aset lokal pun jatuh ke inisial.
+      source: AvatarSource.network(photo),
+      initials: name.isNotEmpty ? name[0] : 'U',
+      size: _size,
+      backgroundColor: colors.ink,
       borderRadius: _radius,
-      child: Container(
-        width: _size,
-        height: _size,
-        alignment: hasPhoto ? null : Alignment.center,
-        // Latar kotak avatar memakai `ink`, bukan hex `#0A0A0A`: di light mode
-        // hasilnya sama (tinta paling pekat), di dark mode ia ikut terang
-        // sehingga inisial/ornamenya tetap punya bidang yang terbaca.
-        color: colors.ink,
-        child: hasPhoto
-            ? SizedBox.expand(
-                child: Image(
-                  image: ResizeImage(
-                    NetworkImage(url),
-                    width: cacheSize,
-                    height: cacheSize,
-                    policy: ResizeImagePolicy.fit,
-                  ),
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => _initials(typography, colors),
-                ),
-              )
-            : _initials(typography, colors),
+      initialsStyle: typography.fontVoice.copyWith(
+        color: colors.surface,
+        fontSize: 22,
+        fontWeight: FontWeight.w500,
       ),
+      // Kartu profil tidak memusatkan inisial saat foto gagal dimuat.
+      initialsAlignment: null,
     );
   }
-
-  Widget _initials(QurafyTypography typography, QurafyColors colors) => Text(
-    name.isNotEmpty ? name[0] : 'U',
-    style: typography.fontVoice.copyWith(
-      color: colors.surface,
-      fontSize: 22,
-      fontWeight: FontWeight.w500,
-    ),
-  );
 }
 
 class SettingsGroup extends StatelessWidget {

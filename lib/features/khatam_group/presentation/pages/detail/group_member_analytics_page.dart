@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../core/data/quran_data.dart';
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
+import '../../../../../core/widgets/avatar/qf_avatar.dart';
 import '../../../domain/entities/khatam_group_analytics.dart';
 import '../../../domain/entities/khatam_group_member.dart';
 import '../../bloc/member_analytics/group_member_analytics_bloc.dart';
@@ -236,26 +237,19 @@ class _Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final typography = context.typography;
 
-    return Container(
-      width: 48.0,
-      height: 48.0,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: member.isMe ? colors.accentSoft : colors.edgeSoft,
-        shape: BoxShape.circle,
+    return QfAvatar(
+      source: null,
+      initials: member.initials,
+      size: 48.0,
+      backgroundColor: member.isMe ? colors.accentSoft : colors.edgeSoft,
+      initialsStyle: context.typography.caption.copyWith(
+        color: member.isMe ? colors.accent : colors.muted,
+        fontWeight: FontWeight.w700,
+        fontSize: 16.0,
       ),
-      child: hidden
-          ? Icon(LucideIcons.eyeOff, size: 18.0, color: colors.faint)
-          : Text(
-              member.initials,
-              style: typography.caption.copyWith(
-                color: member.isMe ? colors.accent : colors.muted,
-                fontWeight: FontWeight.w700,
-                fontSize: 16.0,
-              ),
-            ),
+      hidden: hidden,
+      hiddenChild: Icon(LucideIcons.eyeOff, size: 18.0, color: colors.faint),
     );
   }
 }

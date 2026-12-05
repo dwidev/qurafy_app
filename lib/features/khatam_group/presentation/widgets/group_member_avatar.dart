@@ -1,120 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/avatar/qf_avatar.dart';
 
 import '../../domain/entities/khatam_group_member.dart';
 import '../../domain/entities/relay_slot_member.dart';
 
-/// Sumber foto avatar, atau `null` bila yang harus tampil adalah inisial.
-///
-/// Dipisah dari widget supaya keputusan "foto atau inisial" dan "jaringan atau
-/// aset" bisa diuji tanpa merender gambar — `Image.network`/`AssetImage`
-/// melakukan I/O yang tak ada di lingkungan test.
-sealed class AvatarSource {
-  const AvatarSource();
-
-  /// [photo] apa adanya dari server: `null`, kosong, atau hanya spasi berarti
-  /// **tidak ada foto** — bukan URL kosong yang bikin `Image.asset('')` gagal.
-  static AvatarSource? from(String? photo) {
-    final trimmed = photo?.trim();
-    if (trimmed == null || trimmed.isEmpty) return null;
-    return trimmed.startsWith('http')
-        ? _NetworkAvatarSource(trimmed)
-        : _AssetAvatarSource(trimmed);
-  }
-}
-
-final class _NetworkAvatarSource extends AvatarSource {
-  final String url;
-
-  const _NetworkAvatarSource(this.url);
-}
-
-final class _AssetAvatarSource extends AvatarSource {
-  final String assetName;
-
-  const _AssetAvatarSource(this.assetName);
-}
-
-/// Bulatan avatar bersama: foto bila [source] ada, kalau tidak [initials].
-///
-/// Dipakai [GroupMemberAvatar] (data `KhatamGroupMember`) dan [RelaySlotAvatar]
-/// (data ringan `RelaySlotMember`) supaya keduanya tampil identik tanpa
-/// menduplikasi penyusunan klip/border.
-class _AvatarCircle extends StatelessWidget {
-  final AvatarSource? source;
-  final String initials;
-  final double size;
-  final bool showRing;
-  final Color? ringColor;
-  final Color? textColor;
-
-  const _AvatarCircle({
-    required this.source,
-    required this.initials,
-    required this.size,
-    this.showRing = false,
-    this.ringColor,
-    this.textColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    final ringWidth = showRing ? 2.0 : 0.0;
-
-    final circle = Container(
-      width: size,
-      height: size,
-      alignment: source == null ? Alignment.center : null,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: colors.edgeSoft, shape: BoxShape.circle),
-      child: source == null
-          ? _initials(typography, colors)
-          : _AvatarPhoto(
-              source: source!,
-              size: size,
-              fallback: _initials(typography, colors),
-            ),
-    );
-
-    if (ringWidth == 0.0) return circle;
-
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          circle,
-          IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: ringColor ?? colors.surface,
-                  width: ringWidth,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _initials(QurafyTypography typography, QurafyColors colors) => Text(
-    initials,
-    style: typography.label.copyWith(
-      color: textColor ?? colors.accent.withValues(alpha: 0.5),
-      fontWeight: FontWeight.w600,
-      fontSize: size * 0.38,
-      letterSpacing: 0.2,
-    ),
-  );
-}
+// `AvatarSource` sengaja tetap bisa diimpor dari sini oleh pemanggil lama.
+export '../../../../core/widgets/avatar/qf_avatar.dart' show AvatarSource;
 
 /// Avatar bulat: foto bila tersedia, kalau tidak inisial nama.
 ///
@@ -154,16 +47,43 @@ class GroupMemberAvatar extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return _AvatarCircle(
-      source: AvatarSource.from(photo),
-      initials: member.initials,
-      size: size,
-      showRing: showRing,
-      ringColor: ringColor,
-      textColor: textColor,
-    );
-  }
+  Widget build(BuildContext context) => _buildAvatar(
+    context,
+    initials: member.initials,
+    photo: photo,
+    size: size,
+    showRing: showRing,
+    ringColor: ringColor,
+    textColor: textColor,
+  );
+}
+
+/// Gaya yang sama untuk [GroupMemberAvatar] dan [RelaySlotAvatar].
+Widget _buildAvatar(
+  BuildContext context, {
+  required String initials,
+  required String? photo,
+  required double size,
+  required bool showRing,
+  required Color? ringColor,
+  required Color? textColor,
+}) {
+  final colors = context.colors;
+
+  return QfAvatar(
+    source: AvatarSource.from(photo),
+    initials: initials,
+    size: size,
+    backgroundColor: colors.edgeSoft,
+    initialsStyle: context.typography.label.copyWith(
+      color: textColor ?? colors.accent.withValues(alpha: 0.5),
+      fontWeight: FontWeight.w600,
+      fontSize: size * 0.38,
+      letterSpacing: 0.2,
+    ),
+    showRing: showRing,
+    ringColor: ringColor,
+  );
 }
 
 /// Avatar ringan untuk pemegang porsi relay (`RelaySlotMember`) — hanya butuh
@@ -189,77 +109,14 @@ class RelaySlotAvatar extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return _AvatarCircle(
-      source: AvatarSource.from(member.image),
-      initials: member.initials,
-      size: size,
-      showRing: showRing,
-      ringColor: ringColor,
-      textColor: textColor,
-    );
-  }
-}
-
-/// Foto bulat dengan fallback ke inisial bila gambar gagal dimuat.
-class _AvatarPhoto extends StatelessWidget {
-  final AvatarSource source;
-  final double size;
-  final Widget fallback;
-
-  const _AvatarPhoto({
-    required this.source,
-    required this.size,
-    required this.fallback,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    // Decode di ukuran tampil × DPR, bukan ukuran asli — foto 1000 px di
-    // bulatan 18 px memakan memori 25× lipat.
-    final cacheSize = (size * MediaQuery.devicePixelRatioOf(context))
-        .round()
-        .clamp(1, 1200);
-
-    // `fit` menahan rasio asli, jadi foto non-persegi tidak gepeng seperti
-    // `policy: exact` (setara `BoxFit.fill`). `errorBuilder` tetap sama.
-    return switch (source) {
-      _NetworkAvatarSource(:final url) => _Fit(
-        provider: ResizeImage(
-          NetworkImage(url),
-          width: cacheSize,
-          height: cacheSize,
-          policy: ResizeImagePolicy.fit,
-        ),
-        fallback: fallback,
-      ),
-      _AssetAvatarSource(:final assetName) => _Fit(
-        provider: AssetImage(assetName),
-        fallback: fallback,
-      ),
-    };
-  }
-}
-
-/// Isi penuh bulatan avatar, jatuh ke [fallback] bila gambar gagal dimuat.
-///
-/// [SizedBox.expand] memaksa gambar meregang ke seluruh kotak; tanpa itu
-/// `Image` menyusut ke ukuran intrinsiknya (atau mengikuti rasio gambarnya) dan
-/// `BoxFit.cover` tak punya kotak untuk di-cover. Kliping bundar diurus induk
-/// (`Container` dengan `Clip.antiAlias`), jadi di sini cukup meregangkan.
-class _Fit extends StatelessWidget {
-  final ImageProvider provider;
-  final Widget fallback;
-
-  const _Fit({required this.provider, required this.fallback});
-
-  @override
-  Widget build(BuildContext context) => SizedBox.expand(
-    child: Image(
-      image: provider,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => Center(child: fallback),
-    ),
+  Widget build(BuildContext context) => _buildAvatar(
+    context,
+    initials: member.initials,
+    photo: member.image,
+    size: size,
+    showRing: showRing,
+    ringColor: ringColor,
+    textColor: textColor,
   );
 }
 
