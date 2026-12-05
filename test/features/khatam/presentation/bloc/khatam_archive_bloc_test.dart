@@ -1,6 +1,8 @@
 import 'package:qurafy_app/core/utils/reading_duration.dart';
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
@@ -28,8 +30,11 @@ class MockGetKhatamArchiveShareSummaryUseCase extends Mock
     implements GetKhatamArchiveShareSummaryUseCase {}
 
 void main() {
-  setUpAll(() {
+  late AppLocalizations l10n;
+
+  setUpAll(() async {
     registerFallbackValue(const GetKhatamArchivesParams());
+    l10n = await AppLocalizations.delegate.load(const Locale('id'));
   });
 
   late MockGetKhatamArchivesUseCase getArchives;
@@ -197,7 +202,12 @@ void main() {
       ),
       isA<KhatamArchiveLoaded>()
           .having((state) => state.archives, 'retained archives', [archive])
-          .having((state) => state.listError, 'refresh error', 'offline'),
+          // Mapper sengaja melokalkan NETWORK_ERROR, bukan meneruskan pesan mentah.
+          .having(
+            (state) => state.listError,
+            'refresh error',
+            l10n.errorNetwork,
+          ),
     ],
   );
 
