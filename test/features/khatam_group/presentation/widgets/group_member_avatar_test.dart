@@ -177,6 +177,51 @@ void main() {
     });
   });
 
+  group('GroupMemberAvatar — decode', () {
+    ResizeImage providerOf(WidgetTester tester) =>
+        tester.widget<Image>(find.byType(Image)).image as ResizeImage;
+
+    testWidgets('foto di-decode seukuran tampil × DPR, bukan aslinya', (
+      tester,
+    ) async {
+      const size = 40.0;
+      const url = 'https://lh3.googleusercontent.com/a/abc';
+      // `photo` yang menentukan sumber (bukan `member.image`); lihat
+      // `group_member_tile.dart` yang menyalinnya.
+      await tester.pumpWidget(
+        _wrap(
+          GroupMemberAvatar(
+            member: _member(image: url),
+            photo: url,
+            size: size,
+          ),
+        ),
+      );
+
+      final expected = (size * tester.view.devicePixelRatio).round();
+      expect(providerOf(tester).width, expected);
+      expect(providerOf(tester).height, expected);
+      // `fit` menjaga rasio asli (bukan `exact`/BoxFit.fill yang bikin gepeng).
+      expect(providerOf(tester).policy, ResizeImagePolicy.fit);
+    });
+
+    testWidgets('ukuran decode dibatasi 1200 px', (tester) async {
+      const url = 'https://lh3.googleusercontent.com/a/abc';
+      await tester.pumpWidget(
+        _wrap(
+          GroupMemberAvatar(
+            member: _member(image: url),
+            photo: url,
+            size: 4000.0,
+          ),
+        ),
+      );
+
+      expect(providerOf(tester).width, 1200);
+      expect(providerOf(tester).height, 1200);
+    });
+  });
+
   group('RelaySlotAvatar — pemegang porsi dari `RelaySlot.member`', () {
     const member = RelaySlotMember(
       id: 'u-3',

@@ -129,6 +129,10 @@ class _NavbarAvatar extends StatelessWidget {
     }
 
     final hasPhoto = photo != null && photo.isNotEmpty;
+    // Decode di ukuran tampil × DPR (inner ≤ `outerSize`), bukan aslinya.
+    final cacheSize = (outerSize * MediaQuery.devicePixelRatioOf(context))
+        .round()
+        .clamp(1, 1200);
 
     return Container(
       width: outerSize,
@@ -144,8 +148,13 @@ class _NavbarAvatar extends StatelessWidget {
       child: ClipOval(
         child: hasPhoto
             ? (photo.startsWith('http')
-                  ? Image.network(
-                      photo,
+                  ? Image(
+                      image: ResizeImage(
+                        NetworkImage(photo),
+                        width: cacheSize,
+                        height: cacheSize,
+                        policy: ResizeImagePolicy.fit,
+                      ),
                       fit: BoxFit.cover,
                       width: double.infinity,
                       height: double.infinity,
