@@ -30,7 +30,7 @@ Gerbang fase 0: app prod bisa dibuka dan login; `flutter analyze` bersih; workfl
 | # | Tugas | Alasan singkat | File utama | Perkiraan |
 |---|---|---|---|---|
 | 1.1 | Bereskan 218 test merah | Suite merah = tidak ada jaring pengaman | tersebar (mulai dari `test/features/khatam/`, `test/core/network/`) | 1–2 hari |
-| 1.2 | Lepas `localizedCopy()` dari Bloc/Cubit | 36 pemanggilan GetIt global; penyebab utama test merah dan dependency tersembunyi | `lib/features/**/bloc|*cubit*` | 1–2 hari |
+| 1.2 | Lepas `localizedCopy()` dari Bloc/Cubit | 36 pemanggilan di 15 file (22 di Bloc/Cubit, 14 di service/penjadwal notifikasi); penyebab utama test merah | `lib/features/**/bloc|*cubit*` | 1–2 hari |
 | 1.3 | Persist hitungan zikir | Hitungan hilang saat app ditutup | `lib/features/zikir/` | 0,5 hari |
 | 1.4 | Pindahkan init non-kritis setelah frame pertama | Startup menahan UI pada 8 panggilan platform | `lib/main.dart` | 1 hari |
 | 1.5 | `cacheWidth`/`cacheHeight` untuk avatar | Foto profil didecode penuh di lingkaran 36 px | `group_analytics_page.dart`, `home_screen.dart`, `settings_widgets.dart` | 0,5 hari |
