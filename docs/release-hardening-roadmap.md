@@ -36,6 +36,7 @@ Gerbang fase 0: app prod bisa dibuka dan login; `flutter analyze` bersih; workfl
 | 1.5 | `cacheWidth`/`cacheHeight` untuk avatar | Foto profil didecode penuh di lingkaran 36 px | `group_analytics_page.dart`, `home_screen.dart`, `settings_widgets.dart` | 0,5 hari |
 | 1.6 | Segarkan zona waktu saat berubah | `_cachedTimezone` statis seumur proses | `timezone_interceptor.dart` | 0,5 hari |
 | 1.7 | `tryParse` untuk tanggal dari server | Format berubah = layar crash | model khatam arsip + habit | 0,5 hari |
+| 1.9 | Alarm mengikuti zona waktu baru saat app resume | `main.dart` memasang `tz.setLocalLocation` sekali saat startup, sedangkan 1.6 hanya menyegarkan header `X-Timezone`. Akibatnya alarm sholat dan pengingat habit memakai zona lama untuk jadwal berikutnya setelah pengguna berpindah zona. Perlu bandingkan zona platform dengan yang terpasang saat resume, dan hanya menjadwalkan ulang bila berbeda. Butuh uji manual di perangkat | `main.dart`, `prayer_time` alarm source, `habit_tracker` reminder | 0,5 hari |
 | 1.8 | Segarkan teks notifikasi saat bahasa berganti | Pengingat habit yang sudah terjadwal tetap memakai teks bahasa lama sampai layar habit dibuka; nama kanal adhan/habit juga tertinggal. Alarm sholat sendiri sudah aman (dijadwalkan ulang lewat `AdhanLoadRequested`) | `habit_tracker` scheduler, `prayer_time`/habit notification channel | 0,5 hari |
 
 ## Cara mengerjakan 1.1 (diputuskan 5 Des 2026)
@@ -73,8 +74,9 @@ Satu item selesai dan merge dulu, baru item berikutnya dimulai. Tidak ada dua it
 | 4 | 1.5 Avatar `cacheWidth` | Memori dan jank, tidak mengubah logika |
 | 5 | 1.6 Zona waktu | Kebenaran tanggal; menyentuh interceptor jaringan |
 | 6 | 1.8 Notifikasi bahasa + 14 `localizedCopy` | Butuh 1.2 selesai karena sumber bahasanya sama |
-| 7 | 1.4 Startup | Paling berisiko: mengubah urutan inisialisasi `main.dart`, butuh uji manual perangkat |
-| 8 | 2.1–2.4 | Housekeeping, tidak menghalangi rilis |
+| 7 | 1.9 Alarm ikut zona baru | Baru, menyusul 1.8: 1.6 hanya menyegarkan header, bukan `tz.local` yang dipakai menjadwalkan alarm |
+| 8 | 1.4 Startup | Paling berisiko: mengubah urutan inisialisasi `main.dart`, butuh uji manual perangkat |
+| 9 | 2.1–2.5 | Housekeeping, tidak menghalangi rilis |
 
 Aturan per item: satu PR, `flutter analyze` bersih, test pada scope yang berubah hijau, dan laporan singkat berisi sebab perubahan. Merge hanya setelah owner melihat hasilnya bila item menyentuh perilaku user.
 
