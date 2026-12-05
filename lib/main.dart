@@ -27,6 +27,7 @@ import 'package:qurafy_app/core/services/reminder_notification_presenter.dart';
 import 'package:qurafy_app/core/services/reminder_push_notification_service.dart';
 import 'package:qurafy_app/core/services/system_notification_presenter.dart';
 import 'package:qurafy_app/core/services/system_push_notification_service.dart';
+import 'package:qurafy_app/core/time/timezone_change_handler.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
@@ -79,8 +80,7 @@ Future<void> main() async {
   });
 
   // Zona perangkat bisa berubah saat app di latar belakang (perjalanan /
-  // DST), jadi cache `X-Timezone` dibuang setiap app kembali ke depan.
-  AppLifecycleListener(onResume: TimezoneInterceptor.invalidate);
+  // DST); penyelarasan cache `X-Timezone` dan alarm ditangani di `MyApp`.
 
   // 4. Zona waktu untuk penjadwalan alarm waktu sholat. Plugin notifikasi
   //    memakai `tz.local`, jadi zona perangkat harus dipasang sebelum alarm
@@ -140,23 +140,74 @@ Future<void> _rescheduleNotificationsForLanguage(String language) async {
 
   try {
     await getIt<HabitReminderScheduler>().refreshChannels(language: language);
-    final result = await getIt<GetHabitsUseCase>()(const GetHabitsParams());
-    final habits = result.fold((_) => null, (day) => day.habits);
-    if (habits == null) return;
-    await getIt<SyncHabitRemindersUseCase>()(
-      SyncHabitRemindersParams(
-        habits: habits,
-        now: DateTime.now(),
-        language: language,
-      ),
-    );
+    await _resyncHabitReminders(language);
   } catch (error) {
     debugPrint('[locale] gagal menjadwalkan ulang pengingat habit: $error');
   }
 }
 
-class MyApp extends StatelessWidget {
+/// Menyusun ulang pengingat habit dengan bahasa dan zona waktu aktif saat ini.
+Future<void> _resyncHabitReminders(String language) async {
+  final result = await getIt<GetHabitsUseCase>()(const GetHabitsParams());
+  final habits = result.fold((_) => null, (day) => day.habits);
+  if (habits == null) return;
+  await getIt<SyncHabitRemindersUseCase>()(
+    SyncHabitRemindersParams(
+      habits: habits,
+      now: DateTime.now(),
+      language: language,
+    ),
+  );
+}
+
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  late final AppLifecycleListener _lifecycleListener;
+  late final TimezoneChangeHandler _timezoneChangeHandler;
+
+  @override
+  void initState() {
+    super.initState();
+    _timezoneChangeHandler = TimezoneChangeHandler(
+      readPlatformZone: () async =>
+          (await FlutterTimezone.getLocalTimezone()).identifier,
+      installedZone: () => tz.local.name,
+      onZoneChanged: _onTimezoneChanged,
+    );
+    _lifecycleListener = AppLifecycleListener(onResume: _onResume);
+  }
+
+  @override
+  void dispose() {
+    _lifecycleListener.dispose();
+    super.dispose();
+  }
+
+  void _onResume() {
+    TimezoneInterceptor.invalidate();
+    _timezoneChangeHandler.syncOnResume();
+  }
+
+  /// Dipanggil hanya saat zona perangkat berubah: pasang zona baru sebagai
+  /// `tz.local`, lalu jadwalkan ulang alarm sholat dan pengingat habit.
+  Future<void> _onTimezoneChanged(String zone) async {
+    tz.setLocalLocation(tz.getLocation(zone));
+    if (!mounted) return;
+
+    final language = getIt<LocaleCubit>().state.code;
+    try {
+      context.read<AdhanBloc>().add(AdhanLoadRequested(language: language));
+    } catch (error) {
+      debugPrint('[timezone] gagal menjadwalkan ulang alarm sholat: $error');
+    }
+    await _resyncHabitReminders(language);
+  }
 
   @override
   Widget build(BuildContext context) {
