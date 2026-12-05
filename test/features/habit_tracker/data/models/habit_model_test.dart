@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/features/habit_tracker/data/models/habit_model.dart';
 import 'package:qurafy_app/features/habit_tracker/data/models/prayer_checklist_model.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/entities/habit.dart';
 
@@ -101,6 +102,26 @@ void main() {
       expect(day.prayers.items, isEmpty);
       expect(day.prayers.total, 5);
       expect(day.isEmpty, isTrue);
+    });
+  });
+
+  group('HabitModel.fromJson startDate', () {
+    test('tanggal rusak atau kosong tidak melempar dan bukan mendatang', () {
+      for (final raw in <Object?>[null, '', 'bukan-tanggal']) {
+        final habit = HabitModel.fromJson({
+          'id': 'h-x',
+          'title': 'Dzikir',
+          'iconKey': 'heart',
+          'startDate': raw,
+        });
+
+        expect(habit.startDate, raw, reason: '$raw');
+        expect(
+          habit.isUpcomingOn(DateTime(2026, 11, 14)),
+          isFalse,
+          reason: '$raw',
+        );
+      }
     });
   });
 }

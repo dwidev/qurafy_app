@@ -67,7 +67,7 @@ class KhatamArchiveDayModel extends KhatamArchiveDay {
     return KhatamArchiveDayModel(
       scheduleId: json['scheduleId'] as String,
       dayNumber: json['dayNumber'] as int,
-      scheduledDate: _parseDateOnly(json['scheduledDate'] as String),
+      scheduledDate: archiveDateOnly(json['scheduledDate']),
       startPosition: ReadingPositionModel.fromJson(
         json['startPosition'] as Map<String, dynamic>,
       ),
@@ -93,11 +93,6 @@ class KhatamArchiveDayModel extends KhatamArchiveDay {
             ).toDomain(),
     );
   }
-}
-
-DateTime _parseDateOnly(String value) {
-  final date = DateTime.parse(value);
-  return DateTime(date.year, date.month, date.day);
 }
 
 class KhatamArchiveSessionModel extends KhatamArchiveSession {
@@ -127,8 +122,8 @@ class KhatamArchiveSessionModel extends KhatamArchiveSession {
           : ReadingPositionModel.fromJson(
               rawEndPosition as Map<String, dynamic>,
             ),
-      startedAt: DateTime.parse(json['startedAt'] as String),
-      endedAt: rawEndedAt == null ? null : DateTime.parse(rawEndedAt as String),
+      startedAt: archiveDateTime(json['startedAt']),
+      endedAt: archiveDateTimeOrNull(rawEndedAt),
       duration: json['duration'] == null
           ? null
           : readingDurationFromJson(json['duration']),

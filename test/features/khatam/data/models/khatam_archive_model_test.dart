@@ -40,6 +40,26 @@ void main() {
     },
   );
 
+  test('tanggal rusak atau kosong jatuh ke epoch tanpa melempar', () {
+    for (final raw in <Object?>[null, '', 'bukan-tanggal', 123]) {
+      final archive = KhatamArchiveModel.fromJson({
+        ...archiveJson,
+        'startDate': raw,
+        'completedAt': raw,
+      });
+
+      expect(archive.startDate, DateTime(1970, 1, 1), reason: '$raw');
+      expect(
+        archive.completedAt.isAtSameMomentAs(
+          DateTime.fromMillisecondsSinceEpoch(0),
+        ),
+        isTrue,
+        reason: '$raw',
+      );
+      expect(archive.planId, 'plan-1', reason: '$raw');
+    }
+  });
+
   test('parses list envelope with pagination and exact root data array', () {
     final pagination = KhatamArchivePaginationModel.fromJson({
       'data': [archiveJson],

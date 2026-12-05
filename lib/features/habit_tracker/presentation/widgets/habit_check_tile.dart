@@ -210,7 +210,8 @@ class HabitCheckTile extends StatelessWidget {
       if (habit.scheduleLabel.isNotEmpty)
         localizedHabitScheduleLabel(context, habit.scheduleLabel),
       if (habit.isUpcomingOn(date))
-        l10n.habitStartOn(formatShortDate(DateTime.parse(habit.startDate!))),
+        if (DateTime.tryParse(habit.startDate ?? '') case final start?)
+          l10n.habitStartOn(formatShortDate(start)),
       if (streak > 0) l10n.habitStreakDays(streak),
     ];
     return parts.join(' · ');
