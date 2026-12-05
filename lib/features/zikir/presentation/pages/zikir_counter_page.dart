@@ -29,10 +29,8 @@ import '../cubit/zikir_counter_state.dart';
 /// memaksa latar `surface`, sehingga muncul kotak abu-abu yang mengganggu.
 ///
 /// Hitungan, target, dan perpindahan langkah Tasflow dipegang
-/// [ZikirCounterCubit]; layar ini hanya menggambar dan memilih getaran.
-///
-/// shortcut: hitungan belum dipersist, simpan ke `shared_preferences` saat
-/// fitur ini masuk domain.
+/// [ZikirCounterCubit]; layar ini hanya menggambar dan memilih getaran. Cubit
+/// memulihkan hitungan dari preferensi saat halaman dibuka.
 class ZikirCounterPage extends StatelessWidget {
   const ZikirCounterPage({super.key});
 

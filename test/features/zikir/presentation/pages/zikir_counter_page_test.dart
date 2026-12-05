@@ -3,15 +3,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/storage/qurafy_preference_store.dart';
 import 'package:qurafy_app/features/zikir/domain/entities/tasflow.dart';
 import 'package:qurafy_app/features/zikir/presentation/cubit/zikir_counter_cubit.dart';
 import 'package:qurafy_app/features/zikir/presentation/pages/zikir_counter_page.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    final store = QurafyPreferenceStore(await SharedPreferences.getInstance());
     if (!getIt.isRegistered<ZikirCounterCubit>()) {
-      getIt.registerFactory<ZikirCounterCubit>(() => ZikirCounterCubit());
+      getIt.registerFactory<ZikirCounterCubit>(() => ZikirCounterCubit(store));
     }
   });
 

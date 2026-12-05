@@ -619,7 +619,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i319.CalculateZakatUseCase>(
       () => const _i319.CalculateZakatUseCase(),
     );
-    gh.factory<_i862.ZikirCounterCubit>(() => _i862.ZikirCounterCubit());
+    gh.factory<_i862.ZikirCounterCubit>(
+      () => _i862.ZikirCounterCubit(gh<_i670.QurafyPreferenceStore>()),
+    );
     gh.lazySingleton<_i361.Dio>(() => registerModule.dio);
     gh.lazySingleton<_i558.FlutterSecureStorage>(
       () => registerModule.secureStorage,
