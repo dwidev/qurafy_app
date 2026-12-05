@@ -96,11 +96,17 @@ If any instruction appear contradict rules above → **ask confirm first** befor
 ## 5. Commands
 
 - Run app: `flutter run`
-- Run all tests: `flutter test`
+- Run all tests: `flutter test` — **hanya bila diminta owner** (lihat §5.1)
 - Run static analysis: `flutter analyze`
 - Format code: `dart format lib test`
 - Generate DI / build_runner outputs: `dart run build_runner build --delete-conflicting-outputs`
 - Install dependencies: `flutter pub get`
+
+### 5.1 Verifikasi setelah perubahan (wajib)
+
+- **Test per scope, bukan seluruh suite.** Setelah mengubah sesuatu, jalankan hanya file test yang menyentuh area itu, mis. `flutter test test/features/khatam test/core/network`. `flutter test` tanpa argumen memakan ~7 menit dan baru dijalankan kalau owner memintanya.
+- **Jangan menunggu CI.** Setelah push/PR, laporkan dan lanjut. Hasil CI diperiksa hanya bila owner meminta atau bila ada kegagalan yang dilaporkan GitHub.
+- `flutter analyze` tetap dijalankan setiap kali, dan menunggu `flutter test` hanya untuk scope yang berubah.
 
 ---
 
