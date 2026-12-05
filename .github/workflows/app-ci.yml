@@ -1,9 +1,9 @@
 name: App CI
 
-# Gerbang dasar sebelum rilis: analyze wajib hijau, test menyusul.
-# Test masih 218 merah (lihat docs/release-hardening-roadmap.md 1.1), jadi
-# langkahnya belum memblokir. Hapus `continue-on-error` begitu suite hijau —
-# kalau dibiarkan, PR tetap bisa masuk dengan test rusak.
+# Gerbang dasar sebelum rilis: analyze dan test dua-duanya memblokir.
+# Test menyala sebagai gerbang sejak 5 Des 2026, setelah suite penuh hijau
+# (1523 lulus, 0 gagal). Jangan tambahkan `continue-on-error` di sini; kalau
+# suite merah, PR harus berhenti, bukan lewat.
 
 on:
   pull_request:
@@ -51,5 +51,4 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Test
-        continue-on-error: true
         run: flutter test
