@@ -18,6 +18,7 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_ses
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/group_detail/group_detail_bloc.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/pages/detail/group_detail_view_page.dart';
 
+import '../../../../support/localized_test_app.dart';
 import '../bloc/fakes/fake_khatam_group_repository.dart';
 
 GroupDetailBloc _buildBloc(FakeKhatamGroupRepository repo) => GroupDetailBloc(
@@ -44,12 +45,12 @@ void main() {
     final bloc = _buildBloc(repo);
     addTearDown(bloc.close);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: BlocProvider<GroupDetailBloc>.value(
+      localizedTestApp(
+        BlocProvider<GroupDetailBloc>.value(
           value: bloc,
           child: const Scaffold(body: GroupDetailView()),
         ),
+        theme: QurafyTheme.light,
       ),
     );
     bloc.add(const LoadGroupDetail());

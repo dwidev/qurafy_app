@@ -4,6 +4,8 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/khatam/presentation/utils/khatam_plan_templates.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/khatam_empty_state.dart';
 
+import '../../../support/localized_test_app.dart';
+
 /// Layar kosong Khatam Planner harus utuh di layar sempit (iPhone SE, 320px):
 /// inilah lebar tempat label seksi dan baris template paling gampang meluber.
 void main() {
@@ -23,14 +25,14 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        MaterialApp(
-          theme: QurafyTheme.light,
-          home: Scaffold(
+        localizedTestApp(
+          Scaffold(
             body: KhatamEmptyState(
               onCreatePlanPressed: () {},
               onTemplateSelected: (_) {},
             ),
           ),
+          theme: QurafyTheme.light,
         ),
       );
       await tester.pumpAndSettle();
@@ -90,15 +92,15 @@ void main() {
     KhatamPlanTemplateSelection? picked;
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: Scaffold(
+      localizedTestApp(
+        Scaffold(
           body: KhatamEmptyState(
             onCreatePlanPressed: () {},
             onTemplateSelected: (t) =>
                 picked = KhatamPlanTemplateSelection(t.title, t.durationDays),
           ),
         ),
+        theme: QurafyTheme.light,
       ),
     );
     await tester.pumpAndSettle();
@@ -120,9 +122,8 @@ void main() {
     var refreshCount = 0;
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: Scaffold(
+      localizedTestApp(
+        Scaffold(
           body: KhatamEmptyState(
             onCreatePlanPressed: () {},
             onTemplateSelected: (_) {},
@@ -131,6 +132,7 @@ void main() {
             },
           ),
         ),
+        theme: QurafyTheme.light,
       ),
     );
     await tester.pumpAndSettle();

@@ -5,6 +5,8 @@ import 'package:qurafy_app/core/widgets/qf_progress_bar.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/widgets/group_member_tile.dart';
 
+import '../../../../support/localized_test_app.dart';
+
 KhatamGroupMember _member({
   bool isHost = false,
   bool isMe = false,
@@ -19,10 +21,8 @@ KhatamGroupMember _member({
   progressPercent: progressPercent,
 );
 
-Widget _wrap(Widget child) => MaterialApp(
-  theme: QurafyTheme.light,
-  home: Scaffold(body: child),
-);
+Widget _wrap(Widget child) =>
+    localizedTestApp(Scaffold(body: child), theme: QurafyTheme.light);
 
 void main() {
   // Inti permintaan: host dapat melihat progres anggota, tak lagi terblur.

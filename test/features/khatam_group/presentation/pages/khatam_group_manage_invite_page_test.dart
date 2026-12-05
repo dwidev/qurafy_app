@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
@@ -6,6 +5,7 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/group_invite_us
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/manage_invite/manage_invite_bloc.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/pages/detail/khatam_group_manage_invite_page.dart';
 
+import '../../../../support/localized_test_app.dart';
 import '../bloc/fakes/fake_khatam_group_repository.dart';
 
 void main() {
@@ -30,12 +30,9 @@ void main() {
 
   Future<void> pump(WidgetTester tester, {String? groupName}) async {
     await tester.pumpWidget(
-      MaterialApp(
+      localizedTestApp(
+        KhatamGroupManageInvitePage(groupId: 'grp-1', groupName: groupName),
         theme: QurafyTheme.light,
-        home: KhatamGroupManageInvitePage(
-          groupId: 'grp-1',
-          groupName: groupName,
-        ),
       ),
     );
     await tester.pumpAndSettle();

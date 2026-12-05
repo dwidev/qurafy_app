@@ -10,6 +10,7 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/take_relay_slot
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/rotation_board/group_rotation_board_bloc.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/pages/detail/khatam_group_rotation_board_page.dart';
 
+import '../../../../support/localized_test_app.dart';
 import '../bloc/fakes/fake_khatam_group_repository.dart';
 
 void main() {
@@ -50,9 +51,9 @@ void main() {
 
   Future<void> pump(WidgetTester tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      localizedTestApp(
+        const KhatamGroupRotationBoardPage(groupId: 'grp-1'),
         theme: QurafyTheme.light,
-        home: const KhatamGroupRotationBoardPage(groupId: 'grp-1'),
       ),
     );
     await tester.pumpAndSettle();

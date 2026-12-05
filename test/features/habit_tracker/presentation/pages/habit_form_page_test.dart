@@ -1,18 +1,18 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/chips/qf_pill.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/entities/habit.dart';
 import 'package:qurafy_app/features/habit_tracker/presentation/pages/habit_form_page.dart';
 
+import '../../../../support/localized_test_app.dart';
+
 void main() {
   testWidgets('jadwal lama di luar daftar tetap terpilih saat edit', (
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: const HabitFormPage(
+      localizedTestApp(
+        const HabitFormPage(
           initial: Habit(
             id: 'habit-1',
             title: 'Dzikir',
@@ -20,6 +20,7 @@ void main() {
             scheduleLabel: 'Pagi & petang',
           ),
         ),
+        theme: QurafyTheme.light,
       ),
     );
     await tester.pumpAndSettle();
@@ -36,9 +37,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: const HabitFormPage(
+      localizedTestApp(
+        const HabitFormPage(
           initial: Habit(
             id: 'habit-2',
             title: 'Tilawah',
@@ -46,6 +46,7 @@ void main() {
             scheduleLabel: 'setelah subuh',
           ),
         ),
+        theme: QurafyTheme.light,
       ),
     );
     await tester.pumpAndSettle();

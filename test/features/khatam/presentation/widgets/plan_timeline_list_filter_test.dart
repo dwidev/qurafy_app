@@ -5,6 +5,8 @@ import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart'
 import 'package:qurafy_app/features/khatam/presentation/widgets/plan_timeline_list.dart';
 import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 
+import '../../../../support/localized_test_app.dart';
+
 void main() {
   KhatamSchedule schedule({
     required String id,
@@ -37,9 +39,8 @@ void main() {
   }
 
   Widget buildList(List<KhatamSchedule> schedules, {String? currentId}) {
-    return MaterialApp(
-      theme: QurafyTheme.light,
-      home: Scaffold(
+    return localizedTestApp(
+      Scaffold(
         body: SingleChildScrollView(
           child: PlanTimelineList(
             schedules: schedules,
@@ -47,6 +48,7 @@ void main() {
           ),
         ),
       ),
+      theme: QurafyTheme.light,
     );
   }
 

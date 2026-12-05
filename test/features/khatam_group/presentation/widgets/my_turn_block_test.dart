@@ -8,6 +8,8 @@ import 'package:qurafy_app/features/khatam_group/domain/entities/relay_slot_sess
 import 'package:qurafy_app/features/khatam_group/presentation/widgets/detail/group_detail_cards.dart';
 import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 
+import '../../../../support/localized_test_app.dart';
+
 void main() {
   const start = Position(
     page: 3,
@@ -46,11 +48,11 @@ void main() {
   );
 
   Widget buildSubject(KhatamRelaySlot slot, {VoidCallback? onShare}) {
-    return MaterialApp(
-      theme: QurafyTheme.light,
-      home: Scaffold(
+    return localizedTestApp(
+      Scaffold(
         body: MyTurnBlock(slot: slot, onRead: () {}, onShare: onShare),
       ),
+      theme: QurafyTheme.light,
     );
   }
 

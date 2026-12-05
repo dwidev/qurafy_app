@@ -4,6 +4,8 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/entities/habit.dart';
 import 'package:qurafy_app/features/habit_tracker/presentation/widgets/animated_habit_list.dart';
 
+import '../../../../support/localized_test_app.dart';
+
 void main() {
   testWidgets('setelah dipin baris tetap bisa digeser lagi', (tester) async {
     const a = Habit(id: 'a', title: 'Alpha', iconKey: 'heart');
@@ -12,9 +14,8 @@ void main() {
     var habits = const [a, b];
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: Scaffold(
+      localizedTestApp(
+        Scaffold(
           body: StatefulBuilder(
             builder: (context, setState) => AnimatedHabitList(
               habits: habits,
@@ -45,6 +46,7 @@ void main() {
             ),
           ),
         ),
+        theme: QurafyTheme.light,
       ),
     );
     await tester.pumpAndSettle();

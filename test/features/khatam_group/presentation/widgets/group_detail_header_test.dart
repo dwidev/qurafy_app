@@ -8,6 +8,8 @@ import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_me
 import 'package:qurafy_app/features/khatam_group/presentation/widgets/detail/group_detail_header.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/widgets/group_member_avatar.dart';
 
+import '../../../../support/localized_test_app.dart';
+
 void main() {
   final sampleGroup = KhatamGroup(
     id: 'grp-test',
@@ -44,9 +46,8 @@ void main() {
     ThemeData? theme,
     bool isDark = false,
   }) {
-    return MaterialApp(
-      theme: theme ?? QurafyTheme.light,
-      home: Scaffold(
+    return localizedTestApp(
+      Scaffold(
         body: CustomScrollView(
           controller: controller,
           slivers: [
@@ -67,6 +68,7 @@ void main() {
           ],
         ),
       ),
+      theme: theme ?? QurafyTheme.light,
     );
   }
 

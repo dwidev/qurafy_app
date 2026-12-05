@@ -1,3 +1,5 @@
+import '../../../../support/localized_test_app.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -65,15 +67,15 @@ void main() {
     bool viewerIsHost = false,
   }) async {
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: GroupAnalyticsPage(
+      localizedTestApp(
+        GroupAnalyticsPage(
           groupId: 'grp-1',
           groupName: groupName,
           mode: mode,
           memberCount: memberCount,
           viewerIsHost: viewerIsHost,
         ),
+        theme: QurafyTheme.light,
       ),
     );
     await tester.pumpAndSettle();

@@ -5,11 +5,11 @@ import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/entities/habit.dart';
 import 'package:qurafy_app/features/habit_tracker/presentation/widgets/prayer_checklist.dart';
 
+import '../../../../support/localized_test_app.dart';
+
 void main() {
-  Widget buildApp(Widget child) => MaterialApp(
-    theme: QurafyTheme.light,
-    home: Scaffold(body: child),
-  );
+  Widget buildApp(Widget child) =>
+      localizedTestApp(Scaffold(body: child), theme: QurafyTheme.light);
 
   Habit prayer(DateTime? scheduledAt) => Habit(
     id: 'subuh',

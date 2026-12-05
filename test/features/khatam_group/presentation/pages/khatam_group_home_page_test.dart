@@ -1,3 +1,5 @@
+import '../../../../support/localized_test_app.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -79,12 +81,12 @@ void main() {
   Future<void> pump(WidgetTester tester) async {
     final entitlements = buildEntitlementCubit(FakeSubscriptionRepository());
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: BlocProvider<EntitlementCubit>.value(
+      localizedTestApp(
+        BlocProvider<EntitlementCubit>.value(
           value: entitlements,
           child: const KhatamGroupHomePage(),
         ),
+        theme: QurafyTheme.light,
       ),
     );
     await tester.pumpAndSettle();
