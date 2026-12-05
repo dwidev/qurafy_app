@@ -26,7 +26,10 @@ sealed class ScanQrOutcome {
 class ScanQrJoined extends ScanQrOutcome {
   final KhatamGroup group;
 
-  const ScanQrJoined(this.group);
+  /// Pesan sekali-pakai dari hasil gabung (mis. porsi dihitung ulang).
+  final String? message;
+
+  const ScanQrJoined(this.group, {this.message});
 }
 
 /// Pengguna memilih jalur "Masukkan kode manual" — pemanggil yang membuka
@@ -167,8 +170,8 @@ class _ScanQrPageState extends State<ScanQrPage>
       listener: (context, state) {
         if (!mounted) return;
         switch (state) {
-          case MyGroupLoaded(:final group):
-            Navigator.of(context).pop(ScanQrJoined(group));
+          case MyGroupLoaded(:final group, :final message):
+            Navigator.of(context).pop(ScanQrJoined(group, message: message));
           case MyGroupFailure(:final message, :final code):
             // Gagal gabung (kode kedaluwarsa, grup penuh, dst.): tampilkan dan
             // buka lagi pemindaian supaya user bisa mencoba QR lain.

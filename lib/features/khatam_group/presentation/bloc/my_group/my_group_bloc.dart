@@ -14,6 +14,7 @@ import '../../../domain/usecases/join_group_use_case.dart';
 import '../../../domain/usecases/leave_group_use_case.dart';
 import 'my_group_event.dart';
 import 'my_group_state.dart';
+import '../../l10n/khatam_group_labels.dart';
 
 /// BLoC tab "Bareng": satu grup milik pengguna (atau kosong).
 ///
@@ -37,6 +38,7 @@ class MyGroupBloc extends Bloc<MyGroupEvent, MyGroupState> {
     on<SeedMyGroup>(_onSeed);
     on<JoinGroupEvent>(_onJoin);
     on<LeaveGroupEvent>(_onLeave);
+    on<ClearMyGroupMessage>(_onClearMessage);
   }
 
   Future<void> _onLoad(LoadMyGroup event, Emitter<MyGroupState> emit) async {
@@ -107,7 +109,7 @@ class MyGroupBloc extends Bloc<MyGroupEvent, MyGroupState> {
   }
 
   void _onSeed(SeedMyGroup event, Emitter<MyGroupState> emit) {
-    emit(MyGroupLoaded(group: event.group));
+    emit(MyGroupLoaded(group: event.group, message: event.message));
   }
 
   Future<void> _onJoin(JoinGroupEvent event, Emitter<MyGroupState> emit) async {
@@ -122,7 +124,13 @@ class MyGroupBloc extends Bloc<MyGroupEvent, MyGroupState> {
       (failure) =>
           emit(MyGroupFailure(message: failure.message, code: failure.code)),
       (joined) => emit(
-        MyGroupLoaded(group: joined.group),
+        MyGroupLoaded(
+          group: joined.group,
+          // Snackbar netral tanpa push bila pembagian porsi dihitung ulang.
+          message: joined.portionsRecalculated
+              ? KhatamGroupMessage.portionsRecalculated
+              : null,
+        ),
       ),
     );
   }
@@ -147,6 +155,13 @@ class MyGroupBloc extends Bloc<MyGroupEvent, MyGroupState> {
       ),
       (_) => emit(const MyGroupEmpty()),
     );
+  }
+
+  void _onClearMessage(ClearMyGroupMessage event, Emitter<MyGroupState> emit) {
+    final current = state;
+    if (current is MyGroupLoaded && current.message != null) {
+      emit(current.copyWith(clearMessage: true));
+    }
   }
 
   KhatamGroup? _currentGroup() {

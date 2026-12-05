@@ -15,6 +15,14 @@ import '../l10n/khatam_group_labels.dart';
 /// Panjang kode undangan (`docs/api-contract.md` §3.20.7): 6 karakter base32.
 const int _codeLength = kInviteCodeLength;
 
+/// Hasil gabung dari [JoinByCodeDialog]: grup + pesan sekali-pakai.
+class JoinByCodeResult {
+  final KhatamGroup group;
+  final String? message;
+
+  const JoinByCodeResult(this.group, {this.message});
+}
+
 /// Dialog "Gabung dengan kode" (`docs` §5).
 ///
 /// Pengguna mengetik **kode unik** grup (6 karakter base32, mis. `A2B3C4`) pada
@@ -36,8 +44,8 @@ class JoinByCodeDialog extends StatefulWidget {
 
   /// Menampilkan dialog dan mengembalikan grup yang diikuti, atau `null` bila
   /// dibatalkan.
-  static Future<KhatamGroup?> show(BuildContext context) {
-    return showDialog<KhatamGroup>(
+  static Future<JoinByCodeResult?> show(BuildContext context) {
+    return showDialog<JoinByCodeResult>(
       context: context,
       builder: (_) => BlocProvider(
         create: (_) => GetIt.I<MyGroupBloc>(),
@@ -103,8 +111,9 @@ class _JoinByCodeDialogState extends State<JoinByCodeDialog> {
       listener: (context, state) {
         if (!mounted) return;
         switch (state) {
-          case MyGroupLoaded(:final group):
-            Navigator.of(context).pop(group);
+          case MyGroupLoaded(:final group, :final message):
+            Navigator.of(context)
+                .pop(JoinByCodeResult(group, message: message));
           case MyGroupFailure(:final message, :final code):
             setState(() {
               _isSubmitting = false;

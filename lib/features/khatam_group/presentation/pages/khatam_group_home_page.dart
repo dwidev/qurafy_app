@@ -65,6 +65,19 @@ class _KhatamGroupHomeView extends StatelessWidget {
   void _reload(BuildContext context) =>
       context.read<MyGroupBloc>().add(const RefreshMyGroup());
 
+  /// Teruskan grup hasil gabung beserta pesan sekali-pakainya ke state tab.
+  /// Toast pesan ditampilkan listener; toast "berhasil gabung" dilewati agar
+  /// tak langsung menimpa pesan itu (toast hanya satu pada satu waktu).
+  void _seedJoined(BuildContext context, KhatamGroup group, String? message) {
+    context.read<MyGroupBloc>().add(SeedMyGroup(group, message: message));
+    if (message == null) {
+      QfSnackBar.success(
+        context,
+        context.l10n.khatamGroupJoinedSnack(group.name),
+      );
+    }
+  }
+
   Future<void> _createGroup(BuildContext context) async {
     final group = await CreateGroupPage.show(context);
     if (group == null || !context.mounted) return;
@@ -79,13 +92,9 @@ class _KhatamGroupHomeView extends StatelessWidget {
   }
 
   Future<void> _joinByCode(BuildContext context) async {
-    final group = await JoinByCodeDialog.show(context);
-    if (group == null || !context.mounted) return;
-    _reload(context);
-    QfSnackBar.success(
-      context,
-      context.l10n.khatamGroupJoinedSnack(group.name),
-    );
+    final result = await JoinByCodeDialog.show(context);
+    if (result == null || !context.mounted) return;
+    _seedJoined(context, result.group, result.message);
   }
 
   /// Pindai QR → langsung konfirmasi grup tanpa lewat dialog kode, karena QR
@@ -95,12 +104,8 @@ class _KhatamGroupHomeView extends StatelessWidget {
     final outcome = await ScanQrPage.show(context);
     if (!context.mounted) return;
     switch (outcome) {
-      case ScanQrJoined(:final group):
-        _reload(context);
-        QfSnackBar.success(
-          context,
-          context.l10n.khatamGroupJoinedSnack(group.name),
-        );
+      case ScanQrJoined(:final group, :final message):
+        _seedJoined(context, group, message);
       case ScanQrManualRequested():
         await _joinByCode(context);
       case null:
@@ -110,7 +115,18 @@ class _KhatamGroupHomeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<MyGroupBloc, MyGroupState>(
+    return BlocConsumer<MyGroupBloc, MyGroupState>(
+      // Hanya transisi ke pesan baru; listener langsung mengirim clear sehingga
+      // rebuild berikutnya tak memunculkan toast lagi.
+      listenWhen: (_, next) => next is MyGroupLoaded && next.message != null,
+      listener: (context, state) {
+        if (state is! MyGroupLoaded || state.message == null) return;
+        QfSnackBar.show(
+          context,
+          localizedKhatamGroupMessage(context.l10n, state.message!),
+        );
+        context.read<MyGroupBloc>().add(const ClearMyGroupMessage());
+      },
       builder: (context, state) {
         final group = switch (state) {
           MyGroupLoaded(:final group) => group,

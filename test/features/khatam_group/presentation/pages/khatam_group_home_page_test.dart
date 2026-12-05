@@ -11,10 +11,26 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_archive_summary.dart';
+import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/create_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/get_my_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/group_history_use_cases.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/group_invitation_use_cases.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_detail_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_relay_slots_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/delete_group_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/group_invite_use_cases.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/regenerate_group_relay_slots_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/restore_group_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/set_group_consent_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/start_group_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/take_relay_slot_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/update_group_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_changed_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_session_created_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/services/relay_slot_take_notifier.dart';
+import 'package:qurafy_app/features/khatam_group/presentation/bloc/group_detail/group_detail_bloc.dart';
+import 'package:qurafy_app/features/khatam_group/presentation/bloc/manage_invite/manage_invite_bloc.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/join_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/leave_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/history/group_history_bloc.dart';
@@ -62,6 +78,36 @@ void main() {
     );
     sl.registerFactory<GroupHistoryBloc>(
       () => GroupHistoryBloc(GetGroupHistoryUseCase(repo)),
+    );
+  }
+
+  /// Blok yang dibaca `KhatamGroupStage` saat tab menampilkan grup (bukan
+  /// layar pembuka) — grup belum dimulai agar cukup lobby, tanpa detail penuh.
+  void registerGroupStage(FakeKhatamGroupRepository repo) {
+    sl.registerFactoryParam<GroupDetailBloc, String, void>(
+      (groupId, _) => GroupDetailBloc(
+        groupId,
+        GetGroupDetailUseCase(repo),
+        GetGroupRelaySlotsUseCase(repo),
+        StartGroupUseCase(repo),
+        TakeRelaySlotUseCase(repo),
+        RegenerateGroupRelaySlotsUseCase(repo),
+        UpdateGroupUseCase(repo),
+        SetGroupConsentUseCase(repo),
+        RestoreGroupUseCase(repo),
+        DeleteGroupUseCase(repo),
+        RelaySlotTakeNotifier(),
+        WatchGroupSessionCreatedUseCase(repo),
+        WatchGroupChangedUseCase(repo),
+      ),
+    );
+    sl.registerFactoryParam<ManageInviteBloc, String, void>(
+      (groupId, _) => ManageInviteBloc(
+        groupId,
+        GetGroupInviteUseCase(repo),
+        CloseGroupInviteUseCase(repo),
+        ReopenGroupInviteUseCase(repo),
+      ),
     );
   }
 
@@ -177,4 +223,97 @@ void main() {
       expect(repo.getHistoryCalls, greaterThan(historyBefore));
     },
   );
+
+  /// Toast "porsi dihitung ulang" dari `MyGroupLoaded.message`.
+  const portionsToast = 'Pembagian porsi diperbarui.';
+
+  testWidgets('join dengan porsi dihitung ulang → toast sekali', (
+    tester,
+  ) async {
+    final repo = FakeKhatamGroupRepository()
+      ..joinResult = JoinGroupResult(
+        group: sampleGroup(isStarted: false),
+        portionsRecalculated: true,
+      );
+    register(repo);
+    registerGroupStage(repo);
+    await pump(tester);
+
+    final bloc = BlocProvider.of<MyGroupBloc>(
+      tester.element(find.text('Buat grup baru')),
+    );
+    bloc.add(const JoinGroupEvent(code: 'A2B3C4'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(portionsToast), findsOneWidget);
+    // Listener langsung mengirim clear → pesan tidak menetap di state.
+    expect((bloc.state as MyGroupLoaded).message, isNull);
+
+    // Setelah toast habis, rebuild/muat ulang tidak memunculkannya lagi.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text(portionsToast), findsNothing);
+
+    repo.myGroup = sampleGroup(isStarted: false);
+    bloc.add(const RefreshMyGroup());
+    await tester.pumpAndSettle();
+    expect(find.text(portionsToast), findsNothing);
+    expect((bloc.state as MyGroupLoaded).message, isNull);
+  });
+
+  testWidgets('gabung lewat kode di layar pembuka → toast porsi muncul', (
+    tester,
+  ) async {
+    final repo = FakeKhatamGroupRepository()
+      ..joinResult = JoinGroupResult(
+        group: sampleGroup(isStarted: false),
+        portionsRecalculated: true,
+      );
+    register(repo);
+    registerGroupStage(repo);
+    await pump(tester);
+
+    await scrollTo(tester, find.text('Masukkan kode'));
+    await tester.tap(find.text('Masukkan kode'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'A2B3C4');
+    await tester.pumpAndSettle();
+
+    expect(find.text(portionsToast), findsOneWidget);
+  });
+
+  testWidgets('join tanpa hitung ulang → tanpa toast porsi', (tester) async {
+    final repo = FakeKhatamGroupRepository()
+      ..joinResult = JoinGroupResult(
+        group: sampleGroup(isStarted: false),
+        portionsRecalculated: false,
+      );
+    register(repo);
+    registerGroupStage(repo);
+    await pump(tester);
+
+    final bloc = BlocProvider.of<MyGroupBloc>(
+      tester.element(find.text('Buat grup baru')),
+    );
+    bloc.add(const JoinGroupEvent(code: 'A2B3C4'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(portionsToast), findsNothing);
+    expect((bloc.state as MyGroupLoaded).message, isNull);
+  });
+
+  testWidgets('grup yang sudah ada (state dipulihkan) → tanpa toast porsi', (
+    tester,
+  ) async {
+    final repo = FakeKhatamGroupRepository()
+      ..myGroup = sampleGroup(isStarted: false);
+    register(repo);
+    registerGroupStage(repo);
+    await pump(tester);
+
+    expect(find.text(portionsToast), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text(portionsToast), findsNothing);
+  });
 }
