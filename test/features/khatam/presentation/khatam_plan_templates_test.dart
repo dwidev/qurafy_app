@@ -51,14 +51,17 @@ void main() {
       }
     });
 
-    test('subtitle menyebut durasi dan porsi harian yang dihitung form', () async {
-      final l10n = await AppLocalizations.delegate.load(const Locale('id'));
-      for (final t in KhatamPlanTemplate.all) {
-        final subtitle = t.subtitleFor(l10n);
-        expect(subtitle, contains('${t.durationDays} hari'));
-        expect(subtitle, contains('halaman per hari'));
-      }
-    });
+    test(
+      'subtitle menyebut durasi dan porsi harian yang dihitung form',
+      () async {
+        final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+        for (final t in KhatamPlanTemplate.all) {
+          final subtitle = t.subtitleFor(l10n);
+          expect(subtitle, contains('${t.durationDays} days'));
+          expect(subtitle, contains('pages a day'));
+        }
+      },
+    );
 
     test('nama tidak menjanjikan tempo yang tidak bisa dipenuhi', () {
       // Pelajaran dari "One Day One Ayat": 30 juz dalam 365 hari sebenarnya
