@@ -50,6 +50,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('milestone-badge-streak_10')));
     await tester.pumpAndSettle();
 
-    expect(find.text('10 hari streak'), findsWidgets);
+    expect(find.text('Streak 10 hari'), findsWidgets);
   });
 }

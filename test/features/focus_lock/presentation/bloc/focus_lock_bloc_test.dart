@@ -187,7 +187,7 @@ void main() {
     act: (bloc) => bloc.add(const FocusLockApplyRequested()),
     expect: () => [
       const FocusLockLoading(),
-      const FocusLockFailure('Izin ditolak.'),
+      const FocusLockFailure('Izin ditolak.', code: 'AUTH_DENIED'),
     ],
   );
 

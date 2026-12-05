@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/subscription_plan.dart';
@@ -15,6 +16,7 @@ import 'package:qurafy_app/features/subscription/presentation/pages/subscription
 import 'package:qurafy_app/features/subscription/presentation/widgets/plan_price_placeholder.dart';
 
 import '../../helpers/entitlement_test_helpers.dart';
+import '../../../../helpers/test_locale_cubit.dart';
 
 /// Repository palsu untuk menguji katalog dan entitlement tanpa jaringan.
 class _FakeRepository implements SubscriptionRepository {
@@ -121,8 +123,11 @@ Future<_FakeRepository> _pump(
   });
 
   await tester.pumpWidget(
-    BlocProvider<EntitlementCubit>.value(
-      value: entitlementCubit,
+    MultiBlocProvider(
+      providers: [
+        BlocProvider<EntitlementCubit>.value(value: entitlementCubit),
+        BlocProvider<LocaleCubit>.value(value: buildTestLocaleCubit()),
+      ],
       child: MaterialApp(
         locale: const Locale('id'),
         supportedLocales: AppLocalizations.supportedLocales,
@@ -274,9 +279,12 @@ void main() {
         ),
       );
 
-      expect(find.text('Gagal memuat paket'), findsOneWidget);
-      expect(find.text('Server sedang sibuk'), findsOneWidget);
-      expect(find.text('Coba lagi'), findsOneWidget);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(SubscriptionPlansPage)),
+      );
+      expect(find.text(l10n.errorServerTitle), findsOneWidget);
+      expect(find.text(l10n.errorServerSubtitle), findsOneWidget);
+      expect(find.text(l10n.commonRetry), findsOneWidget);
     });
 
     testWidgets('retry reloads the catalog and renders it', (tester) async {
@@ -288,17 +296,20 @@ void main() {
           statusCode: 500,
         ),
       );
-      expect(find.text('Gagal memuat paket'), findsOneWidget);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(SubscriptionPlansPage)),
+      );
+      expect(find.text(l10n.errorServerTitle), findsOneWidget);
       expect(repository.getPlansCalls, 1);
 
       repository.plansError = null;
       repository.plans = [_freePlan(), _monthlyPlan()];
 
-      await tester.tap(find.text('Coba lagi'));
+      await tester.tap(find.text(l10n.commonRetry));
       await tester.pumpAndSettle();
 
       expect(repository.getPlansCalls, 2);
-      expect(find.text('Gagal memuat paket'), findsNothing);
+      expect(find.text(l10n.errorServerTitle), findsNothing);
       expect(find.text('Qurafy Pro Bulanan'), findsOneWidget);
     });
   });
