@@ -61,6 +61,23 @@ Gerbang fase 1:
 - Uji manual di device: login/logout, mode pesawat, buka Reader, share kartu, alarm sholat, ganti bahasa id/en.
 - Naikkan `version:` di `pubspec.yaml` (checklist rilis §1).
 
+## Urutan pengerjaan satu per satu (diputuskan 5 Des 2026)
+
+Satu item selesai dan merge dulu, baru item berikutnya dimulai. Tidak ada dua item berjalan bersamaan, supaya PR kecil, konflik minim, dan tiap perubahan bisa dinilai sendiri.
+
+| Urutan | Item | Alasan ada di posisi ini |
+|---|---|---|
+| 1 | 1.2 lalu 1.1 (test suite) | Sedang berjalan. Semua item lain lebih aman dikerjakan setelah suite hijau, karena test adalah satu-satunya cara memastikan perubahan kecil tidak merusak yang lain |
+| 2 | 1.3 Zikir persist | Kehilangan data user, perubahan paling kecil dan terisolasi |
+| 3 | 1.7 `tryParse` tanggal | Crash layar karena data, dampak besar dengan diff kecil |
+| 4 | 1.5 Avatar `cacheWidth` | Memori dan jank, tidak mengubah logika |
+| 5 | 1.6 Zona waktu | Kebenaran tanggal; menyentuh interceptor jaringan |
+| 6 | 1.8 Notifikasi bahasa + 14 `localizedCopy` | Butuh 1.2 selesai karena sumber bahasanya sama |
+| 7 | 1.4 Startup | Paling berisiko: mengubah urutan inisialisasi `main.dart`, butuh uji manual perangkat |
+| 8 | 2.1–2.4 | Housekeeping, tidak menghalangi rilis |
+
+Aturan per item: satu PR, `flutter analyze` bersih, test pada scope yang berubah hijau, dan laporan singkat berisi sebab perubahan. Merge hanya setelah owner melihat hasilnya bila item menyentuh perilaku user.
+
 ## Fase 2 — Setelah rilis (target: 1 hari, bisa dicicil)
 
 | # | Tugas | Catatan |
