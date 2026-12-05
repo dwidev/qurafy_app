@@ -10,11 +10,13 @@ Status dokumen: rencana, belum ada perbaikan yang dikerjakan.
 - **P2 = setelah rilis.** Tidak menghalangi, tapi mudah dikerjakan sambil menyentuh area yang sama.
 - Setiap fase punya **gerbang**: syarat yang harus hijau sebelum lanjut.
 
+Catatan: API produksi memang belum disediakan. Itu bukan cacat kode, jadi statusnya keputusan rilis (0.1), bukan perbaikan. Yang tetap wajib di kode adalah 0.2 — memastikan build prod tidak bisa lahir dengan konfigurasi kosong.
+
 ## Fase 0 — Blocker (target: 1–2 hari kerja, di luar perbaikan DNS)
 
 | # | Tugas | File | Perkiraan | Selesai bila |
 |---|---|---|---|---|
-| 0.1 | Pasang DNS + API produksi, uji `/healthz` | infra (bukan repo) | luar kode | `curl https://api.qurafy.site/healthz` → 200 |
+| 0.1 | **Keputusan rilis, bukan bug:** API prod memang belum ada | infra (bukan repo) | — | Ada keputusan tertulis: tunda rilis sampai API prod siap, atau rilis dengan backend yang sudah ada (UAT) dan terima risikonya |
 | 0.2 | Gagalkan build prod bila konfigurasi kosong | `android/app/build.gradle.kts` (dekat pemeriksaan keystore), `lib/core/constants/app_env.dart` | 0,5 jam | `--flavor prod` tanpa `.env.prod` gagal build dengan pesan jelas |
 | 0.3 | Sembunyikan entri Mode Hafalan sampai backend siap | `lib/features/home/presentation/widgets/dashboard_shortcut_menu.dart` | 1 jam | Menu tidak menampilkan Hifz; route tetap ada untuk pengembangan |
 | 0.4 | Sesi berakhir → kembali ke layar masuk | `lib/core/network/auth_interceptor.dart`, `lib/features/auth/presentation/bloc/` | 0,5 hari | Refresh gagal memicu logout terlihat, bukan error tersebar |
@@ -67,4 +69,5 @@ Gerbang fase 1:
 ## Risiko rencana
 
 - 1.1 dan 1.2 saling bergantung; estimasi bisa melebar bila ternyata banyak test menguji perilaku yang memang sengaja berubah (mis. default bahasa Inggris).
-- 0.1 bergantung pada pihak di luar repo (DNS, server produksi), jadi bisa jadi penentu tanggal rilis.
+- 0.1 bisa menjadi penentu tanggal rilis: selama API prod belum ada, build prod hanya bisa diuji terhadap backend UAT — dan itu keputusan produk, bukan pekerjaan teknis.
+- Tanpa API prod, rilis ke Play hanya mungkin bila backend yang dipakai memang sudah dilindungi TLS, punya kapasitas, dan disetujui untuk melayani user publik. Kalau tidak, fase 0 dan 1 bisa selesai tetapi rilis tetap menunggu infra.
