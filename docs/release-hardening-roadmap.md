@@ -87,6 +87,7 @@ Aturan per item: satu PR, `flutter analyze` bersih, test pada scope yang berubah
 | 2.1 | Hapus `StorageKeys.tokenExpiresAt` atau pakai untuk cek kedaluwarsa proaktif | Sekarang ditulis, tidak pernah dibaca |
 | 2.2 | Bersihkan rekaman hifz di folder temp | `hifz_recitation_<timestamp>.m4a` tidak pernah dihapus |
 | 2.3 | Ketatkan `QurafyInMemoryCacheManager.get<T>` | Cast buta melempar `TypeError` bila tipe berbeda |
+| 2.6 | Tampilkan snackbar saat porsi grup dibagikan ulang | `MyGroupLoaded.message` sekarang dihapus karena tidak ada widget yang membacanya. Niat fiturnya tetap: kunci `khatamGroup:portionsRecalculated` sudah ada dan tinggal ditampilkan di `khatam_group_home_page` |
 | 2.4 | Tinjau 9 `catch (_) {}` | Khususnya `home_screen.dart:102` yang menelan error Bloc |
 
 ## Urutan yang disarankan
