@@ -30,7 +30,7 @@ void main() {
     await tester.drag(find.text('Tilawah'), const Offset(-220.0, 0));
     await tester.pumpAndSettle();
 
-    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Ubah'), findsOneWidget);
     expect(find.text('Pin'), findsOneWidget);
     expect(find.text('Hapus'), findsOneWidget);
     await tester.tap(find.text('Pin'));
@@ -38,7 +38,7 @@ void main() {
 
     await tester.drag(find.text('Tilawah'), const Offset(-220.0, 0));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Edit'));
+    await tester.tap(find.text('Ubah'));
     expect(edited, 1);
   });
 }

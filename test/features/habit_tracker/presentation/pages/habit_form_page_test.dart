@@ -29,7 +29,7 @@ void main() {
 
     final pills = tester.widgetList<QfPill>(find.byType(QfPill)).toList();
     expect(
-      pills.any((p) => p.label == 'Pagi & petang' && p.isSelected),
+      pills.any((p) => p.label == 'pagi & petang' && p.isSelected),
       isTrue,
     );
     expect(pills.any((p) => p.label == 'Pagi' && p.isSelected), isFalse);
@@ -55,7 +55,7 @@ void main() {
 
     final pills = tester.widgetList<QfPill>(find.byType(QfPill)).toList();
     expect(
-      pills.where((p) => p.label == 'Setelah Subuh').single.isSelected,
+      pills.where((p) => p.label == 'setelah subuh').single.isSelected,
       isTrue,
     );
     expect(

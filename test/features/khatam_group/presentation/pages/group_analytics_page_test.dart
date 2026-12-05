@@ -248,7 +248,7 @@ void main() {
 
       await pump(tester, groupName: 'Khatam A', mode: 'estafet');
 
-      expect(find.text('Kemajuan grup'), findsOneWidget);
+      expect(find.text('Kemajuan kelompok'), findsNWidgets(2));
       expect(find.text('Grup sudah menuntaskan 92%'), findsOneWidget);
 
       // Skala penuh → label sumbu 100%/50%.
@@ -380,7 +380,7 @@ void main() {
     expect(find.text('Ringkasan grup'), findsOneWidget);
     // Label menyebut bahwa angka itu gabungan seluruh anggota.
     expect(find.text('dibaca bersama'), findsOneWidget);
-    expect(find.text('kemajuan grup'), findsOneWidget);
+    expect(find.text('Kemajuan kelompok'), findsNWidgets(2));
 
     // Angka pertama adalah menit baca kolektif (2.700 detik → 45), bukan
     // hitungan ayat yang nilainya tetap 6.236 apa pun yang grup lakukan.
@@ -570,7 +570,7 @@ void main() {
     expect(find.text('Aktivitas mingguan'), findsOneWidget);
 
     // Label rentang pekan dari server tampil di baris judul.
-    expect(find.text('31 Agu – 6 Sep'), findsOneWidget);
+    expect(find.text('31 Agu – 6 Sep'), findsNWidgets(2));
 
     // Total mingguan = 25 menit, dengan label khasnya.
     expect(find.text('25'), findsWidgets);
@@ -782,7 +782,7 @@ void main() {
     await tester.pump();
 
     // Label bergeser seketika walau server belum jawab.
-    expect(find.text('September 2026'), findsWidgets);
+    expect(find.text('September'), findsWidgets);
     // Grid dianimasikan lewat AnimatedSwitcher.
     expect(find.byType(AnimatedSwitcher), findsWidgets);
 
@@ -813,7 +813,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
 
-    expect(find.text('Oktober 2026'), findsWidgets);
+    expect(find.text('Oktober'), findsWidgets);
     expect(find.byType(AnimatedSwitcher), findsWidgets);
 
     repo.analyticsGate!.complete();

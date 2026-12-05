@@ -106,7 +106,7 @@ void main() {
     expect(find.byType(ImageFiltered), findsNothing);
   });
 
-  testWidgets('baris pemanggil sendiri → badge "Anda"', (tester) async {
+  testWidgets('baris pemanggil sendiri → badge "Kamu"', (tester) async {
     await tester.pumpWidget(
       _wrap(
         GroupMemberTile(
@@ -116,10 +116,10 @@ void main() {
       ),
     );
 
-    expect(find.text('Anda'), findsOneWidget);
+    expect(find.text('Kamu'), findsOneWidget);
   });
 
-  testWidgets('baris anggota lain → tanpa badge "Anda"', (tester) async {
+  testWidgets('baris anggota lain → tanpa badge "Kamu"', (tester) async {
     await tester.pumpWidget(
       _wrap(
         GroupMemberTile(
@@ -129,7 +129,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Anda'), findsNothing);
+    expect(find.text('Kamu'), findsNothing);
   });
 
   testWidgets('progress bar kecil tampil saat progres terlihat', (

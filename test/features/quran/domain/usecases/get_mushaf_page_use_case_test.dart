@@ -45,7 +45,7 @@ void main() {
     expect(result.isLeft(), true);
     result.fold((failure) {
       expect(failure, isA<ServerFailure>());
-      expect(failure.code, 'INVALID_REQUEST');
+      expect(failure.code, 'QURAN_PAGE_OUT_OF_RANGE');
     }, (_) => fail('Should fail'));
     verifyNever(() => repository.getMushafPage(any()));
   });
@@ -56,7 +56,7 @@ void main() {
     expect(result.isLeft(), true);
     result.fold((failure) {
       expect(failure, isA<ServerFailure>());
-      expect(failure.code, 'INVALID_REQUEST');
+      expect(failure.code, 'QURAN_PAGE_OUT_OF_RANGE');
     }, (_) => fail('Should fail'));
     verifyNever(() => repository.getMushafPage(any()));
   });

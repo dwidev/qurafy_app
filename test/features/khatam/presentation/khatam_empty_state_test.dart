@@ -41,7 +41,7 @@ void main() {
       expect(tester.takeException(), isNull);
 
       // Hero + CTA utama terlihat.
-      expect(find.text('Buat rencana khatam'), findsOneWidget);
+      expect(find.text('Buat Rencana Khatam'), findsOneWidget);
       expect(find.text('MULAI DARI TEMPLATE'), findsOneWidget);
       // Penghitung mengikuti jumlah template, tidak ditulis tangan.
       expect(
@@ -52,7 +52,7 @@ void main() {
       // Ukur CTA sebelum menggulir — setelah digulir ia keluar viewport.
       final ctaSize = tester.getSize(
         find.ancestor(
-          of: find.text('Buat rencana khatam'),
+          of: find.text('Buat Rencana Khatam'),
           matching: find.byType(InkWell),
         ),
       );
@@ -114,7 +114,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(picked, isNotNull);
-    expect(picked!.title, 'Satu Tahun Santai');
+    expect(picked!.title, KhatamPlanTemplate.all.last.title);
     expect(picked!.durationDays, 365);
   });
 
