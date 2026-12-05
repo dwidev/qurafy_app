@@ -16,6 +16,11 @@ if [[ -n "$tag" && "v$version" != "$tag" ]]; then
   fail "tag $tag tidak cocok dengan pubspec v$version"
 fi
 
+# Satu commit hanya boleh punya satu tag rilis; kalau lebih, git describe bisa
+# memilih tag yang salah dan gate ini lolos dengan versi yang keliru.
+others="$(git tag --points-at HEAD --list 'v*' | grep -vx "v$version" || true)"
+[[ -z "$others" ]] || fail "tag lain di commit ini: $(echo $others) — satu commit satu tag rilis"
+
 # Target aplikasi (Runner + widget iOS) wajib memakai versi dari pubspec.
 # RunnerTests sengaja tidak diperiksa: versi test bundle tidak dipakai store.
 bad="$(awk '
