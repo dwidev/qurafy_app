@@ -56,7 +56,7 @@ Status konfigurasi per 27 Nov 2026 (perlu dicek ulang sebelum rilis):
   flutter test
   `
 - [ ] Secrets repo untuk build prod sudah diisi (Settings → Secrets and variables → Actions): `PROD_ENV_FILE`, `PROD_GOOGLE_SERVICES_JSON`, `PROD_KEYSTORE_BASE64`, `PROD_KEYSTORE_PASSWORD`, `PROD_KEY_ALIAS`, `PROD_KEY_PASSWORD`. Tanpa ini workflow tag gagal di langkah build.
-- [ ] Build bundle produksi — **dari tag**, bukan dari laptop. Tag `v<versi>` di commit `development` yang sudah lolos gate di atas memicu `.github/workflows/android-prod-release.yml`, yang menjalankan `tool/check_version.sh` dan build AAB dengan secrets prod. Unduh artifact AAB + `build/symbols/` dari run tersebut. Build manual hanya untuk uji lokal:
+- [ ] Build bundle produksi — **dari tag**, bukan dari laptop. Tag `v<versi>` di commit `release/x.y.z` yang sudah lolos gate di atas memicu `.github/workflows/android-prod-release.yml`, yang menjalankan `tool/check_version.sh` dan build AAB dengan secrets prod. Unduh artifact AAB + `build/symbols/` dari run tersebut. Build manual hanya untuk uji lokal:
       `bash
   flutter build appbundle --flavor prod \
     --dart-define-from-file=.env.prod \
@@ -132,7 +132,7 @@ tidak ada Play API, dan tidak ada CD.
 fastlane android uat_distribute
 
 # PROD (Play): satu-satunya jalur rilis resmi
-git tag v<versi>          # commit harus ada di development
+git tag v<versi>          # commit harus ada di release/x.y.z (atau development)
 git push origin v<versi>  # memicu build AAB prod di CI; hanya setelah konfirmasi
 # atau Actions → Android Prod — build AAB → Run workflow
 ```

@@ -7,7 +7,9 @@ name: App CI
 
 on:
   pull_request:
-    branches: [development]
+    # PR fitur masuk ke release branch selama siklus rilis; PR hotfix/doc bisa
+    # langsung ke development. Dua-duanya harus dijaga gerbang yang sama.
+    branches: [development, 'release/**']
   workflow_dispatch:
 
 concurrency:
