@@ -2354,7 +2354,7 @@ class _CalendarSummaryFooter extends StatelessWidget {
           child: _footerStat(
             context,
             '$minutes',
-            context.l10n.khatamGroupMinutesRead(minutes),
+            context.l10n.khatamGroupMinutesLabel,
           ),
         ),
         Container(width: 1, height: 26, color: colors.edgeSoft),
