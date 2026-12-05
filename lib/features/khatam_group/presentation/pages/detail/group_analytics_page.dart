@@ -1826,6 +1826,10 @@ class _InitialAvatar extends StatelessWidget {
 
     const size = 36.0;
     final imageUrl = member.image;
+    // Decode di ukuran tampil × DPR: foto asli bisa ribuan piksel.
+    final cacheSize = (size * MediaQuery.devicePixelRatioOf(context))
+        .round()
+        .clamp(1, 1200);
 
     return Container(
       width: size,
@@ -1840,8 +1844,13 @@ class _InitialAvatar extends StatelessWidget {
           ? Icon(LucideIcons.eyeOff, size: 14.0, color: colors.faint)
           : (imageUrl == null || imageUrl.isEmpty)
           ? _initials(colors, typography)
-          : Image.network(
-              imageUrl,
+          : Image(
+              image: ResizeImage(
+                NetworkImage(imageUrl),
+                width: cacheSize,
+                height: cacheSize,
+                policy: ResizeImagePolicy.fit,
+              ),
               width: size,
               height: size,
               fit: BoxFit.cover,

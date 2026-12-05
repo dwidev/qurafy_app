@@ -75,6 +75,7 @@ class _AvatarCircle extends StatelessWidget {
           ? _initials(typography, colors)
           : _AvatarPhoto(
               source: source!,
+              size: size,
               fallback: _initials(typography, colors),
             ),
     );
@@ -203,16 +204,33 @@ class RelaySlotAvatar extends StatelessWidget {
 /// Foto bulat dengan fallback ke inisial bila gambar gagal dimuat.
 class _AvatarPhoto extends StatelessWidget {
   final AvatarSource source;
+  final double size;
   final Widget fallback;
 
-  const _AvatarPhoto({required this.source, required this.fallback});
+  const _AvatarPhoto({
+    required this.source,
+    required this.size,
+    required this.fallback,
+  });
 
   @override
   Widget build(BuildContext context) {
-    // `fit`/`errorBuilder` sama untuk kedua sumber; hanya penyedianya berbeda.
+    // Decode di ukuran tampil × DPR, bukan ukuran asli — foto 1000 px di
+    // bulatan 18 px memakan memori 25× lipat.
+    final cacheSize = (size * MediaQuery.devicePixelRatioOf(context))
+        .round()
+        .clamp(1, 1200);
+
+    // `fit` menahan rasio asli, jadi foto non-persegi tidak gepeng seperti
+    // `policy: exact` (setara `BoxFit.fill`). `errorBuilder` tetap sama.
     return switch (source) {
       _NetworkAvatarSource(:final url) => _Fit(
-        provider: NetworkImage(url),
+        provider: ResizeImage(
+          NetworkImage(url),
+          width: cacheSize,
+          height: cacheSize,
+          policy: ResizeImagePolicy.fit,
+        ),
         fallback: fallback,
       ),
       _AssetAvatarSource(:final assetName) => _Fit(

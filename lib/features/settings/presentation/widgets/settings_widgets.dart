@@ -184,6 +184,10 @@ class _ProfileAvatar extends StatelessWidget {
 
     final url = photo?.trim();
     final hasPhoto = url != null && url.isNotEmpty;
+    // Decode di ukuran tampil × DPR, bukan resolusi asli foto.
+    final cacheSize = (_size * MediaQuery.devicePixelRatioOf(context))
+        .round()
+        .clamp(1, 1200);
 
     return ClipRRect(
       borderRadius: _radius,
@@ -197,8 +201,13 @@ class _ProfileAvatar extends StatelessWidget {
         color: colors.ink,
         child: hasPhoto
             ? SizedBox.expand(
-                child: Image.network(
-                  url,
+                child: Image(
+                  image: ResizeImage(
+                    NetworkImage(url),
+                    width: cacheSize,
+                    height: cacheSize,
+                    policy: ResizeImagePolicy.fit,
+                  ),
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => _initials(typography, colors),
                 ),
