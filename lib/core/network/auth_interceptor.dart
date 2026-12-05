@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import '../../features/auth/data/models/auth_token_model.dart';
 import '../constants/api_endpoints.dart';
 import '../monitoring/alice_service.dart';
+import '../session/session_expiry_notifier.dart';
 import '../storage/secure_storage_service.dart';
 import 'basic_auth_interceptor.dart';
 import 'timezone_interceptor.dart';
@@ -22,6 +23,10 @@ import 'timezone_interceptor.dart';
 /// [Completer] yang sama, sehingga `/auth/refresh` dijamin hanya dihit sekali.
 class AuthInterceptor extends Interceptor {
   final SecureStorageService _storageService;
+
+  /// Memberi tahu app saat token dibersihkan, supaya layar yang masih terbuka
+  /// tidak terus menampilkan UI login-palsu.
+  final SessionExpiryNotifier? _sessionExpiry;
 
   /// Dio terpisah untuk menembak `/auth/refresh` DAN untuk retry request yang
   /// gagal.
@@ -43,7 +48,9 @@ class AuthInterceptor extends Interceptor {
     this._storageService,
     AliceService aliceService, [
     Dio? tokenDio,
-  ]) : _tokenDio = tokenDio ?? _buildDio(aliceService);
+    SessionExpiryNotifier? sessionExpiry,
+  ]) : _tokenDio = tokenDio ?? _buildDio(aliceService),
+       _sessionExpiry = sessionExpiry;
 
   static Dio _buildDio(AliceService aliceService) {
     final dio = Dio(
@@ -150,10 +157,19 @@ class AuthInterceptor extends Interceptor {
     return gate.future;
   }
 
+  /// Bersihkan token lalu beri tahu app.
+  ///
+  /// Dua langkah ini selalu berpasangan: token yang hilang tanpa pemberitahuan
+  /// membuat pengguna tertahan di layar yang setiap aksinya gagal.
+  Future<void> _clearSession() async {
+    await _storageService.clearTokens();
+    _sessionExpiry?.notify();
+  }
+
   Future<String?> _performRefresh() async {
     final refreshToken = await _storageService.getRefreshToken();
     if (refreshToken == null || refreshToken.isEmpty) {
-      await _storageService.clearTokens();
+      await _clearSession();
       return null;
     }
 
@@ -164,7 +180,7 @@ class AuthInterceptor extends Interceptor {
       );
 
       if (refreshResponse.statusCode != 200 || refreshResponse.data == null) {
-        await _storageService.clearTokens();
+        await _clearSession();
         return null;
       }
 
@@ -175,7 +191,7 @@ class AuthInterceptor extends Interceptor {
 
       final tokenModel = AuthTokenModel.fromJson(payload);
       if (tokenModel.accessToken.isEmpty) {
-        await _storageService.clearTokens();
+        await _clearSession();
         return null;
       }
 
@@ -189,7 +205,7 @@ class AuthInterceptor extends Interceptor {
 
       return tokenModel.accessToken;
     } catch (_) {
-      await _storageService.clearTokens();
+      await _clearSession();
       return null;
     }
   }
