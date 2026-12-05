@@ -84,10 +84,13 @@ class CreateGroupEvent extends MyGroupEvent {
 class SeedMyGroup extends MyGroupEvent {
   final KhatamGroup group;
 
-  const SeedMyGroup(this.group);
+  /// Pesan sekali-pakai dari aksi yang menghasilkan grup ini (mis. gabung).
+  final String? message;
+
+  const SeedMyGroup(this.group, {this.message});
 
   @override
-  List<Object?> get props => [group];
+  List<Object?> get props => [group, message];
 }
 
 /// Gabung grup lewat kode.
@@ -109,3 +112,7 @@ class LeaveGroupEvent extends MyGroupEvent {
   const LeaveGroupEvent();
 }
 
+/// Bersihkan pesan sekali-pakai (snackbar).
+class ClearMyGroupMessage extends MyGroupEvent {
+  const ClearMyGroupMessage();
+}

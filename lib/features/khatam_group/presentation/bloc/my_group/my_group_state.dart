@@ -24,20 +24,33 @@ class MyGroupEmpty extends MyGroupState {
 class MyGroupLoaded extends MyGroupState {
   final KhatamGroup group;
 
+  /// Pesan sekali-pakai (mis. "Pembagian porsi diperbarui.").
+  final String? message;
+
   /// Apakah ada aksi yang sedang berjalan (create/join/leave).
   final bool isSubmitting;
 
-  const MyGroupLoaded({required this.group, this.isSubmitting = false});
+  const MyGroupLoaded({
+    required this.group,
+    this.message,
+    this.isSubmitting = false,
+  });
 
-  MyGroupLoaded copyWith({KhatamGroup? group, bool? isSubmitting}) {
+  MyGroupLoaded copyWith({
+    KhatamGroup? group,
+    String? message,
+    bool clearMessage = false,
+    bool? isSubmitting,
+  }) {
     return MyGroupLoaded(
       group: group ?? this.group,
+      message: clearMessage ? null : (message ?? this.message),
       isSubmitting: isSubmitting ?? this.isSubmitting,
     );
   }
 
   @override
-  List<Object?> get props => [group, isSubmitting];
+  List<Object?> get props => [group, message, isSubmitting];
 }
 
 /// Pemuatan/aksi gagal.
