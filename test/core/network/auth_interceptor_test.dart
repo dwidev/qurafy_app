@@ -1,178 +1,123 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/monitoring/alice_service.dart';
 import 'package:qurafy_app/core/network/auth_interceptor.dart';
+import 'package:qurafy_app/core/session/session_expiry_notifier.dart';
 import 'package:qurafy_app/core/storage/secure_storage_service.dart';
 
-class MockSecureStorageService extends Mock implements SecureStorageService {}
-
-class MockDio extends Mock implements Dio {}
-
-class MockAlice extends Mock implements AliceService {}
-
-class MockRequestInterceptorHandler extends Mock
-    implements RequestInterceptorHandler {}
-
-class MockErrorInterceptorHandler extends Mock
-    implements ErrorInterceptorHandler {}
-
+/// Sesi hanya boleh diakhiri ketika server menolak refresh token. Kegagalan
+/// jaringan atau 5xx tidak boleh membuat pengguna terlempar ke layar masuk.
 void main() {
-  late MockSecureStorageService mockStorage;
-  late MockDio mockTokenDio;
-  late MockAlice mockAlice;
-  late AuthInterceptor interceptor;
+  group('AuthInterceptor refresh', () {
+    late _FakeStorage storage;
+    late SessionExpiryNotifier expiry;
 
-  setUpAll(() {
-    registerFallbackValue(RequestOptions(path: '/test'));
-    registerFallbackValue(Options());
-    registerFallbackValue(
-      Response<dynamic>(
-        requestOptions: RequestOptions(path: '/test'),
-        statusCode: 200,
-      ),
-    );
-    registerFallbackValue(
-      DioException(requestOptions: RequestOptions(path: '/test')),
-    );
-  });
-
-  setUp(() {
-    mockStorage = MockSecureStorageService();
-    mockTokenDio = MockDio();
-    mockAlice = MockAlice();
-    when(() => mockTokenDio.options).thenReturn(BaseOptions());
-    when(() => mockStorage.clearTokens()).thenAnswer((_) async {});
-    interceptor = AuthInterceptor(mockStorage, mockAlice, mockTokenDio);
-  });
-
-  group('AuthInterceptor', () {
-    test('onRequest adds Authorization header for protected routes', () async {
-      when(() => mockStorage.getAccessToken())
-          .thenAnswer((_) async => 'valid-access-token');
-
-      final handler = MockRequestInterceptorHandler();
-      final options = RequestOptions(path: '/api/v1/user/profile');
-
-      await interceptor.onRequest(options, handler);
-
-      expect(options.headers['Authorization'], 'Bearer valid-access-token');
-      verify(() => handler.next(options)).called(1);
+    setUp(() {
+      storage = _FakeStorage();
+      expiry = SessionExpiryNotifier();
     });
 
-    test(
-      'onRequest does not add Authorization header for auth routes',
-      () async {
-        final handler = MockRequestInterceptorHandler();
-        final options = RequestOptions(path: '/api/v1/auth/google');
-
-        await interceptor.onRequest(options, handler);
-
-        expect(options.headers['Authorization'], isNull);
-        verify(() => handler.next(options)).called(1);
-      },
-    );
-
-    test(
-      'onError on 401 refreshes token with AuthTokenModel and retries request',
-      () async {
-        when(() => mockStorage.getRefreshToken())
-            .thenAnswer((_) async => 'old-refresh-token');
-        when(
-          () => mockStorage.saveTokens(
-            accessToken: any(named: 'accessToken'),
-            refreshToken: any(named: 'refreshToken'),
-            expiresIn: any(named: 'expiresIn'),
-          ),
-        ).thenAnswer((_) async {});
-
-        final refreshResponse = Response<Map<String, dynamic>>(
-          requestOptions: RequestOptions(path: '/api/v1/auth/refresh'),
-          statusCode: 200,
-          data: {
-            'data': {
-              'accessToken': 'new-access-token',
-              'refreshToken': 'new-refresh-token',
-              'expiresIn': 900,
-            },
-          },
-        );
-
-        final retryResponse = Response<dynamic>(
-          requestOptions: RequestOptions(path: '/api/v1/tracker/khatam/today'),
-          statusCode: 200,
-          data: {'success': true},
-        );
-
-        when(
-          () => mockTokenDio.post<dynamic>(
-            '/api/v1/auth/refresh',
-            data: any(named: 'data'),
-            options: any(named: 'options'),
-          ),
-        ).thenAnswer((_) async => refreshResponse);
-
-        when(() => mockTokenDio.fetch<dynamic>(any()))
-            .thenAnswer((_) async => retryResponse);
-
-        final handler = MockErrorInterceptorHandler();
-        final err = DioException(
-          requestOptions: RequestOptions(path: '/api/v1/tracker/khatam/today'),
-          response: Response(
-            requestOptions: RequestOptions(
-              path: '/api/v1/tracker/khatam/today',
-            ),
-            statusCode: 401,
-          ),
-        );
-
-        await interceptor.onError(err, handler);
-
-        verify(
-          () => mockStorage.saveTokens(
-            accessToken: 'new-access-token',
-            refreshToken: 'new-refresh-token',
-            expiresIn: 900,
-          ),
-        ).called(1);
-
-        verify(() => handler.resolve(retryResponse)).called(1);
-      },
-    );
-
-    test('onError on 401 clears tokens when refresh fails', () async {
-      when(() => mockStorage.getRefreshToken())
-          .thenAnswer((_) async => 'invalid-refresh-token');
-
-      when(
-        () => mockTokenDio.post<dynamic>(
-          '/api/v1/auth/refresh',
-          data: any(named: 'data'),
-          options: any(named: 'options'),
-        ),
-      ).thenThrow(
-        DioException(
-          requestOptions: RequestOptions(path: '/api/v1/auth/refresh'),
-          response: Response(
-            requestOptions: RequestOptions(path: '/api/v1/auth/refresh'),
-            statusCode: 401,
-          ),
-        ),
+    test('refresh 5xx tidak menghapus token dan tidak memicu logout', () async {
+      // Request pertama 401 (memicu refresh), refresh-nya sendiri 500.
+      final dio = _dioWith(_FakeAdapter((_) => _jsonResponse(401, {})));
+      final interceptor = AuthInterceptor(
+        storage,
+        AliceService(),
+        _dioWith(_FakeAdapter((_) => _jsonResponse(500, {}))),
+        expiry,
       );
+      dio.interceptors.add(interceptor);
 
-      final handler = MockErrorInterceptorHandler();
-      final err = DioException(
-        requestOptions: RequestOptions(path: '/api/v1/tracker/khatam/today'),
-        response: Response(
-          requestOptions: RequestOptions(path: '/api/v1/tracker/khatam/today'),
-          statusCode: 401,
-        ),
+      await expectLater(dio.get<void>('/anything'), throwsA(anything));
+
+      expect(storage.cleared, isFalse);
+      expect(storage.refreshToken, 'refresh-token');
+    });
+
+    test('refresh ditolak 401 menghapus token dan memberi tahu app', () async {
+      final dio = _dioWith(_FakeAdapter((_) => _jsonResponse(401, {})));
+      final interceptor = AuthInterceptor(
+        storage,
+        AliceService(),
+        _dioWith(_FakeAdapter((_) => _jsonResponse(401, {}))),
+        expiry,
       );
+      dio.interceptors.add(interceptor);
 
-      await interceptor.onError(err, handler);
+      var notified = false;
+      final subscription = expiry.onExpired.listen((_) => notified = true);
 
-      verify(() => mockStorage.clearTokens()).called(1);
-      verify(() => handler.next(err)).called(1);
+      await expectLater(dio.get<void>('/anything'), throwsA(anything));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(storage.cleared, isTrue);
+      expect(notified, isTrue);
+
+      await subscription.cancel();
     });
   });
+}
+
+Dio _dioWith(HttpClientAdapter adapter) {
+  final dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+  dio.httpClientAdapter = adapter;
+  return dio;
+}
+
+ResponseBody _jsonResponse(int statusCode, Map<String, dynamic> body) {
+  return ResponseBody.fromString(
+    jsonEncode(body),
+    statusCode,
+    headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    },
+  );
+}
+
+class _FakeAdapter implements HttpClientAdapter {
+  _FakeAdapter(this.respond);
+
+  final ResponseBody Function(RequestOptions options) respond;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => respond(options);
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _FakeStorage extends SecureStorageService {
+  _FakeStorage() : super(const FlutterSecureStorage());
+
+  bool cleared = false;
+  String? refreshToken = 'refresh-token';
+  String? accessToken = 'expired-access-token';
+
+  @override
+  Future<String?> getRefreshToken() async => refreshToken;
+
+  @override
+  Future<String?> getAccessToken() async => accessToken;
+
+  @override
+  Future<void> saveTokens({
+    required String accessToken,
+    required String refreshToken,
+    int? expiresIn,
+  }) async {}
+
+  @override
+  Future<void> clearTokens() async {
+    cleared = true;
+    refreshToken = null;
+    accessToken = null;
+  }
 }

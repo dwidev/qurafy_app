@@ -19,7 +19,7 @@ Catatan: API produksi memang belum disediakan. Itu bukan cacat kode, jadi status
 | 0.1 | **Keputusan rilis, bukan bug:** API prod memang belum ada | infra (bukan repo) | — | Ada keputusan tertulis: tunda rilis sampai API prod siap, atau rilis dengan backend yang sudah ada (UAT) dan terima risikonya |
 | 0.2 | Gagalkan build prod bila konfigurasi kosong | `android/app/build.gradle.kts` (dekat pemeriksaan keystore), `lib/core/constants/app_env.dart` | 0,5 jam | `--flavor prod` tanpa `.env.prod` gagal build dengan pesan jelas |
 | 0.3 | Sembunyikan entri Mode Hafalan sampai backend siap | `lib/features/home/presentation/widgets/dashboard_shortcut_menu.dart` | 1 jam | Menu tidak menampilkan Hifz; route tetap ada untuk pengembangan |
-| 0.4 | Sesi berakhir → kembali ke layar masuk | `lib/core/network/auth_interceptor.dart`, `lib/features/auth/presentation/bloc/` | 0,5 hari | Refresh gagal memicu logout terlihat, bukan error tersebar |
+| 0.4 | Sesi berakhir → kembali ke layar masuk | `lib/core/network/auth_interceptor.dart`, `lib/features/auth/presentation/bloc/` | 0,5 hari | Refresh gagal memicu logout terlihat, bukan error tersebar. **Selesai:** termasuk perbaikan susulan — hanya 400/401/403 yang mengakhiri sesi; 5xx dan gangguan jaringan tidak menghapus token |
 | 0.5 | Beresi satu error analyze di test | `test/features/khatam/presentation/widgets/plan_timeline_header_test.dart` | 15 menit | `flutter analyze` bersih |
 | 0.6 | CI: jalankan analyze + test di setiap PR | `.github/workflows/` (workflow baru) | 2 jam | PR gagal bila analyze/test merah |
 
