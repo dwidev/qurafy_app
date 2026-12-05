@@ -36,6 +36,7 @@ Gerbang fase 0: app prod bisa dibuka dan login; `flutter analyze` bersih; workfl
 | 1.5 | `cacheWidth`/`cacheHeight` untuk avatar | Foto profil didecode penuh di lingkaran 36 px | `group_analytics_page.dart`, `home_screen.dart`, `settings_widgets.dart` | 0,5 hari |
 | 1.6 | Segarkan zona waktu saat berubah | `_cachedTimezone` statis seumur proses | `timezone_interceptor.dart` | 0,5 hari |
 | 1.7 | `tryParse` untuk tanggal dari server | Format berubah = layar crash | model khatam arsip + habit | 0,5 hari |
+| 1.8 | Segarkan teks notifikasi saat bahasa berganti | Pengingat habit yang sudah terjadwal tetap memakai teks bahasa lama sampai layar habit dibuka; nama kanal adhan/habit juga tertinggal. Alarm sholat sendiri sudah aman (dijadwalkan ulang lewat `AdhanLoadRequested`) | `habit_tracker` scheduler, `prayer_time`/habit notification channel | 0,5 hari |
 
 Gerbang fase 1:
 - `flutter analyze` bersih, `flutter test` **semua hijau**.
@@ -65,6 +66,12 @@ Gerbang fase 1:
 - Perbaikan workflow Android UAT (`Already watching path .../android`). Sudah dimatikan lewat PR #29; dibuka lagi setelah penyebabnya diperbaiki.
 - Audit backend, aturan Play Console, dan pengukuran performa di device.
 - Persatuan "satu sumber ayat harian" (desain tersimpan di `docs/daily-verse-unified-design.md`).
+
+## Temuan tambahan (5 Des 2026, saat memeriksa jalur bahasa)
+
+- Alarm sholat sudah dijadwalkan ulang saat bahasa berganti (`AdhanLoadRequested` di `main.dart`), jadi teksnya tidak basi.
+- Pengingat habit **tidak** dijadwalkan ulang saat bahasa berganti; teks disimpan saat dijadwalkan (`matchDateTimeComponents.time`), dan sync hanya jalan saat layar habit dibuka atau habit diubah. Masuk item 1.8.
+- Nama/deskripsi kanal notifikasi Android untuk adhan dan habit dibuat sekali dengan penjaga `_initialized`, jadi bisa tertinggal di bahasa lama sampai proses app mati. Kanal reminder dan system aman karena dibuat ulang saat bahasa berganti. Masuk item 1.8.
 
 ## Risiko rencana
 
