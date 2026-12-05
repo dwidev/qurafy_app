@@ -104,10 +104,11 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Analyze & test
-        run: |
-          flutter analyze
-          flutter test
+      # Test tidak dijalankan ulang di build tag: PR sudah dijaga App CI, dan
+      # langkah ini menambah ~10 menit sebelum build dimulai. `flutter analyze`
+      # tetap dijalankan karena murah dan menangkap kesalahan kompilasi awal.
+      - name: Analyze
+        run: flutter analyze
 
       - name: Build AAB prod
         # Gradle daemon pernah mati dengan exit 143 (SIGTERM) dan flutter build
