@@ -42,12 +42,6 @@ class KhatamPlanTemplate {
     required this.suggestedName,
   });
 
-  /// Ringkasan bahasa Inggris tanpa `BuildContext`; layar memakai
-  /// [localizedSubtitle].
-  String get subtitle =>
-      '$durationDays days · about '
-      '${KhatamPlanCalculator.calculateSummary(startMode: KhatamStartMode.juz, totalDays: durationDays, selectedJuz: 1).pagesPerDay.round()} pages a day';
-
   /// Ringkasan satu baris terlokalisasi: durasi + porsi harian.
   String localizedSubtitle(BuildContext context) => subtitleFor(context.l10n);
 

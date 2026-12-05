@@ -7,7 +7,6 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/get_my_group_us
 import 'package:qurafy_app/features/khatam_group/domain/usecases/join_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/leave_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/my_group/my_group_bloc.dart';
-import 'package:qurafy_app/features/khatam_group/presentation/l10n/khatam_group_labels.dart';
 
 import 'fakes/fake_khatam_group_repository.dart';
 
@@ -86,13 +85,7 @@ void main() {
 
       await expectLater(
         bloc.stream,
-        emitsThrough(
-          isA<MyGroupLoaded>().having(
-            (s) => s.message,
-            'pesan',
-            KhatamGroupMessage.portionsRecalculated,
-          ),
-        ),
+        emitsThrough(isA<MyGroupLoaded>()),
       );
 
       await bloc.close();

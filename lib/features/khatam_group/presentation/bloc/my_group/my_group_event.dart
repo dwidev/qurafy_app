@@ -109,7 +109,3 @@ class LeaveGroupEvent extends MyGroupEvent {
   const LeaveGroupEvent();
 }
 
-/// Bersihkan pesan sekali-pakai (snackbar).
-class ClearMyGroupMessage extends MyGroupEvent {
-  const ClearMyGroupMessage();
-}
