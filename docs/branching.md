@@ -1,51 +1,72 @@
 # Branching — Qurafy app
 
-Keputusan 5 Des 2026: `development` adalah satu-satunya branch yang isinya boleh dirilis.
-Semua kerja dikerjakan di branch sendiri, dan baru masuk `development` saat sudah siap rilis.
+Keputusan 6 Des 2026 (revisi): kode masuk ke **branch rilis dulu**, baru setelah build
+diunggah ke store boleh masuk `development` dan `main`.
 
-| Branch            | Isi                                                                 |
-| ----------------- | ------------------------------------------------------------------- |
-| `development`     | Default branch. Hanya berisi kode yang siap dirilis.                |
-| `feat/*`, `fix/*` | Selalu dicabang dari `development`. Merge hanya saat siap dirilis.   |
-| `main`            | Cermin isi store. Hanya fast-forward dari tag rilis.                 |
-| tag `vX.Y.Z+N`    | Titik rilis, dibuat di commit `development` yang sudah hijau.        |
+| Branch            | Isi                                                                   |
+| ----------------- | --------------------------------------------------------------------- |
+| `release/x.y.z`   | Integrasi rilis yang sedang berjalan. Semua fitur rilis masuk ke sini. |
+| `development`     | Cermin kode yang **sudah** dirilis. Diperbarui hanya setelah upload store. |
+| `feat/*`, `fix/*` | Dicabang dari `release/x.y.z` yang aktif.                             |
+| `main`            | Cermin isi store. Hanya fast-forward dari tag rilis.                   |
+| tag `vX.Y.Z+N`    | Titik rilis, dibuat di commit `release/x.y.z`.                         |
 
-## Alur kerja harian
+## Alur satu rilis
 
-```bash
-git checkout development && git pull
-git checkout -b fix/issue-a        # atau feat/fitur-a
-# ... kerja, PR ke development, CI hijau, review
+```
+development (rilis lalu)
+      │  cut
+      ▼
+release/1.1.0 ── feat/a, feat/b (PR ke release/1.1.0, CI wajib)
+      │  freeze: naikkan version + changelog
+      │  tag v1.1.0+3 → CI build AAB → CEO upload ke Play
+      ▼  setelah terunggah & smoke test
+development (ff ke release/1.1.0)      main (ff ke tag)
 ```
 
-Branch tidak menyentuh `version:` di `pubspec.yaml`. Nomor versi hanya diubah di PR rilis,
-supaya tidak bentrok antar branch.
+1. **Mulai siklus** — potong `release/x.y.z` dari `development`. Satu waktu hanya boleh ada
+   satu release branch aktif.
+2. **Kerja** — `feat/*` dan `fix/*` selalu dicabang dari `release/x.y.z`, PR-nya juga ke sana.
+   Fitur yang belum siap tetap di branch-nya; merge ke release berarti ikut rilis ini.
+3. **Freeze** — naikkan `version: X.Y.Z+N` dan isi `CHANGELOG.md` di release branch.
+   Branch fitur tidak pernah menyentuh `version:` supaya tidak bentrok.
+4. **Rilis** — tag `vX.Y.Z+N` di commit release branch, push tag. CI menjalankan analyze,
+   test, lalu build AAB prod. CEO mengunduh artifact dan mengunggahnya ke Play.
+5. **Setelah terunggah** — baru `development` dan `main` dinaikkan:
+   ```bash
+   git checkout development && git merge --ff-only release/x.y.z && git push
+   git checkout main && git merge --ff-only vX.Y.Z+N && git push
+   ```
+6. Release branch boleh dihapus setelah langkah 5; siklus berikutnya memotong dari
+   `development` yang kini sama dengan kode di store.
 
-Branch yang belum siap **tetap di branch-nya**, tidak di-merge ke `development`.
-Merge ke `development` berarti: kode ini ikut rilis berikutnya.
+## Aturan
 
-## Rilis
-
-1. `development` sudah berisi semua yang mau dirilis, CI hijau.
-2. PR kecil `chore/release-x.y.z`: naikkan `version: X.Y.Z+N` dan isi changelog.
-3. Tag `vX.Y.Z+N` di commit itu, push tag → workflow prod build AAB dari tag tersebut.
-4. Upload ke store (Play Console / TestFlight), smoke test.
-5. `git checkout main && git merge --ff-only v<versi> && git push`.
-
-`+N` naik setiap build yang diunggah, termasuk build ulang dengan kode yang sama.
+- `development` tidak menerima PR fitur. Isinya hanya hasil fast-forward dari release branch.
+- `main` tidak menerima PR sama sekali; hanya fast-forward dari tag.
+- Release branch hanya menerima PR `fix/*` setelah freeze, tidak menerima fitur baru.
+- Freeze maksimal 2–3 hari.
+- `+N` naik setiap build yang diunggah, termasuk build ulang dengan kode yang sama.
 
 ## Hotfix
 
-Sama seperti perbaikan biasa: cabang dari `development`, naikkan PATCH, lalu ulangi langkah rilis.
-Tidak ada jalur khusus.
+Sama seperti rilis biasa, hanya lebih kecil: potong `release/x.y.z` dari `development`
+(kode yang sedang di store), perbaiki, naikkan PATCH, tag, upload, lalu fast-forward
+`development` dan `main`. Tidak ada jalur khusus.
 
-Syaratnya: `development` tidak boleh menyimpan fitur setengah jadi. Kalau suatu saat ada
-hotfix urgent padahal ada fitur besar yang sudah di-merge dan belum mau dikirim, pilihannya
-revert merge itu dulu, atau mulai pakai `release/*`. Belum perlu sekarang.
+## Kalau ada fitur yang harus dibatalkan setelah masuk release
+
+Revert commit-nya di release branch, bukan di `development` (yang belum menerima apa pun).
+Itu keuntungan alur ini: kode yang belum dirilis cukup dibuang di satu tempat.
 
 ## Penegakan
 
 Repo privat di plan free, jadi branch protection dan ruleset tidak tersedia (403).
 
-- `development` adalah default branch GitHub, jadi PR baru otomatis mengarah ke sana.
-- `main` hanya di-merge dengan `--ff-only`; kalau gagal, ada commit nyasar.
+- `development` adalah default branch GitHub, jadi PR baru otomatis mengarah ke sana —
+  **ubah base PR ke `release/x.y.z`** selama siklus rilis berjalan. Ini sumber kesalahan
+  yang paling sering; periksa base sebelum membuka PR.
+- `main` dan `development` hanya di-merge dengan `--ff-only`; kalau gagal, ada commit nyasar.
+- App CI berjalan untuk PR ke `development` dan `release/**`.
+- Workflow prod menolak tag yang commit-nya bukan bagian dari `development` atau
+  `release/*`, sehingga build tidak bisa lahir dari branch acak.

@@ -50,11 +50,21 @@ jobs:
       - name: Cek versi & tag
         run: ./tool/check_version.sh
 
-      - name: Pastikan commit ada di development
+      - name: Pastikan commit berasal dari development atau release branch
         run: |
-          git fetch --no-tags origin development
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/development \
-            || { echo "commit $GITHUB_SHA bukan bagian dari development; rilis hanya dari development" >&2; exit 1; }
+          git fetch --no-tags origin development 'refs/heads/release/*:refs/remotes/origin/release/*'
+          if git merge-base --is-ancestor "$GITHUB_SHA" origin/development; then
+            echo "commit bagian dari development"
+            exit 0
+          fi
+          for ref in $(git for-each-ref --format='%(refname)' refs/remotes/origin/release); do
+            if git merge-base --is-ancestor "$GITHUB_SHA" "$ref"; then
+              echo "commit bagian dari ${ref#refs/remotes/origin/}"
+              exit 0
+            fi
+          done
+          echo "commit $GITHUB_SHA bukan bagian dari development atau release/*; rilis hanya dari dua jalur itu" >&2
+          exit 1
 
       - uses: actions/setup-java@v5
         with:
