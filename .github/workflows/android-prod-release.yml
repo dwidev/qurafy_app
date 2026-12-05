@@ -110,6 +110,12 @@ jobs:
           flutter test
 
       - name: Build AAB prod
+        # Gradle daemon pernah mati dengan exit 143 (SIGTERM) dan flutter build
+        # lalu menggantung sampai job timeout. Matikan file watcher dan daemon;
+        # beri batas waktu supaya kegagalan terlihat cepat, bukan menunggu 45m.
+        timeout-minutes: 25
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.vfs.watch=false -Dorg.gradle.daemon=false"
         run: |
           flutter build appbundle \
             --release \
