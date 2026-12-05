@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/avatar/qf_avatar.dart';
 import 'package:qurafy_app/features/auth/domain/entities/user.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
@@ -111,28 +112,8 @@ class _NavbarAvatar extends StatelessWidget {
 
     const double outerSize = 24.0;
     const double borderWidth = 1.5;
-
-    Widget buildInitialFallback() {
-      return Container(
-        color: isSelected ? colors.ink : colors.edgeSoft,
-        alignment: Alignment.center,
-        child: Text(
-          initial,
-          style: typography.label.copyWith(
-            color: isSelected ? colors.paper : colors.muted,
-            fontSize: 10.5,
-            fontWeight: FontWeight.w700,
-            height: 1.0,
-          ),
-        ),
-      );
-    }
-
-    final hasPhoto = photo != null && photo.isNotEmpty;
-    // Decode di ukuran tampil × DPR (inner ≤ `outerSize`), bukan aslinya.
-    final cacheSize = (outerSize * MediaQuery.devicePixelRatioOf(context))
-        .round()
-        .clamp(1, 1200);
+    // Ring + padding tetap di sini; isi bulatan (foto/inisial) milik QfAvatar.
+    final innerSize = outerSize - (isSelected ? 2 * 1.5 : 0.0);
 
     return Container(
       width: outerSize,
@@ -146,28 +127,18 @@ class _NavbarAvatar extends StatelessWidget {
       ),
       padding: EdgeInsets.all(isSelected ? 1.5 : 0.0),
       child: ClipOval(
-        child: hasPhoto
-            ? (photo.startsWith('http')
-                  ? Image(
-                      image: ResizeImage(
-                        NetworkImage(photo),
-                        width: cacheSize,
-                        height: cacheSize,
-                        policy: ResizeImagePolicy.fit,
-                      ),
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                      height: double.infinity,
-                      errorBuilder: (_, _, _) => buildInitialFallback(),
-                    )
-                  : Image.asset(
-                      photo,
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                      height: double.infinity,
-                      errorBuilder: (_, _, _) => buildInitialFallback(),
-                    ))
-            : buildInitialFallback(),
+        child: QfAvatar(
+          source: AvatarSource.from(photo),
+          initials: initial,
+          size: innerSize,
+          backgroundColor: isSelected ? colors.ink : colors.edgeSoft,
+          initialsStyle: typography.label.copyWith(
+            color: isSelected ? colors.paper : colors.muted,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+            height: 1.0,
+          ),
+        ),
       ),
     );
   }

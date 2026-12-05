@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
 import '../../../../../core/router/app_router.dart';
+import '../../../../../core/widgets/avatar/qf_avatar.dart';
 import '../../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../../core/widgets/cards/qf_surface_card.dart';
@@ -1822,55 +1823,20 @@ class _InitialAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final typography = context.typography;
 
-    const size = 36.0;
-    final imageUrl = member.image;
-    // Decode di ukuran tampil × DPR: foto asli bisa ribuan piksel.
-    final cacheSize = (size * MediaQuery.devicePixelRatioOf(context))
-        .round()
-        .clamp(1, 1200);
-
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: isMe ? colors.accentSoft : colors.edgeSoft,
-        shape: BoxShape.circle,
-      ),
-      child: hidden
-          ? Icon(LucideIcons.eyeOff, size: 14.0, color: colors.faint)
-          : (imageUrl == null || imageUrl.isEmpty)
-          ? _initials(colors, typography)
-          : Image(
-              image: ResizeImage(
-                NetworkImage(imageUrl),
-                width: cacheSize,
-                height: cacheSize,
-                policy: ResizeImagePolicy.fit,
-              ),
-              width: size,
-              height: size,
-              fit: BoxFit.cover,
-              // Jangan tampilkan apa pun selama memuat — inisial di belakang
-              // lebih tenang daripada kotak abu-abu berkedip.
-              loadingBuilder: (_, child, progress) =>
-                  progress == null ? child : _initials(colors, typography),
-              errorBuilder: (_, _, _) => _initials(colors, typography),
-            ),
-    );
-  }
-
-  Widget _initials(dynamic colors, dynamic typography) {
-    return Text(
-      member.initials,
-      style: typography.caption.copyWith(
+    return QfAvatar(
+      source: AvatarSource.network(member.image),
+      initials: member.initials,
+      size: 36.0,
+      backgroundColor: isMe ? colors.accentSoft : colors.edgeSoft,
+      initialsStyle: context.typography.caption.copyWith(
         color: isMe ? colors.accent : colors.muted,
         fontWeight: FontWeight.w700,
         fontSize: 12.5,
       ),
+      hidden: hidden,
+      hiddenChild: Icon(LucideIcons.eyeOff, size: 14.0, color: colors.faint),
+      initialsWhileLoading: true,
     );
   }
 }
