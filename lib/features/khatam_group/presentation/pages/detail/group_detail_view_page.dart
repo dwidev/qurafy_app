@@ -678,7 +678,7 @@ class _GroupDetailBody extends StatelessWidget {
         _row(
           SettingsRow(
             icon: LucideIcons.trash2,
-            label: context.l10n.khatamGroupDeleteGroupPermanentDesc,
+            label: context.l10n.khatamGroupDeletePermanent,
             subtitle: context.l10n.khatamGroupDeleteGroupPermanentDesc,
             danger: true,
             onTap: () => _confirmDelete(context, group.name),
