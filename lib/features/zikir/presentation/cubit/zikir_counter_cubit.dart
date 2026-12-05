@@ -48,6 +48,11 @@ class ZikirCounterCubit extends Cubit<ZikirCounterState> {
   }
 
   /// Tulis state terakhir sekarang juga, membatalkan penundaan yang tersisa.
+  ///
+  /// Publik supaya halaman bisa memanggilnya saat app masuk background:
+  /// proses yang di-swipe dari recents tidak selalu menutup cubit.
+  void flush() => _flush();
+
   void _flush() {
     _writeTimer?.cancel();
     _writeTimer = null;

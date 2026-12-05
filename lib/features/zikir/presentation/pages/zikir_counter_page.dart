@@ -58,8 +58,24 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
     duration: const Duration(milliseconds: 420),
   );
 
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onPause: _flushCount,
+      onHide: _flushCount,
+    );
+  }
+
+  /// Simpan ketukan terakhir sebelum app ditutup OS; timer debounce belum
+  /// tentu sempat jalan.
+  void _flushCount() => context.read<ZikirCounterCubit>().flush();
+
   @override
   void dispose() {
+    _lifecycle.dispose();
     _pulse.dispose();
     super.dispose();
   }
