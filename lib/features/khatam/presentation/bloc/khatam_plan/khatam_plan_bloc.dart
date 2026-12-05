@@ -524,6 +524,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       (plan) async {
         await _notificationCenter.smartRecoveryApplied(
           newTargetDate: plan.targetDate,
+          language: _language,
         );
       },
     );
@@ -568,6 +569,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
 
         await _notificationCenter.planPaused(
           projectedTargetDate: pause.projectedTargetDate,
+          language: _language,
         );
       },
     );
@@ -608,6 +610,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
           await _notificationCenter.planResumed(
             newTargetDate: resume.newTargetDate,
             shiftDays: resume.shiftDays,
+            language: _language,
           );
         }
       },

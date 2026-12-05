@@ -10,7 +10,13 @@ abstract class HabitTrackerEvent extends Equatable {
 }
 
 class LoadHabitsEvent extends HabitTrackerEvent {
-  const LoadHabitsEvent();
+  /// Kode bahasa aktif (`id`/`en`) untuk teks pengingat habit.
+  final String language;
+
+  const LoadHabitsEvent({required this.language});
+
+  @override
+  List<Object?> get props => [language];
 }
 
 class TogglePrayerEvent extends HabitTrackerEvent {

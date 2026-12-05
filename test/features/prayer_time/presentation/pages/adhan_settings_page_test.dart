@@ -3,12 +3,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/features/prayer_time/domain/entities/adhan_settings.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/adhan_bloc.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/adhan_event.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/adhan_state.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/pages/adhan_settings_page.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+
+import '../../../../helpers/test_locale_cubit.dart';
 
 class MockAdhanBloc extends Mock implements AdhanBloc {}
 
@@ -23,9 +26,12 @@ void main() {
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: dark ? QurafyTheme.dark : QurafyTheme.light,
-      home: BlocProvider<AdhanBloc>.value(
-        value: bloc,
-        child: const AdhanSettingsPage(),
+      home: BlocProvider<LocaleCubit>.value(
+        value: buildTestLocaleCubit(),
+        child: BlocProvider<AdhanBloc>.value(
+          value: bloc,
+          child: const AdhanSettingsPage(),
+        ),
       ),
     );
   }
@@ -103,7 +109,12 @@ void main() {
     await tester.tap(find.byType(Switch).first);
     await tester.pump();
 
-    verify(() => bloc.add(any(that: isA<AdhanSettingsChanged>()))).called(1);
+    final event =
+        verify(() => bloc.add(captureAny(that: isA<AdhanSettingsChanged>())))
+                .captured
+                .single
+            as AdhanSettingsChanged;
+    expect(event.language, 'id');
   });
 
   testWidgets('tema gelap tetap terbaca tanpa overflow', (tester) async {

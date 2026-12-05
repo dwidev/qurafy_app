@@ -8,6 +8,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/localization/failure_copy.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/widgets/sheets/reading_session_formatter.dart';
 import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
@@ -48,7 +49,10 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider<HomeBloc>(
-      create: (_) => getIt<HomeBloc>()..add(const LoadHomeDataEvent()),
+      create: (context) => getIt<HomeBloc>()
+        ..add(
+          LoadHomeDataEvent(language: context.read<LocaleCubit>().state.code),
+        ),
       child: ReminderPushListener(
         child: NotificationPushListener(
           child: EntitlementListener(
@@ -197,7 +201,10 @@ class _HomePageViewState extends State<_HomePageView>
       backgroundColor: colors.surface,
       onRefresh: () async {
         context.read<HomeBloc>().add(
-          const LoadHomeDataEvent(forceRefresh: true),
+          LoadHomeDataEvent(
+            forceRefresh: true,
+            language: context.read<LocaleCubit>().state.code,
+          ),
         );
         context.read<PrayerTimeBloc>().add(
           const LoadPrayerTimeEvent(forceRefresh: true),
@@ -362,7 +369,10 @@ class _HomePageViewState extends State<_HomePageView>
                               ? groupErrorMessage
                               : null,
                           onRetry: () => context.read<HomeBloc>().add(
-                            const LoadHomeDataEvent(forceRefresh: true),
+                            LoadHomeDataEvent(
+                              forceRefresh: true,
+                              language: context.read<LocaleCubit>().state.code,
+                            ),
                           ),
                           onTap: () =>
                               context.go(AppRouter.khatamGroupListPath),
@@ -377,7 +387,10 @@ class _HomePageViewState extends State<_HomePageView>
                         isLoading: isPlanLoading,
                         errorMessage: plan == null ? planErrorMessage : null,
                         onRetry: () => context.read<HomeBloc>().add(
-                          const LoadHomeDataEvent(forceRefresh: true),
+                          LoadHomeDataEvent(
+                            forceRefresh: true,
+                            language: context.read<LocaleCubit>().state.code,
+                          ),
                         ),
                         tagText: scheduleTag,
                         rangeText: scheduleRange,

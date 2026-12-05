@@ -82,7 +82,7 @@ class AdhanBloc extends Bloc<AdhanEvent, AdhanState> {
       ),
     );
 
-    await _syncAlarmsQuietly(settings);
+    await _syncAlarmsQuietly(settings, event.language);
     await _armTimer();
 
     final launchPayload = await _scheduler.consumeLaunchPayload();
@@ -103,7 +103,7 @@ class AdhanBloc extends Bloc<AdhanEvent, AdhanState> {
       emit(state.copyWith(needsExactAlarm: !granted));
     }
 
-    await _syncAlarmsQuietly(event.settings);
+    await _syncAlarmsQuietly(event.settings, event.language);
     await _armTimer();
   }
 
@@ -148,7 +148,7 @@ class AdhanBloc extends Bloc<AdhanEvent, AdhanState> {
   ) async {
     final granted = await _scheduler.requestExactAlarmPermission();
     emit(state.copyWith(needsExactAlarm: !granted));
-    if (granted) await _syncAlarmsQuietly(state.settings);
+    if (granted) await _syncAlarmsQuietly(state.settings, event.language);
   }
 
   void _onNoticeDismissed(AdhanNoticeDismissed event, Emitter emit) {
@@ -166,7 +166,7 @@ class AdhanBloc extends Bloc<AdhanEvent, AdhanState> {
     final days = (await _getWeek(1)).getOrElse((_) => const []);
     final location = days.isEmpty ? 'Indonesia' : days.first.locationName;
 
-    await _scheduler.initialize();
+    await _scheduler.initialize(language: event.language);
     await _scheduler.schedule(
       alarms: [
         PrayerAlarm(
@@ -180,6 +180,7 @@ class AdhanBloc extends Bloc<AdhanEvent, AdhanState> {
         mode: PrayerSoundMode.adhan,
       ),
       locationName: location,
+      language: event.language,
       audibleInForeground: true,
     );
 
@@ -213,9 +214,17 @@ class AdhanBloc extends Bloc<AdhanEvent, AdhanState> {
     });
   }
 
-  Future<void> _syncAlarmsQuietly(AdhanSettings settings) async {
-    final result = await _syncAlarms(settings);
-    result.fold((failure) => add(const AdhanLoadRequested()), (_) {});
+  Future<void> _syncAlarmsQuietly(
+    AdhanSettings settings,
+    String language,
+  ) async {
+    final result = await _syncAlarms(
+      SyncPrayerAlarmsParams(settings: settings, language: language),
+    );
+    result.fold(
+      (failure) => add(AdhanLoadRequested(language: language)),
+      (_) {},
+    );
   }
 
   AdhanNoticeType? _audioNoticeType(

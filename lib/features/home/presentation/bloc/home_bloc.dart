@@ -565,6 +565,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     Emitter<HomeState> emit,
   ) async {
     final seed = state is HomeLoaded ? state as HomeLoaded : null;
+    final language = event.language;
 
     if (seed == null) {
       emit(const HomeLoading());
@@ -677,7 +678,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         habits = [...data.prayers.items, ...data.habits];
         unawaited(
           _syncHabitReminders(
-            SyncHabitRemindersParams(habits: data.habits, now: DateTime.now()),
+            SyncHabitRemindersParams(
+              habits: data.habits,
+              now: DateTime.now(),
+              language: language,
+            ),
           ),
         );
       });

@@ -9,6 +9,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/errors/error_category.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/localization/failure_copy.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/qf_error_view.dart';
@@ -36,7 +37,10 @@ class HabitTrackerPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider<HabitTrackerBloc>(
-      create: (_) => getIt<HabitTrackerBloc>()..add(const LoadHabitsEvent()),
+      create: (context) => getIt<HabitTrackerBloc>()
+        ..add(
+          LoadHabitsEvent(language: context.read<LocaleCubit>().state.code),
+        ),
       child: const _HabitTrackerView(),
     );
   }
@@ -85,7 +89,9 @@ class _HabitTrackerView extends StatelessWidget {
                 return _FailureBody(
                   category: errorCategoryFromCode(state.code),
                   onRetry: () => context.read<HabitTrackerBloc>().add(
-                    const LoadHabitsEvent(),
+                    LoadHabitsEvent(
+                      language: context.read<LocaleCubit>().state.code,
+                    ),
                   ),
                 );
               }
@@ -98,7 +104,9 @@ class _HabitTrackerView extends StatelessWidget {
                   .toList();
               return RefreshIndicator(
                 onRefresh: () async => context.read<HabitTrackerBloc>().add(
-                  const LoadHabitsEvent(),
+                  LoadHabitsEvent(
+                    language: context.read<LocaleCubit>().state.code,
+                  ),
                 ),
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(

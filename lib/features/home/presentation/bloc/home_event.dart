@@ -16,10 +16,13 @@ abstract class HomeEvent extends Equatable {
 class LoadHomeDataEvent extends HomeEvent {
   final bool forceRefresh;
 
-  const LoadHomeDataEvent({this.forceRefresh = false});
+  /// Kode bahasa aktif (`id`/`en`) untuk teks pengingat habit.
+  final String language;
+
+  const LoadHomeDataEvent({this.forceRefresh = false, required this.language});
 
   @override
-  List<Object?> get props => [forceRefresh];
+  List<Object?> get props => [forceRefresh, language];
 }
 
 class HomePlanCancelledEvent extends HomeEvent {

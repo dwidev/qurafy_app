@@ -34,9 +34,27 @@ class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
   FlutterLocalNotificationsPlugin? get _plugin =>
       BaseNotificationPresenter.sharedPlugin;
 
+  /// Konfigurasi kanal untuk [l10n]. Id sengaja tetap lintas bahasa; nama dan
+  /// deskripsi saja yang berganti.
+  @visibleForTesting
+  static AndroidNotificationChannel channelFor(AppLocalizations l10n) {
+    return AndroidNotificationChannel(
+      channelId,
+      l10n.habitChannelName,
+      description: l10n.habitChannelDescription,
+      importance: Importance.max,
+      playSound: true,
+      enableVibration: true,
+    );
+  }
+
   @override
-  Future<void> sync(List<Habit> habits, {required DateTime now}) async {
-    await _initialize();
+  Future<void> sync(
+    List<Habit> habits, {
+    required DateTime now,
+    required String language,
+  }) async {
+    await _initialize(language);
     final plugin = _plugin;
     if (plugin == null) return;
 
@@ -55,7 +73,7 @@ class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
       }
       used.add(id);
       nextIds[habit.id] = id;
-      await _schedule(plugin, habit, id, now);
+      await _schedule(plugin, habit, id, now, language);
     }
 
     await _writeIds(nextIds);
@@ -63,7 +81,7 @@ class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
 
   @override
   Future<void> cancelAll() async {
-    await _initialize();
+    await BaseNotificationPresenter.ensurePluginInitialized();
     final plugin = _plugin;
     if (plugin == null) return;
 
@@ -84,6 +102,7 @@ class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
     Habit habit,
     int id,
     DateTime now,
+    String language,
   ) async {
     final reminder = habit.reminder!;
     final next = nextHabitReminderOccurrence(
@@ -97,7 +116,7 @@ class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
     });
 
     try {
-      final l10n = await localizedCopy();
+      final l10n = await localizationsFor(language);
       await plugin.zonedSchedule(
         id,
         habit.title,
@@ -151,27 +170,27 @@ class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
     );
   }
 
-  Future<void> _initialize() async {
+  /// Mendaftar ulang kanal yang sudah ada dengan nama untuk [language].
+  ///
+  /// Id kanal sengaja tetap supaya pengaturan kanal pengguna tidak hilang;
+  /// nama dan deskripsi kanal ikut berganti karena id-nya sama.
+  @override
+  Future<void> refreshChannels({required String language}) async {
+    await BaseNotificationPresenter.ensurePluginInitialized();
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+
+    final android = _plugin
+        ?.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    final l10n = await localizationsFor(language);
+    await android?.createNotificationChannel(channelFor(l10n));
+  }
+
+  Future<void> _initialize(String language) async {
     if (_initialized) return;
     await BaseNotificationPresenter.ensurePluginInitialized();
-
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      final l10n = await localizedCopy();
-      final android = _plugin
-          ?.resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      await android?.createNotificationChannel(
-        AndroidNotificationChannel(
-          channelId,
-          l10n.habitChannelName,
-          description: l10n.habitChannelDescription,
-          importance: Importance.max,
-          playSound: true,
-          enableVibration: true,
-        ),
-      );
-    }
+    await refreshChannels(language: language);
     _initialized = true;
   }
 

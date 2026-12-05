@@ -35,7 +35,10 @@ import 'package:qurafy_app/features/focus_lock/presentation/bloc/focus_lock_even
 import 'package:qurafy_app/features/focus_lock/presentation/widgets/focus_lock_failure_listener.dart';
 import 'package:qurafy_app/features/focus_lock/presentation/widgets/focus_lock_status_refresh.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/repositories/habit_reminder_scheduler.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/get_habits_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/sync_habit_reminders_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/presentation/widgets/habit_reminder_listener.dart';
+import 'package:qurafy_app/features/prayer_time/domain/repositories/prayer_alarm_scheduler.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/adhan_bloc.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/adhan_event.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
@@ -92,7 +95,8 @@ Future<void> main() async {
 
   // 5. Background audio: satu handler khusus chapter player, sehingga player
   // lain (audio ayat, word audio, suara latar) tidak ikut terikat padanya.
-  final startupCopy = await localizedCopy();
+  final startupLanguage = getIt<LocaleCubit>().state.code;
+  final startupCopy = await localizationsFor(startupLanguage);
   await AudioService.init(
     builder: () => getIt<ChapterAudioHandler>(),
     config: AudioServiceConfig(
@@ -106,8 +110,12 @@ Future<void> main() async {
   // 6. Siapkan push & presenter notifikasi.
   await getIt<ReminderPushNotificationService>().initialize();
   await getIt<SystemPushNotificationService>().initialize();
-  await getIt<ReminderNotificationPresenter>().initialize();
-  await getIt<SystemNotificationPresenter>().initialize();
+  await getIt<ReminderNotificationPresenter>().initialize(
+    language: startupLanguage,
+  );
+  await getIt<SystemNotificationPresenter>().initialize(
+    language: startupLanguage,
+  );
 
   // 7. init locale — data tanggal kedua bahasa, karena bahasa bisa diganti
   //    saat aplikasi berjalan.
@@ -117,6 +125,34 @@ Future<void> main() async {
   ]);
 
   runApp(const MyApp());
+}
+
+/// Menyesuaikan notifikasi yang sudah terjadwal dengan bahasa baru.
+///
+/// Hanya dipicu perubahan bahasa, bukan setiap app kembali ke depan. Kegagalan
+/// di sini tidak boleh menjatuhkan startup maupun pergantian bahasa.
+Future<void> _rescheduleNotificationsForLanguage(String language) async {
+  try {
+    await getIt<PrayerAlarmScheduler>().refreshChannels(language: language);
+  } catch (error) {
+    debugPrint('[locale] gagal menyegarkan kanal sholat: $error');
+  }
+
+  try {
+    await getIt<HabitReminderScheduler>().refreshChannels(language: language);
+    final result = await getIt<GetHabitsUseCase>()(const GetHabitsParams());
+    final habits = result.fold((_) => null, (day) => day.habits);
+    if (habits == null) return;
+    await getIt<SyncHabitRemindersUseCase>()(
+      SyncHabitRemindersParams(
+        habits: habits,
+        now: DateTime.now(),
+        language: language,
+      ),
+    );
+  } catch (error) {
+    debugPrint('[locale] gagal menjadwalkan ulang pengingat habit: $error');
+  }
 }
 
 class MyApp extends StatelessWidget {
@@ -139,7 +175,10 @@ class MyApp extends StatelessWidget {
         // membuka app lalu menutupnya di layar login berarti tanpa alarm).
         BlocProvider(
           lazy: false,
-          create: (_) => getIt<AdhanBloc>()..add(const AdhanLoadRequested()),
+          create: (_) => getIt<AdhanBloc>()
+            ..add(
+              AdhanLoadRequested(language: getIt<LocaleCubit>().state.code),
+            ),
         ),
         // Shield hidup di level OS dan dipakai beberapa layar sekaligus
         // (sheet fokus, sesi fisik, sesi digital, splash), jadi state-nya
@@ -193,10 +232,17 @@ class MyApp extends StatelessWidget {
 
               return BlocListener<LocaleCubit, AppLanguage>(
                 listenWhen: (previous, current) => previous != current,
-                listener: (context, _) {
-                  getIt<ReminderNotificationPresenter>().initialize();
-                  getIt<SystemNotificationPresenter>().initialize();
-                  context.read<AdhanBloc>().add(const AdhanLoadRequested());
+                listener: (context, language) {
+                  getIt<ReminderNotificationPresenter>().initialize(
+                    language: language.code,
+                  );
+                  getIt<SystemNotificationPresenter>().initialize(
+                    language: language.code,
+                  );
+                  context.read<AdhanBloc>().add(
+                    AdhanLoadRequested(language: language.code),
+                  );
+                  _rescheduleNotificationsForLanguage(language.code);
                 },
                 child: OverlaySupport.global(
                   child: BlocBuilder<LocaleCubit, AppLanguage>(
