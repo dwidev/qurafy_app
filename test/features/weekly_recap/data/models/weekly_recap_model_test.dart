@@ -250,7 +250,15 @@ void main() {
     expect(first.duration.seconds, 600);
     expect(first.duration.minutes, 10);
     expect(first.positionLabel, "Al-Ma'idah 1 → 20");
-    expect(first.timeRange, '05:10 – 05:20');
+    // timeRange sengaja memakai waktu lokal perangkat (hasil kirim server
+    // hanya menetapkan instan), jadi ekspektasi dihitung dari instan yang sama
+    // agar test deterministik di zona mesin mana pun.
+    final localStart = DateTime.parse('2026-09-28T05:10:00+07:00').toLocal();
+    final localEnd = DateTime.parse('2026-09-28T05:20:00+07:00').toLocal();
+    String hhmm(DateTime dt) =>
+        '${dt.hour.toString().padLeft(2, '0')}:'
+        '${dt.minute.toString().padLeft(2, '0')}';
+    expect(first.timeRange, '${hhmm(localStart)} – ${hhmm(localEnd)}');
 
     final roundTripped = WeeklyRecapModel.fromJson(model.toJson());
     expect(roundTripped, equals(model));
