@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../../core/extensions/context_extension.dart';
@@ -10,6 +11,10 @@ import '../bloc/focus_lock_state.dart';
 String focusLockFailureMessage(BuildContext context, FocusLockFailure failure) {
   final l10n = context.l10n;
   return switch (failure.code) {
+    'AUTH_DENIED' =>
+      defaultTargetPlatform == TargetPlatform.android
+          ? l10n.focusAndroidPermissionDenied
+          : l10n.focusIosPermissionDenied,
     'PICKER_UNAVAILABLE' => l10n.focusErrorPickerUnavailable,
     'UNSUPPORTED_OS' => l10n.focusErrorUnsupportedOs,
     'EMPTY_SELECTION' => l10n.focusErrorEmptySelection,
