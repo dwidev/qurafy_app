@@ -14,15 +14,23 @@ import 'package:injectable/injectable.dart';
 @lazySingleton
 class BasePushNotificationService {
   static bool _initialized = false;
+  static Future<void>? _initializing;
 
   FirebaseMessaging get messaging => FirebaseMessaging.instance;
 
   bool get isAvailable => _initialized;
 
   /// Menyiapkan opsi notifikasi foreground di level aplikasi.
-  Future<void> initialize() async {
-    if (_initialized) return;
+  ///
+  /// Bisa dipanggil dari jalur startup setelah frame pertama dan dari
+  /// pemanggil yang lebih awal; yang kedua menunggu proses yang sedang
+  /// berjalan, bukan memulainya ulang atau membaca pesan pembuka terlalu dini.
+  Future<void> initialize() {
+    if (_initialized) return Future.value();
+    return _initializing ??= _initialize();
+  }
 
+  Future<void> _initialize() async {
     try {
       await messaging.setForegroundNotificationPresentationOptions(
         alert: false,
@@ -33,6 +41,8 @@ class BasePushNotificationService {
     } catch (error) {
       debugPrint('[$runtimeType] initialize failed: $error');
       _initialized = false;
+    } finally {
+      _initializing = null;
     }
   }
 
@@ -75,10 +85,16 @@ class BasePushNotificationService {
       data['category'] != null;
 
   /// Helper untuk membaca initial message dari platform sesuai kondisi filter.
+  ///
+  /// Inisialisasi ditunggu lebih dulu: pesan pembuka hanya boleh dibaca setelah
+  /// service siap, walau startup memindahkan inisialisasi ke setelah frame
+  /// pertama.
   Future<T?> getInitialPayload<T>(
     T Function(Map<String, dynamic> data) build, {
     required bool Function(Map<String, dynamic> data) accept,
   }) async {
+    await initialize();
+
     try {
       final message = await messaging.getInitialMessage();
       if (message == null) return null;
