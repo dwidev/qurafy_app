@@ -83,7 +83,10 @@ fastlane android prod
 # hasil: build/app/outputs/bundle/prodRelease/app-prod-release.aab
 ```
 
-### 3. Unggah ke Play
+### 3. Unggah ke Play (manual oleh CEO)
+
+AAB prod diambil dari artifact GitHub Actions (`qurafy-prod-v<versi>`); tidak ada
+unggah otomatis dari CI.
 
 1. Play Console → buat app `app.qurafy.quran` (sekali saja, permanen).
 2. Aktifkan **Play App Signing**.

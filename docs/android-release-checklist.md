@@ -84,6 +84,10 @@ Status konfigurasi per 27 Nov 2026 (perlu dicek ulang sebelum rilis):
 
 ## 4. Play Console
 
+Semua langkah di bagian ini dikerjakan **manual oleh CEO**. CI hanya menghasilkan
+AAB di artifact (beserta `sha256` dan `buildinfo.txt`); tidak ada upload otomatis,
+tidak ada Play API, dan tidak ada CD.
+
 **Kebijakan & deklarasi**
 
 - [ ] **Data safety form**: data dikumpulkan = lokasi (waktu sholat), audio (mode hafalan), info akun Google, riwayat bacaan, analytics/crash. Nyatakan apakah dienkripsi saat transit, bisa dihapus, dibagikan ke pihak ketiga.

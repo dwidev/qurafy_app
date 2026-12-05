@@ -108,6 +108,18 @@ jobs:
             --obfuscate \
             --split-debug-info=build/symbols/prod
 
+      - name: Checksum & build info
+        run: |
+          aab=build/app/outputs/bundle/prodRelease/app-prod-release.aab
+          sha256sum "$aab" > "$aab.sha256"
+          {
+            echo "version=$(sed -n 's/^version: *//p' pubspec.yaml)"
+            echo "tag=${GITHUB_REF_NAME}"
+            echo "commit=${GITHUB_SHA}"
+            echo "built_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "run=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          } > build/buildinfo.txt
+
       - name: Hapus file rahasia sebelum upload artifact
         if: always()
         run: rm -f .env.prod android/key.properties android/app/upload-keystore.jks
@@ -118,5 +130,7 @@ jobs:
           name: qurafy-prod-${{ github.ref_name }}
           path: |
             build/app/outputs/bundle/prodRelease/app-prod-release.aab
+            build/app/outputs/bundle/prodRelease/app-prod-release.aab.sha256
+            build/buildinfo.txt
             build/symbols/prod
           retention-days: 90
