@@ -19,10 +19,14 @@ import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/localization/localized_copy.dart';
 import 'package:qurafy_app/core/network/timezone_interceptor.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+import 'package:qurafy_app/core/services/audio/audio_service_readiness.dart';
 import 'package:qurafy_app/core/services/audio/chapter_audio_handler.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/session/session_expiry_notifier.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
+import 'package:qurafy_app/core/startup/deferred_startup.dart';
+import 'package:qurafy_app/core/storage/qurafy_preference_store.dart';
+import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_intro_cubit.dart';
 import 'package:qurafy_app/core/services/reminder_notification_presenter.dart';
 import 'package:qurafy_app/core/services/reminder_push_notification_service.dart';
 import 'package:qurafy_app/core/services/system_notification_presenter.dart';
@@ -51,10 +55,7 @@ import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 1. Request runtime notification permission (Android 13+ & iOS) agar notifikasi Alice diizinkan OS
-  await NotificationPermissionService.requestNotificationPermission();
-
-  // 2. Initialize Firebase & Crashlytics
+  // 1. Initialize Firebase & Crashlytics
   try {
     await Firebase.initializeApp();
     FlutterError.onError = CrashlyticsReporter.reportFlutterError;
@@ -66,7 +67,7 @@ Future<void> main() async {
     // Ignored in dev environments without native google-services configuration
   }
 
-  // 3. Configure Dependencies (GetIt / Injectable)
+  // 2. Configure Dependencies (GetIt / Injectable)
   await configureDependencies();
 
   // Sesi yang mati di lapisan jaringan (refresh token ditolak atau gagal)
@@ -82,7 +83,7 @@ Future<void> main() async {
   // Zona perangkat bisa berubah saat app di latar belakang (perjalanan /
   // DST); penyelarasan cache `X-Timezone` dan alarm ditangani di `MyApp`.
 
-  // 4. Zona waktu untuk penjadwalan alarm waktu sholat. Plugin notifikasi
+  // 3. Zona waktu untuk penjadwalan alarm waktu sholat. Plugin notifikasi
   //    memakai `tz.local`, jadi zona perangkat harus dipasang sebelum alarm
   //    pertama dijadwalkan.
   tz_data.initializeTimeZones();
@@ -93,23 +94,10 @@ Future<void> main() async {
     // Zona bawaan paket sudah cukup bila platform tidak menjawab.
   }
 
-  // 5. Background audio: satu handler khusus chapter player, sehingga player
-  // lain (audio ayat, word audio, suara latar) tidak ikut terikat padanya.
+  // 4. Siapkan presenter notifikasi. Kanal Android harus terdaftar sebelum
+  //    push pertama tiba, sedangkan plugin `audio_service` dan push FCM boleh
+  //    menyusul setelah frame pertama.
   final startupLanguage = getIt<LocaleCubit>().state.code;
-  final startupCopy = await localizationsFor(startupLanguage);
-  await AudioService.init(
-    builder: () => getIt<ChapterAudioHandler>(),
-    config: AudioServiceConfig(
-      androidNotificationChannelId: AppIdentity.notificationChannelId,
-      androidNotificationChannelName: startupCopy.playerChannelName,
-      androidNotificationOngoing: true,
-      androidStopForegroundOnPause: true,
-    ),
-  );
-
-  // 6. Siapkan push & presenter notifikasi.
-  await getIt<ReminderPushNotificationService>().initialize();
-  await getIt<SystemPushNotificationService>().initialize();
   await getIt<ReminderNotificationPresenter>().initialize(
     language: startupLanguage,
   );
@@ -117,12 +105,43 @@ Future<void> main() async {
     language: startupLanguage,
   );
 
-  // 7. init locale — data tanggal kedua bahasa, karena bahasa bisa diganti
+  // 5. init locale — data tanggal kedua bahasa, karena bahasa bisa diganti
   //    saat aplikasi berjalan.
   await Future.wait([
     initializeDateFormatting('en_US', null),
     initializeDateFormatting('id_ID', null),
   ]);
+
+  // 6. Sisa inisialisasi platform dijalankan setelah frame pertama supaya layar
+  //    awal tidak menunggu handler audio, push FCM, dan dialog izin.
+  DeferredStartup.schedule(
+    isOnboardingComplete: () => getIt<OnboardingIntroCubit>().state,
+    onboardingState: getIt<OnboardingIntroCubit>().stream,
+    requestPermission: () async {
+      await NotificationPermissionService.requestNotificationPermission(
+        store: getIt<QurafyPreferenceStore>(),
+      );
+    },
+    tasks: [
+      () async {
+        final language = getIt<LocaleCubit>().state.code;
+        final copy = await localizationsFor(language);
+        await AudioServiceReadiness.start(
+          () => AudioService.init(
+            builder: () => getIt<ChapterAudioHandler>(),
+            config: AudioServiceConfig(
+              androidNotificationChannelId: AppIdentity.notificationChannelId,
+              androidNotificationChannelName: copy.playerChannelName,
+              androidNotificationOngoing: true,
+              androidStopForegroundOnPause: true,
+            ),
+          ),
+        );
+      },
+      () => getIt<ReminderPushNotificationService>().initialize(),
+      () => getIt<SystemPushNotificationService>().initialize(),
+    ],
+  );
 
   runApp(const MyApp());
 }

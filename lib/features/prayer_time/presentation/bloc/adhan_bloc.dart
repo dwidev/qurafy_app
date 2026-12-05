@@ -8,6 +8,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart'
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/services/audio/adhan_audio_service.dart';
+import '../../../../core/services/audio/audio_service_readiness.dart';
 import '../../../../core/services/audio/chapter_audio_handler.dart';
 import '../../../../core/services/base_notification_presenter.dart';
 import '../../../../core/usecase/usecase.dart';
@@ -114,6 +115,19 @@ class AdhanBloc extends Bloc<AdhanEvent, AdhanState> {
     if (state.playingPrayer != null) return;
     if (!event.ignoreSettings &&
         !state.settings.playsSoundInApp(event.prayer)) {
+      return;
+    }
+
+    // Handler chapter dipakai untuk menjeda/melanjutkan audio saat adzan.
+    // Inisialisasinya berjalan setelah frame pertama, jadi tunggu sebentar;
+    // bila gagal, beri tahu pengguna alih-alih menggantung atau melempar.
+    if (!await AudioServiceReadiness.waitUntilReady()) {
+      emit(
+        state.copyWith(
+          noticeType: AdhanNoticeType.audioMissingOnPlay,
+          clearPlaying: true,
+        ),
+      );
       return;
     }
 
