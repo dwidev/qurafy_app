@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/chips/qf_pill.dart';
 import 'package:qurafy_app/features/share_card/presentation/bloc/share_card_tool_settings_cubit.dart';
@@ -10,6 +11,7 @@ import 'package:qurafy_app/features/share_card/presentation/bloc/share_card_tool
 import 'package:qurafy_app/features/share_card/presentation/pages/share_card_page.dart';
 import 'package:qurafy_app/features/share_card/presentation/pages/share_card_session_page.dart';
 import 'package:qurafy_app/features/share_card/presentation/share_card_data.dart';
+import 'package:qurafy_app/features/share_card/presentation/widgets/cards/session/share_card_session_parts.dart';
 import 'package:qurafy_app/features/share_card/presentation/widgets/cards/share_card_preview.dart';
 import 'package:qurafy_app/features/share_card/presentation/widgets/controls/share_card_tool_panel.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
@@ -778,6 +780,39 @@ void main() {
         );
       }
     }
+  });
+
+  testWidgets('header tilawah tidak overflow pada text scaling besar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: QurafyTheme.light,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.6)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 288.0,
+              child: ShareCardSessionHeader(
+                dateLabel: '12 November 2026',
+                brandColor: QurafyColors.light.accent,
+                color: QurafyColors.light.ink,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('domain Qurafy tampil sekali di semua template kartu', (
