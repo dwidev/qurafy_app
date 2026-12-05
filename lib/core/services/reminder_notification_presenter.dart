@@ -5,7 +5,6 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../features/reminders/domain/entities/reminder_kind.dart';
-import '../localization/localized_copy.dart';
 import 'base_notification_presenter.dart';
 
 /// Jenis aksi dari notifikasi pengingat.
@@ -47,7 +46,7 @@ class ReminderNotificationPresenter extends BaseNotificationPresenter {
     ReminderKind? kind,
     String? reminderLogId,
   }) async {
-    final l10n = await localizedCopy();
+    final l10n = await activeCopy;
     return showNotification(
       id: _notificationIdFor(kind, reminderLogId),
       title: title,

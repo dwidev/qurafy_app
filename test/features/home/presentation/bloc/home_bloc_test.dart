@@ -97,7 +97,11 @@ void main() {
     registerFallbackValue(const NoParams());
     registerFallbackValue(const GetHabitsParams());
     registerFallbackValue(
-      SyncHabitRemindersParams(habits: const [], now: DateTime(2026, 11, 6)),
+      SyncHabitRemindersParams(
+        habits: const [],
+        now: DateTime(2026, 11, 6),
+        language: 'id',
+      ),
     );
     registerFallbackValue(const GetCalendarMonthParams());
     registerFallbackValue(const GetCalendarDayParams(''));
@@ -353,7 +357,7 @@ void main() {
         return homeBloc;
       },
       act: (bloc) async {
-        bloc.add(const LoadHomeDataEvent());
+        bloc.add(const LoadHomeDataEvent(language: 'id'));
         await Future<void>.delayed(Duration.zero);
       },
       expect: () => [
@@ -391,7 +395,7 @@ void main() {
         return homeBloc;
       },
       act: (bloc) async {
-        bloc.add(const LoadHomeDataEvent());
+        bloc.add(const LoadHomeDataEvent(language: 'id'));
         await Future<void>.delayed(Duration.zero);
         deferredGroup.complete(const Right(null));
       },
@@ -424,7 +428,7 @@ void main() {
         // kosong, jadi empty state memang pantas muncul.
         return homeBloc;
       },
-      act: (bloc) => bloc.add(const LoadHomeDataEvent()),
+      act: (bloc) => bloc.add(const LoadHomeDataEvent(language: 'id')),
       // Paralel: plan kosong selesai lebih dulu → `HomeLoaded` tanpa plan
       // dengan kerangka grup, baru `HomeEmpty` setelah grup terjawab kosong.
       expect: () => [
@@ -453,7 +457,7 @@ void main() {
         return homeBloc;
       },
       act: (bloc) async {
-        bloc.add(const LoadHomeDataEvent());
+        bloc.add(const LoadHomeDataEvent(language: 'id'));
         // Biarkan future plan selesai lebih dulu, sementara grup belum.
         await Future<void>.delayed(Duration.zero);
         deferredGroup.complete(const Right(null));
@@ -482,7 +486,7 @@ void main() {
         return homeBloc;
       },
       act: (bloc) async {
-        bloc.add(const LoadHomeDataEvent());
+        bloc.add(const LoadHomeDataEvent(language: 'id'));
         await Future<void>.delayed(Duration.zero);
         deferredGroup.complete(Right(testGroup));
       },
@@ -502,7 +506,8 @@ void main() {
         );
         return homeBloc;
       },
-      act: (bloc) => bloc.add(const LoadHomeDataEvent(forceRefresh: true)),
+      act: (bloc) =>
+          bloc.add(const LoadHomeDataEvent(forceRefresh: true, language: 'id')),
       expect: () => [
         const HomeLoading(),
         const HomeLoaded(
@@ -593,7 +598,7 @@ void main() {
             .thenAnswer((_) async => Right(testGroup));
         return homeBloc;
       },
-      act: (bloc) => bloc.add(const LoadHomeDataEvent()),
+      act: (bloc) => bloc.add(const LoadHomeDataEvent(language: 'id')),
       expect: () => [
         const HomeLoading(),
         HomeLoaded(
@@ -627,7 +632,7 @@ void main() {
         );
         return homeBloc;
       },
-      act: (bloc) => bloc.add(const LoadHomeDataEvent()),
+      act: (bloc) => bloc.add(const LoadHomeDataEvent(language: 'id')),
       expect: () => [
         const HomeLoading(),
         HomeLoaded(

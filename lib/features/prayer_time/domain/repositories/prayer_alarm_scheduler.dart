@@ -7,14 +7,21 @@ import '../entities/prayer_alarm.dart';
 /// domain hanya perlu tahu kontrak ini sehingga use case tetap bisa diuji
 /// dengan fake tanpa perangkat.
 abstract class PrayerAlarmScheduler {
-  /// Menyiapkan kanal dan memastikan plugin notifikasi siap dipakai.
-  Future<void> initialize();
+  /// Menyiapkan kanal (memakai [language]) dan memastikan plugin notifikasi
+  /// siap dipakai.
+  Future<void> initialize({required String language});
+
+  /// Mendaftar ulang kanal yang sudah ada dengan nama untuk [language].
+  ///
+  /// Id kanal tidak berubah, jadi pengaturan kanal pengguna tetap berlaku.
+  Future<void> refreshChannels({required String language});
 
   /// Membatalkan alarm lama lalu menjadwalkan [alarms] sesuai [settings].
   Future<void> schedule({
     required List<PrayerAlarm> alarms,
     required AdhanSettings settings,
     required String locationName,
+    required String language,
     bool audibleInForeground = false,
   });
 

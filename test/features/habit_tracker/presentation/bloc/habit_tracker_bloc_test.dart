@@ -65,7 +65,11 @@ void main() {
       ),
     );
     registerFallbackValue(
-      SyncHabitRemindersParams(habits: const [], now: DateTime(2026, 11, 6)),
+      SyncHabitRemindersParams(
+        habits: const [],
+        now: DateTime(2026, 11, 6),
+        language: 'id',
+      ),
     );
     registerFallbackValue(
       const UpdateHabitParams(
@@ -146,7 +150,7 @@ void main() {
       );
     },
     act: (bloc) async {
-      bloc.add(const LoadHabitsEvent());
+      bloc.add(const LoadHabitsEvent(language: 'id'));
       await Future<void>.delayed(Duration.zero);
       bloc.add(
         const CreateHabitEvent(
@@ -184,7 +188,7 @@ void main() {
       );
     },
     act: (bloc) async {
-      bloc.add(const LoadHabitsEvent());
+      bloc.add(const LoadHabitsEvent(language: 'id'));
       await Future<void>.delayed(Duration.zero);
       bloc.add(
         const CreateHabitEvent(
@@ -228,7 +232,7 @@ void main() {
       );
     },
     act: (bloc) async {
-      bloc.add(const LoadHabitsEvent());
+      bloc.add(const LoadHabitsEvent(language: 'id'));
       await Future<void>.delayed(Duration.zero);
       bloc.add(
         TogglePrayerEvent(
@@ -288,7 +292,7 @@ void main() {
       );
     },
     act: (bloc) async {
-      bloc.add(const LoadHabitsEvent());
+      bloc.add(const LoadHabitsEvent(language: 'id'));
       await Future<void>.delayed(Duration.zero);
       bloc.add(
         const UpdateHabitEvent(
@@ -352,7 +356,7 @@ void main() {
         mockGetCachedPrayerSchedule,
       );
     },
-    act: (bloc) => bloc.add(const LoadHabitsEvent()),
+    act: (bloc) => bloc.add(const LoadHabitsEvent(language: 'id')),
     expect: () => [
       const HabitTrackerLoading(),
       isA<HabitTrackerLoaded>().having(
@@ -384,7 +388,7 @@ void main() {
       );
     },
     act: (bloc) async {
-      bloc.add(const LoadHabitsEvent());
+      bloc.add(const LoadHabitsEvent(language: 'id'));
       await Future<void>.delayed(Duration.zero);
       scheduleCompleter.complete(
         Right(
@@ -418,5 +422,29 @@ void main() {
         DateTime(2026, 11, 6, 4, 30),
       ),
     ],
+  );
+
+  blocTest<HabitTrackerBloc, HabitTrackerState>(
+    'sync pengingat memakai bahasa dari event',
+    build: () => HabitTrackerBloc(
+      mockGetHabits,
+      mockSetPrayerDone,
+      mockCreateHabit,
+      mockUpdateHabit,
+      mockSetHabitEntry,
+      mockSetHabitPinned,
+      mockSyncHabitReminders,
+      mockDeleteHabit,
+      mockGetPrayerSchedule,
+      mockGetCachedPrayerSchedule,
+    ),
+    act: (bloc) => bloc.add(const LoadHabitsEvent(language: 'en')),
+    wait: const Duration(milliseconds: 20),
+    verify: (_) {
+      final params =
+          verify(() => mockSyncHabitReminders(captureAny())).captured.single
+              as SyncHabitRemindersParams;
+      expect(params.language, 'en');
+    },
   );
 }

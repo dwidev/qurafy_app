@@ -9,10 +9,17 @@ class SyncHabitRemindersParams extends Equatable {
   final List<Habit> habits;
   final DateTime now;
 
-  const SyncHabitRemindersParams({required this.habits, required this.now});
+  /// Kode bahasa aktif (`id`/`en`), diberikan pemanggil.
+  final String language;
+
+  const SyncHabitRemindersParams({
+    required this.habits,
+    required this.now,
+    required this.language,
+  });
 
   @override
-  List<Object?> get props => [habits, now];
+  List<Object?> get props => [habits, now, language];
 }
 
 @injectable
@@ -24,6 +31,10 @@ class SyncHabitRemindersUseCase
 
   @override
   Future<void> processCall(SyncHabitRemindersParams params) {
-    return _scheduler.sync(params.habits, now: params.now);
+    return _scheduler.sync(
+      params.habits,
+      now: params.now,
+      language: params.language,
+    );
   }
 }

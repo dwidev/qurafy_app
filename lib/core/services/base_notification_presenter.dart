@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../localization/app_language.dart';
 import '../localization/localized_copy.dart';
 
 String _reminderChannelName(AppLocalizations l10n) =>
@@ -57,6 +58,9 @@ abstract class BaseNotificationPresenter {
   static final _actionController =
       StreamController<NotificationResponse>.broadcast();
 
+  /// Bahasa untuk teks notifikasi, diisi lewat [initialize].
+  String _language = AppLanguage.defaultLanguage.code;
+
   /// Stream semua respons interaksi notifikasi (ketukan / tombol aksi).
   static Stream<NotificationResponse> get globalResponses =>
       _actionController.stream;
@@ -97,11 +101,16 @@ abstract class BaseNotificationPresenter {
   }
 
   /// Inisialisasi plugin dan daftarkan kanal presenter ini.
-  Future<void> initialize() async {
+  ///
+  /// [language] datang dari pemanggil (main saat startup dan saat bahasa
+  /// berganti). Mendaftarkan ulang id kanal yang sama dengan nama baru sudah
+  /// cukup untuk mengganti nama kanal di Android.
+  Future<void> initialize({required String language}) async {
+    _language = language;
     await ensurePluginInitialized();
 
     try {
-      final l10n = await localizedCopy();
+      final l10n = await activeCopy;
       final android = _plugin
           ?.resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
@@ -120,6 +129,10 @@ abstract class BaseNotificationPresenter {
     }
   }
 
+  /// Salinan ARB untuk bahasa yang diberikan ke [initialize].
+  @protected
+  Future<AppLocalizations> get activeCopy => localizationsFor(_language);
+
   /// Menampilkan notifikasi menggunakan kanal dan konfigurasi bersama.
   Future<void> showNotification({
     required int id,
@@ -133,7 +146,7 @@ abstract class BaseNotificationPresenter {
     if (plugin == null) return;
 
     try {
-      final l10n = await localizedCopy();
+      final l10n = await activeCopy;
       final notifDetail = NotificationDetails(
         android: AndroidNotificationDetails(
           channelConfig.id,

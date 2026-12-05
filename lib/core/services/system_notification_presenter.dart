@@ -5,7 +5,6 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../features/notification/domain/entities/notification_category.dart';
-import '../localization/localized_copy.dart';
 import 'base_notification_presenter.dart';
 
 /// Jenis aksi dari pemberitahuan sistem.
@@ -51,7 +50,7 @@ class SystemNotificationPresenter extends BaseNotificationPresenter {
     String? verseKey,
   }) async {
     final isHikmah = category == NotificationCategory.hikmah;
-    final l10n = await localizedCopy();
+    final l10n = await activeCopy;
 
     return showNotification(
       id: _notificationIdFor(notificationId),

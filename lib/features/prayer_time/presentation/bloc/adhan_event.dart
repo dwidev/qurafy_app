@@ -12,17 +12,24 @@ abstract class AdhanEvent extends Equatable {
 
 /// Memuat preferensi, menyelaraskan alarm, dan memasang timer adzan in-app.
 class AdhanLoadRequested extends AdhanEvent {
-  const AdhanLoadRequested();
+  /// Kode bahasa aktif untuk menyusun teks alarm.
+  final String language;
+
+  const AdhanLoadRequested({required this.language});
+
+  @override
+  List<Object?> get props => [language];
 }
 
 /// Pengguna mengubah sakelar induk, mode, atau waktu aktif.
 class AdhanSettingsChanged extends AdhanEvent {
   final AdhanSettings settings;
+  final String language;
 
-  const AdhanSettingsChanged(this.settings);
+  const AdhanSettingsChanged(this.settings, {required this.language});
 
   @override
-  List<Object?> get props => [settings];
+  List<Object?> get props => [settings, language];
 }
 
 /// Waktu sholat tiba (dari timer, notifikasi yang ditekan, atau peluncuran
@@ -44,7 +51,12 @@ class AdhanStopRequested extends AdhanEvent {
 }
 
 class AdhanExactAlarmPermissionRequested extends AdhanEvent {
-  const AdhanExactAlarmPermissionRequested();
+  final String language;
+
+  const AdhanExactAlarmPermissionRequested({required this.language});
+
+  @override
+  List<Object?> get props => [language];
 }
 
 class AdhanNoticeDismissed extends AdhanEvent {
@@ -54,7 +66,12 @@ class AdhanNoticeDismissed extends AdhanEvent {
 /// Hanya dipakai build debug: menjadwalkan satu notifikasi 1 menit dari
 /// sekarang untuk memeriksa bunyi dan tampilan notifikasi di perangkat.
 class AdhanTestScheduled extends AdhanEvent {
-  const AdhanTestScheduled();
+  final String language;
+
+  const AdhanTestScheduled({required this.language});
+
+  @override
+  List<Object?> get props => [language];
 }
 
 /// Hanya dipakai build debug: langsung memutar adzan in-app tanpa menunggu

@@ -2,13 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
-import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:injectable/injectable.dart';
 import 'package:timezone/timezone.dart' as tz;
 
-import '../../../../core/di/injection.dart';
-import '../../../../core/localization/locale_cubit.dart';
+import '../../../../core/localization/localized_copy.dart';
 import '../../../../core/services/base_notification_presenter.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../domain/entities/adhan_settings.dart';
@@ -45,11 +43,17 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
       FlutterLocalNotificationsPlugin();
 
   @override
-  Future<void> initialize() async {
+  Future<void> initialize({required String language}) async {
     if (_initialized) return;
     await BaseNotificationPresenter.ensurePluginInitialized();
-    await _createChannels();
+    await _createChannels(language);
     _initialized = true;
+  }
+
+  @override
+  Future<void> refreshChannels({required String language}) async {
+    await BaseNotificationPresenter.ensurePluginInitialized();
+    await _createChannels(language);
   }
 
   @override
@@ -57,13 +61,14 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
     required List<PrayerAlarm> alarms,
     required AdhanSettings settings,
     required String locationName,
+    required String language,
     bool audibleInForeground = false,
   }) async {
-    await initialize();
+    await initialize(language: language);
     if (alarms.isEmpty) return;
 
     final scheduleMode = await _resolveScheduleMode();
-    final l10n = await _localizedCopy();
+    final l10n = await localizationsFor(language);
     debugPrint(
       '[PrayerAlarm] jadwalkan ${alarms.length} alarm, mode=${settings.mode.name}, '
       'iosSound=${settings.mode == PrayerSoundMode.adhan ? iosAdhanSound : '-'}, '
@@ -135,7 +140,7 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
 
   @override
   Future<void> cancelAll() async {
-    await initialize();
+    await BaseNotificationPresenter.ensurePluginInitialized();
     await Future.wait([
       for (var id = _firstId; id <= _lastId; id++) _plugin.cancel(id),
     ]);
@@ -191,7 +196,7 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
     return AndroidScheduleMode.inexactAllowWhileIdle;
   }
 
-  Future<void> _createChannels() async {
+  Future<void> _createChannels(String language) async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
 
     final android = _plugin
@@ -200,7 +205,9 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
         >();
     if (android == null) return;
 
-    final l10n = await _localizedCopy();
+    // Id kanal sengaja tetap: mendaftarkan id yang sama dengan nama baru
+    // mengganti nama/deskripsi kanal yang sudah ada di pengaturan Android.
+    final l10n = await localizationsFor(language);
     await android.createNotificationChannel(
       AndroidNotificationChannel(
         adhanChannelId,
@@ -298,12 +305,6 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
       case PrayerSoundMode.silent:
         return l10n.prayerChannelSilentDescription;
     }
-  }
-
-  /// Teks notifikasi mengikuti bahasa aktif saat alarm dijadwalkan.
-  Future<AppLocalizations> _localizedCopy() {
-    final language = getIt<LocaleCubit>().state;
-    return AppLocalizations.delegate.load(Locale(language.code));
   }
 
   String _localizedPrayerName(AppLocalizations l10n, PrayerType type) {

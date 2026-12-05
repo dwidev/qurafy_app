@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
@@ -75,6 +76,7 @@ class _AdhanSettingsView extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final l10n = context.l10n;
+    final language = context.read<LocaleCubit>().state.code;
     final noticeText = _resolveNotice(l10n);
 
     return ListView(
@@ -95,8 +97,12 @@ class _AdhanSettingsView extends StatelessWidget {
         _StatusCard(
           settings: settings,
           audioAvailable: state.audioAvailable,
-          onEnabledChanged: (value) =>
-              bloc.add(AdhanSettingsChanged(settings.copyWith(enabled: value))),
+          onEnabledChanged: (value) => bloc.add(
+            AdhanSettingsChanged(
+              settings.copyWith(enabled: value),
+              language: language,
+            ),
+          ),
         ),
         if (settings.enabled) ...[
           const SizedBox(height: QurafySpacing.space6),
@@ -113,6 +119,7 @@ class _AdhanSettingsView extends StatelessWidget {
             onChanged: (index) => bloc.add(
               AdhanSettingsChanged(
                 settings.copyWith(mode: PrayerSoundMode.values[index]),
+                language: language,
               ),
             ),
           ),
@@ -135,7 +142,8 @@ class _AdhanSettingsView extends StatelessWidget {
             children: [
               PrayerAlarmToggles(
                 settings: settings,
-                onChanged: (next) => bloc.add(AdhanSettingsChanged(next)),
+                onChanged: (next) =>
+                    bloc.add(AdhanSettingsChanged(next, language: language)),
               ),
             ],
           ),
@@ -156,6 +164,7 @@ class _AdhanSettingsView extends StatelessWidget {
                     ? (value) => bloc.add(
                         AdhanSettingsChanged(
                           settings.copyWith(playFullAdhanInApp: value),
+                          language: language,
                         ),
                       )
                     : null,
@@ -168,8 +177,9 @@ class _AdhanSettingsView extends StatelessWidget {
                 trailing: QfButton(
                   label: l10n.prayerAllowAction,
                   size: QfButtonSize.sm,
-                  onPressed: () =>
-                      bloc.add(const AdhanExactAlarmPermissionRequested()),
+                  onPressed: () => bloc.add(
+                    AdhanExactAlarmPermissionRequested(language: language),
+                  ),
                 ),
               ),
           ],
@@ -195,7 +205,8 @@ class _AdhanSettingsView extends StatelessWidget {
                   label: l10n.prayerTestAction,
                   size: QfButtonSize.sm,
                   variant: QfButtonVariant.ghost,
-                  onPressed: () => bloc.add(const AdhanTestScheduled()),
+                  onPressed: () =>
+                      bloc.add(AdhanTestScheduled(language: language)),
                 ),
               ),
               QfSettingsTile(

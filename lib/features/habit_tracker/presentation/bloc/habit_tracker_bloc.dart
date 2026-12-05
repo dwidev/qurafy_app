@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/localization/app_language.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../prayer_time/domain/entities/prayer_schedule.dart';
 import '../../../prayer_time/domain/usecases/get_cached_prayer_schedule_use_case.dart';
@@ -34,6 +35,9 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
   final GetPrayerScheduleUseCase _getPrayerSchedule;
   final GetCachedPrayerScheduleUseCase _getCachedPrayerSchedule;
 
+  /// Bahasa terakhir dari [LoadHabitsEvent], dipakai ulang saat sync berikutnya.
+  String _language = AppLanguage.defaultLanguage.code;
+
   HabitTrackerBloc(
     this._getHabits,
     this._setPrayerDone,
@@ -60,6 +64,7 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
     LoadHabitsEvent event,
     Emitter<HabitTrackerState> emit,
   ) async {
+    _language = event.language;
     if (state is! HabitTrackerLoaded) {
       emit(const HabitTrackerLoading());
     }
@@ -96,7 +101,11 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
 
   Future<void> _syncReminders(List<Habit> habits) {
     return _syncHabitReminders(
-      SyncHabitRemindersParams(habits: habits, now: DateTime.now()),
+      SyncHabitRemindersParams(
+        habits: habits,
+        now: DateTime.now(),
+        language: _language,
+      ),
     );
   }
 

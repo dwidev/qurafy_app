@@ -244,17 +244,20 @@ void main() {
     when(
       () => mockNotificationCenter.planPaused(
         projectedTargetDate: any(named: 'projectedTargetDate'),
+        language: any(named: 'language'),
       ),
     ).thenAnswer((_) async {});
     when(
       () => mockNotificationCenter.planResumed(
         newTargetDate: any(named: 'newTargetDate'),
         shiftDays: any(named: 'shiftDays'),
+        language: any(named: 'language'),
       ),
     ).thenAnswer((_) async {});
     when(
       () => mockNotificationCenter.smartRecoveryApplied(
         newTargetDate: any(named: 'newTargetDate'),
+        language: any(named: 'language'),
       ),
     ).thenAnswer((_) async {});
 
@@ -950,6 +953,7 @@ void main() {
         () => mockNotificationCenter.planResumed(
           newTargetDate: DateTime(2026, 10, 6),
           shiftDays: 0,
+          language: 'id',
         ),
       );
     });
@@ -961,6 +965,7 @@ void main() {
         () => mockNotificationCenter.planResumed(
           newTargetDate: DateTime(2026, 10, 9),
           shiftDays: 3,
+          language: 'id',
         ),
       ).called(1);
     });
