@@ -1,10 +1,14 @@
 import 'package:adhan/adhan.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 import 'package:qurafy_app/core/services/location_service.dart';
 import 'package:qurafy_app/features/prayer_time/data/datasources/prayer_time_local_data_source.dart';
 
 void main() {
   late PrayerTimeLocalDataSourceImpl dataSource;
+
+  setUpAll(tz_data.initializeTimeZones);
 
   setUp(() {
     dataSource = PrayerTimeLocalDataSourceImpl(LocationService());
@@ -35,12 +39,18 @@ void main() {
       () async {
         final schedule = await dataSource.calculateSchedule();
 
+        // Jadwal dihitung untuk Jakarta. Bandingkan jamnya di zona Jakarta,
+        // bukan zona mesin, supaya hasilnya sama di runner UTC.
+        final jakarta = tz.getLocation('Asia/Jakarta');
+        int jakartaHour(DateTime time) =>
+            tz.TZDateTime.from(time, jakarta).hour;
+
         expect(schedule.locationName, isNotEmpty);
-        expect(schedule.subuh.hour, inInclusiveRange(4, 6));
-        expect(schedule.dzuhur.hour, inInclusiveRange(11, 13));
-        expect(schedule.ashar.hour, inInclusiveRange(14, 17));
-        expect(schedule.maghrib.hour, inInclusiveRange(17, 19));
-        expect(schedule.isya.hour, inInclusiveRange(18, 21));
+        expect(jakartaHour(schedule.subuh), inInclusiveRange(4, 6));
+        expect(jakartaHour(schedule.dzuhur), inInclusiveRange(11, 13));
+        expect(jakartaHour(schedule.ashar), inInclusiveRange(14, 17));
+        expect(jakartaHour(schedule.maghrib), inInclusiveRange(17, 19));
+        expect(jakartaHour(schedule.isya), inInclusiveRange(18, 21));
         expect(schedule.timeRemainingToNext.isNegative, false);
       },
     );
