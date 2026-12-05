@@ -1,6 +1,8 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/khatam/domain/utils/khatam_plan_calculator.dart';
 import 'package:qurafy_app/features/khatam/presentation/utils/khatam_plan_templates.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 /// Template bawaan harus jujur: ia menjanjikan tempo lewat namanya, dan
 /// ringkasan di barisnya harus cocok dengan yang benar-benar dihitung form.
@@ -49,10 +51,12 @@ void main() {
       }
     });
 
-    test('subtitle menyebut durasi dan porsi harian yang dihitung form', () {
+    test('subtitle menyebut durasi dan porsi harian yang dihitung form', () async {
+      final l10n = await AppLocalizations.delegate.load(const Locale('id'));
       for (final t in KhatamPlanTemplate.all) {
-        expect(t.subtitle, contains('${t.durationDays} hari'));
-        expect(t.subtitle, contains('hal/hari'));
+        final subtitle = t.subtitleFor(l10n);
+        expect(subtitle, contains('${t.durationDays} hari'));
+        expect(subtitle, contains('halaman per hari'));
       }
     });
 

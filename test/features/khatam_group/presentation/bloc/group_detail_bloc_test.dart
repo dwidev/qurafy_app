@@ -21,6 +21,7 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_cha
 import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_session_created_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/group_detail/group_detail_bloc.dart';
 import 'package:qurafy_app/features/quran/domain/entities/position.dart';
+import 'package:qurafy_app/features/khatam_group/presentation/l10n/khatam_group_labels.dart';
 
 import 'fakes/fake_khatam_group_repository.dart';
 
@@ -225,7 +226,7 @@ void main() {
       await _settle();
 
       expect(repo.takeSlotCalls, 1);
-      expect(bloc.state.message, 'Giliran diambil. Sekarang milikmu.');
+      expect(bloc.state.message, KhatamGroupMessage.slotTaken);
       expect(
         bloc.state.mySlots.map((s) => s.id).toList(),
         contains('slot-9'),
@@ -289,7 +290,7 @@ void main() {
                 .having(
                   (s) => s.message,
                   'pesan',
-                  'Giliran diambil. Sekarang milikmu.',
+                  KhatamGroupMessage.slotTaken,
                 )
                 .having((s) => s.error, 'tanpa error', isNull),
           ),
@@ -420,7 +421,7 @@ void main() {
         emitsThrough(
           isA<GroupDetailState>()
               .having((s) => s.deleted, 'deleted', true)
-              .having((s) => s.message, 'pesan', 'Grup dihapus permanen.')
+              .having((s) => s.message, 'pesan', KhatamGroupMessage.groupDeleted)
               .having((s) => s.error, 'tanpa error', isNull),
         ),
       );

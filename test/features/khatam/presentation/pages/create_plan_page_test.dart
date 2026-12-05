@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:get_it/get_it.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/services/system_notification_presenter.dart';
@@ -61,7 +63,10 @@ class MockKhatamNotificationCenter extends Mock
 void main() {
   final sl = GetIt.instance;
 
-  setUpAll(() {
+  setUpAll(() async {
+    // DateFormat di test harus memakai locale yang sama dengan LocaleCubit.
+    await initializeDateFormatting('id_ID');
+    Intl.defaultLocale = 'id_ID';
     registerFallbackValue(const GetPlanSchedulesParams(planId: 'plan-1'));
     registerFallbackValue('');
     registerFallbackValue(0);
