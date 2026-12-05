@@ -124,9 +124,17 @@ Kalau checksum gagal, jangan unggah — unduh ulang artifact-nya.
    bisa login lewat Play.
 5. Setelah lolos internal, naik ke closed testing lalu production (bertahap).
 
-Catatan: AAB **tidak bisa dipasang langsung di perangkat**. Untuk uji di
-perangkat, pakai APK UAT dari `docs/android-distribution.md` bagian UAT, atau
-pasang lewat tautan Internal testing.
+Dua kesalahan yang paling sering terjadi saat rilis pertama:
+
+- **AAB tidak bisa dipasang langsung di perangkat.** Untuk uji di perangkat,
+  pakai APK UAT (bagian UAT di dokumen ini) atau pasang lewat tautan Internal
+  testing.
+- **Build dari Play memakai sertifikat Play App Signing, bukan keystore upload.**
+  SHA-1/SHA-256 yang dipakai Google Sign-In di build Play berbeda dengan SHA
+  keystore `~/.keys/qurafy-release.jks`. Yang wajib didaftarkan ke Firebase
+  adalah SHA dari _App integrity → App signing key certificate_, bukan SHA
+  keystore upload. Mendaftarkan SHA yang salah membuat login Google gagal
+  (`ApiException: 10`) walau aplikasi berhasil diunggah.
 
 ### 4. Smoke test prod lewat App Distribution (opsional)
 
