@@ -76,7 +76,7 @@ void main() {
     await _pump(tester, repo, onLeaveGroup: () {});
 
     await tester.dragUntilVisible(
-      find.text('Hapus permanen grup'),
+      find.text('Menghapus grup untuk semua anggota'),
       find.byType(Scrollable).first,
       const Offset(0, -120),
     );
@@ -84,7 +84,7 @@ void main() {
 
     expect(find.text('Keluar grup'), findsNothing);
     // Zona bahaya host tetap ada sebagai jalan keluar.
-    expect(find.text('Hapus permanen grup'), findsOneWidget);
+    expect(find.text('Menghapus grup untuk semua anggota'), findsOneWidget);
   });
 
   testWidgets('anggota biasa melihat opsi "Keluar grup" & bisa memicunya', (
@@ -110,6 +110,6 @@ void main() {
 
     expect(find.text('Keluar grup'), findsOneWidget);
     // Anggota biasa tak melihat zona bahaya host.
-    expect(find.text('Hapus permanen grup'), findsNothing);
+    expect(find.text('Menghapus grup untuk semua anggota'), findsNothing);
   });
 }

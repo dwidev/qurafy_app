@@ -122,10 +122,7 @@ void main() {
       // Judul grup dan tombol pengaturan tetap terpin
       expect(find.text('Khatam Ramadhan'), findsOneWidget);
       expect(find.byIcon(LucideIcons.settings2), findsOneWidget);
-      expect(
-        find.textContaining('Estafet · target 20 Des 2026'),
-        findsOneWidget,
-      );
+      expect(find.text('Estafet · target 20 Desember 2026'), findsOneWidget);
     },
   );
 
