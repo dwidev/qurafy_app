@@ -19,8 +19,18 @@ class DioClient {
   final Dio _dio;
   final SecureStorageService _storageService;
   final AliceService _aliceService;
+  final SessionExpiryNotifier _sessionExpiry;
 
-  DioClient(this._dio, this._storageService, this._aliceService) {
+  /// [sessionExpiry] dioper lewat constructor, bukan diambil dari GetIt di
+  /// dalam sini: pembuatan DioClient terjadi saat container masih menyusun
+  /// dependensi, dan lookup implisit saat itu bisa gagal kalau urutannya
+  /// berubah.
+  DioClient(
+    this._dio,
+    this._storageService,
+    this._aliceService,
+    this._sessionExpiry,
+  ) {
     _dio.options = BaseOptions(
       baseUrl: ApiEndpoints.baseUrl,
       connectTimeout: const Duration(seconds: 15),
@@ -35,12 +45,7 @@ class DioClient {
       BasicAuthInterceptor(),
       TimezoneInterceptor(),
       LanguageInterceptor(() => getIt<LocaleCubit>().state),
-      AuthInterceptor(
-        _storageService,
-        _aliceService,
-        null,
-        getIt<SessionExpiryNotifier>(),
-      ),
+      AuthInterceptor(_storageService, _aliceService, null, _sessionExpiry),
     ]);
 
     // 2. Alice Interceptor (diletakkan setelah header interceptors agar mencatat semua headers lengkap)

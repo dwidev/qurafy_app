@@ -593,6 +593,7 @@ import '../services/reminder_notification_presenter.dart' as _i829;
 import '../services/reminder_push_notification_service.dart' as _i774;
 import '../services/system_notification_presenter.dart' as _i569;
 import '../services/system_push_notification_service.dart' as _i491;
+import '../session/session_expiry_notifier.dart' as _i838;
 import '../storage/qurafy_in_memory_cache_manager.dart' as _i427;
 import '../storage/qurafy_preference_store.dart' as _i670;
 import '../storage/secure_storage_service.dart' as _i666;
@@ -618,9 +619,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i319.CalculateZakatUseCase>(
       () => const _i319.CalculateZakatUseCase(),
-    );
-    gh.factory<_i862.ZikirCounterCubit>(
-      () => _i862.ZikirCounterCubit(gh<_i670.QurafyPreferenceStore>()),
     );
     gh.lazySingleton<_i361.Dio>(() => registerModule.dio);
     gh.lazySingleton<_i558.FlutterSecureStorage>(
@@ -671,6 +669,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i491.SystemPushNotificationService>(
       () => _i491.SystemPushNotificationService(),
+    );
+    gh.lazySingleton<_i838.SessionExpiryNotifier>(
+      () => _i838.SessionExpiryNotifier(),
     );
     gh.lazySingleton<_i427.QurafyInMemoryCacheManager>(
       () => _i427.QurafyInMemoryCacheManager(),
@@ -811,6 +812,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i361.Dio>(),
         gh<_i666.SecureStorageService>(),
         gh<_i630.AliceService>(),
+        gh<_i838.SessionExpiryNotifier>(),
       ),
     );
     gh.factory<_i645.ShouldShowLocationPermissionUseCase>(
@@ -862,6 +864,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i979.OnboardingIntroCubit>(
       () => _i979.OnboardingIntroCubit(gh<_i670.QurafyPreferenceStore>()),
+    );
+    gh.factory<_i862.ZikirCounterCubit>(
+      () => _i862.ZikirCounterCubit(gh<_i670.QurafyPreferenceStore>()),
     );
     gh.factory<_i874.GetGoldPricePerGramUseCase>(
       () => _i874.GetGoldPricePerGramUseCase(gh<_i712.GoldPriceRepository>()),
