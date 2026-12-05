@@ -1,0 +1,70 @@
+# Roadmap Perbaikan Sebelum Rilis Android
+
+Sumber: audit kode 5 Des 2026 (app saja). Rujukan nomor temuan mengikuti laporan audit.
+Status dokumen: rencana, belum ada perbaikan yang dikerjakan.
+
+## Cara membaca
+
+- **P0 = blocker.** Rilis tidak boleh jalan sebelum selesai.
+- **P1 = wajib sebelum rilis.** Boleh dikerjakan paralel dengan uji manual.
+- **P2 = setelah rilis.** Tidak menghalangi, tapi mudah dikerjakan sambil menyentuh area yang sama.
+- Setiap fase punya **gerbang**: syarat yang harus hijau sebelum lanjut.
+
+## Fase 0 — Blocker (target: 1–2 hari kerja, di luar perbaikan DNS)
+
+| # | Tugas | File | Perkiraan | Selesai bila |
+|---|---|---|---|---|
+| 0.1 | Pasang DNS + API produksi, uji `/healthz` | infra (bukan repo) | luar kode | `curl https://api.qurafy.site/healthz` → 200 |
+| 0.2 | Gagalkan build prod bila konfigurasi kosong | `android/app/build.gradle.kts` (dekat pemeriksaan keystore), `lib/core/constants/app_env.dart` | 0,5 jam | `--flavor prod` tanpa `.env.prod` gagal build dengan pesan jelas |
+| 0.3 | Sembunyikan entri Mode Hafalan sampai backend siap | `lib/features/home/presentation/widgets/dashboard_shortcut_menu.dart` | 1 jam | Menu tidak menampilkan Hifz; route tetap ada untuk pengembangan |
+| 0.4 | Sesi berakhir → kembali ke layar masuk | `lib/core/network/auth_interceptor.dart`, `lib/features/auth/presentation/bloc/` | 0,5 hari | Refresh gagal memicu logout terlihat, bukan error tersebar |
+| 0.5 | Beresi satu error analyze di test | `test/features/khatam/presentation/widgets/plan_timeline_header_test.dart` | 15 menit | `flutter analyze` bersih |
+| 0.6 | CI: jalankan analyze + test di setiap PR | `.github/workflows/` (workflow baru) | 2 jam | PR gagal bila analyze/test merah |
+
+Gerbang fase 0: app prod bisa dibuka dan login; `flutter analyze` bersih; workflow CI menolak PR merah.
+
+## Fase 1 — Sebelum rilis (target: 4–6 hari kerja)
+
+| # | Tugas | Alasan singkat | File utama | Perkiraan |
+|---|---|---|---|---|
+| 1.1 | Bereskan 218 test merah | Suite merah = tidak ada jaring pengaman | tersebar (mulai dari `test/features/khatam/`, `test/core/network/`) | 1–2 hari |
+| 1.2 | Lepas `localizedCopy()` dari Bloc/Cubit | 36 pemanggilan GetIt global; penyebab utama test merah dan dependency tersembunyi | `lib/features/**/bloc|*cubit*` | 1–2 hari |
+| 1.3 | Persist hitungan zikir | Hitungan hilang saat app ditutup | `lib/features/zikir/` | 0,5 hari |
+| 1.4 | Pindahkan init non-kritis setelah frame pertama | Startup menahan UI pada 8 panggilan platform | `lib/main.dart` | 1 hari |
+| 1.5 | `cacheWidth`/`cacheHeight` untuk avatar | Foto profil didecode penuh di lingkaran 36 px | `group_analytics_page.dart`, `home_screen.dart`, `settings_widgets.dart` | 0,5 hari |
+| 1.6 | Segarkan zona waktu saat berubah | `_cachedTimezone` statis seumur proses | `timezone_interceptor.dart` | 0,5 hari |
+| 1.7 | `tryParse` untuk tanggal dari server | Format berubah = layar crash | model khatam arsip + habit | 0,5 hari |
+
+Gerbang fase 1:
+- `flutter analyze` bersih, `flutter test` **semua hijau**.
+- Uji manual di device: login/logout, mode pesawat, buka Reader, share kartu, alarm sholat, ganti bahasa id/en.
+- Naikkan `version:` di `pubspec.yaml` (checklist rilis §1).
+
+## Fase 2 — Setelah rilis (target: 1 hari, bisa dicicil)
+
+| # | Tugas | Catatan |
+|---|---|---|
+| 2.1 | Hapus `StorageKeys.tokenExpiresAt` atau pakai untuk cek kedaluwarsa proaktif | Sekarang ditulis, tidak pernah dibaca |
+| 2.2 | Bersihkan rekaman hifz di folder temp | `hifz_recitation_<timestamp>.m4a` tidak pernah dihapus |
+| 2.3 | Ketatkan `QurafyInMemoryCacheManager.get<T>` | Cast buta melempar `TypeError` bila tipe berbeda |
+| 2.4 | Tinjau 9 `catch (_) {}` | Khususnya `home_screen.dart:102` yang menelan error Bloc |
+
+## Urutan yang disarankan
+
+1. 0.1 dan 0.2 (infra + guard) — tanpa ini tidak ada gunanya menguji hal lain.
+2. 0.3, 0.4, 0.5 (kecil, cepat, dampak besar).
+3. 0.6 lalu 1.1 — CI dulu, baru bereskan test; kalau dibalik, perbaikan test tidak terjaga.
+4. 1.2 setelah 1.1 selesai, karena keduanya menyentuh file yang sama.
+5. 1.3–1.7 dikerjakan paralel.
+6. 2.x kapan saja setelah rilis.
+
+## Yang sengaja tidak termasuk
+
+- Perbaikan workflow Android UAT (`Already watching path .../android`). Sudah dimatikan lewat PR #29; dibuka lagi setelah penyebabnya diperbaiki.
+- Audit backend, aturan Play Console, dan pengukuran performa di device.
+- Persatuan "satu sumber ayat harian" (desain tersimpan di `docs/daily-verse-unified-design.md`).
+
+## Risiko rencana
+
+- 1.1 dan 1.2 saling bergantung; estimasi bisa melebar bila ternyata banyak test menguji perilaku yang memang sengaja berubah (mis. default bahasa Inggris).
+- 0.1 bergantung pada pihak di luar repo (DNS, server produksi), jadi bisa jadi penentu tanggal rilis.
