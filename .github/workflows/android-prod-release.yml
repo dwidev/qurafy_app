@@ -95,6 +95,8 @@ jobs:
         run: flutter pub get
 
       - name: Analyze & test
+        env:
+          TZ: Asia/Jakarta
         run: |
           flutter analyze
           flutter test
