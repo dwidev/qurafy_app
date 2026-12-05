@@ -17,6 +17,7 @@ import 'package:qurafy_app/core/errors/crashlytics_reporter.dart';
 import 'package:qurafy_app/core/localization/app_language.dart';
 import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/localization/localized_copy.dart';
+import 'package:qurafy_app/core/network/timezone_interceptor.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/services/audio/chapter_audio_handler.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
@@ -73,6 +74,10 @@ Future<void> main() async {
       authBloc.add(const AuthLogoutRequested());
     }
   });
+
+  // Zona perangkat bisa berubah saat app di latar belakang (perjalanan /
+  // DST), jadi cache `X-Timezone` dibuang setiap app kembali ke depan.
+  AppLifecycleListener(onResume: TimezoneInterceptor.invalidate);
 
   // 4. Zona waktu untuk penjadwalan alarm waktu sholat. Plugin notifikasi
   //    memakai `tz.local`, jadi zona perangkat harus dipasang sebelum alarm
