@@ -43,10 +43,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-    # Runner default UTC. Dua test memakai jam dinding Jakarta (Kemenag & jam
-    # sesi recap), jadi tanpa TZ hasilnya geser 7 jam dan gagal.
-    env:
-      TZ: Asia/Jakarta
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
