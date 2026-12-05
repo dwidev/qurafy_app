@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/theme.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/buttons/qf_circle_button.dart';
 import '../../../../core/widgets/chips/qf_chip.dart';
 import '../../../../core/widgets/reader/qf_flowing_word.dart';
 import '../hifz_demo_data.dart';
@@ -23,10 +24,11 @@ import 'reveal_arabic_word.dart';
 /// 2. **Uji** — teks menghilang lalu tersingkap perlahan ([RevealArabicWord])
 ///    + mikrofon berdenyut.
 ///
-/// Overlay sengaja tidak punya tombol tutup dan tidak menutup sendiri: selama
+/// Overlay tidak menutup sendiri dan tidak menutup lewat ketukan latar: selama
 /// mode hafalan masih dalam pengembangan, pengguna tidak boleh masuk ke alur
-/// di belakangnya. Catatan pengembangan ditampilkan sebagai chip hijau supaya
-/// jelas terbaca, bukan teks kecil yang terlewat.
+/// di belakangnya. Satu-satunya jalan keluar adalah tombol kembali di kiri atas
+/// — tanpa itu pengguna terjebak di layar ini. Catatan pengembangan ditampilkan
+/// sebagai chip hijau supaya jelas terbaca, bukan teks kecil yang terlewat.
 class HifzIntroOverlay extends StatefulWidget {
   const HifzIntroOverlay({super.key});
 
@@ -116,110 +118,122 @@ class _HifzIntroOverlayState extends State<HifzIntroOverlay>
             final typography = context.typography;
 
             return SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: QurafySpacing.space6,
-                    vertical: QurafySpacing.space6,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 360.0),
-                    child: AnimatedBuilder(
-                      animation: _controller,
-                      builder: (context, _) {
-                        final t = _controller.value;
-                        final listening = t < _ujiStart;
-                        final progress = listening
-                            ? (t / _dengarEnd).clamp(0.0, 1.0)
-                            : ((t - _ujiStart) / (_ujiEnd - _ujiStart)).clamp(
-                                0.0,
-                                1.0,
-                              );
-
-                        return Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              'Qurafy',
-                              textAlign: TextAlign.center,
-                              style: typography.fontVoice.copyWith(
-                                color: colors.ink,
-                                fontSize: 22.0,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: QurafySpacing.space1),
-                            Text(
-                              context.l10n.hifzModeBadge,
-                              textAlign: TextAlign.center,
-                              style: typography.caption.copyWith(
-                                color: colors.muted,
-                                fontSize: 12.5,
-                              ),
-                            ),
-                            const SizedBox(height: QurafySpacing.space6),
-                            _PhaseIndicator(listening: listening),
-                            const SizedBox(height: QurafySpacing.space5),
-                            AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 420),
-                              child: _buildVerse(listening, progress),
-                            ),
-                            const SizedBox(height: QurafySpacing.space6),
-                            SizedBox(
-                              height: 72.0,
-                              child: Center(
-                                child: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 300),
-                                  child: listening
-                                      ? _AudioWave(
-                                          key: const ValueKey('wave'),
-                                          t: t,
-                                        )
-                                      : _MicPulse(
-                                          key: const ValueKey('mic'),
-                                          progress: progress,
-                                        ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: QurafySpacing.space3),
-                            AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 300),
-                              child: Text(
-                                listening
-                                    ? context.l10n.hifzIntroListening
-                                    : context.l10n.hifzIntroReciting,
-                                key: ValueKey(listening),
-                                textAlign: TextAlign.center,
-                                style: typography.caption.copyWith(
-                                  color: colors.muted,
-                                  fontSize: 12.5,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: QurafySpacing.space6),
-                            Center(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: QfChip(
-                                  label: context.l10n.hifzIntroWip,
-                                  variant: QfChipVariant.completed,
-                                  icon: Icon(
-                                    LucideIcons.hourglass,
-                                    size: 13.0,
-                                    color: colors.accent,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
+              child: Stack(
+                children: [
+                  Positioned(
+                    top: QurafySpacing.space2,
+                    left: QurafySpacing.space4,
+                    child: QfCircleButton(
+                      icon: LucideIcons.arrowLeft,
+                      onTap: () => Navigator.of(context).maybePop(),
                     ),
                   ),
-                ),
+                  Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: QurafySpacing.space6,
+                        vertical: QurafySpacing.space6,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 360.0),
+                        child: AnimatedBuilder(
+                          animation: _controller,
+                          builder: (context, _) {
+                            final t = _controller.value;
+                            final listening = t < _ujiStart;
+                            final progress = listening
+                                ? (t / _dengarEnd).clamp(0.0, 1.0)
+                                : ((t - _ujiStart) / (_ujiEnd - _ujiStart))
+                                      .clamp(0.0, 1.0);
+
+                            return Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  'Qurafy',
+                                  textAlign: TextAlign.center,
+                                  style: typography.fontVoice.copyWith(
+                                    color: colors.ink,
+                                    fontSize: 22.0,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: QurafySpacing.space1),
+                                Text(
+                                  context.l10n.hifzModeBadge,
+                                  textAlign: TextAlign.center,
+                                  style: typography.caption.copyWith(
+                                    color: colors.muted,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                                const SizedBox(height: QurafySpacing.space6),
+                                _PhaseIndicator(listening: listening),
+                                const SizedBox(height: QurafySpacing.space5),
+                                AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 420),
+                                  child: _buildVerse(listening, progress),
+                                ),
+                                const SizedBox(height: QurafySpacing.space6),
+                                SizedBox(
+                                  height: 72.0,
+                                  child: Center(
+                                    child: AnimatedSwitcher(
+                                      duration: const Duration(
+                                        milliseconds: 300,
+                                      ),
+                                      child: listening
+                                          ? _AudioWave(
+                                              key: const ValueKey('wave'),
+                                              t: t,
+                                            )
+                                          : _MicPulse(
+                                              key: const ValueKey('mic'),
+                                              progress: progress,
+                                            ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: QurafySpacing.space3),
+                                AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 300),
+                                  child: Text(
+                                    listening
+                                        ? context.l10n.hifzIntroListening
+                                        : context.l10n.hifzIntroReciting,
+                                    key: ValueKey(listening),
+                                    textAlign: TextAlign.center,
+                                    style: typography.caption.copyWith(
+                                      color: colors.muted,
+                                      fontSize: 12.5,
+                                      height: 1.5,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: QurafySpacing.space6),
+                                Center(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: QfChip(
+                                      label: context.l10n.hifzIntroWip,
+                                      variant: QfChipVariant.completed,
+                                      icon: Icon(
+                                        LucideIcons.hourglass,
+                                        size: 13.0,
+                                        color: colors.accent,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             );
           },
