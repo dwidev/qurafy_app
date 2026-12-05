@@ -75,6 +75,9 @@ tetap lewat Play. Checklist lengkap ada di `docs/android-release-checklist.md`.
 
 ### 2. Build AAB
 
+Rilis resmi dibangun dari tag di CI (`android-prod-release.yml`), bukan dari laptop.
+Lane fastlane hanya untuk build lokal saat uji:
+
 ```bash
 fastlane android prod
 # hasil: build/app/outputs/bundle/prodRelease/app-prod-release.aab
@@ -122,8 +125,9 @@ Service account butuh role **Firebase App Distribution Admin**. Jangan pakai
 ## GitHub Actions
 
 Workflow `.github/workflows/android-uat.yml` build APK release UAT lalu
-mengunggahnya ke App Distribution grup `testers`. Jalan otomatis saat PR
-di-merge ke `development` (`main` belum), atau manual lewat **Actions → Android
+mengunggahnya ke App Distribution grup `testers`. Sejak 4 Des 2026 auto-run saat
+merge ke `development` dimatikan (build Gradle gagal dengan `Already watching
+path: .../android`, exit 143), jadi sekarang **manual** lewat **Actions → Android
 UAT → Run workflow** (bisa ganti grup dan tambah catatan rilis).
 
 Catatan rilis diambil dari deskripsi PR, ditutup dengan hash commit yang
