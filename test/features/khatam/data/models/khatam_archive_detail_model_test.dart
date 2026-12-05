@@ -27,6 +27,25 @@ void main() {
       expect(summary.pagesRead, 604);
     });
 
+    test('tanggal rusak atau kosong jatuh ke epoch tanpa melempar', () {
+      for (final raw in <Object?>[null, '', 'bukan-tanggal', 123]) {
+        final json = shareJson()
+          ..['startDate'] = raw
+          ..['completedAt'] = raw;
+        final summary = KhatamArchiveShareSummaryModel.fromJson(json);
+
+        expect(summary.startDate, DateTime(1970, 1, 1), reason: '$raw');
+        expect(
+          summary.completedAt.isAtSameMomentAs(
+            DateTime.fromMillisecondsSinceEpoch(0),
+          ),
+          isTrue,
+          reason: '$raw',
+        );
+        expect(summary.totalDays, 30, reason: '$raw');
+      }
+    });
+
     test('totalReading hilang → nol, bukan crash', () {
       final json = shareJson()..remove('totalReading');
       final summary = KhatamArchiveShareSummaryModel.fromJson(json);
@@ -320,6 +339,33 @@ void main() {
       expect(detail.readingDays.single.reflection, isNull);
       // Fallback: hitung dari hari yang punya refleksi.
       expect(detail.reflectionCount, 0);
+    });
+
+    test('tanggal hari dan sesi rusak tidak menjatuhkan parse', () {
+      final json = contractJson()['data'] as Map<String, dynamic>;
+      final history = json['readingHistory'] as Map<String, dynamic>;
+      final days = history['days'] as List<dynamic>;
+      final firstDay = days.first as Map<String, dynamic>;
+      firstDay['scheduledDate'] = 'bukan-tanggal';
+      final session =
+          (firstDay['sessions'] as List<dynamic>).single
+              as Map<String, dynamic>;
+      session['startedAt'] = '';
+      session['endedAt'] = 'bukan-tanggal';
+
+      final detail = KhatamArchiveDetailModel.fromJson(json);
+
+      expect(detail.readingDays.first.scheduledDate, DateTime(1970, 1, 1));
+      final parsedSession = detail.readingDays.first.sessions.single;
+      expect(
+        parsedSession.startedAt.isAtSameMomentAs(
+          DateTime.fromMillisecondsSinceEpoch(0),
+        ),
+        isTrue,
+      );
+      // `endedAt` rusak diperlakukan seperti sesi yang belum berakhir.
+      expect(parsedSession.endedAt, isNull);
+      expect(detail.readingDays, hasLength(2));
     });
   });
 }

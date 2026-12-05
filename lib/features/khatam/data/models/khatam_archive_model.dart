@@ -30,8 +30,6 @@ class KhatamArchiveModel extends KhatamArchive {
   });
 
   factory KhatamArchiveModel.fromJson(Map<String, dynamic> json) {
-    final startDate = DateTime.parse(json['startDate'] as String);
-
     return KhatamArchiveModel(
       planId: json['planId'] as String,
       title: json['title'] as String,
@@ -39,8 +37,8 @@ class KhatamArchiveModel extends KhatamArchive {
         json['startPosition'] as Map<String, dynamic>,
       ),
       startSource: json['startSource'] as String,
-      startDate: DateTime(startDate.year, startDate.month, startDate.day),
-      completedAt: DateTime.parse(json['completedAt'] as String),
+      startDate: archiveDateOnly(json['startDate']),
+      completedAt: archiveDateTime(json['completedAt']),
       totalDays: json['totalDays'] as int,
       totalReading: readingDurationFromJson(json['totalReading']),
       pagesRead: json['pagesRead'] as int,
@@ -53,3 +51,20 @@ class KhatamArchiveModel extends KhatamArchive {
 
   Position get archiveStartPosition => startPosition;
 }
+
+/// Tanggal rusak/kosong dari server jatuh ke epoch (1970-01-01) supaya layar
+/// tidak crash dan urutan daftar tidak berubah antar-render.
+DateTime archiveDateOnly(Object? value) {
+  final parsed = value is String ? DateTime.tryParse(value) : null;
+  if (parsed == null) return DateTime(1970, 1, 1);
+  return DateTime(parsed.year, parsed.month, parsed.day);
+}
+
+DateTime archiveDateTime(Object? value) =>
+    (value is String ? DateTime.tryParse(value) : null) ??
+    DateTime.fromMillisecondsSinceEpoch(0);
+
+/// Untuk field yang memang boleh kosong: tanggal rusak diperlakukan sama
+/// seperti tidak ada tanggal.
+DateTime? archiveDateTimeOrNull(Object? value) =>
+    value is String ? DateTime.tryParse(value) : null;

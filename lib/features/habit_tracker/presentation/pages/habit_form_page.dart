@@ -100,7 +100,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
     );
     _schedule = initial.scheduleLabel.trim();
     final startDate = initial.startDate;
-    if (startDate != null) _startDate = DateTime.parse(startDate);
+    if (startDate != null) _startDate = DateTime.tryParse(startDate);
     _isPinned = initial.isPinned;
     _reminderTouched = initial.reminder != null;
     _reminderEnabled = initial.reminder?.enabled ?? false;

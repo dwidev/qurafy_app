@@ -20,4 +20,21 @@ void main() {
 
     expect(habit.isUpcomingOn(DateTime(2026, 11, 19)), isFalse);
   });
+
+  test('startDate rusak atau kosong tidak pernah mendatang', () {
+    for (final raw in <String?>[null, '', 'bukan-tanggal']) {
+      final habit = Habit(
+        id: 'habit-3',
+        title: 'Dzikir',
+        iconKey: 'heart',
+        startDate: raw,
+      );
+
+      expect(
+        habit.isUpcomingOn(DateTime(2026, 11, 14)),
+        isFalse,
+        reason: '$raw',
+      );
+    }
+  });
 }

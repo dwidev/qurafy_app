@@ -278,10 +278,13 @@ class Habit extends Equatable {
   }
 
   /// Apakah habit belum boleh dicentang pada [date] karena [startDate] masih di
-  /// depan (`upcoming` pada `docs/api-contract.md` §12.2).
+  /// depan (`upcoming` pada `docs/api-contract.md` §12.2). Tanggal rusak dari
+  /// server diperlakukan sebagai "tanpa startDate".
   bool isUpcomingOn(DateTime date) {
-    final start = startDate;
-    return start != null && start.compareTo(_key(date)) > 0;
+    final raw = startDate;
+    final start = raw == null ? null : DateTime.tryParse(raw);
+    if (start == null) return false;
+    return start.compareTo(DateTime(date.year, date.month, date.day)) > 0;
   }
 
   /// Streak beruntun berakhir kemarin (bukan hari ini), sehingga "belum selesai

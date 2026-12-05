@@ -13,10 +13,9 @@ class KhatamArchiveShareSummaryModel extends KhatamArchiveShareSummary {
   });
 
   factory KhatamArchiveShareSummaryModel.fromJson(Map<String, dynamic> json) {
-    final startDate = DateTime.parse(json['startDate'] as String);
     return KhatamArchiveShareSummaryModel(
-      startDate: DateTime(startDate.year, startDate.month, startDate.day),
-      completedAt: DateTime.parse(json['completedAt'] as String),
+      startDate: archiveDateOnly(json['startDate']),
+      completedAt: archiveDateTime(json['completedAt']),
       totalDays: json['totalDays'] as int,
       totalReading: readingDurationFromJson(json['totalReading']),
       pagesRead: json['pagesRead'] as int,
