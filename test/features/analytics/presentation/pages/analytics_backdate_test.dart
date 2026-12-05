@@ -72,7 +72,7 @@ void main() {
   testWidgets('weekly backdate sends debounced weekOffset after rapid taps', (
     tester,
   ) async {
-    final entitlementCubit = getIt<EntitlementCubit>()..start();
+    final entitlementCubit = getIt<EntitlementCubit>()..start(language: 'id');
 
     await tester.pumpWidget(
       MaterialApp(
@@ -109,7 +109,7 @@ void main() {
   });
 
   testWidgets('next button is disabled at weekOffset 0', (tester) async {
-    final entitlementCubit = getIt<EntitlementCubit>()..start();
+    final entitlementCubit = getIt<EntitlementCubit>()..start(language: 'id');
 
     await tester.pumpWidget(
       MaterialApp(

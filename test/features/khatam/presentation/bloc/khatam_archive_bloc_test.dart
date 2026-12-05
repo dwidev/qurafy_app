@@ -128,9 +128,9 @@ void main() {
       return buildBloc();
     },
     act: (bloc) async {
-      bloc.add(const LoadKhatamArchivesEvent());
+      bloc.add(const LoadKhatamArchivesEvent(language: 'id'));
       await Future<void>.delayed(Duration.zero);
-      bloc.add(const LoadMoreKhatamArchivesEvent());
+      bloc.add(const LoadMoreKhatamArchivesEvent(language: 'id'));
     },
     expect: () => [
       isA<KhatamArchiveLoading>(),
@@ -183,9 +183,9 @@ void main() {
       return buildBloc();
     },
     act: (bloc) async {
-      bloc.add(const LoadKhatamArchivesEvent());
+      bloc.add(const LoadKhatamArchivesEvent(language: 'id'));
       await Future<void>.delayed(Duration.zero);
-      bloc.add(const LoadKhatamArchivesEvent(refresh: true));
+      bloc.add(const LoadKhatamArchivesEvent(refresh: true, language: 'id'));
     },
     expect: () => [
       isA<KhatamArchiveLoading>(),
@@ -215,7 +215,8 @@ void main() {
       );
       return buildBloc();
     },
-    act: (bloc) => bloc.add(const ShareKhatamArchiveEvent('plan-1')),
+    act: (bloc) =>
+        bloc.add(const ShareKhatamArchiveEvent('plan-1', language: 'id')),
     expect: () => [
       isA<KhatamArchiveLoaded>().having(
         (state) => state.isSharing,

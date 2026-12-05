@@ -11,7 +11,9 @@ abstract class ReminderSettingsEvent extends Equatable {
 }
 
 class RemindersLoadRequested extends ReminderSettingsEvent {
-  const RemindersLoadRequested();
+  const RemindersLoadRequested({required this.language});
+
+  final String language;
 }
 
 /// Preferensi berubah di luar layar ini — misalnya karena tombol "matikan"
@@ -29,8 +31,13 @@ class ReminderSettingsStreamUpdated extends ReminderSettingsEvent {
 class ReminderKindToggled extends ReminderSettingsEvent {
   final ReminderKind kind;
   final bool isActive;
+  final String language;
 
-  const ReminderKindToggled({required this.kind, required this.isActive});
+  const ReminderKindToggled({
+    required this.kind,
+    required this.isActive,
+    required this.language,
+  });
 
   @override
   List<Object?> get props => [kind, isActive];
@@ -39,8 +46,9 @@ class ReminderKindToggled extends ReminderSettingsEvent {
 class SendHourChanged extends ReminderSettingsEvent {
   /// Jam kirim 0–23.
   final int hour;
+  final String language;
 
-  const SendHourChanged(this.hour);
+  const SendHourChanged(this.hour, {required this.language});
 
   @override
   List<Object?> get props => [hour];
@@ -50,8 +58,9 @@ class SendHourChanged extends ReminderSettingsEvent {
 /// jam wajib minimal `sendHour + 2` dan maksimal 23.
 class BehindSendHourChanged extends ReminderSettingsEvent {
   final int hour;
+  final String language;
 
-  const BehindSendHourChanged(this.hour);
+  const BehindSendHourChanged(this.hour, {required this.language});
 
   @override
   List<Object?> get props => [hour];
@@ -59,8 +68,9 @@ class BehindSendHourChanged extends ReminderSettingsEvent {
 
 class QuietHoursToggled extends ReminderSettingsEvent {
   final bool enabled;
+  final String language;
 
-  const QuietHoursToggled(this.enabled);
+  const QuietHoursToggled(this.enabled, {required this.language});
 
   @override
   List<Object?> get props => [enabled];
@@ -69,8 +79,9 @@ class QuietHoursToggled extends ReminderSettingsEvent {
 class QuietHoursStartChanged extends ReminderSettingsEvent {
   /// Menit sejak tengah malam, 0–1439.
   final int minutes;
+  final String language;
 
-  const QuietHoursStartChanged(this.minutes);
+  const QuietHoursStartChanged(this.minutes, {required this.language});
 
   @override
   List<Object?> get props => [minutes];
@@ -79,8 +90,9 @@ class QuietHoursStartChanged extends ReminderSettingsEvent {
 class QuietHoursEndChanged extends ReminderSettingsEvent {
   /// Menit sejak tengah malam, 0–1439.
   final int minutes;
+  final String language;
 
-  const QuietHoursEndChanged(this.minutes);
+  const QuietHoursEndChanged(this.minutes, {required this.language});
 
   @override
   List<Object?> get props => [minutes];

@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/theme.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/subscription_plan.dart';
@@ -200,7 +201,9 @@ class SubscriptionPlanCard extends StatelessWidget {
   }
 
   void _onSubscribeTap(BuildContext context) {
-    context.read<EntitlementCubit>().refreshNow();
+    context.read<EntitlementCubit>().refreshNow(
+      language: context.read<LocaleCubit>().state.code,
+    );
     QfSnackBar.success(
       context,
       context.l10n.subPlanPurchaseSoon(plan.displayName),

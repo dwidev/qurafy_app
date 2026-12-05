@@ -8,16 +8,19 @@ abstract class KhatamArchiveEvent extends Equatable {
 }
 
 class LoadKhatamArchivesEvent extends KhatamArchiveEvent {
-  const LoadKhatamArchivesEvent({this.refresh = false});
+  const LoadKhatamArchivesEvent({this.refresh = false, required this.language});
 
   final bool refresh;
+  final String language;
 
   @override
   List<Object?> get props => [refresh];
 }
 
 class LoadMoreKhatamArchivesEvent extends KhatamArchiveEvent {
-  const LoadMoreKhatamArchivesEvent();
+  const LoadMoreKhatamArchivesEvent({required this.language});
+
+  final String language;
 }
 
 class RetryKhatamArchivesEvent extends KhatamArchiveEvent {
@@ -29,9 +32,10 @@ class RetryMoreKhatamArchivesEvent extends KhatamArchiveEvent {
 }
 
 class LoadKhatamArchiveDetailEvent extends KhatamArchiveEvent {
-  const LoadKhatamArchiveDetailEvent(this.planId);
+  const LoadKhatamArchiveDetailEvent(this.planId, {required this.language});
 
   final String planId;
+  final String language;
 
   @override
   List<Object?> get props => [planId];
@@ -42,13 +46,16 @@ class RetryKhatamArchiveDetailEvent extends KhatamArchiveEvent {
 }
 
 class ExportKhatamArchivesEvent extends KhatamArchiveEvent {
-  const ExportKhatamArchivesEvent();
+  const ExportKhatamArchivesEvent({required this.language});
+
+  final String language;
 }
 
 class ShareKhatamArchiveEvent extends KhatamArchiveEvent {
-  const ShareKhatamArchiveEvent(this.planId);
+  const ShareKhatamArchiveEvent(this.planId, {required this.language});
 
   final String planId;
+  final String language;
 
   @override
   List<Object?> get props => [planId];

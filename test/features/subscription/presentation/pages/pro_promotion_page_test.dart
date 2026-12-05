@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_plan_surface.dart';
@@ -16,6 +18,8 @@ import 'package:qurafy_app/features/subscription/domain/entities/subscription_pl
 import 'package:qurafy_app/features/subscription/presentation/cubit/subscription_plans_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/subscription_plans_state.dart';
 import 'package:qurafy_app/features/subscription/presentation/pages/pro_promotion_page.dart';
+
+import '../../../../helpers/test_locale_cubit.dart';
 
 class MockSubscriptionPlansCubit extends Mock
     implements SubscriptionPlansCubit {}
@@ -69,7 +73,7 @@ void main() {
     mockPlansCubit = MockSubscriptionPlansCubit();
     stateController = StreamController<SubscriptionPlansState>.broadcast();
 
-    when(() => mockPlansCubit.load()).thenAnswer((_) async {});
+    when(() => mockPlansCubit.load(any())).thenAnswer((_) async {});
     when(() => mockPlansCubit.close()).thenAnswer((_) async {});
     when(() => mockPlansCubit.state)
         .thenReturn(const SubscriptionPlansLoaded(_samplePlans));
@@ -122,14 +126,17 @@ void main() {
       ],
     );
 
-    return MaterialApp.router(
-      locale: const Locale('id'),
+    return BlocProvider<LocaleCubit>.value(
+      value: buildTestLocaleCubit(),
+      child: MaterialApp.router(
+        locale: const Locale('id'),
 
-      supportedLocales: AppLocalizations.supportedLocales,
+        supportedLocales: AppLocalizations.supportedLocales,
 
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      theme: theme ?? QurafyTheme.light,
-      routerConfig: router,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: theme ?? QurafyTheme.light,
+        routerConfig: router,
+      ),
     );
   }
 
@@ -272,7 +279,7 @@ void main() {
       await tester.tap(retryBtn);
       await tester.pump();
 
-      verify(() => mockPlansCubit.load()).called(1);
+      verify(() => mockPlansCubit.load(any())).called(1);
     },
   );
 
@@ -443,12 +450,15 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp.router(
-          locale: const Locale('id'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          theme: QurafyTheme.light,
-          routerConfig: router,
+        BlocProvider<LocaleCubit>.value(
+          value: buildTestLocaleCubit(),
+          child: MaterialApp.router(
+            locale: const Locale('id'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            theme: QurafyTheme.light,
+            routerConfig: router,
+          ),
         ),
       );
       await tester.pump();

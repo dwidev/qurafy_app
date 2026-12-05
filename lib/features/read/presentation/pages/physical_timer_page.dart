@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/localization/failure_copy.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/router/params/physical_route_params.dart';
 import '../../../../core/widgets/physical/physical_timer_shell.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
@@ -29,8 +30,12 @@ class PhysicalTimerPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          getIt<TodayScheduleBloc>()..add(const LoadTodayScheduleEvent()),
+      create: (_) => getIt<TodayScheduleBloc>()
+        ..add(
+          LoadTodayScheduleEvent(
+            language: context.read<LocaleCubit>().state.code,
+          ),
+        ),
       child: _IndividualPhysicalTimer(
         params: params,
         focusLockBloc: context.read<FocusLockBloc>(),

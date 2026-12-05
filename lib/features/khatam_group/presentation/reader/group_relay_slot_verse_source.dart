@@ -12,8 +12,12 @@ class GroupRelaySlotVerseSource implements ReaderVerseSource {
   const GroupRelaySlotVerseSource({required this.params, required this.title});
 
   @override
-  ReaderEvent buildLoadEvent() =>
-      LoadGroupRelaySlotVersesEvent(params: params, title: title);
+  ReaderEvent buildLoadEvent({required String language}) =>
+      LoadGroupRelaySlotVersesEvent(
+        params: params,
+        title: title,
+        language: language,
+      );
 
   @override
   ReaderEvent? buildLoadMoreEvent(ReaderLoaded current) => null;

@@ -21,11 +21,13 @@ class ScheduleVerseSource implements ReaderVerseSource {
   String get title => _title;
 
   @override
-  ReaderEvent buildLoadEvent() => LoadScheduleReaderEvent(
-    scheduleId: scheduleId,
-    title: _title,
-    recitationId: recitationId,
-  );
+  ReaderEvent buildLoadEvent({required String language}) =>
+      LoadScheduleReaderEvent(
+        scheduleId: scheduleId,
+        title: _title,
+        recitationId: recitationId,
+        language: language,
+      );
 
   @override
   ReaderEvent? buildLoadMoreEvent(ReaderLoaded current) => null;

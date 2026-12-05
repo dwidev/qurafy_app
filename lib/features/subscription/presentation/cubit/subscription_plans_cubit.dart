@@ -21,11 +21,11 @@ class SubscriptionPlansCubit extends Cubit<SubscriptionPlansState> {
   /// Kegagalan **tidak** jatuh ke katalog hardcode lama: katalog diam-diam
   /// basi lebih berbahaya daripada error yang terlihat, dan server adalah
   /// sumber kebenaran untuk nama, fitur, serta SKU.
-  Future<void> load() async {
+  Future<void> load(String language) async {
     emit(const SubscriptionPlansLoading());
 
     final result = await _getPlans(const NoParams());
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(language);
     result.fold(
       (failure) => emit(SubscriptionPlansError(_failureMessage(l10n, failure))),
       (plans) => emit(SubscriptionPlansLoaded(plans)),

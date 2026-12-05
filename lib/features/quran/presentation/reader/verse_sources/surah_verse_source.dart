@@ -14,11 +14,13 @@ class SurahVerseSource implements ReaderVerseSource {
   String get title => surahName;
 
   @override
-  ReaderEvent buildLoadEvent() => LoadSurahReaderEvent(
-    chapterNumber: chapterNumber,
-    surahName: surahName,
-    recitationId: recitationId,
-  );
+  ReaderEvent buildLoadEvent({required String language}) =>
+      LoadSurahReaderEvent(
+        chapterNumber: chapterNumber,
+        surahName: surahName,
+        recitationId: recitationId,
+        language: language,
+      );
 
   @override
   ReaderEvent? buildLoadMoreEvent(ReaderLoaded current) =>

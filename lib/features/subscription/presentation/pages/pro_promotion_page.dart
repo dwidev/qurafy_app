@@ -7,6 +7,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/theme.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
@@ -181,7 +182,7 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
   void initState() {
     super.initState();
     _plansCubit = getIt<SubscriptionPlansCubit>();
-    _plansCubit.load();
+    _plansCubit.load(context.read<LocaleCubit>().state.code);
   }
 
   @override
@@ -211,7 +212,9 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
   void _onStartTrialTap(BuildContext innerContext, SubscriptionPlan? plan) {
     final entitlementCubit = innerContext.read<EntitlementCubit?>();
     if (entitlementCubit != null) {
-      entitlementCubit.refreshNow();
+      entitlementCubit.refreshNow(
+        language: innerContext.read<LocaleCubit>().state.code,
+      );
       final planLabel = plan?.displayName ?? 'Qurafy Pro';
       QfSnackBar.success(
         innerContext,
@@ -1085,7 +1088,9 @@ class _CleanPlanPickerSection extends StatelessWidget {
             title: l10n.subPromoPlansLoadFailed,
             subtitle: message,
             actionLabel: l10n.subReload,
-            onAction: context.read<SubscriptionPlansCubit>().load,
+            onAction: () => context.read<SubscriptionPlansCubit>().load(
+              context.read<LocaleCubit>().state.code,
+            ),
           ),
           _ => _LoadingStatusBox(message: l10n.subPromoLoadingPlans),
         },
@@ -1114,7 +1119,9 @@ class _CleanPlanPickerSection extends StatelessWidget {
         title: l10n.subPromoNoPaidTitle,
         subtitle: l10n.subPromoNoPaidSubtitle,
         actionLabel: l10n.subReload,
-        onAction: context.read<SubscriptionPlansCubit>().load,
+        onAction: () => context.read<SubscriptionPlansCubit>().load(
+          context.read<LocaleCubit>().state.code,
+        ),
       );
     }
 

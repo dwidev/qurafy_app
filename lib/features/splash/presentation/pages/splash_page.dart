@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_event.dart';
@@ -96,7 +97,9 @@ class _SplashPageViewState extends State<_SplashPageView> {
     }
 
     if (state is SplashAuthenticated) {
-      context.read<EntitlementCubit>().start();
+      context.read<EntitlementCubit>().start(
+        language: context.read<LocaleCubit>().state.code,
+      );
       context.read<OnboardingGateCubit>().resolve();
     } else if (state is SplashUnauthenticated) {
       context.go(AppRouter.loginPath);

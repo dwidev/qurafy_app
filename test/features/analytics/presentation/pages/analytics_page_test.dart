@@ -108,7 +108,7 @@ void main() {
   testWidgets('renders AnalyticsPage and switches tabs without runtime error', (
     tester,
   ) async {
-    final entitlementCubit = getIt<EntitlementCubit>()..start();
+    final entitlementCubit = getIt<EntitlementCubit>()..start(language: 'id');
 
     await tester.pumpWidget(
       MaterialApp(
@@ -144,7 +144,7 @@ void main() {
   testWidgets(
     'shows yearly hero, streak, month grid and yearly comparison on Tahunan tab',
     (tester) async {
-      final entitlementCubit = getIt<EntitlementCubit>()..start();
+      final entitlementCubit = getIt<EntitlementCubit>()..start(language: 'id');
 
       await tester.pumpWidget(
         MaterialApp(
@@ -186,7 +186,7 @@ void main() {
   testWidgets(
     'riwayat sesi tampil di Mingguan & Bulanan, dengan pembeda pribadi/grup',
     (tester) async {
-      final entitlementCubit = getIt<EntitlementCubit>()..start();
+      final entitlementCubit = getIt<EntitlementCubit>()..start(language: 'id');
 
       await tester.pumpWidget(
         MaterialApp(
@@ -235,7 +235,7 @@ void main() {
         features: [],
       );
 
-      final entitlementCubit = getIt<EntitlementCubit>()..start();
+      final entitlementCubit = getIt<EntitlementCubit>()..start(language: 'id');
 
       await tester.pumpWidget(
         MaterialApp(
@@ -262,7 +262,7 @@ void main() {
 
   /// Membuka halaman Statistik pada tab Mingguan.
   Future<void> pumpWeekly(WidgetTester tester) async {
-    final entitlementCubit = getIt<EntitlementCubit>()..start();
+    final entitlementCubit = getIt<EntitlementCubit>()..start(language: 'id');
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('id'),

@@ -47,6 +47,9 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
   StreamSubscription? _planUpdatedSubscription;
   StreamSubscription? _sessionCreatedSubscription;
 
+  /// Bahasa dari event terakhir, untuk event internal yang dipicu stream.
+  String _language = 'id';
+
   KhatamPlanBloc(
     this._getPlanOverview,
     this._getPlanSchedules,
@@ -86,7 +89,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     });
 
     _planUpdatedSubscription = _watchPlanUpdated().listen((plan) {
-      add(LoadPlanOverviewEvent(planId: plan.id));
+      add(LoadPlanOverviewEvent(planId: plan.id, language: _language));
     });
 
     _sessionCreatedSubscription = _watchSessionCreated().listen((session) {
@@ -114,13 +117,14 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     LoadActivePlanOverviewEvent event,
     Emitter<KhatamPlanState> emit,
   ) async {
+    _language = event.language;
     try {
       if (state is! KhatamPlanLoaded && state is! KhatamPlanEmpty) {
         emit(const KhatamPlanLoading());
       }
 
       final overviewResult = await _getPlanOverview(null);
-      final l10n = await localizedCopy();
+      final l10n = await localizationsFor(event.language);
       overviewResult.fold(
         (failure) => emit(
           KhatamPlanError(
@@ -161,11 +165,12 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     LoadPlanOverviewEvent event,
     Emitter<KhatamPlanState> emit,
   ) async {
+    _language = event.language;
     if (state is! KhatamPlanLoaded) {
       emit(const KhatamPlanLoading());
     }
     final result = await _getPlanOverview(event.planId);
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(event.language);
 
     result.fold(
       (failure) => emit(
@@ -461,9 +466,10 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     CreateNewKhatamPlanEvent event,
     Emitter<KhatamPlanState> emit,
   ) async {
+    _language = event.language;
     emit(const KhatamPlanLoading());
     final result = await _createPlan(event.params);
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(event.language);
 
     await result.fold(
       (failure) async => emit(
@@ -493,6 +499,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     RegenerateKhatamPlanEvent event,
     Emitter<KhatamPlanState> emit,
   ) async {
+    _language = event.language;
     emit(const KhatamPlanLoading());
     final result = await _regeneratePlan(
       RegeneratePlanParams(
@@ -502,7 +509,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       ),
     );
 
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(event.language);
 
     // Smart Recovery bebas untuk semua paket — tidak ada lagi penolakan kuota
     // (`docs/api-contract.md` §3.6). Counter/lastSmartRecoveryAt tetap dikirim
@@ -529,6 +536,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     PauseKhatamPlanEvent event,
     Emitter<KhatamPlanState> emit,
   ) async {
+    _language = event.language;
     final current = state;
     if (current is! KhatamPlanLoaded) return;
 
@@ -543,7 +551,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
         requestId: event.requestId,
       ),
     );
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(event.language);
 
     await result.fold(
       (failure) async => emit(
@@ -569,6 +577,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     ResumeKhatamPlanEvent event,
     Emitter<KhatamPlanState> emit,
   ) async {
+    _language = event.language;
     final current = state;
     if (current is! KhatamPlanLoaded) return;
 
@@ -577,7 +586,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     final result = await _resumePlan(
       ResumePlanParams(planId: event.planId, requestId: event.requestId),
     );
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(event.language);
 
     await result.fold(
       (failure) async => emit(
@@ -619,9 +628,10 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     CancelKhatamPlanEvent event,
     Emitter<KhatamPlanState> emit,
   ) async {
+    _language = event.language;
     emit(const KhatamPlanLoading());
     final result = await _cancelPlan(event.planId);
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(event.language);
 
     result.fold(
       (failure) => emit(

@@ -80,7 +80,7 @@ class ReminderSettingsBloc
     final permissionGranted = await NotificationPermissionService.isGranted();
     final result = await _getReminders(const NoParams());
 
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(event.language);
     result.fold(
       (failure) {
         final message = _failureMessage(l10n, failure);
@@ -120,21 +120,29 @@ class ReminderSettingsBloc
     ReminderKindToggled event,
     Emitter<ReminderSettingsState> emit,
   ) {
-    return _apply(emit, ReminderUpdate.forKind(event.kind, event.isActive));
+    return _apply(
+      emit,
+      ReminderUpdate.forKind(event.kind, event.isActive),
+      event.language,
+    );
   }
 
   Future<void> _onSendHourChanged(
     SendHourChanged event,
     Emitter<ReminderSettingsState> emit,
   ) {
-    return _apply(emit, ReminderUpdate.forSendHour(event.hour));
+    return _apply(emit, ReminderUpdate.forSendHour(event.hour), event.language);
   }
 
   Future<void> _onBehindSendHourChanged(
     BehindSendHourChanged event,
     Emitter<ReminderSettingsState> emit,
   ) {
-    return _apply(emit, ReminderUpdate.forBehindSendHour(event.hour));
+    return _apply(
+      emit,
+      ReminderUpdate.forBehindSendHour(event.hour),
+      event.language,
+    );
   }
 
   Future<void> _onQuietHoursToggled(
@@ -151,6 +159,7 @@ class ReminderSettingsBloc
         startMinutes: current.quietHours.startMinutes,
         endMinutes: current.quietHours.endMinutes,
       ),
+      event.language,
     );
   }
 
@@ -168,6 +177,7 @@ class ReminderSettingsBloc
         startMinutes: event.minutes,
         endMinutes: current.quietHours.endMinutes,
       ),
+      event.language,
     );
   }
 
@@ -185,6 +195,7 @@ class ReminderSettingsBloc
         startMinutes: current.quietHours.startMinutes,
         endMinutes: event.minutes,
       ),
+      event.language,
     );
   }
 
@@ -203,6 +214,7 @@ class ReminderSettingsBloc
   Future<void> _apply(
     Emitter<ReminderSettingsState> emit,
     ReminderUpdate update,
+    String language,
   ) async {
     final current = state;
     if (current is! ReminderSettingsLoaded) return;
@@ -210,7 +222,7 @@ class ReminderSettingsBloc
     // Jam kirim harian yang berlaku setelah request ini: nilai sendHour baru
     // bila ikut diubah, selain itu jam yang sedang tampil.
     final effectiveSendHour = update.sendHour ?? current.settings.sendHour;
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(language);
     final validationCode = update.validationErrorCodeFor(effectiveSendHour);
     if (validationCode != null) {
       emit(

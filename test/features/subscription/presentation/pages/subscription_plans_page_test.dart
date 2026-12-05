@@ -106,7 +106,8 @@ Future<_FakeRepository> _pump(
   final plansCubit = SubscriptionPlansCubit(
     GetSubscriptionPlansUseCase(repository),
   );
-  final entitlementCubit = buildEntitlementCubit(repository)..start();
+  final entitlementCubit = buildEntitlementCubit(repository)
+    ..start(language: 'id');
 
   getIt.registerFactory<SubscriptionPlansCubit>(() => plansCubit);
   getIt.registerFactory<EntitlementCubit>(() => entitlementCubit);

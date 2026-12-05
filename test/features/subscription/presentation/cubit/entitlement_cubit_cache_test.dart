@@ -108,7 +108,7 @@ void main() {
         repository,
         _FakeAuthRepository(_user('user-1')),
       );
-      await cubit.start();
+      await cubit.start(language: 'id');
 
       expect(cubit.state, isA<EntitlementLoaded>());
       expect(cubit.current.isPro, true);
@@ -127,7 +127,7 @@ void main() {
         repository,
         _FakeAuthRepository(_user('user-1')),
       );
-      await warmUp.start();
+      await warmUp.start(language: 'id');
       await warmUp.close();
 
       repository.cache['user-1'] = CachedEntitlement(
@@ -146,7 +146,7 @@ void main() {
       final seen = <EntitlementState>[];
       final sub = cubit.stream.listen(seen.add);
 
-      await cubit.start();
+      await cubit.start(language: 'id');
 
       // Cache basi tidak lagi ditampilkan lebih dulu: use case langsung
       // menanyakan server, sehingga UI tidak sempat berkedip nilai lama.
@@ -172,7 +172,7 @@ void main() {
         repository,
         _FakeAuthRepository(_user('user-1')),
       );
-      await cubit.start();
+      await cubit.start(language: 'id');
 
       expect(cubit.state, isA<EntitlementStale>());
       expect(cubit.current.isPro, true);
@@ -187,7 +187,7 @@ void main() {
         _FakeAuthRepository(_user('user-1')),
       );
 
-      await cubit.start();
+      await cubit.start(language: 'id');
 
       expect(cubit.state, isA<EntitlementError>());
       expect(cubit.current.isPro, false);
@@ -202,7 +202,7 @@ void main() {
         repository,
         _FakeAuthRepository(_user('user-baru')),
       );
-      await cubit.start();
+      await cubit.start(language: 'id');
 
       expect(repository.cache.containsKey('user-lama'), false);
       expect(repository.cache.containsKey('user-baru'), true);
@@ -213,7 +213,7 @@ void main() {
       final repository = _FakeRepository();
       final cubit = _buildCubit(repository, _FakeAuthRepository(null));
 
-      await cubit.start();
+      await cubit.start(language: 'id');
 
       expect(cubit.state, isA<EntitlementInitial>());
       expect(repository.getEntitlementsCalls, 0);
@@ -228,14 +228,14 @@ void main() {
 
       // Cubit pertama (mis. sebelum hot restart) mengisi cache.
       final first = _buildCubit(repository, auth);
-      await first.start();
+      await first.start(language: 'id');
       await first.close();
       final callsAfterFirst = repository.getEntitlementsCalls;
 
       // Cubit baru tanpa state internal apa pun: tetap tahu penggunanya karena
       // identitas dibaca dari sesi tersimpan, dan cache masih segar.
       final second = _buildCubit(repository, auth);
-      await second.start();
+      await second.start(language: 'id');
 
       expect(second.current.isPro, true);
       expect(second.state, isA<EntitlementLoaded>());
@@ -259,7 +259,7 @@ void main() {
       );
 
       final cubit = _buildCubit(repository, auth);
-      await cubit.start();
+      await cubit.start(language: 'id');
 
       expect(repository.getEntitlementsCalls, 1);
       expect(cubit.state, isA<EntitlementLoaded>());
@@ -273,7 +273,7 @@ void main() {
         _FakeAuthRepository(_user('user-1')),
       );
 
-      await cubit.start();
+      await cubit.start(language: 'id');
       expect(repository.cache.containsKey('user-1'), true);
 
       await cubit.clear();
@@ -293,13 +293,13 @@ void main() {
         _FakeAuthRepository(_user('user-1')),
       );
 
-      await cubit.start();
+      await cubit.start(language: 'id');
       final calls = repository.getEntitlementsCalls;
 
       // Beberapa kali pindah aplikasi dalam jeda singkat.
-      await cubit.refreshIfStale();
-      await cubit.refreshIfStale();
-      await cubit.refreshIfStale();
+      await cubit.refreshIfStale(language: 'id');
+      await cubit.refreshIfStale(language: 'id');
+      await cubit.refreshIfStale(language: 'id');
 
       expect(repository.getEntitlementsCalls, calls);
       await cubit.close();
@@ -314,13 +314,13 @@ void main() {
           _FakeAuthRepository(_user('user-1')),
         );
 
-        await cubit.start();
+        await cubit.start(language: 'id');
         final calls = repository.getEntitlementsCalls;
 
         // Cache masih dalam TTL: jeda antar-refresh tidak relevan, karena
         // cache segar memang jawaban final sampai kedaluwarsa.
         cubit.resetFetchThrottle();
-        await cubit.refreshIfStale();
+        await cubit.refreshIfStale(language: 'id');
 
         expect(repository.getEntitlementsCalls, calls);
         await cubit.close();
@@ -333,7 +333,7 @@ void main() {
         repository,
         _FakeAuthRepository(_user('user-1')),
       );
-      await cubit.start();
+      await cubit.start(language: 'id');
       final calls = repository.getEntitlementsCalls;
 
       // Dibuat basi: TTL sudah lewat, jadi server harus ditanya lagi.
@@ -344,7 +344,7 @@ void main() {
       );
       // Jeda antar-refresh sudah terlampaui (app lama di background).
       cubit.resetFetchThrottle();
-      await cubit.refreshIfStale();
+      await cubit.refreshIfStale(language: 'id');
 
       expect(repository.getEntitlementsCalls, calls + 1);
       await cubit.close();
@@ -358,12 +358,12 @@ void main() {
       );
 
       // Belum ada cache sama sekali, dan server tidak bisa dihubungi.
-      await cubit.start();
+      await cubit.start(language: 'id');
       final calls = repository.getEntitlementsCalls;
 
-      await cubit.refreshIfStale();
-      await cubit.refreshIfStale();
-      await cubit.refreshIfStale();
+      await cubit.refreshIfStale(language: 'id');
+      await cubit.refreshIfStale(language: 'id');
+      await cubit.refreshIfStale(language: 'id');
 
       expect(
         repository.getEntitlementsCalls,
@@ -388,7 +388,7 @@ void main() {
         _FakeAuthRepository(_user('user-1')),
       );
 
-      await cubit.refreshNow();
+      await cubit.refreshNow(language: 'id');
 
       expect(repository.cache['user-1']?.entitlement.isPro, true);
       await cubit.close();
@@ -403,7 +403,7 @@ void main() {
       // 1. Login sebagai Pro: cache terisi Pro.
       repository.entitlement = _proEntitlement;
       final cubit = _buildCubit(repository, session);
-      await cubit.start();
+      await cubit.start(language: 'id');
       expect(cubit.current.isPro, true);
       expect(repository.cache.containsKey('user-pro'), true);
 
@@ -421,7 +421,7 @@ void main() {
       session.user = _user('user-free');
 
       final callsBefore = repository.getEntitlementsCalls;
-      await cubit.start();
+      await cubit.start(language: 'id');
 
       // Klien belum punya data untuk akun ini, jadi server **wajib** ditanya —
       // jawabannya Free, dan itulah yang ditampilkan.
@@ -439,7 +439,7 @@ void main() {
         final session = _FakeAuthRepository(_user('user-pro'));
 
         final cubit = _buildCubit(repository, session);
-        await cubit.start();
+        await cubit.start(language: 'id');
         expect(repository.cache.containsKey('user-pro'), true);
 
         // Simulasi logout yang gagal membersihkan cache (app ditutup paksa,
@@ -448,7 +448,7 @@ void main() {
         repository.entitlement = Entitlement.free;
 
         final second = _buildCubit(repository, session);
-        await second.start();
+        await second.start(language: 'id');
 
         // `start` membuang cache akun lain sebelum membaca, jadi yang dibaca
         // untuk user-free tidak ada → server ditanya → hasilnya Free.
@@ -465,13 +465,13 @@ void main() {
       final session = _FakeAuthRepository(_user('user-pro'));
 
       final cubit = _buildCubit(repository, session);
-      await cubit.start();
+      await cubit.start(language: 'id');
       await cubit.clear();
       session.user = _user('user-pro');
       final callsBefore = repository.getEntitlementsCalls;
 
       final second = _buildCubit(repository, session);
-      await second.start();
+      await second.start(language: 'id');
 
       // Cache user-pro dihapus saat logout, jadi server ditanya sekali lagi.
       expect(repository.getEntitlementsCalls, callsBefore + 1);
@@ -499,7 +499,11 @@ void main() {
         final cubit = _buildCubit(repository, session);
 
         // Splash dan listener auth sama-sama memanggil start bersamaan.
-        await Future.wait([cubit.start(), cubit.start(), cubit.start()]);
+        await Future.wait([
+          cubit.start(language: 'id'),
+          cubit.start(language: 'id'),
+          cubit.start(language: 'id'),
+        ]);
 
         expect(
           cubit.current.isPro,
@@ -520,14 +524,14 @@ void main() {
         _FakeAuthRepository(_user('user-1')),
       );
 
-      await cubit.start();
+      await cubit.start(language: 'id');
       final calls = repository.getEntitlementsCalls;
 
       // Buka-tutup app berkali-kali. Jeda throttle dilupakan setiap kali supaya
       // yang benar-benar diuji adalah TTL cache, bukan jeda 15 menit.
       for (var i = 0; i < 5; i++) {
         cubit.resetFetchThrottle();
-        await cubit.refreshIfStale();
+        await cubit.refreshIfStale(language: 'id');
       }
 
       expect(
@@ -546,12 +550,12 @@ void main() {
         repository,
         _FakeAuthRepository(_user('user-1')),
       );
-      await cubit.start();
+      await cubit.start(language: 'id');
       final calls = repository.getEntitlementsCalls;
 
       // Server baru saja mencabut langganan (mis. refund di luar aplikasi).
       repository.entitlement = Entitlement.free;
-      await cubit.refreshNow();
+      await cubit.refreshNow(language: 'id');
 
       expect(
         repository.getEntitlementsCalls,
@@ -568,11 +572,11 @@ void main() {
         repository,
         _FakeAuthRepository(_user('user-1')),
       );
-      await cubit.start();
+      await cubit.start(language: 'id');
       expect(cubit.current.isPro, true);
 
       repository.serverDown = true;
-      await cubit.refreshNow();
+      await cubit.refreshNow(language: 'id');
 
       expect(
         cubit.current.isPro,
@@ -589,7 +593,7 @@ void main() {
         repository,
         _FakeAuthRepository(_user('user-1')),
       );
-      await cubit.start();
+      await cubit.start(language: 'id');
 
       // Buat basi.
       repository.cache['user-1'] = CachedEntitlement(
@@ -600,7 +604,7 @@ void main() {
       repository.entitlement = Entitlement.free;
       final calls = repository.getEntitlementsCalls;
 
-      await cubit.refreshNow();
+      await cubit.refreshNow(language: 'id');
 
       expect(repository.getEntitlementsCalls, calls + 1);
       // Hasil server ditulis ulang, jadi cache tidak lagi Pro.
@@ -627,7 +631,7 @@ void main() {
         freshUntil: DateTime.now().toUtc().subtract(const Duration(days: 1)),
       );
 
-      await cubit.start();
+      await cubit.start(language: 'id');
 
       expect(repository.getEntitlementsCalls, 1);
       expect(cubit.current.isPro, false, reason: 'Pro lewat masa aktif = Free');
@@ -653,7 +657,7 @@ void main() {
         freshUntil: DateTime.now().toUtc().subtract(const Duration(days: 1)),
       );
 
-      await cubit.start();
+      await cubit.start(language: 'id');
 
       expect(cubit.current.isPro, false);
       await cubit.close();
@@ -677,7 +681,7 @@ void main() {
         freshUntil: DateTime.now().toUtc().subtract(const Duration(days: 1)),
       );
 
-      await cubit.start();
+      await cubit.start(language: 'id');
 
       expect(
         cubit.current.isPro,
@@ -699,7 +703,7 @@ void main() {
       );
 
       final cubit = _buildCubit(repository, session);
-      await cubit.start();
+      await cubit.start(language: 'id');
 
       expect(cubit.current.isPro, false);
       expect(repository.cache.containsKey('user-pro'), false);

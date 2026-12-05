@@ -60,13 +60,13 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// cache akun lain dibuang, cache segar dipakai apa adanya tanpa memanggil
   /// server, dan cache basi atau kosong memicu permintaan ke server. Cubit
   /// hanya menampilkan hasilnya.
-  Future<void> start() async {
+  Future<void> start({required String language}) async {
     final userId = await _currentUserId();
     if (userId == null) return;
 
     _lastFetchAttemptAt = DateTime.now().toUtc();
     final outcome = await _resolve(userId);
-    final next = await _stateOf(outcome);
+    final next = await _stateOf(outcome, language);
     if (isClosed) return;
     emit(next);
   }
@@ -77,14 +77,14 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// dikerjakan — perpindahan aplikasi tidak boleh menjadi request berulang.
   /// Selain itu penyelesaian cache-versus-server diserahkan ke use case, yang
   /// menjawab dari cache selama TTL-nya masih berlaku.
-  Future<void> refreshIfStale() async {
+  Future<void> refreshIfStale({required String language}) async {
     final userId = await _currentUserId();
     if (userId == null) return;
     if (!_resumeCheckDue()) return;
 
     _lastFetchAttemptAt = DateTime.now().toUtc();
     final outcome = await _resolve(userId);
-    final next = await _stateOf(outcome);
+    final next = await _stateOf(outcome, language);
     if (isClosed) return;
     emit(next);
   }
@@ -95,13 +95,13 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// pengguna meminta penyegaran eksplisit dari layar langganan. Aturan
   /// "lewati cache" tetap milik use case lewat `force`, sehingga cubit tidak
   /// pernah berbicara langsung ke repository.
-  Future<void> refreshNow() async {
+  Future<void> refreshNow({required String language}) async {
     final userId = await _currentUserId();
     if (userId == null) return;
 
     _lastFetchAttemptAt = DateTime.now().toUtc();
     final outcome = await _resolve(userId, force: true);
-    final next = await _stateOf(outcome);
+    final next = await _stateOf(outcome, language);
     if (isClosed) return;
     emit(next);
   }
@@ -164,9 +164,12 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// Nilai server yang gagal dihubungi tetapi masih punya snapshot lama
   /// dilaporkan sebagai [EntitlementStale], bukan kegagalan: pengguna Pro tidak
   /// boleh turun ke Gratis hanya karena satu request gagal.
-  Future<EntitlementState> _stateOf(EntitlementOutcome outcome) async {
+  Future<EntitlementState> _stateOf(
+    EntitlementOutcome outcome,
+    String language,
+  ) async {
     final entitlement = outcome.entitlement;
-    final message = await _localizedMessage(outcome);
+    final message = await _localizedMessage(outcome, language);
 
     if (entitlement == null) {
       return EntitlementError(message);
@@ -181,11 +184,14 @@ class EntitlementCubit extends Cubit<EntitlementState> {
 
   /// Pesan API yang sudah terlokalisasi dipakai apa adanya; kegagalan klien
   /// dipetakan ke copy ARB lewat kodenya.
-  Future<String> _localizedMessage(EntitlementOutcome outcome) async {
+  Future<String> _localizedMessage(
+    EntitlementOutcome outcome,
+    String language,
+  ) async {
     final message = outcome.message;
     if (message != null && message.isNotEmpty) return message;
 
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(language);
     return _failureMessage(l10n, outcome.code);
   }
 

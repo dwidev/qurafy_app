@@ -7,6 +7,7 @@ import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/errors/error_category.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/localization/failure_copy.dart';
+import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
@@ -47,9 +48,12 @@ class NotificationSettingsPage extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) =>
-              getIt<ReminderSettingsBloc>()
-                ..add(const RemindersLoadRequested()),
+          create: (_) => getIt<ReminderSettingsBloc>()
+            ..add(
+              RemindersLoadRequested(
+                language: context.read<LocaleCubit>().state.code,
+              ),
+            ),
         ),
         BlocProvider(
           create: (_) =>
@@ -169,7 +173,12 @@ class _ReminderSettingsView extends StatelessWidget {
         context,
         message: suggestion.message,
         options: suggestion.options,
-        onSelected: (hour) => bloc.add(SendHourChanged(hour)),
+        onSelected: (hour) => bloc.add(
+          SendHourChanged(
+            hour,
+            language: context.read<LocaleCubit>().state.code,
+          ),
+        ),
       ).whenComplete(() => bloc.add(const ReminderClearFeedback()));
       return;
     }
@@ -213,7 +222,9 @@ class _ErrorView extends StatelessWidget {
     return QfErrorView(
       category: errorCategoryFromCode(null),
       onRetry: () => context.read<ReminderSettingsBloc>().add(
-        const RemindersLoadRequested(),
+        RemindersLoadRequested(
+          language: context.read<LocaleCubit>().state.code,
+        ),
       ),
     );
   }
@@ -260,6 +271,7 @@ class _LoadedView extends StatelessWidget {
                       ReminderKindToggled(
                         kind: ReminderKind.daily,
                         isActive: value,
+                        language: context.read<LocaleCubit>().state.code,
                       ),
                     ),
                     onOpenSystemSettings:
@@ -268,7 +280,12 @@ class _LoadedView extends StatelessWidget {
                   SendHourTile(
                     settings: settings,
                     enabled: settings.isKindActive(ReminderKind.daily),
-                    onHourSelected: (hour) => bloc.add(SendHourChanged(hour)),
+                    onHourSelected: (hour) => bloc.add(
+                      SendHourChanged(
+                        hour,
+                        language: context.read<LocaleCubit>().state.code,
+                      ),
+                    ),
                   ),
                   ReminderShiftNotice(settings: settings),
                   _kindTile(context, ReminderKind.weekend),
@@ -276,8 +293,12 @@ class _LoadedView extends StatelessWidget {
                   BehindSendHourTile(
                     settings: settings,
                     enabled: settings.isKindActive(ReminderKind.behind),
-                    onHourSelected: (hour) =>
-                        bloc.add(BehindSendHourChanged(hour)),
+                    onHourSelected: (hour) => bloc.add(
+                      BehindSendHourChanged(
+                        hour,
+                        language: context.read<LocaleCubit>().state.code,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -295,12 +316,24 @@ class _LoadedView extends StatelessWidget {
                 children: [
                   QuietHoursSection(
                     quietHours: settings.quietHours,
-                    onEnabledChanged: (value) =>
-                        bloc.add(QuietHoursToggled(value)),
-                    onStartChanged: (minutes) =>
-                        bloc.add(QuietHoursStartChanged(minutes)),
-                    onEndChanged: (minutes) =>
-                        bloc.add(QuietHoursEndChanged(minutes)),
+                    onEnabledChanged: (value) => bloc.add(
+                      QuietHoursToggled(
+                        value,
+                        language: context.read<LocaleCubit>().state.code,
+                      ),
+                    ),
+                    onStartChanged: (minutes) => bloc.add(
+                      QuietHoursStartChanged(
+                        minutes,
+                        language: context.read<LocaleCubit>().state.code,
+                      ),
+                    ),
+                    onEndChanged: (minutes) => bloc.add(
+                      QuietHoursEndChanged(
+                        minutes,
+                        language: context.read<LocaleCubit>().state.code,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -434,8 +467,13 @@ class _LoadedView extends StatelessWidget {
 
     return ReminderKindTile(
       state: kindState,
-      onChanged: (value) =>
-          bloc.add(ReminderKindToggled(kind: kind, isActive: value)),
+      onChanged: (value) => bloc.add(
+        ReminderKindToggled(
+          kind: kind,
+          isActive: value,
+          language: context.read<LocaleCubit>().state.code,
+        ),
+      ),
       onLockedTap: () => QfPaywallBottomSheet.show(context: context),
     );
   }

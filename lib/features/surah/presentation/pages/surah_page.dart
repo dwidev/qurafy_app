@@ -6,6 +6,7 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/errors/error_category.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/router/app_navigator.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_text_field.dart';
@@ -24,7 +25,10 @@ class SurahPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => getIt<SurahListBloc>()..add(const LoadSurahListEvent()),
+      create: (_) => getIt<SurahListBloc>()
+        ..add(
+          LoadSurahListEvent(language: context.read<LocaleCubit>().state.code),
+        ),
       child: const _SurahPageView(),
     );
   }
@@ -181,7 +185,9 @@ class _SurahPageViewState extends State<_SurahPageView> {
                   return QfErrorView(
                     category: errorCategoryFromCode(null),
                     onRetry: () => context.read<SurahListBloc>().add(
-                      const LoadSurahListEvent(),
+                      LoadSurahListEvent(
+                        language: context.read<LocaleCubit>().state.code,
+                      ),
                     ),
                   );
                 }

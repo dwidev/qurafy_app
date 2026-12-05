@@ -8,7 +8,9 @@ abstract class SurahListEvent extends Equatable {
 }
 
 class LoadSurahListEvent extends SurahListEvent {
-  const LoadSurahListEvent();
+  const LoadSurahListEvent({required this.language});
+
+  final String language;
 }
 
 class SearchSurahEvent extends SurahListEvent {
