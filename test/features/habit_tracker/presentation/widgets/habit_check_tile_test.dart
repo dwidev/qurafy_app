@@ -4,6 +4,8 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/entities/habit.dart';
 import 'package:qurafy_app/features/habit_tracker/presentation/widgets/habit_check_tile.dart';
 
+import '../../../../support/localized_test_app.dart';
+
 void main() {
   testWidgets('ketuk baris menandai selesai, bukan membuka form', (
     tester,
@@ -11,9 +13,8 @@ void main() {
     var toggled = 0;
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: Scaffold(
+      localizedTestApp(
+        Scaffold(
           body: HabitCheckTile(
             habit: const Habit(
               id: 'habit-1',
@@ -26,6 +27,7 @@ void main() {
             onDecrement: (_) {},
           ),
         ),
+        theme: QurafyTheme.light,
       ),
     );
 
@@ -41,9 +43,8 @@ void main() {
     var toggled = 0;
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: Scaffold(
+      localizedTestApp(
+        Scaffold(
           body: HabitCheckTile(
             habit: const Habit(
               id: 'habit-2',
@@ -57,6 +58,7 @@ void main() {
             onDecrement: (_) {},
           ),
         ),
+        theme: QurafyTheme.light,
       ),
     );
 

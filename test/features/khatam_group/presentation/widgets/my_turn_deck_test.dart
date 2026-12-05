@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/widgets/my_turn_deck.dart';
 
+import '../../../../support/localized_test_app.dart';
+
 /// Bungkus deck dalam StatefulWidget kecil supaya test bisa mengubah
 /// `completedIndex` seperti perubahan state BLoC (rebuild tanpa ganti key).
 class _Host extends StatefulWidget {
@@ -21,9 +23,8 @@ class _HostState extends State<_Host> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      theme: QurafyTheme.light,
-      home: Scaffold(
+    return localizedTestApp(
+      Scaffold(
         body: MyTurnDeck(
           count: widget.count,
           completedIndex: completed,
@@ -31,6 +32,7 @@ class _HostState extends State<_Host> {
               Container(key: ValueKey('card-$index'), height: 120.0),
         ),
       ),
+      theme: QurafyTheme.light,
     );
   }
 }

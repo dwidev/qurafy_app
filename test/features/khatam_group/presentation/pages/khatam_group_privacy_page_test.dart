@@ -6,6 +6,7 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/set_group_conse
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/group_privacy/group_privacy_bloc.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/pages/detail/khatam_group_privacy_page.dart';
 
+import '../../../../support/localized_test_app.dart';
 import '../bloc/fakes/fake_khatam_group_repository.dart';
 
 void main() {
@@ -26,12 +27,9 @@ void main() {
 
   Future<void> pump(WidgetTester tester, {bool visibilityOn = true}) async {
     await tester.pumpWidget(
-      MaterialApp(
+      localizedTestApp(
+        KhatamGroupPrivacyPage(groupId: 'grp-1', visibilityOn: visibilityOn),
         theme: QurafyTheme.light,
-        home: KhatamGroupPrivacyPage(
-          groupId: 'grp-1',
-          visibilityOn: visibilityOn,
-        ),
       ),
     );
     await tester.pumpAndSettle();

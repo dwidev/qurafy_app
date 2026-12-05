@@ -13,6 +13,8 @@ import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dar
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
 
+import '../../support/localized_test_app.dart';
+
 class MockSettingsBloc extends MockBloc<SettingsEvent, SettingsState>
     implements SettingsBloc {}
 
@@ -103,7 +105,7 @@ void main() {
       await tester.pumpWidget(
         BlocProvider<SettingsBloc>.value(
           value: settingsBloc,
-          child: MaterialApp.router(routerConfig: router),
+          child: localizedTestApp(null, routerConfig: router),
         ),
       );
 
@@ -175,7 +177,7 @@ void main() {
       await tester.pumpWidget(
         BlocProvider<SettingsBloc>.value(
           value: settingsBloc,
-          child: MaterialApp.router(routerConfig: router),
+          child: localizedTestApp(null, routerConfig: router),
         ),
       );
 

@@ -6,6 +6,7 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/update_group_us
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/group_settings/group_settings_bloc.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/pages/detail/khatam_group_settings_page.dart';
 
+import '../../../../support/localized_test_app.dart';
 import '../bloc/fakes/fake_khatam_group_repository.dart';
 
 void main() {
@@ -30,13 +31,13 @@ void main() {
     String? targetDate,
   }) async {
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: KhatamGroupSettingsPage(
+      localizedTestApp(
+        KhatamGroupSettingsPage(
           groupId: 'grp-1',
           groupName: groupName,
           targetDate: targetDate,
         ),
+        theme: QurafyTheme.light,
       ),
     );
     await tester.pumpAndSettle();

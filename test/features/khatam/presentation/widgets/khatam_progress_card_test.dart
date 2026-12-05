@@ -7,6 +7,8 @@ import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/khatam_progress_card.dart';
 import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 
+import '../../../../support/localized_test_app.dart';
+
 void main() {
   final testPlan = KhatamPlan(
     id: 'plan-1',
@@ -36,9 +38,8 @@ void main() {
     required int daysLeft,
     required int currentStreak,
   }) {
-    return MaterialApp(
-      theme: QurafyTheme.light,
-      home: Scaffold(
+    return localizedTestApp(
+      Scaffold(
         body: KhatamProgressCard(
           plan: testPlan,
           overview: testOverview,
@@ -49,6 +50,7 @@ void main() {
           currentStreak: currentStreak,
         ),
       ),
+      theme: QurafyTheme.light,
     );
   }
 
@@ -111,9 +113,8 @@ void main() {
         );
 
         await tester.pumpWidget(
-          MaterialApp(
-            theme: QurafyTheme.light,
-            home: Scaffold(
+          localizedTestApp(
+            Scaffold(
               body: KhatamProgressCard(
                 plan: continuingPlan,
                 overview: testOverview,
@@ -124,6 +125,7 @@ void main() {
                 currentStreak: 5,
               ),
             ),
+            theme: QurafyTheme.light,
           ),
         );
 
@@ -143,9 +145,8 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
-          theme: QurafyTheme.light,
-          home: Scaffold(
+        localizedTestApp(
+          Scaffold(
             body: KhatamProgressCard(
               plan: upcomingPlan,
               overview: testOverview,
@@ -156,6 +157,7 @@ void main() {
               currentStreak: 0,
             ),
           ),
+          theme: QurafyTheme.light,
         ),
       );
 

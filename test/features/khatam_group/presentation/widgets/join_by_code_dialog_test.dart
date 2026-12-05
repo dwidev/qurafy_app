@@ -1,3 +1,5 @@
+import '../../../../support/localized_test_app.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -32,9 +34,8 @@ void _registerMyGroupBloc(FakeKhatamGroupRepository repo) {
 /// Pasang dialog sebagai home, lalu picu `.show` lewat sebuah tombol.
 Future<void> _openDialog(WidgetTester tester) async {
   await tester.pumpWidget(
-    MaterialApp(
-      theme: QurafyTheme.light,
-      home: Builder(
+    localizedTestApp(
+      Builder(
         builder: (context) => Scaffold(
           body: Center(
             child: ElevatedButton(
@@ -44,6 +45,7 @@ Future<void> _openDialog(WidgetTester tester) async {
           ),
         ),
       ),
+      theme: QurafyTheme.light,
     ),
   );
   await tester.tap(find.text('buka'));

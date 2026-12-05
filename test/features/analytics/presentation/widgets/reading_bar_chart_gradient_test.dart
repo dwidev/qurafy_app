@@ -4,12 +4,14 @@ import 'package:qurafy_app/core/widgets/qf_progress_bar.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/reading_bar_chart.dart';
 
+import '../../../../support/localized_test_app.dart';
+
 void main() {
-  Widget wrap(Widget child) => MaterialApp(
-    theme: QurafyTheme.light,
-    home: Scaffold(
+  Widget wrap(Widget child) => localizedTestApp(
+    Scaffold(
       body: Center(child: SizedBox(width: 200, height: 320, child: child)),
     ),
+    theme: QurafyTheme.light,
   );
 
   testWidgets('batang personal memakai warna progress bar', (tester) async {
