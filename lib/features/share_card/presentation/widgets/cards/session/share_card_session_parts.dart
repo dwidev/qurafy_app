@@ -389,19 +389,22 @@ class ShareCardSessionHeader extends StatelessWidget {
     return Row(
       children: [
         ShareCardBrand(color: brandColor),
-        const Spacer(),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              dateLabel,
-              style: context.typography.caption.copyWith(
-                fontSize: 9.5,
-                color: color,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                dateLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.typography.caption.copyWith(
+                  fontSize: 9.5,
+                  color: color,
+                ),
               ),
-            ),
-            ShareCardDomainLabel(color: color),
-          ],
+              ShareCardDomainLabel(color: color),
+            ],
+          ),
         ),
       ],
     );
