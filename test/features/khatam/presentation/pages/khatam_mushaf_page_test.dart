@@ -19,6 +19,7 @@ import 'package:get_it/get_it.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/today_schedule/today_schedule_event.dart';
@@ -29,6 +30,9 @@ import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/quran/domain/usecases/get_cached_mushaf_page_use_case.dart';
 import 'package:qurafy_app/features/quran/domain/usecases/get_mushaf_page_use_case.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/mushaf/mushaf_page_cubit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../../helpers/test_locale_cubit.dart';
 
 class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
 
@@ -72,6 +76,8 @@ void main() {
   });
 
   setUp(() async {
+    // Panduan gestur hanya tampil bila preferensi perangkat belum ditandai.
+    SharedPreferences.setMockInitialValues({});
     await sl.reset();
     mockUseCase = MockGetMushafPageUseCase();
 
@@ -169,33 +175,38 @@ void main() {
     'mode personal plan schedule: muncul overlay zoom, lalu konfirmasi bacaan, baru timer jalan',
     (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('id'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+        BlocProvider<LocaleCubit>.value(
+          value: buildTestLocaleCubit(),
+          child: MaterialApp(
+            locale: const Locale('id'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
 
-          theme: QurafyTheme.light,
-          home: BlocProvider<SettingsBloc>.value(
-            value: _makeSettingsBloc(),
-            child: const KhatamMushafPage(
-              initialPage: 3,
-              planTitle: 'Target Khatam 30 Hari',
-              targetTitle: 'Al-Baqarah 6 → 16',
+            theme: QurafyTheme.light,
+            home: BlocProvider<SettingsBloc>.value(
+              value: _makeSettingsBloc(),
+              child: const KhatamMushafPage(
+                initialPage: 3,
+                planTitle: 'Target Khatam 30 Hari',
+                targetTitle: 'Al-Baqarah 6 → 16',
+              ),
             ),
           ),
         ),
       );
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 2500));
 
+      // Panduan gestur bergilir; fase cubit (zoom) tampil di tengah putaran.
       expect(find.text('Perbesar Halaman'), findsOneWidget);
-      expect(find.text('Konfirmasi Target Bacaan'), findsNothing);
-
+      expect(find.text('Konfirmasi target bacaan'), findsNothing);
+      // Tombol "Mulai Membaca" baru aktif setelah satu putaran panduan selesai.
+      await tester.pump(const Duration(milliseconds: 4200));
       await tester.tap(find.text('Mulai Membaca'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 500));
 
-      expect(find.text('Konfirmasi Target Bacaan'), findsOneWidget);
+      expect(find.text('Konfirmasi target bacaan'), findsOneWidget);
       expect(find.text('Al-Baqarah 6 → 16'), findsWidgets);
       expect(find.text('Target Khatam 30 Hari'), findsWidgets);
 
@@ -206,8 +217,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('Konfirmasi Target Bacaan'), findsNothing);
-      expect(find.text('TARGET JADWAL'), findsOneWidget);
+      expect(find.text('Konfirmasi target bacaan'), findsNothing);
+      // Pita target sesi tampil di header (ikon target + judul target).
+      expect(find.byIcon(LucideIcons.target), findsOneWidget);
       expect(find.byIcon(LucideIcons.timer), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 2));
@@ -219,37 +231,40 @@ void main() {
     'mode plan: ayat setelah target di-blur dan muncul banner Target Besok, serta dibatasi pada halaman target',
     (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('id'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+        BlocProvider<LocaleCubit>.value(
+          value: buildTestLocaleCubit(),
+          child: MaterialApp(
+            locale: const Locale('id'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
 
-          theme: QurafyTheme.light,
-          home: BlocProvider<SettingsBloc>.value(
-            value: _makeSettingsBloc(),
-            child: const KhatamMushafPage(
-              initialPage: 3,
-              planTitle: 'Target Khatam 30 Hari',
-              targetTitle: 'Al-Baqarah 10',
-              endPosition: Position(
-                page: 3,
-                surah: 2,
-                verse: 10,
-                juz: 1,
-                surahNameId: 'Al-Baqarah',
-                surahNameArabic: 'البقرة',
+            theme: QurafyTheme.light,
+            home: BlocProvider<SettingsBloc>.value(
+              value: _makeSettingsBloc(),
+              child: const KhatamMushafPage(
+                initialPage: 3,
+                planTitle: 'Target Khatam 30 Hari',
+                targetTitle: 'Al-Baqarah 10',
+                endPosition: Position(
+                  page: 3,
+                  surah: 2,
+                  verse: 10,
+                  juz: 1,
+                  surahNameId: 'Al-Baqarah',
+                  surahNameArabic: 'البقرة',
+                ),
               ),
             ),
           ),
         ),
       );
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 6800));
 
       // Dismiss overlay & dialog
       await tester.tap(find.text('Mulai Membaca'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 500));
 
       final confirmBtn = find.widgetWithText(QfButton, 'Mulai Membaca');
       await tester.tap(confirmBtn);
@@ -263,14 +278,15 @@ void main() {
       // Verifikasi ada widget ImageFiltered untuk ayat yang diblur
       expect(find.byType(ImageFiltered), findsWidgets);
 
-      // Verifikasi pembatasan halaman target: PageView itemCount = 3 (tidak bisa ke page 4)
+      // Verifikasi pembatasan halaman target: hanya halaman 3 yang tersedia,
+      // jadi pembaca tidak bisa menggeser ke halaman 4.
       final pageViewFinder = find.byType(PageView);
       expect(pageViewFinder, findsOneWidget);
       final pageView = tester.widget<PageView>(pageViewFinder);
       expect(
         (pageView.childrenDelegate as SliverChildBuilderDelegate)
             .estimatedChildCount,
-        3,
+        1,
       );
     },
   );
@@ -279,27 +295,30 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('id'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+      BlocProvider<LocaleCubit>.value(
+        value: buildTestLocaleCubit(),
+        child: MaterialApp(
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
 
-        theme: QurafyTheme.light,
-        home: BlocProvider<SettingsBloc>.value(
-          value: _makeSettingsBloc(),
-          child: const KhatamMushafPage(
-            initialPage: 3,
-            planTitle: 'Target Khatam 30 Hari',
-            targetTitle: 'Al-Baqarah 6 -> 16',
+          theme: QurafyTheme.light,
+          home: BlocProvider<SettingsBloc>.value(
+            value: _makeSettingsBloc(),
+            child: const KhatamMushafPage(
+              initialPage: 3,
+              planTitle: 'Target Khatam 30 Hari',
+              targetTitle: 'Al-Baqarah 6 -> 16',
+            ),
           ),
         ),
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 6800));
     await tester.tap(find.text('Mulai Membaca'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.widgetWithText(QfButton, 'Mulai Membaca'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -309,13 +328,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Keluar Sesi?'), findsOneWidget);
+    expect(find.text('Keluar dari sesi?'), findsOneWidget);
     expect(find.text('Batal'), findsOneWidget);
 
     await tester.tap(find.text('Batal'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Keluar Sesi?'), findsNothing);
+    expect(find.text('Keluar dari sesi?'), findsNothing);
   });
 }

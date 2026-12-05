@@ -6,6 +6,7 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_relay
 import 'package:qurafy_app/features/khatam_group/domain/usecases/regenerate_group_relay_slots_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/take_relay_slot_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/rotation_board/group_rotation_board_bloc.dart';
+import 'package:qurafy_app/features/khatam_group/presentation/l10n/khatam_group_labels.dart';
 
 import 'fakes/fake_khatam_group_repository.dart';
 
@@ -138,7 +139,7 @@ void main() {
                 .having(
                   (s) => s.message,
                   'pesan',
-                  'Giliran diambil. Sekarang milikmu.',
+                  KhatamGroupMessage.slotTaken,
                 )
                 // Respons `take` (§3.20.6) menggantikan baris lama di tempat:
                 // porsi tak lagi terbuka, status jadi `taken`.
@@ -221,7 +222,7 @@ void main() {
           isA<GroupRotationBoardState>().having(
             (s) => s.message,
             'pesan',
-            'Giliran diambil. Sekarang milikmu.',
+            KhatamGroupMessage.slotTaken,
           ),
         ),
       );
@@ -268,7 +269,7 @@ void main() {
             isA<GroupRotationBoardState>().having(
               (s) => s.message,
               'pesan',
-              'Giliran diambil. Sekarang milikmu.',
+              KhatamGroupMessage.slotTaken,
             ),
           ),
         );
@@ -306,7 +307,7 @@ void main() {
               .having(
                 (s) => s.message,
                 'pesan',
-                'Giliran diambil. Sekarang milikmu.',
+                KhatamGroupMessage.slotTaken,
               )
               .having((s) => s.error, 'tanpa error', isNull),
         ),

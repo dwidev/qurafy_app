@@ -16,6 +16,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:get_it/get_it.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/constants/storage_keys.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/features/quran/domain/entities/mushaf_page.dart';
@@ -25,6 +26,7 @@ import 'package:qurafy_app/features/quran/presentation/bloc/audio/quran_audio_cu
 import 'package:qurafy_app/features/quran/presentation/bloc/audio/quran_audio_state.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/mushaf/mushaf_page_cubit.dart';
 import 'package:qurafy_app/features/quran/presentation/pages/quran_mushaf_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/test_locale_cubit.dart';
 
@@ -42,13 +44,14 @@ class MockSavedVersesBloc extends MockBloc<SavedVersesEvent, SavedVersesState>
 class MockGetMushafPageUseCase extends Mock implements GetMushafPageUseCase {}
 
 class FakeGetCachedMushafPageUseCase implements GetCachedMushafPageUseCase {
-  final MushafPage page;
+  final Map<int, MushafPage> pages = {};
 
-  const FakeGetCachedMushafPageUseCase(this.page);
+  FakeGetCachedMushafPageUseCase(MushafPage page) {
+    pages[page.pageNumber] = page;
+  }
 
   @override
-  MushafPage? call(int page, {int? recitationId}) =>
-      page == this.page.pageNumber ? this.page : null;
+  MushafPage? call(int page, {int? recitationId}) => pages[page];
 }
 
 SettingsBloc _makeSettingsBloc() {
@@ -60,8 +63,13 @@ SettingsBloc _makeSettingsBloc() {
 void main() {
   final sl = GetIt.I;
   late MockGetMushafPageUseCase mockUseCase;
+  late FakeGetCachedMushafPageUseCase cachedPages;
 
   setUpAll(() {
+    // Pengguna yang sudah pernah melihat panduan gestur.
+    SharedPreferences.setMockInitialValues({
+      StorageKeys.mushafGestureTutorialSeen: true,
+    });
     registerFallbackValue(const GetMushafPageParams(page: 1));
   });
 
@@ -155,11 +163,9 @@ void main() {
     when(() => mockAudioCubit.stop()).thenAnswer((_) async {});
     sl.registerFactory<QuranAudioCubit>(() => mockAudioCubit);
 
+    cachedPages = FakeGetCachedMushafPageUseCase(dummyPage);
     sl.registerFactory<MushafPageCubit>(
-      () => MushafPageCubit(
-        mockUseCase,
-        FakeGetCachedMushafPageUseCase(dummyPage),
-      ),
+      () => MushafPageCubit(mockUseCase, cachedPages),
     );
   });
 
@@ -192,7 +198,7 @@ void main() {
       expect(find.byIcon(LucideIcons.timer), findsNothing);
       expect(find.byIcon(LucideIcons.pause), findsNothing);
       expect(find.text('Perbesar Halaman Mushaf'), findsNothing);
-      expect(find.text('TARGET JADWAL'), findsNothing);
+      expect(find.byIcon(LucideIcons.target), findsNothing);
     },
   );
 
@@ -236,6 +242,7 @@ void main() {
       reset(mockUseCase);
       when(() => mockUseCase(any()))
           .thenAnswer((_) async => const Right(page1));
+      cachedPages.pages[page1.pageNumber] = page1;
 
       await tester.pumpWidget(
         MaterialApp(
@@ -244,9 +251,12 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
 
           theme: QurafyTheme.light,
-          home: BlocProvider<SettingsBloc>.value(
-            value: _makeSettingsBloc(),
-            child: const QuranMushafPage(initialPage: 1),
+          home: BlocProvider<LocaleCubit>.value(
+            value: buildTestLocaleCubit(),
+            child: BlocProvider<SettingsBloc>.value(
+              value: _makeSettingsBloc(),
+              child: const QuranMushafPage(initialPage: 1),
+            ),
           ),
         ),
       );

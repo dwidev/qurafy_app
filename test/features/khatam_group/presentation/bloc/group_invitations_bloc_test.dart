@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/group_invitation_use_cases.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/invitations/group_invitations_bloc.dart';
+import 'package:qurafy_app/features/khatam_group/presentation/l10n/khatam_group_labels.dart';
 
 import 'fakes/fake_khatam_group_repository.dart';
 
@@ -72,7 +73,7 @@ void main() {
           ),
         ),
       );
-      expect(bloc.state.errorMessage, 'Jaringan tidak tersedia.');
+      expect(bloc.state.errorMessage, KhatamGroupMessage.networkError);
 
       await bloc.close();
     });
@@ -111,7 +112,7 @@ void main() {
 
       expect(bloc.state.invitations.length, 1);
       expect(bloc.state.invitations.first.groupId, 'grp-2');
-      expect(bloc.state.message, 'Undangan diterima.');
+      expect(bloc.state.message, KhatamGroupMessage.invitationAccepted);
       expect(repo.lastAcceptedGroupId, 'grp-1');
 
       await bloc.close();
@@ -146,7 +147,7 @@ void main() {
           isA<GroupInvitationsState>().having(
             (s) => s.errorMessage,
             'pesan error',
-            'Grup sudah penuh.',
+            KhatamGroupMessage.groupFull,
           ),
         ),
       );
@@ -173,7 +174,7 @@ void main() {
           isA<GroupInvitationsState>().having(
             (s) => s.errorMessage,
             'pesan error',
-            'Kamu sudah punya grup aktif.',
+            KhatamGroupMessage.alreadyInActiveGroup,
           ),
         ),
       );
@@ -208,7 +209,7 @@ void main() {
           isA<GroupInvitationsState>().having(
             (s) => s.message,
             'pesan',
-            'Undangan ditolak.',
+            KhatamGroupMessage.invitationRejected,
           ),
         ),
       );
