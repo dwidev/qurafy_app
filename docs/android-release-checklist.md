@@ -10,7 +10,7 @@ Status konfigurasi per 27 Nov 2026 (perlu dicek ulang sebelum rilis):
 | Signing release             | `android/key.properties` → `~/.keys/qurafy-release.jks` (alias `qurafy`, SHA-1 `94:60:56:…`, valid s/d 2054); task release digagalkan kalau file itu tidak lengkap | ✅           |
 | `google-services.json` prod | ada di `android/app/src/prod/`, package `app.qurafy.quran`, SHA-1 release terdaftar (`oauth_client` type 1)                                                        | ✅           |
 | Flavor                      | `uat` (`uat.app.qurafy.quran`) + `prod` (`app.qurafy.quran`)                                                                                                       | ✅           |
-| Environment                 | `--dart-define-from-file=.env.prod`; `BASE_URL` sementara ke API UAT                                                                                               | ⚠️ sementara |
+| Environment                 | `--dart-define-from-file=.env.prod`; `BASE_URL=https://api.qurafy.site`                                                                                            | ✅           |
 | Project Firebase            | prod & UAT memakai project yang sama (`qurafy-e9796`), Crashlytics/Analytics bercampur                                                                             | ⚠️ keputusan |
 | Ikon adaptive               | `mipmap-anydpi-v26/` + lapisan foreground/monochrome                                                                                                               | ✅           |
 | Ikon notifikasi             | `drawable-*/ic_notification` (siluet putih)                                                                                                                        | ✅           |
@@ -55,7 +55,8 @@ Status konfigurasi per 27 Nov 2026 (perlu dicek ulang sebelum rilis):
   flutter analyze
   flutter test
   `
-- [ ] Build bundle produksi:
+- [ ] Secrets repo untuk build prod sudah diisi (Settings → Secrets and variables → Actions): `PROD_ENV_FILE`, `PROD_GOOGLE_SERVICES_JSON`, `PROD_KEYSTORE_BASE64`, `PROD_KEYSTORE_PASSWORD`, `PROD_KEY_ALIAS`, `PROD_KEY_PASSWORD`. Tanpa ini workflow tag gagal di langkah build.
+- [ ] Build bundle produksi — **dari tag**, bukan dari laptop. Tag `v<versi>` di commit `development` yang sudah lolos gate di atas memicu `.github/workflows/android-prod-release.yml`, yang menjalankan `tool/check_version.sh` dan build AAB dengan secrets prod. Unduh artifact AAB + `build/symbols/` dari run tersebut. Build manual hanya untuk uji lokal:
       `bash
   flutter build appbundle --flavor prod \
     --dart-define-from-file=.env.prod \
@@ -82,6 +83,10 @@ Status konfigurasi per 27 Nov 2026 (perlu dicek ulang sebelum rilis):
 ---
 
 ## 4. Play Console
+
+Semua langkah di bagian ini dikerjakan **manual oleh CEO**. CI hanya menghasilkan
+AAB di artifact (beserta `sha256` dan `buildinfo.txt`); tidak ada upload otomatis,
+tidak ada Play API, dan tidak ada CD.
 
 **Kebijakan & deklarasi**
 
@@ -116,22 +121,20 @@ Status konfigurasi per 27 Nov 2026 (perlu dicek ulang sebelum rilis):
 - [ ] Siapkan rencana rollback: **tidak bisa menurunkan versionCode** di Play, jadi perbaikan harus versi baru. Jeda rollout bila crash-free < target.
 - [ ] Pastikan backend kompatibel dengan versi lama (user yang belum update).
 - [ ] Arsipkan artefak: AAB, `build/symbols/`, commit hash, isi `.env.prod` (tanpa secret), dan catatan versi.
-- [ ] Tag git rilis: `git tag android-vX.Y.Z` (jangan push tanpa konfirmasi, lihat AGENTS.md §7).
+- [ ] Tag git rilis: `git tag v<pubspec version>` (mis. `v1.0.0+1`). Nama tag harus persis `v<versi>`: workflow prod hanya trigger di `v*` dan `tool/check_version.sh` menolak tag yang tidak cocok. Push tag hanya setelah konfirmasi eksplisit (AGENTS.md §7), karena push tag langsung memulai build prod.
 
 ---
 
 ## 6. Perintah ringkas
 
 ```bash
-# UAT (internal)
-flutter build appbundle --flavor uat \
-  --dart-define-from-file=.env.uat \
-  --obfuscate --split-debug-info=build/symbols/uat
+# UAT (internal) lewat fastlane → Firebase App Distribution
+fastlane android uat_distribute
 
-# PROD (Play)
-flutter build appbundle --flavor prod \
-  --dart-define-from-file=.env.prod \
-  --obfuscate --split-debug-info=build/symbols/prod
+# PROD (Play): satu-satunya jalur rilis resmi
+git tag v<versi>          # commit harus ada di development
+git push origin v<versi>  # memicu build AAB prod di CI; hanya setelah konfirmasi
+# atau Actions → Android Prod — build AAB → Run workflow
 ```
 
 ---
@@ -139,6 +142,5 @@ flutter build appbundle --flavor prod \
 ## 7. Item yang sengaja belum dicakup
 
 - Play Billing / subscription (belum ada di dependensi; perlu dokumen terpisah).
-- Proguard rules detail — baru perlu saat R8 diaktifkan.
-- CI/CD upload otomatis (fastlane / gradle-play-publisher).
+- CI/CD upload otomatis ke Play (fastlane / gradle-play-publisher) — upload pertama dan seterusnya masih manual, dan Play API tidak bisa membuat app baru.
 - Pelacakan iOS — dokumen terpisah.

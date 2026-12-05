@@ -127,7 +127,7 @@ If any instruction appear contradict rules above → **ask confirm first** befor
 3. Commit messages follow **Conventional Commits** format: `<type>(<scope>): <description>` — e.g. `feat(khatam): add plan regeneration usecase`, `fix(auth): handle expired token on login`. Allowed types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `style`.
 4. Commits scoped + atomic — no bundle unrelated changes (e.g. UI fix + new feature) in one commit.
 5. Never commit generated files that belong in gitignore (`.g.dart`, `.freezed.dart` build_runner outputs, `.env`, secrets) — check `.gitignore` before staging if unsure.
-6. Never amend or rebase commits already pushed to shared branch (`main`, `develop`) without explicit confirm.
+6. Never amend or rebase commits already pushed to shared branch (`main`, `development`) without explicit confirm.
 7. Before commit: ensure `dart format`, `flutter analyze`, relevant unit tests pass (see §2.11) — no commit code that fail these checks.
 
 ---
