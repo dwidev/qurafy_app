@@ -179,8 +179,15 @@ class AuthInterceptor extends Interceptor {
         data: {'refreshToken': refreshToken},
       );
 
-      if (refreshResponse.statusCode != 200 || refreshResponse.data == null) {
+      // Hanya penolakan token yang mengakhiri sesi. 5xx berarti server sedang
+      // bermasalah, bukan token tidak berlaku: menghapus token di situ membuat
+      // pengguna terlempar ke layar masuk karena satu deploy yang gagal.
+      if (_rejectsToken(refreshResponse.statusCode)) {
         await _clearSession();
+        return null;
+      }
+
+      if (refreshResponse.statusCode != 200 || refreshResponse.data == null) {
         return null;
       }
 
@@ -204,9 +211,23 @@ class AuthInterceptor extends Interceptor {
       );
 
       return tokenModel.accessToken;
+    } on DioException catch (error) {
+      // Error tanpa respons = jaringan putus/timeout. Token belum tentu tidak
+      // berlaku, jadi sesi dipertahankan dan request ini saja yang gagal.
+      if (_rejectsToken(error.response?.statusCode)) {
+        await _clearSession();
+      }
+      return null;
     } catch (_) {
+      // Kegagalan lokal (mis. secure storage tidak terbaca): token tidak bisa
+      // dipercaya lagi.
       await _clearSession();
       return null;
     }
   }
+
+  /// 400/401/403 = server menolak refresh token. Selain itu (5xx, tanpa
+  /// respons) bukan alasan untuk menghapus sesi.
+  bool _rejectsToken(int? statusCode) =>
+      statusCode == 400 || statusCode == 401 || statusCode == 403;
 }
