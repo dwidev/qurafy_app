@@ -38,6 +38,24 @@ Gerbang fase 0: app prod bisa dibuka dan login; `flutter analyze` bersih; workfl
 | 1.7 | `tryParse` untuk tanggal dari server | Format berubah = layar crash | model khatam arsip + habit | 0,5 hari |
 | 1.8 | Segarkan teks notifikasi saat bahasa berganti | Pengingat habit yang sudah terjadwal tetap memakai teks bahasa lama sampai layar habit dibuka; nama kanal adhan/habit juga tertinggal. Alarm sholat sendiri sudah aman (dijadwalkan ulang lewat `AdhanLoadRequested`) | `habit_tracker` scheduler, `prayer_time`/habit notification channel | 0,5 hari |
 
+## Cara mengerjakan 1.1 (diputuskan 5 Des 2026)
+
+1.1 dikerjakan **per akar masalah, bukan per file test**, dengan urutan ini:
+
+1. **Harness test** (selesai di branch `fix/release-hardening-phase-1-tests`): satu helper `test/support/localized_test_app.dart` dipakai 27 file. Tanpa delegate l10n, `AppLocalizations.of(context)!` melempar null-check dan kegagalannya menutupi masalah lain.
+2. **Bloc/Cubit yang membaca bahasa lewat GetIt** (22 pemanggilan). Ini bukan pekerjaan test: 100 kegagalan hilang karena dependensinya dihapus, bukan karena test didaftarkan ke container. Mendaftarkan GetIt di test justru mengunci pola yang mau dibuang.
+3. **Ekspektasi basi**: pisahkan dua jenis. (a) perilaku sengaja berubah — test yang menyesuaikan, mis. default bahasa English dan kode `QURAN_PAGE_OUT_OF_RANGE` yang tetap dipakai; (b) perilaku yang berubah tanpa keputusan — putuskan dulu mana yang benar, jangan menyamakan test dengan kode begitu saja.
+4. **Sisa yang belum jelas akarnya**: jalankan ulang, kelompokkan, laporkan sebelum menyentuh.
+5. **Penjadwal notifikasi** (14 pemanggilan di luar Bloc) menyusul sebagai PR terpisah, karena bahasanya harus dioper saat penjadwalan, bukan dibaca dari preferensi.
+
+Aturan mutu yang tidak boleh dilanggar:
+
+- Dilarang membuat test hijau dengan `skip`, `expect(true)`, menghapus assertion, atau memperlebar matcher tanpa alasan tertulis.
+- Setiap kelompok perbaikan harus menyebut sebabnya: bug nyata, perilaku yang sengaja berubah, atau harness yang kurang.
+- Tidak ada perilaku produksi yang diubah hanya agar test lulus.
+- Verifikasi memakai scope (`flutter test test/<area>`), bukan seluruh suite (AGENTS.md §5.1).
+- Gerbang test di CI baru dinyalakan setelah 1.1 dan 1.2 sama-sama hijau.
+
 Gerbang fase 1:
 - `flutter analyze` bersih, `flutter test` **semua hijau**.
 - Uji manual di device: login/logout, mode pesawat, buka Reader, share kartu, alarm sholat, ganti bahasa id/en.
