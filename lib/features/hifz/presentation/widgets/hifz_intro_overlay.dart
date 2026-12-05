@@ -2,11 +2,13 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/theme.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_circle_button.dart';
 import '../../../../core/widgets/chips/qf_chip.dart';
 import '../../../../core/widgets/reader/qf_flowing_word.dart';
@@ -30,7 +32,12 @@ import 'reveal_arabic_word.dart';
 /// — tanpa itu pengguna terjebak di layar ini. Catatan pengembangan ditampilkan
 /// sebagai chip hijau supaya jelas terbaca, bukan teks kecil yang terlewat.
 class HifzIntroOverlay extends StatefulWidget {
-  const HifzIntroOverlay({super.key});
+  const HifzIntroOverlay({super.key, this.onBack});
+
+  /// Aksi tombol kembali. Bawaannya menutup overlay lalu kembali ke dashboard,
+  /// bukan ke layar hafalan di belakangnya — fitur ini belum siap dipakai, jadi
+  /// pengguna tidak ditinggal di layar kosongnya.
+  final VoidCallback? onBack;
 
   /// Menampilkan overlay dan menunggu sampai ia ditutup.
   static Future<void> show(BuildContext context) {
@@ -106,6 +113,14 @@ class _HifzIntroOverlayState extends State<HifzIntroOverlay>
     super.dispose();
   }
 
+  /// Tutup overlay dulu, baru pindah ke dashboard. Router diambil sebelum pop
+  /// supaya context overlay yang sudah dilepas tidak dipakai lagi.
+  void _backToDashboard(BuildContext context) {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    router.go(AppRouter.dashboardPath);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Material(
@@ -125,7 +140,7 @@ class _HifzIntroOverlayState extends State<HifzIntroOverlay>
                     left: QurafySpacing.space4,
                     child: QfCircleButton(
                       icon: LucideIcons.arrowLeft,
-                      onTap: () => Navigator.of(context).maybePop(),
+                      onTap: widget.onBack ?? () => _backToDashboard(context),
                     ),
                   ),
                   Center(

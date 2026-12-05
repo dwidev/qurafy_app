@@ -6,11 +6,13 @@ import 'package:qurafy_app/features/hifz/presentation/widgets/hifz_intro_overlay
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 /// Overlay ini tidak bisa ditutup lewat ketukan latar, jadi tanpa tombol
-/// kembali pengguna terjebak. Test menjaga tombol itu tetap ada dan bekerja.
+/// kembali pengguna terjebak. Test menjaga tombol itu tetap ada, bekerja, dan
+/// mengarahkan keluar dari layar hafalan (bawaan: dashboard).
 void main() {
-  testWidgets('tombol kembali menutup overlay pengantar hafalan', (
+  testWidgets('tombol kembali menutup overlay, bukan ke layar hafalan', (
     tester,
   ) async {
+    var backPressed = false;
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('id'),
@@ -21,7 +23,16 @@ void main() {
           builder: (context) => Scaffold(
             body: Center(
               child: TextButton(
-                onPressed: () => HifzIntroOverlay.show(context),
+                onPressed: () => showGeneralDialog<void>(
+                  context: context,
+                  barrierDismissible: false,
+                  pageBuilder: (_, _, _) => HifzIntroOverlay(
+                    onBack: () {
+                      backPressed = true;
+                      Navigator.of(context).pop();
+                    },
+                  ),
+                ),
                 child: const Text('buka'),
               ),
             ),
@@ -40,6 +51,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
+    expect(backPressed, isTrue);
     expect(find.byType(HifzIntroOverlay), findsNothing);
   });
 }
