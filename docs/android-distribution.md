@@ -83,19 +83,58 @@ fastlane android prod
 # hasil: build/app/outputs/bundle/prodRelease/app-prod-release.aab
 ```
 
-### 3. Unggah ke Play (manual oleh CEO)
+### 3. Unggah ke Play — manual oleh CEO
 
-AAB prod diambil dari artifact GitHub Actions (`qurafy-prod-v<versi>`); tidak ada
-unggah otomatis dari CI.
+CI hanya menghasilkan artifact. Tidak ada unggah otomatis, tidak ada Play API.
+
+**Ambil artifact**
+
+1. Buka GitHub → **Actions** → **Android Prod — build AAB** → pilih run dari tag
+   yang dimaksud (baris paling atas, nama run = tag).
+2. Di bagian **Artifacts**, unduh `qurafy-prod-v<versi>`. Isinya:
+
+   | File | Untuk apa |
+   | --- | --- |
+   | `app-prod-release.aab` | yang diunggah ke Play |
+   | `app-prod-release.aab.sha256` | memastikan file tidak rusak saat diunduh |
+   | `buildinfo.txt` | versi, tag, commit, waktu build UTC, tautan run |
+   | `build/symbols/prod/` | membaca stack trace Crashlytics versi ini |
+
+**Verifikasi sebelum unggah**
+
+```bash
+shasum -a 256 -c app-prod-release.aab.sha256   # macOS
+sha256sum -c app-prod-release.aab.sha256       # Linux
+cat buildinfo.txt                              # versi & tag harus sama dengan yang mau dirilis
+```
+
+Kalau checksum gagal, jangan unggah — unduh ulang artifact-nya.
+
+**Unggah**
 
 1. Play Console → buat app `app.qurafy.quran` (sekali saja, permanen).
 2. Aktifkan **Play App Signing**.
-3. Upload AAB ke **Internal testing** → tambah tester → kirim tautan.
+3. **Internal testing** → **Create new release** → unggah `app-prod-release.aab`
+   → tambah tester → kirim tautan.
 4. Ambil SHA sertifikat Play: _App integrity_ → _App signing key certificate_.
    Daftarkan SHA-1 + SHA-256 itu ke Firebase app Android prod, lalu unduh ulang
    `google-services.json` → `android/app/src/prod/`. Tanpa ini Google Sign-In
-   mati pada build yang diunduh dari Play.
+   mati pada build yang diunduh dari Play. SHA ini baru ada setelah unggahan
+   pertama, jadi butuh build berikutnya (`+N` naik) untuk build yang benar-benar
+   bisa login lewat Play.
 5. Setelah lolos internal, naik ke closed testing lalu production (bertahap).
+
+Dua kesalahan yang paling sering terjadi saat rilis pertama:
+
+- **AAB tidak bisa dipasang langsung di perangkat.** Untuk uji di perangkat,
+  pakai APK UAT (bagian UAT di dokumen ini) atau pasang lewat tautan Internal
+  testing.
+- **Build dari Play memakai sertifikat Play App Signing, bukan keystore upload.**
+  SHA-1/SHA-256 yang dipakai Google Sign-In di build Play berbeda dengan SHA
+  keystore `~/.keys/qurafy-release.jks`. Yang wajib didaftarkan ke Firebase
+  adalah SHA dari _App integrity → App signing key certificate_, bukan SHA
+  keystore upload. Mendaftarkan SHA yang salah membuat login Google gagal
+  (`ApiException: 10`) walau aplikasi berhasil diunggah.
 
 ### 4. Smoke test prod lewat App Distribution (opsional)
 

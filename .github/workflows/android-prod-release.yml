@@ -120,8 +120,9 @@ jobs:
 
       - name: Checksum & build info
         run: |
-          aab=build/app/outputs/bundle/prodRelease/app-prod-release.aab
-          sha256sum "$aab" > "$aab.sha256"
+          dir=build/app/outputs/bundle/prodRelease
+          # File checksum ditulis relatif supaya bisa diverifikasi di folder unduhan.
+          (cd "$dir" && sha256sum app-prod-release.aab > app-prod-release.aab.sha256)
           {
             echo "version=$(sed -n 's/^version: *//p' pubspec.yaml)"
             echo "tag=${GITHUB_REF_NAME}"
