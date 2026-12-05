@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/chips/qf_pill.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
@@ -110,6 +111,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
         planId: widget.plan.id,
         targetDate: formatIsoDate(_targetDate),
         operation: RegenerateOperation.targetChange,
+        language: context.read<LocaleCubit>().state.code,
       ),
     );
   }

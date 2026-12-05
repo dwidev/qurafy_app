@@ -114,7 +114,11 @@ void main() {
         return readerBloc;
       },
       act: (bloc) => bloc.add(
-        const LoadSurahReaderEvent(chapterNumber: 1, surahName: 'Al-Fatihah'),
+        const LoadSurahReaderEvent(
+          chapterNumber: 1,
+          surahName: 'Al-Fatihah',
+          language: 'id',
+        ),
       ),
       expect: () => [
         const ReaderLoading(),
@@ -137,6 +141,7 @@ void main() {
         const LoadScheduleReaderEvent(
           scheduleId: 'sch-1',
           title: 'Al-Baqarah 1 → 10',
+          language: 'id',
         ),
       ),
       expect: () => [
@@ -161,7 +166,11 @@ void main() {
         return readerBloc;
       },
       act: (bloc) => bloc.add(
-        const LoadSurahReaderEvent(chapterNumber: 1, surahName: 'Al-Fatihah'),
+        const LoadSurahReaderEvent(
+          chapterNumber: 1,
+          surahName: 'Al-Fatihah',
+          language: 'id',
+        ),
       ),
       expect: () => [
         const ReaderLoading(),

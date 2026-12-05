@@ -25,13 +25,15 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
     on<LoadKhatamArchivesEvent>(_onLoadArchives);
     on<LoadMoreKhatamArchivesEvent>(_onLoadMoreArchives);
     on<RetryKhatamArchivesEvent>((event, emit) {
-      add(const LoadKhatamArchivesEvent());
+      add(LoadKhatamArchivesEvent(language: _language));
     });
     on<RetryMoreKhatamArchivesEvent>(_onRetryMoreArchives);
     on<LoadKhatamArchiveDetailEvent>(_onLoadDetail);
     on<RetryKhatamArchiveDetailEvent>((event, emit) {
       final planId = _lastDetailPlanId;
-      if (planId != null) add(LoadKhatamArchiveDetailEvent(planId));
+      if (planId != null) {
+        add(LoadKhatamArchiveDetailEvent(planId, language: _language));
+      }
     });
     on<ExportKhatamArchivesEvent>(_onExport);
     on<ShareKhatamArchiveEvent>(_onShare);
@@ -43,6 +45,7 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
   final ExportKhatamArchivesUseCase _exportArchives;
   final GetKhatamArchiveShareSummaryUseCase _getShareSummary;
   String? _lastDetailPlanId;
+  String _language = 'id';
   bool _loadingNextPage = false;
   bool _exportInProgress = false;
   bool _shareInProgress = false;
@@ -51,6 +54,7 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
     LoadKhatamArchivesEvent event,
     Emitter<KhatamArchiveState> emit,
   ) async {
+    _language = event.language;
     final current = state;
     if (!event.refresh && current is KhatamArchiveLoaded) {
       emit(current.copyWith(isRefreshing: false, clearListError: true));
@@ -61,7 +65,7 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
     }
 
     final result = await _getArchives(const GetKhatamArchivesParams());
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(event.language);
     result.fold(
       (failure) {
         if (current is KhatamArchiveLoaded) {
@@ -93,7 +97,7 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
     final current = state;
     if (current is KhatamArchiveLoaded) {
       emit(current.copyWith(clearListError: true));
-      add(const LoadMoreKhatamArchivesEvent());
+      add(LoadMoreKhatamArchivesEvent(language: _language));
     }
   }
 
@@ -101,6 +105,7 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
     LoadMoreKhatamArchivesEvent event,
     Emitter<KhatamArchiveState> emit,
   ) async {
+    _language = event.language;
     final current = state;
     if (current is! KhatamArchiveLoaded ||
         !current.hasNextPage ||
@@ -115,7 +120,7 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
     final result = await _getArchives(
       GetKhatamArchivesParams(page: nextPage, limit: 10),
     );
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(event.language);
     result.fold(
       (failure) => emit(
         current.copyWith(
@@ -146,6 +151,7 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
     LoadKhatamArchiveDetailEvent event,
     Emitter<KhatamArchiveState> emit,
   ) async {
+    _language = event.language;
     _lastDetailPlanId = event.planId;
     final current = state;
     final loaded = current is KhatamArchiveLoaded
@@ -165,7 +171,7 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
     );
 
     final result = await _getArchive(event.planId);
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(event.language);
     result.fold(
       (failure) => emit(
         loaded.copyWith(
@@ -185,6 +191,7 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
     ExportKhatamArchivesEvent event,
     Emitter<KhatamArchiveState> emit,
   ) async {
+    _language = event.language;
     if (_exportInProgress) return;
     _exportInProgress = true;
     final current = state;
@@ -208,7 +215,7 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
       final result = await _exportArchives(const NoParams());
       final latest = state;
       if (emit.isDone || latest is! KhatamArchiveLoaded) return;
-      final l10n = await localizedCopy();
+      final l10n = await localizationsFor(event.language);
       result.fold(
         (failure) => emit(
           latest.copyWith(
@@ -232,6 +239,7 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
     ShareKhatamArchiveEvent event,
     Emitter<KhatamArchiveState> emit,
   ) async {
+    _language = event.language;
     if (_shareInProgress) return;
     _shareInProgress = true;
     final current = state;
@@ -255,7 +263,7 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
       final result = await _getShareSummary(event.planId);
       final latest = state;
       if (emit.isDone || latest is! KhatamArchiveLoaded) return;
-      final l10n = await localizedCopy();
+      final l10n = await localizationsFor(event.language);
       result.fold(
         (failure) => emit(
           latest.copyWith(

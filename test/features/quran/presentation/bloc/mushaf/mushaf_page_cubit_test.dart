@@ -66,7 +66,7 @@ void main() {
       });
       return MushafPageCubit(mockUseCase, mockCachedUseCase);
     },
-    act: (cubit) => cubit.loadPage(3),
+    act: (cubit) => cubit.loadPage(3, language: 'id'),
     expect: () => [const MushafPageLoading(), const MushafPageLoaded(tPage3)],
     verify: (cubit) {
       expect(cubit.currentPage, 3);
@@ -86,7 +86,7 @@ void main() {
       );
       return MushafPageCubit(mockUseCase, mockCachedUseCase);
     },
-    act: (cubit) => cubit.loadPage(999),
+    act: (cubit) => cubit.loadPage(999, language: 'id'),
     expect: () => [
       const MushafPageLoading(),
       const MushafPageError(

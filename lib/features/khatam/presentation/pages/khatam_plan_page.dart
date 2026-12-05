@@ -9,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/errors/error_category.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_error_view.dart';
@@ -99,7 +100,11 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     _scrollController.addListener(_onScroll);
     // Muat overview sekali saat halaman pertama dibangun. Di panggil di sini,
     // bukan di `build`, supaya rebuild tidak memicu muat ulang berkali-kali.
-    context.read<KhatamPlanBloc>().add(const LoadActivePlanOverviewEvent());
+    context.read<KhatamPlanBloc>().add(
+      LoadActivePlanOverviewEvent(
+        language: context.read<LocaleCubit>().state.code,
+      ),
+    );
   }
 
   @override
@@ -318,6 +323,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
             endDate: endDate,
             reason: reason,
             reasonNote: reasonNote,
+            language: context.read<LocaleCubit>().state.code,
           ),
         );
       },
@@ -325,7 +331,12 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   }
 
   void _resumePlan(KhatamPlan plan) {
-    context.read<KhatamPlanBloc>().add(ResumeKhatamPlanEvent(planId: plan.id));
+    context.read<KhatamPlanBloc>().add(
+      ResumeKhatamPlanEvent(
+        planId: plan.id,
+        language: context.read<LocaleCubit>().state.code,
+      ),
+    );
   }
 
   /// Hasil jeda dan lanjut datang dari server, jadi dialog serta pesannya
@@ -437,7 +448,12 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     );
 
     if (confirm == true && mounted) {
-      context.read<KhatamPlanBloc>().add(CancelKhatamPlanEvent(plan.id));
+      context.read<KhatamPlanBloc>().add(
+        CancelKhatamPlanEvent(
+          plan.id,
+          language: context.read<LocaleCubit>().state.code,
+        ),
+      );
     }
   }
 
@@ -719,7 +735,10 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                   ? QfErrorView(
                       category: errorCategoryFromCode(state.code),
                       onRetry: () => context.read<KhatamPlanBloc>().add(
-                        LoadActivePlanOverviewEvent(forceRefresh: true),
+                        LoadActivePlanOverviewEvent(
+                          forceRefresh: true,
+                          language: context.read<LocaleCubit>().state.code,
+                        ),
                       ),
                     )
                   : hasActivePlan
@@ -732,6 +751,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                           LoadActivePlanOverviewEvent(
                             forceRefresh: true,
                             completer: completer,
+                            language: context.read<LocaleCubit>().state.code,
                           ),
                         );
                         return completer.future;
@@ -817,7 +837,12 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                       // ke tampilan aktif tanpa buka-tutup app.
                                       onCountdownComplete: () =>
                                           context.read<KhatamPlanBloc>().add(
-                                            const LoadActivePlanOverviewEvent(),
+                                            LoadActivePlanOverviewEvent(
+                                              language: context
+                                                  .read<LocaleCubit>()
+                                                  .state
+                                                  .code,
+                                            ),
                                           ),
                                     ),
 
@@ -931,9 +956,15 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                                 .round(),
                                         streakDays: currentStreak,
                                         completedAt: plan.completedDate,
-                                        onCreateNew: () => context
-                                            .read<KhatamPlanBloc>()
-                                            .add(LoadPlanOverviewEvent()),
+                                        onCreateNew: () =>
+                                            context.read<KhatamPlanBloc>().add(
+                                              LoadPlanOverviewEvent(
+                                                language: context
+                                                    .read<LocaleCubit>()
+                                                    .state
+                                                    .code,
+                                              ),
+                                            ),
                                       ),
                                       const SizedBox(height: 12),
                                     ],
@@ -974,6 +1005,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                           LoadActivePlanOverviewEvent(
                             forceRefresh: true,
                             completer: completer,
+                            language: context.read<LocaleCubit>().state.code,
                           ),
                         );
                         return completer.future;

@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_mini_toast.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_madinah_page.dart';
@@ -187,7 +188,11 @@ class _HifzMurajaahViewState extends State<HifzMurajaahView> {
   @override
   Widget build(BuildContext context) {
     return BlocProvider<MushafPageCubit>(
-      create: (_) => getIt<MushafPageCubit>()..loadPage(widget.page),
+      create: (_) => getIt<MushafPageCubit>()
+        ..loadPage(
+          widget.page,
+          language: context.read<LocaleCubit>().state.code,
+        ),
       child: SafeArea(
         child: BlocBuilder<MushafPageCubit, MushafPageState>(
           builder: (context, state) {
@@ -243,8 +248,10 @@ class _HifzMurajaahViewState extends State<HifzMurajaahView> {
                 label: context.l10n.commonRetry,
                 variant: QfButtonVariant.secondary,
                 size: QfButtonSize.md,
-                onPressed: () =>
-                    context.read<MushafPageCubit>().loadPage(widget.page),
+                onPressed: () => context.read<MushafPageCubit>().loadPage(
+                  widget.page,
+                  language: context.read<LocaleCubit>().state.code,
+                ),
               ),
             ],
           ),

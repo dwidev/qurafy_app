@@ -11,13 +11,16 @@ abstract class TodayScheduleEvent extends Equatable {
 }
 
 class LoadTodayScheduleEvent extends TodayScheduleEvent {
-  const LoadTodayScheduleEvent();
+  const LoadTodayScheduleEvent({required this.language});
+
+  final String language;
 }
 
 class CompleteTodayScheduleEvent extends TodayScheduleEvent {
   final CompleteScheduleWithReflectionParams params;
+  final String language;
 
-  const CompleteTodayScheduleEvent(this.params);
+  const CompleteTodayScheduleEvent(this.params, {required this.language});
 
   @override
   List<Object?> get props => [params];
@@ -25,8 +28,9 @@ class CompleteTodayScheduleEvent extends TodayScheduleEvent {
 
 class SaveReadingSessionEvent extends TodayScheduleEvent {
   final CreateReadingSessionParams params;
+  final String language;
 
-  const SaveReadingSessionEvent(this.params);
+  const SaveReadingSessionEvent(this.params, {required this.language});
 
   @override
   List<Object?> get props => [params];

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/features/notification/domain/entities/notification_preferences.dart';
 import 'package:qurafy_app/features/notification/presentation/bloc/notification_preferences_bloc.dart';
 import 'package:qurafy_app/features/notification/presentation/bloc/notification_preferences_state.dart';
@@ -16,6 +18,8 @@ import 'package:qurafy_app/features/reminders/domain/entities/reminder_settings.
 import 'package:qurafy_app/features/reminders/presentation/bloc/reminder_settings_bloc.dart';
 import 'package:qurafy_app/features/reminders/presentation/bloc/reminder_settings_state.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+
+import '../../../../helpers/test_locale_cubit.dart';
 
 class MockReminderBloc extends Mock implements ReminderSettingsBloc {}
 
@@ -33,15 +37,11 @@ void main() {
         settings: ReminderSettings(
           offerAvailable: true,
           tier: ReminderTier.pro,
-          kinds: [
-            ReminderKindState(kind: ReminderKind.daily, isActive: true),
-          ],
+          kinds: [ReminderKindState(kind: ReminderKind.daily, isActive: true)],
         ),
       ),
     );
-    when(
-      () => reminderBloc.stream,
-    ).thenAnswer((_) => const Stream.empty());
+    when(() => reminderBloc.stream).thenAnswer((_) => const Stream.empty());
     when(reminderBloc.close).thenAnswer((_) async {});
 
     final notifBloc = MockNotifBloc();
@@ -72,12 +72,15 @@ void main() {
     addTearDown(router.dispose);
 
     await tester.pumpWidget(
-      MaterialApp.router(
-        routerConfig: router,
-        locale: const Locale('id'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        theme: QurafyTheme.light,
+      BlocProvider<LocaleCubit>.value(
+        value: buildTestLocaleCubit(),
+        child: MaterialApp.router(
+          routerConfig: router,
+          locale: const Locale('id'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          theme: QurafyTheme.light,
+        ),
       ),
     );
     await tester.pump();

@@ -105,7 +105,7 @@ void main() {
           .thenAnswer((_) async => const Right(reflectionResult));
       return bloc;
     },
-    act: (bloc) => bloc.add(const CompleteTodayScheduleEvent(params)),
+    act: (bloc) => bloc.add(CompleteTodayScheduleEvent(params, language: 'id')),
     expect: () => const [
       TodayScheduleLoading(),
       TodayScheduleCompleteSuccess(reflectionResult),
@@ -127,7 +127,7 @@ void main() {
           .thenAnswer((_) async => const Left(ServerFailure(message: 'gagal')));
       return bloc;
     },
-    act: (bloc) => bloc.add(const CompleteTodayScheduleEvent(params)),
+    act: (bloc) => bloc.add(CompleteTodayScheduleEvent(params, language: 'id')),
     expect: () => const [TodayScheduleLoading(), TodayScheduleError('gagal')],
   );
 }

@@ -32,7 +32,7 @@ class TodayScheduleBloc extends Bloc<TodayScheduleEvent, TodayScheduleState> {
   ) async {
     emit(const TodayScheduleLoading());
     final result = await _getTodaySchedule(const NoParams());
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(event.language);
 
     result.fold(
       (failure) =>
@@ -47,7 +47,7 @@ class TodayScheduleBloc extends Bloc<TodayScheduleEvent, TodayScheduleState> {
   ) async {
     emit(const TodayScheduleLoading());
     final result = await _completeSchedule(event.params);
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(event.language);
 
     result.fold(
       (failure) =>
@@ -62,7 +62,7 @@ class TodayScheduleBloc extends Bloc<TodayScheduleEvent, TodayScheduleState> {
   ) async {
     emit(const TodayScheduleSaving());
     final result = await _createReadingSession(event.params);
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(event.language);
     result.fold(
       (failure) => emit(
         TodayScheduleSessionSaveError(localizeKhatamFailure(l10n, failure)),

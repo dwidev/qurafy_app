@@ -12,7 +12,8 @@ class JuzVerseSource implements ReaderVerseSource {
   String get title => 'Juz $juzNumber';
 
   @override
-  ReaderEvent buildLoadEvent() => LoadJuzReaderEvent(juzNumber);
+  ReaderEvent buildLoadEvent({required String language}) =>
+      LoadJuzReaderEvent(juzNumber, language: language);
 
   @override
   ReaderEvent? buildLoadMoreEvent(ReaderLoaded current) => null;

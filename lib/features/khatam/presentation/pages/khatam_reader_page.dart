@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
@@ -110,6 +111,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
     _savePolicy = KhatamReaderSavePolicy(
       _todayScheduleBloc,
       widget.scheduleId ?? '',
+      language: context.read<LocaleCubit>().state.code,
     );
     _completionPolicy = KhatamReaderCompletionPolicy(
       bloc: _todayScheduleBloc,

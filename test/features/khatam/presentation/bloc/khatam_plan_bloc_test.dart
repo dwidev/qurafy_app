@@ -307,7 +307,7 @@ void main() {
             .thenAnswer((_) async => Right(overview));
         return khatamPlanBloc;
       },
-      act: (bloc) => bloc.add(const LoadActivePlanOverviewEvent()),
+      act: (bloc) => bloc.add(LoadActivePlanOverviewEvent(language: 'id')),
       verify: (bloc) {
         final loaded = bloc.state as KhatamPlanLoaded;
         expect(loaded.activeFrom, khatamSchedulesFromToday);
@@ -326,7 +326,7 @@ void main() {
         ).thenAnswer((_) async => Right(overview.copyWith(plan: upcomingPlan)));
         return khatamPlanBloc;
       },
-      act: (bloc) => bloc.add(const LoadActivePlanOverviewEvent()),
+      act: (bloc) => bloc.add(LoadActivePlanOverviewEvent(language: 'id')),
       verify: (bloc) {
         final loaded = bloc.state as KhatamPlanLoaded;
         expect(loaded.activeFrom, isNull);
@@ -342,7 +342,7 @@ void main() {
         return khatamPlanBloc;
       },
       act: (bloc) async {
-        bloc.add(const LoadActivePlanOverviewEvent());
+        bloc.add(LoadActivePlanOverviewEvent(language: 'id'));
         await Future<void>.delayed(Duration.zero);
         bloc.add(const ClearTodayFilterEvent());
       },
@@ -363,7 +363,7 @@ void main() {
         return khatamPlanBloc;
       },
       act: (bloc) async {
-        bloc.add(const LoadActivePlanOverviewEvent());
+        bloc.add(LoadActivePlanOverviewEvent(language: 'id'));
         await Future<void>.delayed(Duration.zero);
         bloc.add(const ClearTodayFilterEvent());
         await Future<void>.delayed(Duration.zero);
@@ -388,7 +388,7 @@ void main() {
         return khatamPlanBloc;
       },
       act: (bloc) async {
-        bloc.add(const LoadActivePlanOverviewEvent());
+        bloc.add(LoadActivePlanOverviewEvent(language: 'id'));
         await Future<void>.delayed(Duration.zero);
         bloc.add(const ChangeSchedulesFilterEvent(ScheduleFilter.today));
       },
@@ -405,7 +405,7 @@ void main() {
         return khatamPlanBloc;
       },
       act: (bloc) async {
-        bloc.add(const LoadActivePlanOverviewEvent());
+        bloc.add(LoadActivePlanOverviewEvent(language: 'id'));
         await Future<void>.delayed(Duration.zero);
         bloc.add(const ChangeSchedulesFilterEvent('completed'));
       },
@@ -424,7 +424,7 @@ void main() {
         return khatamPlanBloc;
       },
       act: (bloc) async {
-        bloc.add(const LoadActivePlanOverviewEvent());
+        bloc.add(LoadActivePlanOverviewEvent(language: 'id'));
         await Future<void>.delayed(Duration.zero);
         bloc.add(const LoadMoreSchedulesEvent());
       },
@@ -465,7 +465,7 @@ void main() {
             .thenAnswer((_) async => Right(overviewWithTenSchedules()));
         return khatamPlanBloc;
       },
-      act: (bloc) => bloc.add(const LoadActivePlanOverviewEvent()),
+      act: (bloc) => bloc.add(LoadActivePlanOverviewEvent(language: 'id')),
       verify: (bloc) {
         final loaded = bloc.state as KhatamPlanLoaded;
         expect(loaded.paginatedSchedules.length, 10);
@@ -484,7 +484,7 @@ void main() {
         return khatamPlanBloc;
       },
       act: (bloc) async {
-        bloc.add(const LoadActivePlanOverviewEvent());
+        bloc.add(LoadActivePlanOverviewEvent(language: 'id'));
         await Future<void>.delayed(Duration.zero);
         bloc.add(const LoadMoreSchedulesEvent());
       },
@@ -518,7 +518,7 @@ void main() {
         return khatamPlanBloc;
       },
       act: (bloc) async {
-        bloc.add(const LoadActivePlanOverviewEvent());
+        bloc.add(LoadActivePlanOverviewEvent(language: 'id'));
         await Future<void>.delayed(Duration.zero);
         bloc.add(const LoadMoreSchedulesEvent());
       },
@@ -602,6 +602,7 @@ void main() {
                 surahNameArabic: 'الفاتحة',
               ),
             ),
+            language: 'id',
           ),
         );
         // Di aplikasi, repository memancarkan plan baru lewat `onPlanUpdated`
@@ -651,6 +652,7 @@ void main() {
               surahNameArabic: 'الفاتحة',
             ),
           ),
+          language: 'id',
         ),
       ),
       verify: (_) {
@@ -694,6 +696,7 @@ void main() {
               surahNameArabic: 'الفاتحة',
             ),
           ),
+          language: 'id',
         ),
       ),
       verify: (_) {
@@ -725,6 +728,7 @@ void main() {
           planId: 'p-1',
           targetDate: '2026-10-09',
           operation: RegenerateOperation.smartRecovery,
+          language: 'id',
         ),
       ),
       expect: () => [
@@ -760,6 +764,7 @@ void main() {
           planId: 'p-1',
           targetDate: '2026-10-09',
           operation: RegenerateOperation.smartRecovery,
+          language: 'id',
         ),
       ),
       expect: () => [
@@ -790,6 +795,7 @@ void main() {
           planId: 'p-1',
           targetDate: '2026-10-09',
           operation: RegenerateOperation.targetChange,
+          language: 'id',
         ),
       ),
       expect: () => [
@@ -833,7 +839,11 @@ void main() {
         (state) => state is KhatamPlanLoaded && state.actionError != null,
       );
       khatamPlanBloc.add(
-        PauseKhatamPlanEvent(planId: 'p-1', endDate: DateTime(2026, 9, 20)),
+        PauseKhatamPlanEvent(
+          planId: 'p-1',
+          endDate: DateTime(2026, 9, 20),
+          language: 'id',
+        ),
       );
       final state = await errored;
       final message = (state as KhatamPlanLoaded).actionError!;
@@ -893,7 +903,11 @@ void main() {
         (state) => state is KhatamPlanLoaded && state.actionError != null,
       );
       khatamPlanBloc.add(
-        PauseKhatamPlanEvent(planId: 'p-1', endDate: DateTime(2026, 9, 20)),
+        PauseKhatamPlanEvent(
+          planId: 'p-1',
+          endDate: DateTime(2026, 9, 20),
+          language: 'id',
+        ),
       );
       final state = await errored;
 
@@ -925,7 +939,7 @@ void main() {
       final resumed = khatamPlanBloc.stream.firstWhere(
         (state) => state is KhatamPlanLoaded && state.resumeResult != null,
       );
-      khatamPlanBloc.add(const ResumeKhatamPlanEvent(planId: 'p-1'));
+      khatamPlanBloc.add(ResumeKhatamPlanEvent(planId: 'p-1', language: 'id'));
       await resumed;
     }
 

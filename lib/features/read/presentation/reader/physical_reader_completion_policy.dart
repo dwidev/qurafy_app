@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/reader/reader_completion_policy.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/router/app_navigator.dart';
@@ -97,6 +99,7 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
               plainReflectionText: result.reflectionText,
               readingSource: ReadingSource.physical,
             ),
+            language: context.read<LocaleCubit>().state.code,
           ),
         );
       },

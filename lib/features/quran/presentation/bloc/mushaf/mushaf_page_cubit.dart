@@ -37,7 +37,11 @@ class MushafPageCubit extends Cubit<MushafPageState> {
   ///
   /// `recitationId` memengaruhi audio + segmen timing qari; nilainya
   /// dipertahankan antar pemanggilan bila tidak diberikan.
-  Future<void> loadPage(int page, {int? recitationId}) async {
+  Future<void> loadPage(
+    int page, {
+    int? recitationId,
+    required String language,
+  }) async {
     _currentPage = page;
     _currentRecitationId = recitationId ?? _currentRecitationId;
 
@@ -48,7 +52,7 @@ class MushafPageCubit extends Cubit<MushafPageState> {
     );
     await result.fold(
       (failure) async {
-        final l10n = await localizedCopy();
+        final l10n = await localizationsFor(language);
         if (isClosed) return;
         final message = switch (failure.code) {
           'QURAN_PAGE_OUT_OF_RANGE' => l10n.quranPageOutOfRange,

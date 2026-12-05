@@ -8,6 +8,7 @@ import '../../../../core/constants/feature_keys.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_paywall_bottom_sheet.dart';
 import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
@@ -32,8 +33,13 @@ class KhatamArchiveDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          getIt<KhatamArchiveBloc>()..add(LoadKhatamArchiveDetailEvent(planId)),
+      create: (_) => getIt<KhatamArchiveBloc>()
+        ..add(
+          LoadKhatamArchiveDetailEvent(
+            planId,
+            language: context.read<LocaleCubit>().state.code,
+          ),
+        ),
       child: const _KhatamArchiveDetailPageView(),
     );
   }
@@ -252,7 +258,9 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
                   onPressed: loaded?.isExporting == true
                       ? null
                       : () => context.read<KhatamArchiveBloc>().add(
-                          const ExportKhatamArchivesEvent(),
+                          ExportKhatamArchivesEvent(
+                            language: context.read<LocaleCubit>().state.code,
+                          ),
                         ),
                   variant: QfButtonVariant.secondary,
                   size: QfButtonSize.lg,
@@ -280,7 +288,10 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
                   onPressed: loaded?.isSharing == true
                       ? null
                       : () => context.read<KhatamArchiveBloc>().add(
-                          ShareKhatamArchiveEvent(archive.planId),
+                          ShareKhatamArchiveEvent(
+                            archive.planId,
+                            language: context.read<LocaleCubit>().state.code,
+                          ),
                         ),
                   variant: QfButtonVariant.secondary,
                   size: QfButtonSize.lg,
@@ -361,18 +372,12 @@ class _DetailErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return QfErrorView(
-      category: errorCategoryFromCode(null),
-      onRetry: onRetry,
-    );
+    return QfErrorView(category: errorCategoryFromCode(null), onRetry: onRetry);
   }
 }
 
 class _DetailMessageView extends StatelessWidget {
-  const _DetailMessageView({
-    required this.title,
-    required this.message,
-  });
+  const _DetailMessageView({required this.title, required this.message});
 
   final String title;
   final String message;

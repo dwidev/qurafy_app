@@ -71,7 +71,7 @@ void main() {
             .thenAnswer((_) async => const Right(testSurahs));
         return surahListBloc;
       },
-      act: (bloc) => bloc.add(const LoadSurahListEvent()),
+      act: (bloc) => bloc.add(const LoadSurahListEvent(language: 'id')),
       expect: () => [
         const SurahListLoading(),
         const SurahListLoaded(
@@ -90,7 +90,7 @@ void main() {
         );
         return surahListBloc;
       },
-      act: (bloc) => bloc.add(const LoadSurahListEvent()),
+      act: (bloc) => bloc.add(const LoadSurahListEvent(language: 'id')),
       expect: () => [
         const SurahListLoading(),
         const SurahListError('Gagal memuat surah'),

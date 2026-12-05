@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/data/quran_data.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/router/app_router.dart';
@@ -225,6 +226,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
         bloc: _todayScheduleBloc,
         completion: _completionPolicy,
         scheduleId: widget.scheduleId ?? '',
+        language: context.read<LocaleCubit>().state.code,
       );
     }
 

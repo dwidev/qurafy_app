@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../cubit/entitlement_cubit.dart';
 
 /// Kapan listener perlu bereaksi terhadap perubahan state auth.
@@ -76,18 +77,24 @@ class _EntitlementListenerState extends State<EntitlementListener>
   void _start() {
     if (_refreshing || !mounted) return;
     _refreshing = true;
-    context.read<EntitlementCubit>().start().whenComplete(() {
-      _refreshing = false;
-    });
+    context
+        .read<EntitlementCubit>()
+        .start(language: context.read<LocaleCubit>().state.code)
+        .whenComplete(() {
+          _refreshing = false;
+        });
   }
 
   void _refreshIfStale() {
     if (_refreshing || !mounted) return;
     if (context.read<AuthBloc>().state is! Authenticated) return;
     _refreshing = true;
-    context.read<EntitlementCubit>().refreshIfStale().whenComplete(() {
-      _refreshing = false;
-    });
+    context
+        .read<EntitlementCubit>()
+        .refreshIfStale(language: context.read<LocaleCubit>().state.code)
+        .whenComplete(() {
+          _refreshing = false;
+        });
   }
 
   /// Mendengarkan transisi auth: login memulai [EntitlementCubit], logout

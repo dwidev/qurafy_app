@@ -55,6 +55,7 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
     );
     final failureMessage = await _localizedFailureMessage(
       result.fold<Failure?>((failure) => failure, (_) => null),
+      event.language,
     );
     result.fold(
       (failure) {
@@ -133,6 +134,7 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
     );
     final failureMessage = await _localizedFailureMessage(
       result.fold<Failure?>((failure) => failure, (_) => null),
+      event.language,
     );
     result.fold(
       (failure) {
@@ -164,6 +166,7 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
     );
     final failureMessage = await _localizedFailureMessage(
       result.fold<Failure?>((failure) => failure, (_) => null),
+      event.language,
     );
     result.fold(
       (failure) {
@@ -198,6 +201,7 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
     final result = await _getGroupRelaySlotVerses(event.params);
     final failureMessage = await _localizedFailureMessage(
       result.fold<Failure?>((failure) => failure, (_) => null),
+      event.language,
     );
     result.fold(
       (failure) {
@@ -253,11 +257,14 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
 
   /// Pesan API yang sudah terlokalisasi dipakai apa adanya; kegagalan klien
   /// dipetakan ke copy ARB lewat kodenya.
-  Future<String?> _localizedFailureMessage(Failure? failure) async {
+  Future<String?> _localizedFailureMessage(
+    Failure? failure,
+    String language,
+  ) async {
     if (failure == null) return null;
     if (failure.message.isNotEmpty) return failure.message;
 
-    final l10n = await localizedCopy();
+    final l10n = await localizationsFor(language);
     return switch (failure.code) {
       'NETWORK_ERROR' => l10n.errorNetwork,
       'CACHE_ERROR' => l10n.errorCache,

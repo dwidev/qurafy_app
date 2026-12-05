@@ -17,6 +17,7 @@ import 'package:get_it/get_it.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/features/quran/domain/entities/mushaf_page.dart';
 import 'package:qurafy_app/features/quran/domain/usecases/get_cached_mushaf_page_use_case.dart';
 import 'package:qurafy_app/features/quran/domain/usecases/get_mushaf_page_use_case.dart';
@@ -24,6 +25,8 @@ import 'package:qurafy_app/features/quran/presentation/bloc/audio/quran_audio_cu
 import 'package:qurafy_app/features/quran/presentation/bloc/audio/quran_audio_state.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/mushaf/mushaf_page_cubit.dart';
 import 'package:qurafy_app/features/quran/presentation/pages/quran_mushaf_page.dart';
+
+import '../../../../helpers/test_locale_cubit.dart';
 
 class MockQuranAudioCubit extends MockCubit<QuranAudioState>
     implements QuranAudioCubit {}
@@ -174,9 +177,12 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
 
           theme: QurafyTheme.light,
-          home: BlocProvider<SettingsBloc>.value(
-            value: _makeSettingsBloc(),
-            child: const QuranMushafPage(initialPage: 3),
+          home: BlocProvider<LocaleCubit>.value(
+            value: buildTestLocaleCubit(),
+            child: BlocProvider<SettingsBloc>.value(
+              value: _makeSettingsBloc(),
+              child: const QuranMushafPage(initialPage: 3),
+            ),
           ),
         ),
       );

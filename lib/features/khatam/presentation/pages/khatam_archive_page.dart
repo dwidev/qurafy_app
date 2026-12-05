@@ -9,6 +9,7 @@ import '../../../../core/constants/feature_keys.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_paywall_bottom_sheet.dart';
@@ -30,8 +31,12 @@ class KhatamArchivePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          getIt<KhatamArchiveBloc>()..add(const LoadKhatamArchivesEvent()),
+      create: (_) => getIt<KhatamArchiveBloc>()
+        ..add(
+          LoadKhatamArchivesEvent(
+            language: context.read<LocaleCubit>().state.code,
+          ),
+        ),
       child: const _KhatamArchivePageView(),
     );
   }
@@ -65,7 +70,9 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
     if (!_scrollController.hasClients) return;
     if (_scrollController.position.extentAfter < 240) {
       context.read<KhatamArchiveBloc>().add(
-        const LoadMoreKhatamArchivesEvent(),
+        LoadMoreKhatamArchivesEvent(
+          language: context.read<LocaleCubit>().state.code,
+        ),
       );
     }
   }
@@ -162,7 +169,10 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
                     color: colors.accent,
                     onRefresh: () async {
                       context.read<KhatamArchiveBloc>().add(
-                        const LoadKhatamArchivesEvent(refresh: true),
+                        LoadKhatamArchivesEvent(
+                          refresh: true,
+                          language: context.read<LocaleCubit>().state.code,
+                        ),
                       );
                     },
                     child: archives.isEmpty
@@ -229,8 +239,12 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
                                       context.read<KhatamArchiveBloc>().add(
                                         loaded.listErrorOnNextPage
                                             ? const RetryMoreKhatamArchivesEvent()
-                                            : const LoadKhatamArchivesEvent(
+                                            : LoadKhatamArchivesEvent(
                                                 refresh: true,
+                                                language: context
+                                                    .read<LocaleCubit>()
+                                                    .state
+                                                    .code,
                                               ),
                                       ),
                                   child: Text(
@@ -255,7 +269,12 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
                                       : () => context
                                             .read<KhatamArchiveBloc>()
                                             .add(
-                                              const ExportKhatamArchivesEvent(),
+                                              ExportKhatamArchivesEvent(
+                                                language: context
+                                                    .read<LocaleCubit>()
+                                                    .state
+                                                    .code,
+                                              ),
                                             ),
                                   variant: QfButtonVariant.secondary,
                                   size: QfButtonSize.lg,
@@ -524,9 +543,6 @@ class _ArchiveErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return QfErrorView(
-      category: errorCategoryFromCode(null),
-      onRetry: onRetry,
-    );
+    return QfErrorView(category: errorCategoryFromCode(null), onRetry: onRetry);
   }
 }

@@ -17,10 +17,12 @@ abstract class KhatamPlanEvent extends Equatable {
 class LoadActivePlanOverviewEvent extends KhatamPlanEvent {
   final bool forceRefresh;
   final Completer<void>? completer;
+  final String language;
 
   const LoadActivePlanOverviewEvent({
     this.forceRefresh = false,
     this.completer,
+    required this.language,
   });
 
   @override
@@ -29,8 +31,9 @@ class LoadActivePlanOverviewEvent extends KhatamPlanEvent {
 
 class LoadPlanOverviewEvent extends KhatamPlanEvent {
   final String? planId;
+  final String language;
 
-  const LoadPlanOverviewEvent({this.planId});
+  const LoadPlanOverviewEvent({this.planId, required this.language});
 
   @override
   List<Object?> get props => [planId];
@@ -76,8 +79,9 @@ class ApplyScheduleCompletedEvent extends KhatamPlanEvent {
 
 class CreateNewKhatamPlanEvent extends KhatamPlanEvent {
   final CreatePlanParams params;
+  final String language;
 
-  const CreateNewKhatamPlanEvent(this.params);
+  const CreateNewKhatamPlanEvent(this.params, {required this.language});
 
   @override
   List<Object?> get props => [params];
@@ -87,11 +91,13 @@ class RegenerateKhatamPlanEvent extends KhatamPlanEvent {
   final String planId;
   final String targetDate;
   final RegenerateOperation operation;
+  final String language;
 
   const RegenerateKhatamPlanEvent({
     required this.planId,
     required this.targetDate,
     required this.operation,
+    required this.language,
   });
 
   @override
@@ -109,8 +115,9 @@ enum RegenerateOperation {
 
 class CancelKhatamPlanEvent extends KhatamPlanEvent {
   final String planId;
+  final String language;
 
-  const CancelKhatamPlanEvent(this.planId);
+  const CancelKhatamPlanEvent(this.planId, {required this.language});
 
   @override
   List<Object?> get props => [planId];
@@ -129,6 +136,7 @@ class PauseKhatamPlanEvent extends KhatamPlanEvent {
   /// `plan.pauses[]`, bukan disimpan di state.
   final PauseReason? reason;
   final String? reasonNote;
+  final String language;
 
   const PauseKhatamPlanEvent({
     required this.planId,
@@ -136,6 +144,7 @@ class PauseKhatamPlanEvent extends KhatamPlanEvent {
     this.requestId,
     this.reason,
     this.reasonNote,
+    required this.language,
   });
 
   @override
@@ -145,8 +154,13 @@ class PauseKhatamPlanEvent extends KhatamPlanEvent {
 class ResumeKhatamPlanEvent extends KhatamPlanEvent {
   final String planId;
   final String? requestId;
+  final String language;
 
-  const ResumeKhatamPlanEvent({required this.planId, this.requestId});
+  const ResumeKhatamPlanEvent({
+    required this.planId,
+    this.requestId,
+    required this.language,
+  });
 
   @override
   List<Object?> get props => [planId, requestId];

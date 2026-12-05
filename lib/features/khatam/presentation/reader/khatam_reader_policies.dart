@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/reader/reader_completion_policy.dart';
 import '../../../../core/reader/reader_save_policy.dart';
 import '../../../../core/reader/save_context.dart';
@@ -26,8 +28,13 @@ import 'khatam_schedule_completion.dart';
 class KhatamReaderSavePolicy implements ReaderSavePolicy {
   final TodayScheduleBloc _bloc;
   final String _scheduleId;
+  final String language;
 
-  KhatamReaderSavePolicy(this._bloc, this._scheduleId);
+  KhatamReaderSavePolicy(
+    this._bloc,
+    this._scheduleId, {
+    required this.language,
+  });
 
   @override
   bool get shouldPromptOnBack => true;
@@ -45,6 +52,7 @@ class KhatamReaderSavePolicy implements ReaderSavePolicy {
           endedAt: context.endedAt,
           durationSeconds: context.durationSeconds,
         ),
+        language: language,
       ),
     );
   }
@@ -128,6 +136,7 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
               feelingLabel: result.feeling.label,
               plainReflectionText: result.reflectionText,
             ),
+            language: context.read<LocaleCubit>().state.code,
           ),
         );
       },

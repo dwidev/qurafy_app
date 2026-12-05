@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/chips/qf_pill.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
@@ -151,6 +152,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
         planId: widget.plan.id,
         targetDate: formatIsoDate(_selectedTargetDate),
         operation: RegenerateOperation.smartRecovery,
+        language: context.read<LocaleCubit>().state.code,
       ),
     );
   }

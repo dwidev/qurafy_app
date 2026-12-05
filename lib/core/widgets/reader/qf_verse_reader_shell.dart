@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
 
+import '../../localization/locale_cubit.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_event.dart';
 import '../../../features/auth/presentation/bloc/auth_bloc.dart';
@@ -861,8 +862,12 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     return MultiBlocProvider(
       providers: [
         BlocProvider<ReaderBloc>(
-          create: (_) =>
-              getIt<ReaderBloc>()..add(widget.verseSource.buildLoadEvent()),
+          create: (_) => getIt<ReaderBloc>()
+            ..add(
+              widget.verseSource.buildLoadEvent(
+                language: context.read<LocaleCubit>().state.code,
+              ),
+            ),
         ),
         BlocProvider<SavedVersesBloc>(
           create: (_) {
@@ -1283,7 +1288,9 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                         : (v) => _onBookmarkVerse(context, v, savedState),
                     onRetry: () {
                       context.read<ReaderBloc>().add(
-                        widget.verseSource.buildLoadEvent(),
+                        widget.verseSource.buildLoadEvent(
+                          language: context.read<LocaleCubit>().state.code,
+                        ),
                       );
                     },
                     footerWidgets: [

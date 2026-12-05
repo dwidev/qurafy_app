@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/data/quran_data.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_form_card.dart';
 import '../../../../core/widgets/chips/qf_pill.dart';
@@ -386,6 +387,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
           startPosition: startPos,
           startSource: 'manual',
         ),
+        language: context.read<LocaleCubit>().state.code,
       ),
     );
   }

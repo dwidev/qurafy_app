@@ -50,7 +50,7 @@ void main() {
     final states = <SubscriptionPlansState>[];
     final sub = cubit.stream.listen(states.add);
 
-    await cubit.load();
+    await cubit.load('id');
     await sub.cancel();
 
     expect(states.first, isA<SubscriptionPlansLoading>());
@@ -63,7 +63,7 @@ void main() {
   test('empty catalog is Loaded but empty, not Error', () async {
     when(() => mockRepository.getPlans()).thenAnswer((_) async => []);
 
-    await cubit.load();
+    await cubit.load('id');
 
     final state = cubit.state;
     expect(state, isA<SubscriptionPlansLoaded>());
@@ -79,7 +79,7 @@ void main() {
       ),
     );
 
-    await cubit.load();
+    await cubit.load('id');
 
     final state = cubit.state;
     expect(state, isA<SubscriptionPlansError>());
@@ -95,13 +95,13 @@ void main() {
       ),
     );
 
-    await cubit.load();
+    await cubit.load('id');
     expect(cubit.state, isA<SubscriptionPlansError>());
 
     when(() => mockRepository.getPlans())
         .thenAnswer((_) async => [freePlan, proPlan]);
 
-    await cubit.load();
+    await cubit.load('id');
     expect(cubit.state, isA<SubscriptionPlansLoaded>());
   });
 }

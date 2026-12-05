@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
@@ -75,7 +76,7 @@ class _ManageSubscriptionPageState extends State<ManageSubscriptionPage> {
     });
 
     final cubit = context.read<EntitlementCubit>();
-    await cubit.refreshNow();
+    await cubit.refreshNow(language: context.read<LocaleCubit>().state.code);
     if (!mounted) return;
 
     setState(() {

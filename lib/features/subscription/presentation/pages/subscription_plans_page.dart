@@ -12,6 +12,7 @@ import '../../../../core/design_system/theme.dart';
 import '../../../../core/design_system/trophy_palette.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../../../core/widgets/cards/qf_section_label.dart';
@@ -49,7 +50,7 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
   void initState() {
     super.initState();
     _plansCubit = getIt<SubscriptionPlansCubit>();
-    _plansCubit.load();
+    _plansCubit.load(context.read<LocaleCubit>().state.code);
   }
 
   @override
@@ -95,7 +96,9 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
 
   void _onSubscribeTap(BuildContext innerContext, SubscriptionPlan plan) {
     HapticFeedback.lightImpact();
-    innerContext.read<EntitlementCubit>().refreshNow();
+    innerContext.read<EntitlementCubit>().refreshNow(
+      language: innerContext.read<LocaleCubit>().state.code,
+    );
     QfSnackBar.success(
       innerContext,
       innerContext.l10n.subPlanPurchaseSoon(plan.displayName),
@@ -165,7 +168,12 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
                                               paidPlans: paidPlans,
                                               selectedPlan: selectedPlan,
                                               onSelectPlan: _selectPlan,
-                                              onRetry: _plansCubit.load,
+                                              onRetry: () => _plansCubit.load(
+                                                context
+                                                    .read<LocaleCubit>()
+                                                    .state
+                                                    .code,
+                                              ),
                                             ),
                                     ),
                                   ),

@@ -14,7 +14,7 @@ abstract class ReaderVerseSource {
   String get title;
 
   /// Initial event used to populate the reader.
-  ReaderEvent buildLoadEvent();
+  ReaderEvent buildLoadEvent({required String language});
 
   /// Optional event to load more verses (pagination).
   ///

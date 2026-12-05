@@ -23,12 +23,16 @@ class PlanMushafSession implements KhatamMushafSession {
   /// ID jadwal; kosong berarti halaman tidak menawarkan aksi simpan.
   final String scheduleId;
 
+  /// Bahasa saat sesi dibuka, untuk pesan gagal simpan.
+  final String language;
+
   /// Alur refleksi + emoji milik sesi personal.
   final KhatamReaderCompletionPolicy completion;
 
   PlanMushafSession({
     required this.bloc,
     required this.scheduleId,
+    required this.language,
     required this.completion,
   });
 
@@ -49,6 +53,7 @@ class PlanMushafSession implements KhatamMushafSession {
           endedAt: context.endedAt,
           durationSeconds: context.durationSeconds,
         ),
+        language: language,
       ),
     );
   }
