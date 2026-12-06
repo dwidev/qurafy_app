@@ -1,0 +1,30 @@
+name: Guard PR to main
+
+# main hanya menerima fast-forward dari release branch setelah rilis masuk store.
+# Repo ini tidak punya branch protection (plan free), jadi aturannya ditegakkan
+# di sini: PR dengan base main hanya boleh datang dari release/*.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  head-is-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Pastikan head branch adalah release/*
+        run: |
+          head="${{ github.head_ref }}"
+          echo "head: $head"
+          case "$head" in
+            release/*) echo "ok: PR dari branch rilis" ;;
+            *)
+              echo "PR ke main hanya boleh dari release/*." >&2
+              echo "Alur: fitur/fix masuk ke release/x.y.z lewat PR; setelah rilis di store, release branch di-fast-forward ke main." >&2
+              exit 1
+              ;;
+          esac
