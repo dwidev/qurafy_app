@@ -221,7 +221,9 @@ class _MyAppState extends State<MyApp> {
 
     final language = getIt<LocaleCubit>().state.code;
     try {
-      context.read<AdhanBloc>().add(AdhanLoadRequested(language: language));
+      // AdhanBloc disediakan di bawah State ini, jadi ambil dari GetIt seperti
+      // jalur habit; context State tidak bisa menemukan provider-nya.
+      getIt<AdhanBloc>().add(AdhanLoadRequested(language: language));
     } catch (error) {
       debugPrint('[timezone] gagal menjadwalkan ulang alarm sholat: $error');
     }
