@@ -51,9 +51,13 @@ polos), dan isi notifikasi tetap tampil di daftar.
 4. Cek jadwal sholat dan jam pengingat habit.
 5. Resume sekali lagi tanpa mengubah zona.
 
+6. Buka daftar alarm waktu sholat di app, lalu bandingkan jamnya dengan
+   zona baru.
+
 **Harus:** setelah resume, jadwal mengikuti zona baru; pada resume kedua tanpa
 perubahan zona, jadwal **tidak bergeser**. Alarm yang sudah terjadwal tidak
-berbunyi di jam aneh.
+berbunyi di jam aneh. Langkah 6 ini yang menangkap bug resync: sebelumnya alarm
+tidak pernah dijadwalkan ulang karena provider tidak ditemukan.
 
 ---
 
@@ -137,8 +141,12 @@ subtitle penjelasan, bukan kalimat yang sama dua kali.
 2. Buka Pengaturan profil.
 3. Perbesar ukuran teks sistem (Aksesibilitas → font besar), ulangi langkah 1.
 
+4. Buka kartu share ayat dengan ukuran font sistem **sangat besar** (mis.
+   ​1,6x), perhatikan header tanggal/domain.
+
 **Harus:** foto tajam, tidak tersendat, inisial muncul benar saat foto gagal
-dimuat, dan tidak ada teks terpotong di header kartu share pada skala teks besar.
+dimuat, dan header kartu share memotong teks dengan elipsis, bukan meluber ke
+luar kartu, pada skala teks besar.
 
 ---
 
