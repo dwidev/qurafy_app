@@ -1,64 +1,64 @@
 # Branching — Qurafy app
 
-Keputusan 6 Des 2026: dua branch saja. `main` adalah trunk yang selalu bisa dirilis,
-`release/x.y.z` dipotong saat freeze dan berumur pendek. `development` dihapus.
+Keputusan 6 Des 2026 (final): **satu release branch aktif**. Semua pekerjaan masuk ke
+release branch itu, dan `main` baru menerima hasilnya setelah rilis diterima store.
 
 | Branch | Isi |
 | --- | --- |
-| `main` | Trunk, default branch. Semua kerja masuk ke sini lewat PR. Selalu bisa dirilis. |
-| `release/x.y.z` | Potongan dari `main` saat mulai freeze. Hanya perbaikan, umur 1–3 hari. |
-| `feat/*`, `fix/*` | Cabang pendek dari `main` (atau dari release branch saat freeze). |
-| tag `vX.Y.Z+N` | Apa yang ada di store. Dibuat di commit release branch. |
+| `main` | **Cermin store.** Hanya menerima fast-forward dari `release/x.y.z` setelah production 100%. Tidak menerima PR fitur. |
+| `release/x.y.z` | Integrasi rilis yang sedang berjalan. Hidup selama siklus, dipotong dari `main`. |
+| `feat/*`, `enh/*`, `fix/*` | Selalu dicabang dari `release/x.y.z` yang aktif, PR-nya kembali ke sana. |
+| tag `vX.Y.Z+N` | Build yang diunggah. Dibuat di commit release branch. |
 
-`main` bukan cermin store — tag itu yang menjadi cermin. Dengan begitu tidak ada dua
-branch yang harus dijaga identik.
-
-## Alur harian
-
-```bash
-git checkout main && git pull
-git checkout -b feat/nama-fitur
-# ... kerja
-# PR ke main, App CI wajib hijau
-```
-
-Branch tidak menyentuh `version:` di `pubspec.yaml`. Nomor versi hanya diubah di
-release branch saat freeze, supaya tidak bentrok antar branch.
-
-Fitur yang belum siap tetap di branch-nya, atau masuk `main` di belakang feature flag.
-Jangan menahan rilis dengan branch panjang.
-
-## Alur rilis
+## Alur satu siklus
 
 ```
-main ──cut──► release/1.0.0 ──freeze: version + CHANGELOG──► tag v1.0.0+1
-                                                              │
-                                                     CI build AAB prod
-                                                              │
-                                                  CEO unduh + unggah Play
-                                                              │
-                                            main ff ke release/1.0.0 (setelah upload)
+main (isi store 100%)
+  │ 1. cut + set version
+  ▼
+release/v1.0.0 ── feat/a ──┐
+               ── enh/b ──┤ 2. PR ke release, analyze+test per PR
+               ── fix/c ──┘
+  │ 3. tag v1.0.0+1 → bundle CI → upload → rollout
+  │ 4. production 100%
+  ▼
+main (ff ke release/v1.0.0) → release branch dihapus → siklus berikutnya
 ```
 
-1. `git checkout main && git pull && git checkout -b release/1.0.0`
-2. PR perbaikan ke `release/1.0.0` saja. Fitur baru ditahan.
-3. Di release branch: naikkan `version:` dan isi `CHANGELOG.md`.
-4. Tag dan push (lihat `docs/release-playbook.md` untuk urutan lengkap).
-5. Setelah upload store dikonfirmasi, `main` di-fast-forward ke release branch.
-6. Release branch boleh dihapus.
+## Aturan
+
+1. **Satu release branch aktif.** Siklus berikutnya baru dimulai setelah yang sekarang
+   masuk `main`.
+2. **Kapan tag dibuat = keputusan CEO**, bukan otomatis saat pekerjaan selesai. Release
+   branch boleh terbuka selama fitur masih masuk.
+3. **Versi ditetapkan saat release branch dipotong** (`version: X.Y.Z+N` di release branch).
+   `+N` harus lebih tinggi dari versi terakhir di store sejak awal siklus.
+4. **PR selalu ke release branch**, bukan ke `main`. Default GitHub tetap `main`, jadi
+   base PR harus diubah manual. PR ke `main` dari branch non-`release/*` ditolak workflow
+   `guard-pr-to-main.yml`.
+5. **`main` di-fast-forward setelah production rollout 100%**, bukan setelah upload.
+6. Branch fitur/fix tidak pernah menyentuh `version:`.
 
 ## Hotfix
 
-Potong `release/x.y.z` dari tag terakhir yang ada di store, naikkan PATCH, perbaiki,
-tag, unggah, lalu fast-forward `main` setelah upload dikonfirmasi. Jangan hotfix
-langsung di `main` tanpa tag.
+**Saat tidak ada siklus berjalan:** potong `release/x.y.z` dari `main`, naikkan PATCH,
+perbaiki, tag, unggah, lalu ff `main` setelah 100%.
+
+**Saat release branch lain sedang berjalan:** bekukan release itu, potong hotfix dari
+`main`, rilis hotfix, lalu **merge `main` kembali ke release branch yang dibekukan**
+sebelum tag berikutnya. Kalau langkah merge balik ini lupa, perbaikan hotfix hilang di
+rilis besar.
+
+**Saat rollout baru sebagian (mis. 20%):** hentikan rollout, perbaiki di release branch
+yang sama, naikkan `+N`, tag ulang, unggah, lalu lanjutkan rollout. Tidak memotong branch
+baru, karena versi yang sedang berjalan masih versi yang sama.
 
 ## Penegakan
 
-Repo privat di plan free, jadi branch protection dan ruleset tidak tersedia (403).
+Repo privat di plan free: branch protection dan ruleset tidak tersedia (403). Penggantinya:
 
-- `main` adalah default branch GitHub, jadi PR baru otomatis mengarah ke sana.
-  Saat freeze, ubah base PR ke `release/x.y.z` secara manual.
-- App CI berjalan untuk PR ke `main` dan `release/**`.
+- `guard-pr-to-main.yml` menolak PR ke `main` selain dari `release/*`.
+- App CI wajib hijau untuk PR ke `main` dan `release/**`.
 - Workflow prod menolak tag yang commit-nya bukan bagian dari `main` atau `release/*`.
-- `tool/check_version.sh` menjaga agar nama tag sama dengan `version:` di pubspec.
+- `tool/check_version.sh` menjaga tag sama dengan `version:` di pubspec.
+- Build tag tidak menjalankan analyze/test; seluruh gate kualitas ada di PR.

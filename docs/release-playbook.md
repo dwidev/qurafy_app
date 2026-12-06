@@ -1,114 +1,106 @@
 # Release Playbook — Android
 
-Urutan lengkap dari "kode siap" sampai "ada di Play". Setiap langkah punya pemilik:
-**Nashr** (CI dan tag) atau **CEO** (Play Console dan keputusan rilis).
+Urutan dari "batch rilis dimulai" sampai "ada di store dan `main` mencerminkannya".
+**Nashr**: CI, tag, branch. **CEO**: Play Console, keputusan tag, keputusan rilis.
 
 ## 0. Prasyarat sekali saja
 
-- [ ] App `app.qurafy.quran` dibuat di Play Console, **Play App Signing** aktif.
-- [ ] Secrets CI terisi: `PROD_ENV_FILE`, `PROD_GOOGLE_SERVICES_JSON`,
-      `PROD_KEYSTORE_BASE64`, `PROD_KEYSTORE_PASSWORD`, `PROD_KEY_ALIAS`,
-      `PROD_KEY_PASSWORD`.
-- [ ] `main` adalah default branch; `flutter analyze` dan `flutter test` hijau.
+- [ ] App `app.qurafy.quran` ada di Play Console, **Play App Signing** aktif.
+- [ ] Secrets CI: `PROD_ENV_FILE`, `PROD_GOOGLE_SERVICES_JSON`, `PROD_KEYSTORE_BASE64`,
+      `PROD_KEYSTORE_PASSWORD`, `PROD_KEY_ALIAS`, `PROD_KEY_PASSWORD`.
+- [ ] `main` = isi store 100% terakhir.
 
-## 1. Tentukan isi rilis
-
-- [ ] Daftar PR yang ikut rilis disepakati. Yang belum siap **tidak** di-merge.
-- [ ] Tidak ada perubahan setengah jadi di `main`.
-
-## 2. Potong release branch
+## 1. Buka siklus rilis
 
 ```bash
 git checkout main && git pull
-git checkout -b release/1.0.0
-git push origin release/1.0.0
+git checkout -b release/v1.0.0
 ```
 
-- [ ] Beri tahu pemilik PR: base PR diubah ke `release/1.0.0`.
-- [ ] Release branch hanya menerima `fix/*`.
+- [ ] Set `version: 1.0.0+N` di `release/v1.0.0` (N lebih tinggi dari store).
+- [ ] Push branch, lalu beri tahu semua pekerja: **base PR harus `release/v1.0.0`**.
+- [ ] Tambahkan entri `CHANGELOG.md` (boleh bertahap, dilengkapi sebelum tag).
 
-## 3. Freeze: versi dan changelog
+## 2. Kerjakan fitur di dalam siklus
 
-- [ ] `pubspec.yaml`: `version: 1.0.0+1` (build number harus naik dari versi store terakhir).
-- [ ] `CHANGELOG.md`: isi bagian versi ini. Tidak boleh kosong.
-- [ ] `./tool/check_version.sh` lulus.
-- [ ] PR `chore/release-1.0.0` ke `release/1.0.0`, App CI hijau, merge.
+- [ ] `feat/*`, `enh/*`, `fix/*` dicabang dari `release/v1.0.0`.
+- [ ] PR balik ke `release/v1.0.0`. App CI wajib hijau (analyze + test).
+- [ ] Jangan merge ke `main`. Guard akan menolaknya.
+
+## 3. Keputusan rilis
+
+- [ ] CEO memutuskan kapan tag dibuat (fitur yang belum siap tetap di branch-nya).
+- [ ] `CHANGELOG.md` lengkap untuk versi ini.
+- [ ] `./tool/check_version.sh` lulus di release branch.
+- [ ] Tidak ada PR terbuka yang masih wajib masuk.
 
 ## 4. Tag dan build
 
 ```bash
-git checkout release/1.0.0 && git pull
-git tag -a v1.0.0+1 -m "Rilis 1.0.0+1"
-git push origin v1.0.0+1
+git checkout release/v1.0.0 && git pull
+git tag -a v1.0.0+N -m "Rilis 1.0.0+N"
+git push origin v1.0.0+N
 ```
 
-- [ ] Workflow **Android Prod — build AAB** berjalan (20–30 menit).
-- [ ] Kunjungi run: Actions → pilih run tag → Artifacts.
-- [ ] Unduh `qurafy-prod-v1.0.0+1`.
+- [ ] Workflow **Android Prod — build AAB** berjalan (~18–20 menit, build saja).
+- [ ] Unduh artifact `qurafy-prod-v1.0.0+N`.
 
-## 5. Verifikasi artifact (sebelum unggah)
+## 5. Verifikasi artifact
 
 ```bash
-shasum -a 256 -c app-prod-release.aab.sha256   # macOS
-cat buildinfo.txt                              # versi & tag harus sama dengan rilis
+shasum -a 256 -c app-prod-release.aab.sha256
+cat buildinfo.txt
 ```
 
-- [ ] Checksum `OK`.
-- [ ] `buildinfo.txt` menyebut versi dan tag yang benar.
-- [ ] Ukuran AAB wajar (contoh build saat ini ±104 MB).
+- [ ] Checksum `OK`, `buildinfo.txt` cocok dengan versi dan tag.
+- [ ] AAB tidak bisa dipasang di perangkat; uji lewat APK UAT atau tautan Internal testing.
 
-**AAB tidak bisa dipasang langsung di perangkat.** Untuk uji di HP pakai APK UAT,
-atau pasang lewat tautan Internal testing setelah diunggah.
+## 6. Unggah (CEO)
 
-## 6. Unggah ke Play (CEO)
-
-- [ ] Play Console → app → **Internal testing** → **Create new release**.
-- [ ] Unggah `app-prod-release.aab`.
-- [ ] Tambah tester, kirim tautan, pasang dari Play.
-- [ ] Salin SHA-1 + SHA-256 dari **App integrity → App signing key certificate**.
-- [ ] Daftarkan SHA itu ke Firebase app Android prod, unduh ulang `google-services.json`,
-      taruh di `android/app/src/prod/`.
+- [ ] Play Console → **Internal testing** → **Create new release** → unggah AAB.
+- [ ] Tambah tester, pasang dari Play, uji asap (login, baca, notifikasi).
+- [ ] Ambil SHA dari **App integrity → App signing key certificate**.
 
 ## 7. Build kedua untuk Google Sign-In
 
-Build pertama dari Play **belum** bisa login Google, karena ditandatangani ulang oleh Play.
+Build dari Play ditandatangani ulang, jadi build pertama belum bisa login Google.
 
-- [ ] Naikkan build number: `1.0.0+2`.
-- [ ] Tag `v1.0.0+2`, build, unduh, unggah.
+- [ ] Daftarkan SHA Play ke Firebase app Android prod, unduh ulang `google-services.json`.
+- [ ] Naikkan `+N`, tag `v1.0.0+(N+1)`, build, unggah.
 - [ ] Uji login Google pada build yang dipasang dari Play.
 
-## 8. Setelah upload dikonfirmasi
+## 8. Rollout dan pemantauan
+
+- [ ] Production bertahap: 5% → 20% → 100%.
+- [ ] Pantau Crashlytics tiap tahap; hentikan bila crash-free rate turun.
+
+## 9. Tutup siklus
 
 ```bash
-git checkout main && git merge --ff-only release/1.0.0 && git push
+git checkout main && git merge --ff-only release/v1.0.0 && git push
 ```
 
-- [ ] `main` sudah sama dengan kode yang dirilis.
-- [ ] Release branch dihapus (`git push origin --delete release/1.0.0`).
-
-## 9. Rollout dan pemantauan
-
-- [ ] Internal → closed testing → production bertahap (5% → 20% → 100%).
-- [ ] Pantau Crashlytics dan crash-free rate tiap tahap.
-- [ ] Hentikan rollout bila crash-free rate turun; perbaiki lewat hotfix.
+- [ ] Hanya setelah production **100%**.
+- [ ] Hapus release branch (`git push origin --delete release/v1.0.0`).
+- [ ] Siklus berikutnya dimulai dari `main` yang kini identik dengan store.
 
 ## 10. Hotfix
 
-```bash
-git checkout -b release/1.0.1 v1.0.0+2   # dari tag yang ada di store
-# perbaiki, naikkan PATCH + build number, isi changelog
-git tag -a v1.0.1+3 -m "Hotfix 1.0.1+3" && git push origin v1.0.1+3
-```
+**Tidak ada siklus berjalan:** cut `release/x.y.z` dari `main`, naikkan PATCH, tag, rilis,
+lalu ff `main` setelah 100%.
 
-Setelah upload dikonfirmasi, fast-forward `main` ke `release/1.0.1`.
+**Ada siklus berjalan:** bekukan siklus itu, cut hotfix dari `main`, rilis, lalu
+**merge `main` ke release branch yang dibekukan**. Lupa langkah ini = hotfix hilang.
+
+**Rollout baru sebagian (mis. 20%):** hentikan rollout, perbaiki **di release branch yang
+sama**, naikkan `+N`, tag ulang, unggah, lanjutkan rollout.
 
 ## Rollback
 
-Android tidak punya tombol "kembalikan ke versi sebelumnya" di Play. Yang bisa dilakukan:
+Android tidak punya tombol kembali ke versi sebelumnya.
 
-1. **Hentikan rollout** (Play Console → Release → Halt rollout) agar versi rusak tidak
-   menyebar lebih jauh.
-2. Perbaiki di hotfix dan unggah build baru dengan build number lebih tinggi.
+1. **Hentikan rollout** di Play Console agar versi bermasalah tidak menyebar.
+2. Perbaiki lewat hotfix dengan build number lebih tinggi, unggah, lanjutkan.
 
-Karena itu build number selalu naik dan rollout bertahap: rollback sebenarnya adalah
-"berhenti menyebar lalu kirim perbaikan".
+Karena itu rollout bertahap wajib: rollback yang sebenarnya adalah "berhenti menyebar,
+lalu kirim perbaikan".
