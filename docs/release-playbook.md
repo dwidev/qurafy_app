@@ -8,7 +8,10 @@ Urutan dari "batch rilis dimulai" sampai "ada di store dan `main` mencerminkanny
 - [ ] App `app.qurafy.quran` ada di Play Console, **Play App Signing** aktif.
 - [ ] Secrets CI: `PROD_ENV_FILE`, `PROD_GOOGLE_SERVICES_JSON`, `PROD_KEYSTORE_BASE64`,
       `PROD_KEYSTORE_PASSWORD`, `PROD_KEY_ALIAS`, `PROD_KEY_PASSWORD`.
-- [ ] `main` = isi store 100% terakhir.
+- [ ] `main` = isi store 100% terakhir — **kecuali siklus pertama**. Untuk rilis
+      pertama, `main` belum pernah masuk store, jadi prasyarat ini tidak berlaku:
+      mulai dari `1.0.0+1`, dan `main` baru menjadi cermin store setelah rilis
+      pertama mencapai production 100%.
 
 ## 1. Buka siklus rilis
 
@@ -18,6 +21,9 @@ git checkout -b release/v1.0.0
 ```
 
 - [ ] Set `version: 1.0.0+N` di `release/v1.0.0` (N lebih tinggi dari store).
+- [ ] Buka Play Console → app → versi tertinggi yang sudah diunggah, catat
+      versionCode-nya, lalu pastikan `+N` di pubspec lebih besar. Tidak ada alat
+      yang memeriksa ini otomatis: repo tidak memakai Play API.
 - [ ] Push branch, lalu beri tahu semua pekerja: **base PR harus `release/v1.0.0`**.
 - [ ] Tambahkan entri `CHANGELOG.md` (boleh bertahap, dilengkapi sebelum tag).
 
@@ -32,6 +38,10 @@ git checkout -b release/v1.0.0
 - [ ] CEO memutuskan kapan tag dibuat (fitur yang belum siap tetap di branch-nya).
 - [ ] `CHANGELOG.md` lengkap untuk versi ini.
 - [ ] `./tool/check_version.sh` lulus di release branch.
+- [ ] Cek ulang versionCode tertinggi di Play Console; `+N` harus lebih besar.
+      Kalau terlewat, unggahan AAB ditolak dan pesannya menyebut versionCode yang
+      diharapkan. Jangan menaikkan `+N` setelah kegagalan itu tanpa memperbarui
+      pubspec dan tag.
 - [ ] Tidak ada PR terbuka yang masih wajib masuk.
 
 ## 4. Tag dan build
