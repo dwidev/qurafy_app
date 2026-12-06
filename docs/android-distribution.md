@@ -168,7 +168,7 @@ Service account butuh role **Firebase App Distribution Admin**. Jangan pakai
 
 Workflow `.github/workflows/android-uat.yml` build APK release UAT lalu
 mengunggahnya ke App Distribution grup `testers`. Sejak 4 Des 2026 auto-run saat
-merge ke `development` dimatikan (build Gradle gagal dengan `Already watching
+merge ke `main` dimatikan (build Gradle gagal dengan `Already watching
 path: .../android`, exit 143), jadi sekarang **manual** lewat **Actions → Android
 UAT → Run workflow** (bisa ganti grup dan tambah catatan rilis).
 
