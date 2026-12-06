@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Gerbang versi: pubspec.yaml satu-satunya sumber untuk Android dan iOS.
 # Dipakai manual, di App CI, dan di workflow build prod.
+#
+# Batas yang diperiksa: format X.Y.Z+N, kecocokan nama tag, dan versi iOS.
+# versionCode tertinggi di Play tidak bisa diperiksa di sini (tanpa Play API);
+# itu langkah manual di docs/release-playbook.md.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
