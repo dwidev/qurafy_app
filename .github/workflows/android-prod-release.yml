@@ -104,11 +104,10 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # Test tidak dijalankan ulang di build tag: PR sudah dijaga App CI, dan
-      # langkah ini menambah ~10 menit sebelum build dimulai. `flutter analyze`
-      # tetap dijalankan karena murah dan menangkap kesalahan kompilasi awal.
-      - name: Analyze
-        run: flutter analyze
+      # Analyze dan test tidak dijalankan di sini: setiap commit yang boleh
+      # ditag sudah lewat App CI saat PR-nya (main atau release/*), dan
+      # mengulanginya menambah ~12 menit sebelum build. Gate tetap ada di PR;
+      # yang dihapus hanya pengulangan di build tag.
 
       - name: Diagnostik runner
         run: |
