@@ -132,7 +132,7 @@ tidak ada Play API, dan tidak ada CD.
 fastlane android uat_distribute
 
 # PROD (Play): satu-satunya jalur rilis resmi
-git tag v<versi>          # commit harus ada di release/x.y.z (atau development)
+git tag v<versi>          # commit harus ada di release/x.y.z (atau main)
 git push origin v<versi>  # memicu build AAB prod di CI; hanya setelah konfirmasi
 # atau Actions → Android Prod — build AAB → Run workflow
 ```
