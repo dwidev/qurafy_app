@@ -15,6 +15,12 @@ version="$(sed -n 's/^version: *//p' pubspec.yaml | tr -d '\r')"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]] \
   || fail "pubspec '$version' harus X.Y.Z+N (iOS menolak akhiran seperti -beta di CFBundleShortVersionString)"
 
+# Changelog wajib menyebut versi yang sama. Tag tanpa entri changelog berarti
+# rilis yang tidak bisa dijelaskan ke pengguna, dan itu baru ketahuan setelah
+# artifact terlanjur dibangun.
+grep -q "^## \[${version}\]" CHANGELOG.md \
+  || fail "CHANGELOG.md belum punya bagian ## [${version}]"
+
 tag="$(git describe --tags --exact-match 2>/dev/null || true)"
 if [[ -n "$tag" && "v$version" != "$tag" ]]; then
   fail "tag $tag tidak cocok dengan pubspec v$version"
