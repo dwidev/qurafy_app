@@ -81,6 +81,10 @@ class NotificationItemCard extends StatelessWidget {
   /// penutup lebih besar. Tidak ada garis yang perlu dimatikan.
   final bool isLast;
 
+  /// Waktu acuan untuk label relatif. `null` berarti `DateTime.now()`.
+  /// Hanya diisi oleh test supaya hasilnya tidak bergantung jam mesin.
+  final DateTime? now;
+
   const NotificationItemCard({
     super.key,
     required this.item,
@@ -88,6 +92,7 @@ class NotificationItemCard extends StatelessWidget {
     this.onAction,
     this.isExpanded = false,
     this.isLast = false,
+    this.now,
   });
 
   /// Selisih waktu dihitung dari `createdAt` server, bukan dari jam perangkat
@@ -100,13 +105,13 @@ class NotificationItemCard extends StatelessWidget {
   /// saja tiba — sekaligus bertentangan dengan kelompok tanggal di atasnya.
   String _formatTimeAgo(AppLocalizations l10n, DateTime dt) {
     final local = dt.toLocal();
-    final now = DateTime.now();
-    final diff = now.difference(local);
+    final current = now ?? DateTime.now();
+    final diff = current.difference(local);
 
     // Selisih jam dipakai hanya di bawah satu hari, dan pergantian hari
     // kalender diperiksa lebih dulu: pukul 23:50 kemarin hanya 20 menit lalu,
     // tetapi menyebutnya "20 mnt" menyembunyikan bahwa harinya sudah berganti.
-    final today = DateTime(now.year, now.month, now.day);
+    final today = DateTime(current.year, current.month, current.day);
     final day = DateTime(local.year, local.month, local.day);
     final daysAgo = today.difference(day).inDays;
 

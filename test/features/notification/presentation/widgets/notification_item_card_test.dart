@@ -9,14 +9,18 @@ import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 /// Membangun kartu di dalam tema aplikasi, karena kartunya membaca warna dan
 /// tipografi dari `ThemeExtension` — tanpa itu `context.colors` melempar.
-Future<void> _pumpCard(WidgetTester tester, NotificationItem item) async {
+Future<void> _pumpCard(
+  WidgetTester tester,
+  NotificationItem item, {
+  DateTime? now,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       locale: const Locale('id'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: QurafyTheme.light,
-      home: Scaffold(body: NotificationItemCard(item: item)),
+      home: Scaffold(body: NotificationItemCard(item: item, now: now)),
     ),
   );
 }
@@ -55,7 +59,14 @@ void main() {
       //
       // Ujinya memakai jam 01:00 lokal: satu-satunya jam ketika tanggal lokal
       // dan tanggal UTC di zona positif memang berbeda.
-      await _pumpCard(tester, _item(createdAt: _localDaysAgo(0, hour: 1)));
+      // Jam acuan dikunci supaya selisihnya selalu 7 jam, di zona mana pun.
+      final now = DateTime(2026, 12, 6, 8);
+      final createdAt = DateTime(2026, 12, 6, 1).toUtc();
+      await _pumpCard(
+        tester,
+        _item(createdAt: createdAt),
+        now: now,
+      );
 
       expect(find.text('Kemarin'), findsNothing);
       expect(find.textContaining('jam'), findsOneWidget);
