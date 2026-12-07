@@ -14,25 +14,28 @@
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <!-- Plugin rekaman (record_android, dipakai mode hafalan) menambahkan
+         RECORD_AUDIO lewat manifest-nya sendiri, jadi menghapus izin dari sini
+         saja tidak cukup. Baris ini mencabutnya dari hasil merge untuk build
+         rilis; manifest debug menambahkannya kembali. -->
+    <uses-permission
+        android:name="android.permission.RECORD_AUDIO"
+        tools:node="remove"/>
     <!-- Izin Akses Lokasi untuk Waktu Sholat -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
 
-    <!-- Kunci Aplikasi: gambar overlay penutup saat Qurafy tidak lagi di depan,
-         dan jaga penjaganya tetap hidup selama sesi baca. Izinnya satu — baca
-         aplikasi terdepan sudah tidak dipakai, jadi Usage Access tidak diminta
-         sama sekali (`docs/focus-mode-android-roadmap.md` §0). -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <!-- FOREGROUND_SERVICE tetap di sini: kartu sesi baca memakai service
+         bertipe specialUse, bukan hanya penjaga fokus. Izin khusus kunci
+         aplikasi (SYSTEM_ALERT_WINDOW, ACCESS_NOTIFICATION_POLICY) pindah ke
+         manifest debug karena fiturnya belum aktif di rilis. Kartu "Segera
+         hadir" tetap tampil di UI, jadi izinnya pun belum boleh diminta. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <!-- Audio latar (Pro): audio_service menjaga pemutaran tetap hidup saat
          aplikasi tidak di depan. -->
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
-    <!-- Jangan Ganggu selama sesi baca: menyenyapkan notifikasi lewat
-         AutomaticZenRule. Diaktifkan user manual di Pengaturan Android, tidak
-         ada dialog runtime (roadmap §3D). -->
-    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
     <!-- Alarm waktu sholat: izin exact agar notifikasi tidak tertunda saat
          perangkat tidur, dan boot agar jadwal dipasang ulang setelah reboot.
          User yang menolak exact tetap mendapat jadwal inexact. -->

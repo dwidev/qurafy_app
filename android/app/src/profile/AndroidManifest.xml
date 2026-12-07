@@ -9,4 +9,8 @@
          main, supaya build rilis tidak meminta mikrofon yang tidak dipakai:
          Play meninjau izin sensitif dan Data safety harus menjelaskan alasannya. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- Kunci aplikasi (focus lock) belum ikut rilis pertama, jadi izinnya
+         hanya ada di build pengembangan. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
 </manifest>
