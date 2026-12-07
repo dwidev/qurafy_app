@@ -18,7 +18,7 @@ ada di aplikasi.
 ## Deskripsi singkat
 
 ```
-Baca Quran, susun rencana khatam, lacak hafalan, jaga jadwal tilawah.
+Baca Quran, susun rencana khatam, jaga jadwal tilawah harian.
 ```
 
 ## Deskripsi lengkap
@@ -38,12 +38,8 @@ KHATAM
 • Smart Recovery: kalau tertinggal, jadwal disesuaikan tanpa memulai dari nol
 • Khatam grup untuk keluarga atau majelis, dengan progres bersama
 
-HAFALAN
-• Lacak hafalan per surah dan ayat
-• Mode rekam untuk menyimak bacaan sendiri
-• Focus Lock untuk menjaga sesi murajaah tetap berjalan
-
 KEBIASAAN DAN PENGINGAT
+• Focus Lock untuk menjaga sesi belajar tetap berjalan
 • Pengingat tilawah harian yang bisa diatur jamnya
 • Ringkasan mingguan untuk melihat ritme bacaan
 • Jadwal sholat dan arah kiblat memakai lokasi perangkat
@@ -87,8 +83,8 @@ mingguan.
 ## Yang harus diverifikasi sebelum unggah
 
 1. Audio latar belakang: di daftar fitur Pro ada `backgroundAudio`, tapi penagihan belum aktif. Pastikan apakah build pertama memutarnya di latar belakang untuk semua pengguna; kalau tidak, teks listing tidak boleh menjanjikannya.
-2. Mode rekam hafalan: pastikan benar-benar bisa dipakai di build rilis, bukan hanya di build debug.
-3. Khatam grup: pastikan bisa dibuka pengguna baru tanpa akun khusus.
+2. Khatam grup: pastikan bisa dibuka pengguna baru tanpa akun khusus.
+3. Mode hafalan: sudah disembunyikan untuk rilis pertama (rute hanya aktif saat debug). Jangan menambahkannya kembali ke listing sebelum fiturnya memakai data nyata.
 
 ## Yang belum diputuskan
 
