@@ -76,7 +76,7 @@ dengan audio, halaman rencana khatam, khatam grup, ringkasan mingguan.
 | Akses app | App bisa dipakai tanpa akun, tapi sediakan satu akun demo untuk reviewer karena ada fitur sinkronisasi |
 | Iklan | Tidak ada iklan |
 | Rating konten | Isi keagamaan, tanpa kekerasan atau konten dewasa |
-| Data safety | Lokasi (perkiraan + presisi), audio rekaman, informasi perangkat; Crashlytics untuk laporan crash |
+| Data safety | Lokasi (perkiraan + presisi) dan informasi perangkat; Crashlytics untuk laporan crash. Mikrofon TIDAK dideklarasikan karena izinnya tidak diminta di build rilis |
 | Target audiens | 13+ (bukan anak-anak) |
 
 ## Yang harus diverifikasi sebelum unggah
