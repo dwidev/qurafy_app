@@ -4,4 +4,9 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Mikrofon hanya untuk mode hafalan, dan mode itu belum ikut rilis
+         pertama (rutenya hanya aktif saat debug). Izin ditaruh di sini, bukan di
+         main, supaya build rilis tidak meminta mikrofon yang tidak dipakai:
+         Play meninjau izin sensitif dan Data safety harus menjelaskan alasannya. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 </manifest>
