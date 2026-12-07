@@ -4,13 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/localization/locale_cubit.dart';
-import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
-import 'package:qurafy_app/core/widgets/chips/qf_coming_soon_badge.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import '../../domain/entities/adhan_settings.dart';
@@ -19,12 +16,11 @@ import '../bloc/adhan_event.dart';
 import '../bloc/adhan_state.dart';
 import '../widgets/adhan_controls.dart';
 
-/// Pengaturan suara waktu sholat.
+/// Pengaturan suara waktu sholat dengan bahasa visual daftar pengaturan sistem.
 ///
-/// Hierarki layar mengikuti alur keputusan pengguna: keputusan utama suara dan
-/// mode berbunyi di kartu fokal paling atas, daftar lima waktu sholat yang
-/// terbaca jelas di tengah, preferensi pemutaran dan atribusi di bawahnya,
-/// serta area pengujian debug yang dipisah secara visual di paling bawah.
+/// Mengikuti pola `SettingsPage`: latar `paper`, kelompok datar `surface` tanpa
+/// bayangan, pemisah 1px `edgeSoft`, tiga skala tipografi token (`heading`,
+/// `body`, `label`), dan satu warna aksen (`accent`) untuk kontrol aktif.
 class AdhanSettingsPage extends StatelessWidget {
   const AdhanSettingsPage({super.key});
 
@@ -50,9 +46,9 @@ class AdhanSettingsPage extends StatelessWidget {
         title: Text(
           l10n.prayerAdhanSettingsTitle,
           style: typography.heading.copyWith(
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: colors.ink,
-            fontSize: 18.0,
+            letterSpacing: -0.2,
           ),
         ),
       ),
@@ -93,8 +89,8 @@ class _LoadingView extends StatelessWidget {
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: typography.caption.copyWith(
-                  fontSize: 13.0,
+                style: typography.label.copyWith(
+                  fontWeight: FontWeight.w400,
                   color: colors.muted,
                 ),
               ),
@@ -133,10 +129,9 @@ class _AdhanSettingsView extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       textAlign: isLargeText ? TextAlign.start : TextAlign.end,
-      style: typography.caption.copyWith(
-        fontSize: 12.5,
-        fontWeight: FontWeight.w600,
-        color: settings.enabled ? colors.accentDeep : colors.muted,
+      style: typography.label.copyWith(
+        fontWeight: FontWeight.w400,
+        color: colors.muted,
       ),
     );
 
@@ -147,31 +142,53 @@ class _AdhanSettingsView extends StatelessWidget {
           QurafySpacing.space4,
           QurafySpacing.space2,
           QurafySpacing.space4,
-          QurafySpacing.space8,
+          QurafySpacing.space6,
         ),
         children: [
           if (noticeText != null) ...[
-            _NoticeCard(
+            _NoticeRow(
               message: noticeText,
               onDismiss: () => bloc.add(const AdhanNoticeDismissed()),
             ),
             const SizedBox(height: QurafySpacing.space4),
           ],
-          _PrimaryDecisionCard(
-            settings: settings,
-            onEnabledChanged: (value) => bloc.add(
-              AdhanSettingsChanged(
-                settings.copyWith(enabled: value),
-                language: language,
+          _SettingsListGroup(
+            children: [
+              _SwitchSettingRow(
+                title: l10n.prayerAdhanStatusTitle,
+                semanticLabel: l10n.prayerMasterSwitchSemantic,
+                value: settings.enabled,
+                isEnabled: true,
+                onChanged: (value) => bloc.add(
+                  AdhanSettingsChanged(
+                    settings.copyWith(enabled: value),
+                    language: language,
+                  ),
+                ),
               ),
-            ),
-            onModeChanged: (mode) => bloc.add(
-              AdhanSettingsChanged(
-                settings.copyWith(mode: mode),
-                language: language,
-              ),
-            ),
+              if (settings.enabled)
+                _ValueSettingRow(
+                  title: l10n.prayerSoundModeSection,
+                  value: _modeLabel(l10n, settings.mode),
+                  isLargeText: isLargeText,
+                  onTap: () =>
+                      _showSoundModePicker(context, bloc, settings, language),
+                ),
+            ],
           ),
+          if (!settings.enabled) ...[
+            const SizedBox(height: QurafySpacing.space2),
+            Padding(
+              padding: QurafySpacing.horizontal1,
+              child: Text(
+                l10n.prayerTurnOnToCustomize,
+                style: typography.label.copyWith(
+                  fontWeight: FontWeight.w400,
+                  color: colors.muted,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: QurafySpacing.space6),
           QfSectionLabel(
             l10n.prayerNotifiedTimesSection,
@@ -182,26 +199,8 @@ class _AdhanSettingsView extends StatelessWidget {
             activeCountText,
           ],
           const SizedBox(height: QurafySpacing.space2),
-          _FlatSectionCard(
+          _SettingsListGroup(
             children: [
-              if (!settings.enabled)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: QurafySpacing.space4,
-                    vertical: QurafySpacing.space3,
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      l10n.prayerTurnOnToCustomize,
-                      style: typography.caption.copyWith(
-                        fontSize: 12.5,
-                        color: colors.muted,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                ),
               PrayerAlarmToggles(
                 settings: settings,
                 onChanged: (next) =>
@@ -212,7 +211,7 @@ class _AdhanSettingsView extends StatelessWidget {
           const SizedBox(height: QurafySpacing.space6),
           QfSectionLabel(l10n.prayerPlaybackSection),
           const SizedBox(height: QurafySpacing.space2),
-          _FlatSectionCard(
+          _SettingsListGroup(
             children: [
               _SwitchSettingRow(
                 title: l10n.prayerFullAdhanInAppTitle,
@@ -231,71 +230,80 @@ class _AdhanSettingsView extends StatelessWidget {
                       )
                     : null,
               ),
-              _MuezzinInfoRow(
+              _ValueSettingRow(
                 title: l10n.prayerMuezzinTitle,
-                subtitle: l10n.prayerMuezzinCurrent,
+                subtitle: l10n.prayerMuezzinMoreSoon,
+                value: l10n.prayerMuezzinDefaultName,
+                isLargeText: isLargeText,
               ),
               if (settings.enabled && state.needsExactAlarm)
-                _ActionSettingRow(
+                _ValueSettingRow(
                   title: l10n.prayerExactAlarmTitle,
                   subtitle: l10n.prayerExactAlarmSubtitle,
-                  actionLabel: l10n.prayerAllowAction,
-                  actionIcon: LucideIcons.clock,
-                  onPressed: () => bloc.add(
+                  value: l10n.prayerAllowAction,
+                  emphasizeValue: true,
+                  isLargeText: isLargeText,
+                  onTap: () => bloc.add(
                     AdhanExactAlarmPermissionRequested(language: language),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: QurafySpacing.space3),
+          const SizedBox(height: QurafySpacing.space2),
           Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: QurafySpacing.space1,
-            ),
+            padding: QurafySpacing.horizontal1,
             child: Text(
               l10n.prayerAttribution,
-              style: typography.caption.copyWith(
-                fontSize: 12.0,
+              style: typography.label.copyWith(
+                fontWeight: FontWeight.w400,
                 color: colors.muted,
-                height: 1.4,
               ),
             ),
           ),
           if (kDebugMode) ...[
-            const SizedBox(height: QurafySpacing.space8),
-            Divider(color: colors.edge, height: 1.0, thickness: 1.0),
-            const SizedBox(height: QurafySpacing.space5),
+            const SizedBox(height: QurafySpacing.space6),
             QfSectionLabel(
               l10n.prayerTestingSection,
               trailing: isLargeText
                   ? null
-                  : _DebugTag(label: l10n.prayerDebugOnlyLabel),
+                  : Text(
+                      l10n.prayerDebugOnlyLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.label.copyWith(
+                        fontWeight: FontWeight.w400,
+                        color: colors.muted,
+                      ),
+                    ),
             ),
             if (isLargeText) ...[
               const SizedBox(height: QurafySpacing.space1),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _DebugTag(label: l10n.prayerDebugOnlyLabel),
+              Text(
+                l10n.prayerDebugOnlyLabel,
+                style: typography.label.copyWith(
+                  fontWeight: FontWeight.w400,
+                  color: colors.muted,
+                ),
               ),
             ],
             const SizedBox(height: QurafySpacing.space2),
-            _FlatSectionCard(
-              borderColor: colors.edge,
+            _SettingsListGroup(
               children: [
-                _ActionSettingRow(
+                _ValueSettingRow(
                   title: l10n.prayerTestNotificationTitle,
                   subtitle: l10n.prayerTestNotificationSubtitle,
-                  actionLabel: l10n.prayerTestAction,
-                  actionIcon: LucideIcons.bellRing,
-                  onPressed: () =>
-                      bloc.add(AdhanTestScheduled(language: language)),
+                  value: l10n.prayerTestAction,
+                  emphasizeValue: true,
+                  isLargeText: isLargeText,
+                  onTap: () => bloc.add(AdhanTestScheduled(language: language)),
                 ),
-                _ActionSettingRow(
+                _ValueSettingRow(
                   title: l10n.prayerTestPlayTitle,
                   subtitle: l10n.prayerTestPlaySubtitle,
-                  actionLabel: l10n.prayerPlayAction,
-                  actionIcon: LucideIcons.play,
-                  onPressed: () => bloc.add(const AdhanTestPlayRequested()),
+                  value: l10n.prayerPlayAction,
+                  emphasizeValue: true,
+                  isLargeText: isLargeText,
+                  onTap: () => bloc.add(const AdhanTestPlayRequested()),
                 ),
               ],
             ),
@@ -305,207 +313,125 @@ class _AdhanSettingsView extends StatelessWidget {
     );
   }
 
-  String? _resolveNotice(AppLocalizations l10n) {
-    return switch (state.noticeType) {
-      AdhanNoticeType.audioMissingOnLoad => l10n.prayerNoticeAudioMissingOnLoad,
-      AdhanNoticeType.audioMissingOnPlay => l10n.prayerNoticeAudioMissingOnPlay,
-      AdhanNoticeType.testScheduled => l10n.prayerNoticeTestScheduled,
-      null => state.notice,
-    };
-  }
-}
-
-/// Kartu keputusan utama: sakelar induk suara sholat dan pilihan cara berbunyi.
-///
-/// Menjadi satu-satunya permukaan yang terangkat di halaman agar mata langsung
-/// menuju keputusan paling penting. Gradasi `heroGradientStart -> heroGradientEnd`
-/// hanya tampil saat fitur aktif, memberi perbedaan keadaan yang tegas tanpa
-/// mengorbankan kontras teks.
-class _PrimaryDecisionCard extends StatelessWidget {
-  final AdhanSettings settings;
-  final ValueChanged<bool> onEnabledChanged;
-  final ValueChanged<PrayerSoundMode> onModeChanged;
-
-  const _PrimaryDecisionCard({
-    required this.settings,
-    required this.onEnabledChanged,
-    required this.onModeChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
+  /// Menampilkan pemilih mode bunyi (Adzan, Getar, Hening) bergaya daftar sistem.
+  void _showSoundModePicker(
+    BuildContext context,
+    AdhanBloc bloc,
+    AdhanSettings settings,
+    String language,
+  ) {
     final colors = context.colors;
     final typography = context.typography;
     final l10n = context.l10n;
-    final enabled = settings.enabled;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
-    return QfSurfaceCard(
-      radius: 20.0,
-      gradient: enabled
-          ? LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [colors.heroGradientStart, colors.heroGradientEnd],
-            )
-          : null,
-      border: Border.all(
-        color: enabled
-            ? colors.accentDeep.withValues(alpha: 0.24)
-            : colors.edgeSoft,
-        width: 1.0,
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: colors.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(QurafySpacing.space4),
+        ),
+        side: BorderSide(color: colors.edgeSoft, width: 1.0),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            excludeFromSemantics: true,
-            onTap: () => onEnabledChanged(!enabled),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 72.0),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  QurafySpacing.space4,
-                  QurafySpacing.space4,
-                  QurafySpacing.space3,
-                  QurafySpacing.space4,
-                ),
-                child: Row(
-                  children: [
-                    ExcludeSemantics(
-                      child: Container(
-                        width: 44.0,
-                        height: 44.0,
-                        decoration: BoxDecoration(
-                          color: enabled ? colors.accentSoft : colors.edgeSoft,
-                          borderRadius: BorderRadius.circular(14.0),
-                        ),
-                        child: Icon(
-                          enabled
-                              ? _modeIcon(settings.mode)
-                              : LucideIcons.volumeX,
-                          size: 20.0,
-                          color: enabled ? colors.accentDeep : colors.body,
+      builder: (sheetContext) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: QurafySpacing.space4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    QurafySpacing.space4,
+                    QurafySpacing.space2,
+                    QurafySpacing.space1,
+                    QurafySpacing.space2,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.prayerSoundModeSection,
+                          style: typography.body.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: colors.ink,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: QurafySpacing.space3),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.prayerAdhanStatusTitle,
-                            style: typography.body.copyWith(
-                              fontSize: 16.0,
-                              fontWeight: FontWeight.w600,
-                              color: colors.ink,
-                              height: 1.3,
-                            ),
-                          ),
-                          const SizedBox(height: 3.0),
-                          Text(
-                            enabled
-                                ? l10n.prayerAdhanStatusActive(
-                                    _modeLabel(l10n, settings.mode),
-                                    settings.activePrayers.length,
-                                  )
-                                : l10n.prayerAdhanStatusOff,
-                            style: typography.label.copyWith(
-                              fontSize: 13.0,
-                              fontWeight: FontWeight.w500,
-                              color: enabled ? colors.accentDeep : colors.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: QurafySpacing.space2),
-                    Semantics(
-                      label: l10n.prayerMasterSwitchSemantic,
-                      child: ConstrainedBox(
+                      IconButton(
+                        tooltip: l10n.commonClose,
                         constraints: const BoxConstraints(
                           minWidth: 48.0,
                           minHeight: 48.0,
                         ),
-                        child: Center(
-                          child: Switch.adaptive(
-                            value: enabled,
-                            activeTrackColor: colors.accent,
-                            onChanged: onEnabledChanged,
-                          ),
+                        icon: Icon(
+                          LucideIcons.x,
+                          size: 18.0,
+                          color: colors.muted,
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          AnimatedSize(
-            duration: reduceMotion ? Duration.zero : QurafyTheme.motionBase,
-            curve: Curves.easeInOut,
-            alignment: Alignment.topCenter,
-            child: enabled
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Divider(
-                        color: colors.edgeSoft,
-                        height: 1.0,
-                        thickness: 1.0,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(QurafySpacing.space4),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            QfSectionLabel(l10n.prayerSoundModeSection),
-                            const SizedBox(height: QurafySpacing.space3),
-                            for (
-                              var index = 0;
-                              index < PrayerSoundMode.values.length;
-                              index++
-                            ) ...[
-                              if (index > 0)
-                                const SizedBox(height: QurafySpacing.space2),
-                              _SoundModeOption(
-                                mode: PrayerSoundMode.values[index],
-                                title: _modeLabel(
-                                  l10n,
-                                  PrayerSoundMode.values[index],
-                                ),
-                                description: _modeDescription(
-                                  l10n,
-                                  PrayerSoundMode.values[index],
-                                ),
-                                icon: _modeIcon(PrayerSoundMode.values[index]),
-                                isSelected:
-                                    settings.mode ==
-                                    PrayerSoundMode.values[index],
-                                onTap: () => onModeChanged(
-                                  PrayerSoundMode.values[index],
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
+                        onPressed: () => Navigator.of(sheetContext).pop(),
                       ),
                     ],
-                  )
-                : const SizedBox.shrink(),
+                  ),
+                ),
+                Divider(color: colors.edgeSoft, height: 1.0, thickness: 1.0),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (
+                          var index = 0;
+                          index < PrayerSoundMode.values.length;
+                          index++
+                        ) ...[
+                          if (index > 0)
+                            Divider(
+                              color: colors.edgeSoft,
+                              height: 1.0,
+                              thickness: 1.0,
+                            ),
+                          _SoundModePickerRow(
+                            title: _modeLabel(
+                              l10n,
+                              PrayerSoundMode.values[index],
+                            ),
+                            description: _modeDescription(
+                              l10n,
+                              PrayerSoundMode.values[index],
+                            ),
+                            isSelected:
+                                settings.mode == PrayerSoundMode.values[index],
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              bloc.add(
+                                AdhanSettingsChanged(
+                                  settings.copyWith(
+                                    mode: PrayerSoundMode.values[index],
+                                  ),
+                                  language: language,
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
-  }
-
-  IconData _modeIcon(PrayerSoundMode mode) {
-    return switch (mode) {
-      PrayerSoundMode.adhan => LucideIcons.volume2,
-      PrayerSoundMode.vibrateOnly => LucideIcons.vibrate,
-      PrayerSoundMode.silent => LucideIcons.bellOff,
-    };
   }
 
   String _modeLabel(AppLocalizations l10n, PrayerSoundMode mode) {
@@ -523,145 +449,30 @@ class _PrimaryDecisionCard extends StatelessWidget {
       PrayerSoundMode.silent => l10n.prayerModeSilentDesc,
     };
   }
-}
 
-/// Satu opsi mode bunyi bergaya radio dengan penjelasan langsung terbaca.
-///
-/// Menyusun tiga mode secara vertikal menjaga target sentuh di atas 56dp dan
-/// mencegah teks terpotong saat ukuran huruf sistem diperbesar hingga 200%.
-class _SoundModeOption extends StatelessWidget {
-  final PrayerSoundMode mode;
-  final String title;
-  final String description;
-  final IconData icon;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _SoundModeOption({
-    required this.mode,
-    required this.title,
-    required this.description,
-    required this.icon,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final borderRadius = BorderRadius.circular(14.0);
-
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      inMutuallyExclusiveGroup: true,
-      label: '$title. $description',
-      child: Material(
-        color: colors.surface,
-        borderRadius: borderRadius,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: borderRadius,
-          child: AnimatedContainer(
-            duration: reduceMotion ? Duration.zero : QurafyTheme.motionFast,
-            curve: Curves.easeOut,
-            constraints: const BoxConstraints(minHeight: 56.0),
-            padding: const EdgeInsets.symmetric(
-              horizontal: QurafySpacing.space3,
-              vertical: QurafySpacing.space3,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: borderRadius,
-              border: Border.all(
-                color: isSelected ? colors.accentDeep : colors.edge,
-                width: isSelected ? 1.5 : 1.0,
-              ),
-            ),
-            child: Row(
-              children: [
-                ExcludeSemantics(
-                  child: Icon(
-                    icon,
-                    size: 18.0,
-                    color: isSelected ? colors.accentDeep : colors.body,
-                  ),
-                ),
-                const SizedBox(width: QurafySpacing.space3),
-                Expanded(
-                  child: ExcludeSemantics(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: typography.body.copyWith(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
-                            color: colors.ink,
-                            height: 1.3,
-                          ),
-                        ),
-                        const SizedBox(height: 2.0),
-                        Text(
-                          description,
-                          style: typography.caption.copyWith(
-                            fontSize: 12.5,
-                            color: colors.muted,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: QurafySpacing.space3),
-                ExcludeSemantics(
-                  child: Container(
-                    width: 20.0,
-                    height: 20.0,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: isSelected ? colors.accentDeep : null,
-                      border: isSelected
-                          ? null
-                          : Border.all(color: colors.muted, width: 1.5),
-                    ),
-                    child: isSelected
-                        ? Icon(
-                            LucideIcons.check,
-                            size: 12.0,
-                            color: colors.onAccent,
-                          )
-                        : null,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+  String? _resolveNotice(AppLocalizations l10n) {
+    return switch (state.noticeType) {
+      AdhanNoticeType.audioMissingOnLoad => l10n.prayerNoticeAudioMissingOnLoad,
+      AdhanNoticeType.audioMissingOnPlay => l10n.prayerNoticeAudioMissingOnPlay,
+      AdhanNoticeType.testScheduled => l10n.prayerNoticeTestScheduled,
+      null => state.notice,
+    };
   }
 }
 
-/// Kartu datar berbingkai tipis untuk kelompok pengaturan sekunder.
-class _FlatSectionCard extends StatelessWidget {
+/// Kelompok baris pengaturan datar tanpa bayangan dengan pemisah 1px `edgeSoft`.
+class _SettingsListGroup extends StatelessWidget {
   final List<Widget> children;
-  final Color? borderColor;
 
-  const _FlatSectionCard({required this.children, this.borderColor});
+  const _SettingsListGroup({required this.children});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
     return QfSurfaceCard(
-      radius: 18.0,
-      border: Border.all(color: borderColor ?? colors.edgeSoft, width: 1.0),
       shadow: const [],
+      border: Border.all(color: colors.edgeSoft, width: 1.0),
       child: Column(
         children: [
           for (var index = 0; index < children.length; index++) ...[
@@ -675,10 +486,10 @@ class _FlatSectionCard extends StatelessWidget {
   }
 }
 
-/// Baris sakelar pengaturan dengan area sentuh penuh dan label pembaca layar.
+/// Baris sakelar bergaya pengaturan sistem dengan target sentuh minimal 48dp.
 class _SwitchSettingRow extends StatelessWidget {
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final String semanticLabel;
   final bool value;
   final bool isEnabled;
@@ -686,7 +497,7 @@ class _SwitchSettingRow extends StatelessWidget {
 
   const _SwitchSettingRow({
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     required this.semanticLabel,
     required this.value,
     required this.isEnabled,
@@ -697,41 +508,42 @@ class _SwitchSettingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final hasSubtitle = subtitle != null && subtitle!.isNotEmpty;
 
     return InkWell(
       excludeFromSemantics: true,
       onTap: onChanged != null ? () => onChanged!(!value) : null,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 60.0),
+        constraints: const BoxConstraints(minHeight: 48.0),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
+          padding: EdgeInsets.symmetric(
             horizontal: QurafySpacing.space4,
-            vertical: QurafySpacing.space3,
+            vertical: hasSubtitle ? QurafySpacing.space3 : QurafySpacing.space1,
           ),
           child: Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
                       title,
                       style: typography.body.copyWith(
-                        fontSize: 15.0,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: isEnabled ? colors.ink : colors.muted,
-                        height: 1.3,
                       ),
                     ),
-                    const SizedBox(height: 3.0),
-                    Text(
-                      subtitle,
-                      style: typography.caption.copyWith(
-                        fontSize: 12.5,
-                        color: colors.muted,
-                        height: 1.35,
+                    if (hasSubtitle) ...[
+                      const SizedBox(height: QurafySpacing.space1),
+                      Text(
+                        subtitle!,
+                        style: typography.label.copyWith(
+                          fontWeight: FontWeight.w400,
+                          color: colors.muted,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -760,78 +572,122 @@ class _SwitchSettingRow extends StatelessWidget {
   }
 }
 
-/// Baris informasi pilihan muadzin saat ini disertai lencana segera hadir.
-class _MuezzinInfoRow extends StatelessWidget {
+/// Baris pengaturan nilai/aksi: label di kiri, nilai di kanan, chevron bila interaktif.
+///
+/// Pada skala huruf besar, nilai dipindah ke bawah label agar tidak terpotong
+/// di layar sempit.
+class _ValueSettingRow extends StatelessWidget {
   final String title;
-  final String subtitle;
+  final String? subtitle;
+  final String value;
+  final bool emphasizeValue;
+  final bool isLargeText;
+  final VoidCallback? onTap;
 
-  const _MuezzinInfoRow({required this.title, required this.subtitle});
+  const _ValueSettingRow({
+    required this.title,
+    this.subtitle,
+    required this.value,
+    this.emphasizeValue = false,
+    required this.isLargeText,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final hasSubtitle = subtitle != null && subtitle!.isNotEmpty;
+    final valueStyle = typography.label.copyWith(
+      fontWeight: emphasizeValue ? FontWeight.w500 : FontWeight.w400,
+      color: emphasizeValue ? colors.ink : colors.muted,
+    );
 
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 56.0),
+    final content = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48.0),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
+        padding: EdgeInsets.symmetric(
           horizontal: QurafySpacing.space4,
-          vertical: QurafySpacing.space3,
+          vertical: hasSubtitle ? QurafySpacing.space3 : QurafySpacing.space4,
         ),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: QurafySpacing.space2,
-                runSpacing: QurafySpacing.space1,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
                     title,
                     style: typography.body.copyWith(
-                      fontSize: 15.0,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: colors.ink,
-                      height: 1.3,
                     ),
                   ),
-                  const QfComingSoonBadge(),
+                  if (hasSubtitle) ...[
+                    const SizedBox(height: QurafySpacing.space1),
+                    Text(
+                      subtitle!,
+                      style: typography.label.copyWith(
+                        fontWeight: FontWeight.w400,
+                        color: colors.muted,
+                      ),
+                    ),
+                  ],
+                  if (isLargeText) ...[
+                    const SizedBox(height: QurafySpacing.space1),
+                    Text(value, style: valueStyle),
+                  ],
                 ],
               ),
-              const SizedBox(height: 3.0),
-              Text(
-                subtitle,
-                style: typography.caption.copyWith(
-                  fontSize: 12.5,
-                  color: colors.muted,
-                  height: 1.35,
+            ),
+            if (!isLargeText) ...[
+              const SizedBox(width: QurafySpacing.space3),
+              Flexible(
+                flex: 0,
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: valueStyle,
                 ),
               ),
             ],
-          ),
+            if (onTap != null) ...[
+              const SizedBox(width: QurafySpacing.space2),
+              ExcludeSemantics(
+                child: Icon(
+                  LucideIcons.chevronRight,
+                  size: 16.0,
+                  color: colors.faint,
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );
+
+    if (onTap == null) {
+      return content;
+    }
+
+    return InkWell(onTap: onTap, child: content);
   }
 }
 
-/// Baris pengaturan bertombol aksi selebar kartu setinggi 48dp.
-class _ActionSettingRow extends StatelessWidget {
+/// Satu opsi dalam pemilih mode bunyi dengan tanda centang aksen saat terpilih.
+class _SoundModePickerRow extends StatelessWidget {
   final String title;
-  final String subtitle;
-  final String actionLabel;
-  final IconData actionIcon;
-  final VoidCallback onPressed;
+  final String description;
+  final bool isSelected;
+  final VoidCallback onTap;
 
-  const _ActionSettingRow({
+  const _SoundModePickerRow({
     required this.title,
-    required this.subtitle,
-    required this.actionLabel,
-    required this.actionIcon,
-    required this.onPressed,
+    required this.description,
+    required this.isSelected,
+    required this.onTap,
   });
 
   @override
@@ -839,84 +695,67 @@ class _ActionSettingRow extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Padding(
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: typography.body.copyWith(
-              fontSize: 15.0,
-              fontWeight: FontWeight.w600,
-              color: colors.ink,
-              height: 1.3,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48.0),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: QurafySpacing.space4,
+              vertical: QurafySpacing.space3,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: typography.body.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: colors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: QurafySpacing.space1),
+                      Text(
+                        description,
+                        style: typography.label.copyWith(
+                          fontWeight: FontWeight.w400,
+                          color: colors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: QurafySpacing.space3),
+                if (isSelected)
+                  ExcludeSemantics(
+                    child: Icon(
+                      LucideIcons.check,
+                      size: 18.0,
+                      color: colors.accent,
+                    ),
+                  ),
+              ],
             ),
           ),
-          const SizedBox(height: 3.0),
-          Text(
-            subtitle,
-            style: typography.caption.copyWith(
-              fontSize: 12.5,
-              color: colors.muted,
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          QfButton(
-            label: actionLabel,
-            icon: actionIcon,
-            size: QfButtonSize.lg,
-            variant: QfButtonVariant.secondary,
-            expand: true,
-            onPressed: onPressed,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Penanda ringkas untuk membedakan area pengujian khusus build debug.
-class _DebugTag extends StatelessWidget {
-  final String label;
-
-  const _DebugTag({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: QurafySpacing.space2,
-        vertical: 3.0,
-      ),
-      decoration: BoxDecoration(
-        color: colors.edgeSoft,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: typography.caption.copyWith(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w500,
-          color: colors.body,
         ),
       ),
     );
   }
 }
 
-/// Catatan sekali tampil dengan tombol tutup 48dp dan pengumuman pembaca layar.
-class _NoticeCard extends StatelessWidget {
+/// Catatan sekali tampil datar dengan tombol tutup 48dp dan pengumuman pembaca layar.
+class _NoticeRow extends StatelessWidget {
   final String message;
   final VoidCallback onDismiss;
 
-  const _NoticeCard({required this.message, required this.onDismiss});
+  const _NoticeRow({required this.message, required this.onDismiss});
 
   @override
   Widget build(BuildContext context) {
@@ -926,9 +765,8 @@ class _NoticeCard extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       child: QfSurfaceCard(
-        radius: 16.0,
-        border: Border.all(color: colors.edge, width: 1.0),
         shadow: const [],
+        border: Border.all(color: colors.edgeSoft, width: 1.0),
         padding: const EdgeInsets.fromLTRB(
           QurafySpacing.space4,
           QurafySpacing.space2,
@@ -937,27 +775,23 @@ class _NoticeCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            ExcludeSemantics(
-              child: Icon(LucideIcons.info, size: 18.0, color: colors.body),
-            ),
-            const SizedBox(width: QurafySpacing.space3),
             Expanded(
               child: Text(
                 message,
-                style: typography.body.copyWith(
-                  fontSize: 13.0,
+                style: typography.label.copyWith(
+                  fontWeight: FontWeight.w400,
                   color: colors.body,
-                  height: 1.4,
                 ),
               ),
             ),
+            const SizedBox(width: QurafySpacing.space2),
             IconButton(
               tooltip: context.l10n.commonClose,
               constraints: const BoxConstraints(
                 minWidth: 48.0,
                 minHeight: 48.0,
               ),
-              icon: Icon(LucideIcons.x, size: 18.0, color: colors.body),
+              icon: Icon(LucideIcons.x, size: 18.0, color: colors.muted),
               onPressed: onDismiss,
             ),
           ],

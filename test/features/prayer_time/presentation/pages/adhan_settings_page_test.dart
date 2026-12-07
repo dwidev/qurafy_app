@@ -66,48 +66,59 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('mode aktif menampilkan status, tab mode, dan lima waktu', (
-    tester,
-  ) async {
-    await pumpPage(
-      tester,
-      stubBloc(
-        const AdhanState(
-          isLoading: false,
-          settings: AdhanSettings(enabled: true),
+  testWidgets(
+    'mode aktif menampilkan baris utama, nilai mode, dan lima waktu',
+    (tester) async {
+      await pumpPage(
+        tester,
+        stubBloc(
+          const AdhanState(
+            isLoading: false,
+            settings: AdhanSettings(enabled: true),
+          ),
         ),
-      ),
-    );
+      );
 
-    expect(find.text('Suara waktu sholat'), findsOneWidget);
-    expect(find.text('Adzan · 5 waktu'), findsOneWidget);
-    expect(find.text('Cara berbunyi'), findsOneWidget);
-    expect(find.text('Hening'), findsOneWidget);
-    expect(find.text('5 dari 5 aktif'), findsOneWidget);
-    expect(find.text('Subuh'), findsOneWidget);
-    expect(find.text('Isya'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.text('Suara adzan'), findsOneWidget);
+      expect(find.text('Suara waktu sholat'), findsOneWidget);
+      expect(find.text('Cara berbunyi'), findsOneWidget);
+      expect(find.text('Adzan'), findsOneWidget);
+      expect(find.text('5 dari 5 aktif'), findsOneWidget);
+      expect(find.text('Subuh'), findsOneWidget);
+      expect(find.text('Isya'), findsOneWidget);
+      final attributionFinder = find.text(
+        'Audio adzan: Nasser al-Qatami, domain publik.',
+      );
+      await tester.scrollUntilVisible(attributionFinder, 250.0);
+      expect(attributionFinder, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('sakelar induk mati menyembunyikan pilihan mode', (tester) async {
-    await pumpPage(
-      tester,
-      stubBloc(
+  testWidgets(
+    'sakelar induk mati menyembunyikan baris mode dan menonaktifkan waktu',
+    (tester) async {
+      final bloc = stubBloc(
         const AdhanState(
           isLoading: false,
           settings: AdhanSettings(enabled: false),
         ),
-      ),
-    );
+      );
+      await pumpPage(tester, bloc);
 
-    expect(find.text('Mati'), findsAtLeastNWidgets(1));
-    expect(find.text('Cara berbunyi'), findsNothing);
-    expect(
-      find.text('Nyalakan suara waktu sholat di atas untuk memilih waktu.'),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.text('Cara berbunyi'), findsNothing);
+      expect(find.text('0 dari 5 aktif'), findsOneWidget);
+      expect(
+        find.text('Nyalakan suara waktu sholat di atas untuk memilih waktu.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Subuh'));
+      await tester.pump();
+      verifyNever(() => bloc.add(any()));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('mengubah sakelar induk mengirim AdhanSettingsChanged', (
     tester,
@@ -132,7 +143,7 @@ void main() {
     expect(event.settings.enabled, isFalse);
   });
 
-  testWidgets('memilih mode bunyi mengirim AdhanSettingsChanged', (
+  testWidgets('memilih mode bunyi lewat picker mengirim AdhanSettingsChanged', (
     tester,
   ) async {
     final bloc = stubBloc(
@@ -143,8 +154,14 @@ void main() {
     );
     await pumpPage(tester, bloc);
 
+    await tester.tap(find.text('Cara berbunyi'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Getar'), findsOneWidget);
+    expect(find.text('Hening'), findsOneWidget);
+
     await tester.tap(find.text('Getar'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     final event =
         verify(() => bloc.add(captureAny(that: isA<AdhanSettingsChanged>())))
@@ -180,7 +197,7 @@ void main() {
   });
 
   testWidgets(
-    'pemutaran adzan penuh, muadzin segera hadir, exact alarm, dan uji bekerja',
+    'pemutaran adzan penuh, muadzin tanpa badge, exact alarm, dan uji bekerja',
     (tester) async {
       final bloc = stubBloc(
         const AdhanState(
@@ -205,56 +222,65 @@ void main() {
       expect(fullAdhanEvent.settings.playFullAdhanInApp, isFalse);
 
       await tester.scrollUntilVisible(find.text('Pilihan muadzin'), 250.0);
-      expect(find.byType(QfComingSoonBadge), findsOneWidget);
+      expect(find.text('Nasser al-Qatami'), findsOneWidget);
+      expect(find.text('Pilihan lain segera hadir'), findsOneWidget);
+      expect(find.byType(QfComingSoonBadge), findsNothing);
 
-      final allowButton = find.text('Izinkan');
-      await tester.scrollUntilVisible(allowButton, 250.0);
-      await tester.tap(allowButton);
+      final allowRow = find.text('Izinkan');
+      await tester.scrollUntilVisible(allowRow, 250.0);
+      await tester.tap(allowRow);
       await tester.pump();
       verify(
         () => bloc.add(any(that: isA<AdhanExactAlarmPermissionRequested>())),
       ).called(1);
 
-      final testNotifButton = find.text('Uji');
-      await tester.scrollUntilVisible(testNotifButton, 250.0);
+      final testNotifRow = find.text('Uji');
+      await tester.scrollUntilVisible(testNotifRow, 250.0);
       expect(find.text('Debug'), findsOneWidget);
-      await tester.tap(testNotifButton);
+      await tester.tap(testNotifRow);
       await tester.pump();
       verify(() => bloc.add(any(that: isA<AdhanTestScheduled>()))).called(1);
 
-      final testPlayButton = find.text('Putar');
-      await tester.scrollUntilVisible(testPlayButton, 250.0);
-      await tester.tap(testPlayButton);
+      final testPlayRow = find.text('Putar');
+      await tester.scrollUntilVisible(testPlayRow, 250.0);
+      await tester.tap(testPlayRow);
       await tester.pump();
       verify(() => bloc.add(any(that: isA<AdhanTestPlayRequested>())))
           .called(1);
     },
   );
 
-  testWidgets('tema gelap dan skala teks 200% tetap terbaca tanpa overflow', (
-    tester,
-  ) async {
-    await pumpPage(
-      tester,
-      stubBloc(
-        const AdhanState(
-          isLoading: false,
-          audioAvailable: true,
-          needsExactAlarm: true,
-          settings: AdhanSettings(enabled: true),
-          notice: 'Berkas suara adzan belum tersedia.',
+  testWidgets(
+    'tema gelap dan skala teks 200% tetap terbaca tanpa overflow termasuk picker',
+    (tester) async {
+      await pumpPage(
+        tester,
+        stubBloc(
+          const AdhanState(
+            isLoading: false,
+            audioAvailable: true,
+            needsExactAlarm: true,
+            settings: AdhanSettings(enabled: true),
+            notice: 'Berkas suara adzan belum tersedia.',
+          ),
         ),
-      ),
-      dark: true,
-      physicalSize: const Size(1080, 2340),
-      textScale: 2.0,
-    );
+        dark: true,
+        physicalSize: const Size(1080, 2340),
+        textScale: 2.0,
+      );
 
-    expect(find.text('Suara waktu sholat'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Putar'), 300.0);
-    expect(find.text('Putar'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.text('Suara waktu sholat'), findsOneWidget);
+      await tester.tap(find.text('Cara berbunyi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hening'), findsOneWidget);
+      await tester.tap(find.byTooltip('Tutup').last);
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(find.text('Putar'), 300.0);
+      expect(find.text('Putar'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('catatan tampil dan bisa ditutup', (tester) async {
     final bloc = stubBloc(
@@ -283,7 +309,47 @@ void main() {
   });
 
   testWidgets(
-    'aksesibilitas: label pembaca layar pada switch dan target >= 48dp',
+    'batasan visual: maksimal 3 ukuran teks token, tanpa gradient, tanpa shadow baru',
+    (tester) async {
+      await pumpPage(
+        tester,
+        stubBloc(
+          const AdhanState(
+            isLoading: false,
+            audioAvailable: true,
+            needsExactAlarm: true,
+            settings: AdhanSettings(enabled: true),
+            notice: 'Catatan uji.',
+          ),
+        ),
+      );
+
+      final textSizes = <double>{};
+      for (final widget in tester.widgetList<Text>(find.byType(Text))) {
+        final size = widget.style?.fontSize;
+        if (size != null) {
+          textSizes.add(size);
+        }
+      }
+
+      expect(textSizes.length, lessThanOrEqualTo(3));
+      expect(textSizes, everyElement(isIn(<double>[20.0, 15.0, 13.0])));
+
+      for (final container in tester.widgetList<Container>(
+        find.byType(Container),
+      )) {
+        final decoration = container.decoration;
+        if (decoration is BoxDecoration) {
+          expect(decoration.gradient, isNull);
+          expect(decoration.boxShadow ?? const <BoxShadow>[], isEmpty);
+        }
+      }
+      expect(find.byType(QfComingSoonBadge), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'aksesibilitas: label pembaca layar pada switch dan target sentuh >= 48dp',
     (tester) async {
       final semantics = tester.ensureSemantics();
       try {
@@ -313,6 +379,14 @@ void main() {
         expect(backSize.width, greaterThanOrEqualTo(48.0));
         expect(backSize.height, greaterThanOrEqualTo(48.0));
 
+        final modeRow = find
+            .ancestor(
+              of: find.text('Cara berbunyi'),
+              matching: find.byType(InkWell),
+            )
+            .first;
+        expect(tester.getSize(modeRow).height, greaterThanOrEqualTo(48.0));
+
         await tester.scrollUntilVisible(find.text('Subuh'), 200.0);
         expect(find.bySemanticsLabel('Pengingat waktu Subuh'), findsOneWidget);
 
@@ -326,18 +400,16 @@ void main() {
         );
 
         await tester.scrollUntilVisible(find.text('Izinkan'), 250.0);
-        final allowBtn = find.ancestor(
-          of: find.text('Izinkan'),
-          matching: find.byType(ElevatedButton),
-        );
-        expect(tester.getSize(allowBtn).height, greaterThanOrEqualTo(48.0));
+        final allowRow = find
+            .ancestor(of: find.text('Izinkan'), matching: find.byType(InkWell))
+            .first;
+        expect(tester.getSize(allowRow).height, greaterThanOrEqualTo(48.0));
 
         await tester.scrollUntilVisible(find.text('Uji'), 250.0);
-        final testBtn = find.ancestor(
-          of: find.text('Uji'),
-          matching: find.byType(ElevatedButton),
-        );
-        expect(tester.getSize(testBtn).height, greaterThanOrEqualTo(48.0));
+        final testRow = find
+            .ancestor(of: find.text('Uji'), matching: find.byType(InkWell))
+            .first;
+        expect(tester.getSize(testRow).height, greaterThanOrEqualTo(48.0));
       } finally {
         semantics.dispose();
       }

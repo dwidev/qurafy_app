@@ -1876,6 +1876,8 @@
   "prayerModeVibrate": "Vibrate",
   "prayerModeVibrateDesc": "Vibration without sound when the time comes in.",
   "prayerMuezzinCurrent": "Current: Nasser al-Qatami",
+  "prayerMuezzinDefaultName": "Nasser al-Qatami",
+  "prayerMuezzinMoreSoon": "More voices coming soon",
   "prayerMuezzinTitle": "Adhan voice",
   "prayerNoticeAudioMissingOnLoad": "The adhan file isn't in this build.",
   "prayerNoticeAudioMissingOnPlay": "The adhan file couldn't be played.",

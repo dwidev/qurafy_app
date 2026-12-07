@@ -6,12 +6,11 @@ import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import '../../domain/entities/adhan_settings.dart';
 import '../../domain/entities/prayer_schedule.dart';
 
-/// Daftar sakelar lima waktu sholat wajib dengan status terbaca jelas.
+/// Daftar sakelar lima waktu sholat wajib bergaya baris pengaturan sistem.
 ///
-/// Tiap baris menyediakan target sentuh minimal 56dp, indikator status teks
-/// dan titik agar tidak bergantung pada warna saja, serta label pembaca layar
-/// eksplisit pada tiap sakelar. Saat sakelar induk mati, teks tetap terbaca
-/// memakai token `muted` alih-alih menurunkan opasitas kartu.
+/// Tiap baris memuat nama waktu dan satu sakelar bertarget sentuh minimal 48dp,
+/// dipisahkan garis 1px `edgeSoft`. Saat sakelar induk mati, label memakai
+/// warna `muted` agar status nonaktif tetap terbaca tanpa opasitas tambahan.
 class PrayerAlarmToggles extends StatelessWidget {
   final AdhanSettings settings;
   final ValueChanged<AdhanSettings> onChanged;
@@ -77,7 +76,7 @@ class PrayerAlarmToggles extends StatelessWidget {
   }
 }
 
-/// Satu baris pengaturan waktu sholat dengan area sentuh penuh dan label aksesibilitas.
+/// Satu baris sakelar waktu sholat dengan area sentuh penuh dan label pembaca layar.
 class _PrayerToggleRow extends StatelessWidget {
   final String label;
   final String semanticLabel;
@@ -97,60 +96,26 @@ class _PrayerToggleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final l10n = context.l10n;
-    final effectiveActive = isEnabled && isActive;
 
     return InkWell(
       excludeFromSemantics: true,
       onTap: onChanged != null ? () => onChanged!(!isActive) : null,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56.0),
+        constraints: const BoxConstraints(minHeight: 48.0),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: QurafySpacing.space4,
-            vertical: QurafySpacing.space2,
+            vertical: QurafySpacing.space1,
           ),
           child: Row(
             children: [
-              ExcludeSemantics(
-                child: Container(
-                  width: 8.0,
-                  height: 8.0,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: effectiveActive ? colors.accentDeep : colors.muted,
-                  ),
-                ),
-              ),
-              const SizedBox(width: QurafySpacing.space3),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      label,
-                      style: typography.body.copyWith(
-                        fontSize: 15.0,
-                        fontWeight: FontWeight.w600,
-                        color: effectiveActive ? colors.ink : colors.muted,
-                        height: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 2.0),
-                    Text(
-                      effectiveActive
-                          ? l10n.prayerTimeReminderOn
-                          : l10n.prayerTimeReminderOff,
-                      style: typography.caption.copyWith(
-                        fontSize: 12.5,
-                        color: effectiveActive
-                            ? colors.accentDeep
-                            : colors.muted,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  label,
+                  style: typography.body.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: isEnabled ? colors.ink : colors.muted,
+                  ),
                 ),
               ),
               const SizedBox(width: QurafySpacing.space3),

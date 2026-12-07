@@ -842,6 +842,8 @@
   "prayerModeVibrate": "Getar",
   "prayerModeVibrateDesc": "Getar tanpa bunyi saat waktu masuk.",
   "prayerMuezzinCurrent": "Saat ini: Nasser al-Qatami",
+  "prayerMuezzinDefaultName": "Nasser al-Qatami",
+  "prayerMuezzinMoreSoon": "Pilihan lain segera hadir",
   "prayerMuezzinTitle": "Pilihan muadzin",
   "prayerNoticeAudioMissingOnLoad": "Berkas adzan tidak ditemukan di build ini.",
   "prayerNoticeAudioMissingOnPlay": "Berkas adzan tidak bisa diputar.",
