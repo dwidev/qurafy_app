@@ -66,8 +66,7 @@ Qurafy bisa dipakai tanpa akun. Akun diperlukan hanya kalau ingin menyinkronkan 
 | Tangkapan layar tablet | opsional | belum |
 
 Tangkapan layar yang disarankan, berurutan: beranda progres tilawah, mushaf
-dengan audio, halaman rencana khatam, khatam grup, halaman hafalan, ringkasan
-mingguan.
+dengan audio, halaman rencana khatam, khatam grup, ringkasan mingguan.
 
 ## App content yang menyertai listing
 
