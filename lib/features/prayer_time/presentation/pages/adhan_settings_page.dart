@@ -46,8 +46,6 @@ class AdhanSettingsPage extends StatelessWidget {
         ),
         title: Text(
           l10n.prayerAdhanSettingsTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: typography.heading.copyWith(
             fontWeight: FontWeight.w500,
             color: colors.ink,
@@ -195,14 +193,11 @@ class _AdhanSettingsView extends StatelessWidget {
             ),
           ],
           const SizedBox(height: QurafySpacing.space6),
-          QfSectionLabel(
-            l10n.prayerNotifiedTimesSection,
-            trailing: isLargeText ? null : activeCountText,
+          _SectionHeader(
+            title: l10n.prayerNotifiedTimesSection,
+            trailing: activeCountText,
+            isLargeText: isLargeText,
           ),
-          if (isLargeText) ...[
-            const SizedBox(height: QurafySpacing.space1),
-            activeCountText,
-          ],
           const SizedBox(height: QurafySpacing.space1),
           _AdhanSettingsGroup(
             children: [
@@ -266,30 +261,20 @@ class _AdhanSettingsView extends StatelessWidget {
           ),
           if (kDebugMode) ...[
             const SizedBox(height: QurafySpacing.space6),
-            QfSectionLabel(
-              l10n.prayerTestingSection,
-              trailing: isLargeText
-                  ? null
-                  : Text(
-                      l10n.prayerDebugOnlyLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: typography.label.copyWith(
-                        fontWeight: FontWeight.w400,
-                        color: colors.muted,
-                      ),
-                    ),
-            ),
-            if (isLargeText) ...[
-              const SizedBox(height: QurafySpacing.space1),
-              Text(
+            _SectionHeader(
+              title: l10n.prayerTestingSection,
+              trailing: Text(
                 l10n.prayerDebugOnlyLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: isLargeText ? TextAlign.start : TextAlign.end,
                 style: typography.label.copyWith(
                   fontWeight: FontWeight.w400,
                   color: colors.muted,
                 ),
               ),
-            ],
+              isLargeText: isLargeText,
+            ),
             const SizedBox(height: QurafySpacing.space1),
             _AdhanSettingsGroup(
               children: [
@@ -361,8 +346,6 @@ class _AdhanSettingsView extends StatelessWidget {
                       Expanded(
                         child: Text(
                           l10n.prayerSoundModeSection,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: typography.body.copyWith(
                             fontWeight: FontWeight.w600,
                             color: colors.ink,
@@ -468,6 +451,58 @@ class _AdhanSettingsView extends StatelessWidget {
 /// Tinggi minimum satu baris pengaturan agar selaras dengan `SettingsItem`.
 const double _settingsRowMinHeight = 62.0;
 
+/// Kepala seksi dengan label kiri dan keterangan kanan yang membagi lebar proporsional.
+///
+/// Memakai [QfSectionLabel] tanpa `trailing` bawaannya agar label kiri tidak
+/// terpotong sepertiga lebar oleh `Spacer` pada layar sempit berskala besar.
+/// Pada skala huruf besar, keterangan kanan diletakkan di bawah label.
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final Widget trailing;
+  final bool isLargeText;
+
+  const _SectionHeader({
+    required this.title,
+    required this.trailing,
+    required this.isLargeText,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLargeText) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          QfSectionLabel(title),
+          const SizedBox(height: QurafySpacing.space1),
+          trailing,
+        ],
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxTrailingWidth =
+            ((constraints.maxWidth - QurafySpacing.space3) * 0.45).clamp(
+              0.0,
+              double.infinity,
+            );
+
+        return Row(
+          children: [
+            Expanded(child: QfSectionLabel(title)),
+            const SizedBox(width: QurafySpacing.space3),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxTrailingWidth),
+              child: trailing,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// Kelompok baris pengaturan dalam satu `QfSurfaceCard` standar Qurafy.
 ///
 /// Memakai permukaan, radius, border `edgeSoft`, dan `qfCardShadow` bawaan
@@ -539,8 +574,6 @@ class _SwitchSettingRow extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: typography.body.copyWith(
                           fontWeight: FontWeight.w500,
                           color: isEnabled ? colors.ink : colors.muted,
@@ -644,8 +677,6 @@ class _ValueSettingRow extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: typography.body.copyWith(
                           fontWeight: FontWeight.w500,
                           color: colors.ink,
@@ -745,8 +776,6 @@ class _SoundModePickerRow extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: typography.body.copyWith(
                           fontWeight: FontWeight.w500,
                           color: colors.ink,

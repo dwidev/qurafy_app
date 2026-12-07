@@ -116,8 +116,6 @@ class _PrayerToggleRow extends StatelessWidget {
                   ),
                   child: Text(
                     label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: typography.body.copyWith(
                       fontWeight: FontWeight.w500,
                       color: isEnabled ? colors.ink : colors.muted,
