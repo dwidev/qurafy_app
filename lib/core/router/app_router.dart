@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -785,42 +786,53 @@ class AppRouter {
         path: habitTrackerPath,
         builder: (context, state) => const HabitTrackerPage(),
       ),
-      GoRoute(
-        path: hifzPath,
-        builder: (context, state) => const HifzEmptyPage(),
-      ),
-      GoRoute(
-        path: hifzGoalPath,
-        builder: (context, state) => const HifzGoalPage(),
-      ),
-      GoRoute(
-        path: hifzPlanPath,
-        builder: (context, state) => const HifzHomePage(),
-      ),
-      GoRoute(
-        path: hifzSessionDebugPath,
-        builder: (context, state) => const HifzSessionDebugPage(),
-      ),
-      GoRoute(
-        path: hifzSessionPathRoot,
-        builder: (context, state) => HifzSessionPage(
-          title: state.uri.queryParameters['title'] ?? 'Al-Mulk',
-          page: int.tryParse(state.uri.queryParameters['page'] ?? ''),
+      // Mode hafalan belum ikut rilis pertama. Layarnya masih memakai data
+      // contoh, jadi rutenya hanya didaftarkan di debug: kalau tidak, deep link
+      // atau tombol kembali bisa membuka layar demo di build rilis.
+      // Entri di dashboard sudah disembunyikan sejak sebelumnya.
+      if (kDebugMode)
+        GoRoute(
+          path: hifzPath,
+          builder: (context, state) => const HifzEmptyPage(),
         ),
-      ),
-      GoRoute(
-        path: hifzMurajaahPath,
-        builder: (context, state) => HifzMurajaahPage(
-          page: int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 1,
+      if (kDebugMode)
+        GoRoute(
+          path: hifzGoalPath,
+          builder: (context, state) => const HifzGoalPage(),
         ),
-      ),
-      GoRoute(
-        path: hifzRecitePathRoot,
-        builder: (context, state) => HifzRecitePage(
-          title: state.uri.queryParameters['title'] ?? 'Al-Mulk',
-          ayah: int.tryParse(state.uri.queryParameters['ayah'] ?? '') ?? 1,
+      if (kDebugMode)
+        GoRoute(
+          path: hifzPlanPath,
+          builder: (context, state) => const HifzHomePage(),
         ),
-      ),
+      if (kDebugMode)
+        GoRoute(
+          path: hifzSessionDebugPath,
+          builder: (context, state) => const HifzSessionDebugPage(),
+        ),
+      if (kDebugMode)
+        GoRoute(
+          path: hifzSessionPathRoot,
+          builder: (context, state) => HifzSessionPage(
+            title: state.uri.queryParameters['title'] ?? 'Al-Mulk',
+            page: int.tryParse(state.uri.queryParameters['page'] ?? ''),
+          ),
+        ),
+      if (kDebugMode)
+        GoRoute(
+          path: hifzMurajaahPath,
+          builder: (context, state) => HifzMurajaahPage(
+            page: int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 1,
+          ),
+        ),
+      if (kDebugMode)
+        GoRoute(
+          path: hifzRecitePathRoot,
+          builder: (context, state) => HifzRecitePage(
+            title: state.uri.queryParameters['title'] ?? 'Al-Mulk',
+            ayah: int.tryParse(state.uri.queryParameters['ayah'] ?? '') ?? 1,
+          ),
+        ),
       GoRoute(
         path: physicalTimerPath,
         builder: (context, state) {
