@@ -1804,7 +1804,19 @@
   "playerVolume": "Volume",
   "playerVolumeMurottal": "Murottal",
   "playerYesterday": "Yesterday",
+  "prayerActiveTimesCount": "{active}/{total} active",
+  "@prayerActiveTimesCount": {
+    "placeholders": {
+      "active": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "prayerAdhanSettingsTitle": "Adhan sound",
+  "prayerAdhanSoundSection": "General",
   "prayerAlarmBody": "{prayerName} time has begun — {location}",
   "@prayerAlarmBody": {
     "placeholders": {
@@ -1827,51 +1839,54 @@
       }
     }
   },
+  "prayerBackTooltip": "Back",
   "prayerChannelAdhanDescription": "Adhan sound when prayer time begins.",
   "prayerChannelAdhanName": "Adhan",
   "prayerChannelSilentDescription": "Notification without sound or vibration.",
   "prayerChannelSilentName": "Prayer time notification",
   "prayerChannelVibrateDescription": "Vibration without sound when prayer time begins.",
   "prayerChannelVibrateName": "Prayer time vibration",
-  "prayerAdhanStatusActive": "{mode} · {count} times",
-  "@prayerAdhanStatusActive": {
+  "prayerAdhanStatusTitle": "Adhan sound",
+  "prayerAllowAction": "Allow",
+  "prayerAttribution": "Adhan sound: Nasser al-Qatami, public domain.",
+  "prayerAudioUnavailableSubtitle": "Sound unavailable",
+  "prayerDebugOnlyLabel": "Debug",
+  "prayerExactAlarmSubtitle": "For on-time alerts",
+  "prayerExactAlarmTitle": "Exact alarm",
+  "prayerFullAdhanInAppSubtitle": "While app is open",
+  "prayerFullAdhanInAppTitle": "Full adhan",
+  "prayerFullAdhanSwitchSemantic": "Play full adhan while the app is open",
+  "prayerLoadingSettings": "Loading adhan settings...",
+  "prayerMasterSwitchSemantic": "Enable adhan sound",
+  "prayerModeAdhan": "Adhan",
+  "prayerModeAdhanDesc": "Adhan sound and vibration",
+  "prayerModeSilent": "Silent",
+  "prayerModeSilentDesc": "No sound or vibration",
+  "prayerModeVibrate": "Vibrate",
+  "prayerModeVibrateDesc": "Vibrate without sound",
+  "prayerMuezzinDefaultName": "Nasser al-Qatami",
+  "prayerMuezzinTitle": "Muezzin",
+  "prayerNoticeAudioMissingOnLoad": "Adhan sound isn't available.",
+  "prayerNoticeAudioMissingOnPlay": "Couldn't play adhan sound.",
+  "prayerNoticeTestScheduled": "Test notification set for 1 minute.",
+  "prayerNotifiedTimesSection": "Adhan times",
+  "prayerPlayAction": "Play",
+  "prayerPlaybackSection": "Playback",
+  "prayerSoundModeSection": "Sound",
+  "prayerTestAction": "Test",
+  "prayerTestNotificationSubtitle": "In 1 minute",
+  "prayerTestNotificationTitle": "Test notification",
+  "prayerTestPlayTitle": "Test sound",
+  "prayerTestingSection": "Test",
+  "prayerTimeSwitchSemantic": "{prayerName} prayer reminder",
+  "@prayerTimeSwitchSemantic": {
     "placeholders": {
-      "mode": {
+      "prayerName": {
         "type": "String"
-      },
-      "count": {
-        "type": "int"
       }
     }
   },
-  "prayerAdhanStatusOff": "Off",
-  "prayerAdhanStatusTitle": "Prayer time sound",
-  "prayerAllowAction": "Allow",
-  "prayerAttribution": "Adhan audio: Nasser al-Qatami, public domain.",
-  "prayerAudioUnavailableSubtitle": "The audio file isn't available in this build",
-  "prayerExactAlarmSubtitle": "Needs permission so reminders aren't late",
-  "prayerExactAlarmTitle": "Exact alarms",
-  "prayerFullAdhanInAppSubtitle": "You can stop it from the home screen",
-  "prayerFullAdhanInAppTitle": "Full adhan while the app is open",
-  "prayerModeAdhan": "Adhan",
-  "prayerModeAdhanDesc": "Full adhan and vibration when the time comes in.",
-  "prayerModeSilent": "Silent",
-  "prayerModeSilentDesc": "The notification appears without sound or vibration.",
-  "prayerModeVibrate": "Vibrate",
-  "prayerModeVibrateDesc": "Vibration without sound when the time comes in.",
-  "prayerNoticeAudioMissingOnLoad": "The adhan file isn't in this build.",
-  "prayerNoticeAudioMissingOnPlay": "The adhan file couldn't be played.",
-  "prayerNoticeTestScheduled": "Test notification scheduled for one minute from now.",
-  "prayerNotifiedTimesSection": "Times with notifications",
-  "prayerPlayAction": "Play",
-  "prayerPlaybackSection": "Playback",
-  "prayerSoundModeSection": "How it sounds",
-  "prayerTestAction": "Test",
-  "prayerTestNotificationSubtitle": "One minute from now, adhan mode",
-  "prayerTestNotificationTitle": "Test notification",
-  "prayerTestPlaySubtitle": "Plays the audio inside the app",
-  "prayerTestPlayTitle": "Play the adhan now",
-  "prayerTestingSection": "Testing",
+  "prayerTurnOnToCustomize": "Turn on adhan sound to choose times.",
   "qiblaAligned": "You're facing the Qibla",
   "qiblaAngleFromNorth": "{degrees}° from north",
   "@qiblaAngleFromNorth": {
