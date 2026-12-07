@@ -1816,6 +1816,7 @@
     }
   },
   "prayerAdhanSettingsTitle": "Adhan sound",
+  "prayerAdhanSoundSection": "Adhan sound",
   "prayerAlarmBody": "{prayerName} time has begun — {location}",
   "@prayerAlarmBody": {
     "placeholders": {
@@ -1882,16 +1883,16 @@
   "prayerNoticeAudioMissingOnLoad": "The adhan file isn't in this build.",
   "prayerNoticeAudioMissingOnPlay": "The adhan file couldn't be played.",
   "prayerNoticeTestScheduled": "Test notification scheduled for one minute from now.",
-  "prayerNotifiedTimesSection": "Times with notifications",
+  "prayerNotifiedTimesSection": "Times to remind",
   "prayerPlayAction": "Play",
-  "prayerPlaybackSection": "Playback",
+  "prayerPlaybackSection": "Play in app",
   "prayerSoundModeSection": "How it sounds",
   "prayerTestAction": "Test",
   "prayerTestNotificationSubtitle": "One minute from now, adhan mode",
   "prayerTestNotificationTitle": "Test notification",
   "prayerTestPlaySubtitle": "Plays the audio inside the app",
   "prayerTestPlayTitle": "Play the adhan now",
-  "prayerTestingSection": "Testing",
+  "prayerTestingSection": "Test",
   "prayerTimeReminderOff": "Inactive",
   "prayerTimeReminderOn": "Active",
   "prayerTimeSwitchSemantic": "{prayerName} prayer reminder",

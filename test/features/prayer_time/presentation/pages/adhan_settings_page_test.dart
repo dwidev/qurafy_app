@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/localization/locale_cubit.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/core/widgets/chips/qf_coming_soon_badge.dart';
 import 'package:qurafy_app/features/prayer_time/domain/entities/adhan_settings.dart';
 import 'package:qurafy_app/features/prayer_time/domain/entities/prayer_schedule.dart';
@@ -79,7 +82,20 @@ void main() {
         ),
       );
 
-      expect(find.text('Suara adzan'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Suara adzan'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(QfSectionLabel),
+          matching: find.text('Suara adzan'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Suara waktu sholat'), findsOneWidget);
       expect(find.text('Cara berbunyi'), findsOneWidget);
       expect(find.text('Adzan'), findsOneWidget);
@@ -234,8 +250,22 @@ void main() {
         () => bloc.add(any(that: isA<AdhanExactAlarmPermissionRequested>())),
       ).called(1);
 
-      final testNotifRow = find.text('Uji');
+      final testNotifRow = find.text('Uji notifikasi');
       await tester.scrollUntilVisible(testNotifRow, 250.0);
+      expect(
+        find.descendant(
+          of: find.byType(QfSectionLabel),
+          matching: find.text('Uji'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(QfSurfaceCard),
+          matching: find.text('Uji'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Debug'), findsOneWidget);
       await tester.tap(testNotifRow);
       await tester.pump();
@@ -309,7 +339,7 @@ void main() {
   });
 
   testWidgets(
-    'batasan visual: maksimal 3 ukuran teks token, tanpa gradient, tanpa shadow baru',
+    'batasan visual: maksimal 3 ukuran teks token, tanpa gradient, tanpa shadow baru di luar qfCardShadow',
     (tester) async {
       await pumpPage(
         tester,
@@ -322,7 +352,11 @@ void main() {
             notice: 'Catatan uji.',
           ),
         ),
+        physicalSize: const Size(1170, 5000),
       );
+
+      final pageContext = tester.element(find.byType(AdhanSettingsPage));
+      final expectedCardShadow = qfCardShadow(pageContext);
 
       final textSizes = <double>{};
       for (final widget in tester.widgetList<Text>(find.byType(Text))) {
@@ -335,16 +369,147 @@ void main() {
       expect(textSizes.length, lessThanOrEqualTo(3));
       expect(textSizes, everyElement(isIn(<double>[20.0, 15.0, 13.0])));
 
-      for (final container in tester.widgetList<Container>(
-        find.byType(Container),
+      for (final card in tester.widgetList<QfSurfaceCard>(
+        find.byType(QfSurfaceCard),
       )) {
+        expect(card.gradient, isNull);
+        expect(card.shadow, isNull);
+      }
+
+      for (final element in find.byType(Container).evaluate()) {
+        final container = element.widget as Container;
         final decoration = container.decoration;
         if (decoration is BoxDecoration) {
           expect(decoration.gradient, isNull);
-          expect(decoration.boxShadow ?? const <BoxShadow>[], isEmpty);
+          final shadows = decoration.boxShadow ?? const <BoxShadow>[];
+          if (shadows.isNotEmpty) {
+            final ownsCardShadow = find
+                .ancestor(
+                  of: find.byElementPredicate((e) => e == element),
+                  matching: find.byType(QfSurfaceCard),
+                )
+                .evaluate()
+                .isNotEmpty;
+            expect(ownsCardShadow, isTrue);
+            expect(shadows, equals(expectedCardShadow));
+          }
         }
       }
+
+      for (final decoratedBox in tester.widgetList<DecoratedBox>(
+        find.byType(DecoratedBox),
+      )) {
+        final decoration = decoratedBox.decoration;
+        if (decoration is BoxDecoration) {
+          expect(decoration.gradient, isNull);
+        }
+      }
+
       expect(find.byType(QfComingSoonBadge), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'struktur kartu: tiap kelompok dibungkus satu QfSurfaceCard, didahului QfSectionLabel, dan dipisah 1px edgeSoft',
+    (tester) async {
+      await pumpPage(
+        tester,
+        stubBloc(
+          const AdhanState(
+            isLoading: false,
+            audioAvailable: true,
+            needsExactAlarm: true,
+            settings: AdhanSettings(enabled: true),
+          ),
+        ),
+        physicalSize: const Size(1170, 5000),
+      );
+
+      final sectionLabels = tester
+          .widgetList<QfSectionLabel>(find.byType(QfSectionLabel))
+          .map((label) => label.text)
+          .toList();
+      expect(sectionLabels, <String>[
+        'Suara adzan',
+        'Waktu yang diingatkan',
+        'Putar di aplikasi',
+        'Uji',
+      ]);
+
+      expect(find.byType(QfSurfaceCard), findsNWidgets(4));
+
+      QfSurfaceCard cardContaining(String text) {
+        final cardFinder = find.ancestor(
+          of: find.text(text),
+          matching: find.byType(QfSurfaceCard),
+        );
+        expect(cardFinder, findsOneWidget);
+        return tester.widget<QfSurfaceCard>(cardFinder);
+      }
+
+      final soundCard = cardContaining('Suara waktu sholat');
+      expect(cardContaining('Cara berbunyi'), same(soundCard));
+
+      final prayersCard = cardContaining('Subuh');
+      expect(cardContaining('Dzuhur'), same(prayersCard));
+      expect(cardContaining('Ashar'), same(prayersCard));
+      expect(cardContaining('Maghrib'), same(prayersCard));
+      expect(cardContaining('Isya'), same(prayersCard));
+
+      final playbackCard = cardContaining('Adzan penuh saat aplikasi terbuka');
+      expect(cardContaining('Pilihan muadzin'), same(playbackCard));
+      expect(cardContaining('Alarm tepat waktu'), same(playbackCard));
+
+      final testingCard = cardContaining('Uji notifikasi');
+      expect(cardContaining('Putar adzan sekarang'), same(testingCard));
+
+      expect(
+        <QfSurfaceCard>{
+          soundCard,
+          prayersCard,
+          playbackCard,
+          testingCard,
+        }.length,
+        4,
+      );
+
+      final pageContext = tester.element(find.byType(AdhanSettingsPage));
+      final edgeSoft = Theme.of(pageContext)
+          .extension<QurafyColors>()!
+          .edgeSoft;
+
+      void expectInnerDividers(QfSurfaceCard card, int expectedCount) {
+        final dividers = tester.widgetList<Divider>(
+          find.descendant(
+            of: find.byWidget(card),
+            matching: find.byType(Divider),
+          ),
+        );
+        expect(dividers.length, expectedCount);
+        for (final divider in dividers) {
+          expect(divider.thickness, 1.0);
+          expect(divider.height, 1.0);
+          expect(divider.color, edgeSoft);
+        }
+      }
+
+      expectInnerDividers(soundCard, 1);
+      expectInnerDividers(prayersCard, 4);
+      expectInnerDividers(playbackCard, 2);
+      expectInnerDividers(testingCard, 1);
+
+      final modeRow = find
+          .ancestor(
+            of: find.text('Cara berbunyi'),
+            matching: find.byType(InkWell),
+          )
+          .first;
+      expect(tester.getSize(modeRow).height, 62.0);
+
+      final subuhRow = find
+          .ancestor(of: find.text('Subuh'), matching: find.byType(InkWell))
+          .first;
+      expect(tester.getSize(subuhRow).height, 62.0);
     },
   );
 
@@ -405,9 +570,12 @@ void main() {
             .first;
         expect(tester.getSize(allowRow).height, greaterThanOrEqualTo(48.0));
 
-        await tester.scrollUntilVisible(find.text('Uji'), 250.0);
+        await tester.scrollUntilVisible(find.text('Uji notifikasi'), 250.0);
         final testRow = find
-            .ancestor(of: find.text('Uji'), matching: find.byType(InkWell))
+            .ancestor(
+              of: find.text('Uji notifikasi'),
+              matching: find.byType(InkWell),
+            )
             .first;
         expect(tester.getSize(testRow).height, greaterThanOrEqualTo(48.0));
       } finally {

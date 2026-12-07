@@ -16,10 +16,11 @@ import '../bloc/adhan_event.dart';
 import '../bloc/adhan_state.dart';
 import '../widgets/adhan_controls.dart';
 
-/// Pengaturan suara waktu sholat dengan bahasa visual daftar pengaturan sistem.
+/// Pengaturan suara waktu sholat memakai kartu Qurafy standar.
 ///
-/// Mengikuti pola `SettingsPage`: latar `paper`, kelompok datar `surface` tanpa
-/// bayangan, pemisah 1px `edgeSoft`, tiga skala tipografi token (`heading`,
+/// Mengikuti pola `SettingsPage`: latar `paper`, tiap kelompok dibungkus satu
+/// `QfSurfaceCard` (dengan `qfCardShadow` bawaan) yang didahului `QfSectionLabel`,
+/// pemisah internal 1px `edgeSoft`, tiga skala tipografi token (`heading`,
 /// `body`, `label`), dan satu warna aksen (`accent`) untuk kontrol aktif.
 class AdhanSettingsPage extends StatelessWidget {
   const AdhanSettingsPage({super.key});
@@ -140,7 +141,7 @@ class _AdhanSettingsView extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(
           QurafySpacing.space4,
-          QurafySpacing.space2,
+          QurafySpacing.space4,
           QurafySpacing.space4,
           QurafySpacing.space6,
         ),
@@ -152,7 +153,9 @@ class _AdhanSettingsView extends StatelessWidget {
             ),
             const SizedBox(height: QurafySpacing.space4),
           ],
-          _SettingsListGroup(
+          QfSectionLabel(l10n.prayerAdhanSoundSection),
+          const SizedBox(height: QurafySpacing.space1),
+          _AdhanSettingsGroup(
             children: [
               _SwitchSettingRow(
                 title: l10n.prayerAdhanStatusTitle,
@@ -198,8 +201,8 @@ class _AdhanSettingsView extends StatelessWidget {
             const SizedBox(height: QurafySpacing.space1),
             activeCountText,
           ],
-          const SizedBox(height: QurafySpacing.space2),
-          _SettingsListGroup(
+          const SizedBox(height: QurafySpacing.space1),
+          _AdhanSettingsGroup(
             children: [
               PrayerAlarmToggles(
                 settings: settings,
@@ -210,8 +213,8 @@ class _AdhanSettingsView extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space6),
           QfSectionLabel(l10n.prayerPlaybackSection),
-          const SizedBox(height: QurafySpacing.space2),
-          _SettingsListGroup(
+          const SizedBox(height: QurafySpacing.space1),
+          _AdhanSettingsGroup(
             children: [
               _SwitchSettingRow(
                 title: l10n.prayerFullAdhanInAppTitle,
@@ -286,8 +289,8 @@ class _AdhanSettingsView extends StatelessWidget {
                 ),
               ),
             ],
-            const SizedBox(height: QurafySpacing.space2),
-            _SettingsListGroup(
+            const SizedBox(height: QurafySpacing.space1),
+            _AdhanSettingsGroup(
               children: [
                 _ValueSettingRow(
                   title: l10n.prayerTestNotificationTitle,
@@ -460,19 +463,23 @@ class _AdhanSettingsView extends StatelessWidget {
   }
 }
 
-/// Kelompok baris pengaturan datar tanpa bayangan dengan pemisah 1px `edgeSoft`.
-class _SettingsListGroup extends StatelessWidget {
+/// Tinggi minimum satu baris pengaturan agar selaras dengan `SettingsItem`.
+const double _settingsRowMinHeight = 62.0;
+
+/// Kelompok baris pengaturan dalam satu `QfSurfaceCard` standar Qurafy.
+///
+/// Memakai permukaan, radius, border `edgeSoft`, dan `qfCardShadow` bawaan
+/// `QfSurfaceCard`, dengan garis pemisah 1px `edgeSoft` hanya di antara baris.
+class _AdhanSettingsGroup extends StatelessWidget {
   final List<Widget> children;
 
-  const _SettingsListGroup({required this.children});
+  const _AdhanSettingsGroup({required this.children});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
     return QfSurfaceCard(
-      shadow: const [],
-      border: Border.all(color: colors.edgeSoft, width: 1.0),
       child: Column(
         children: [
           for (var index = 0; index < children.length; index++) ...[
@@ -486,7 +493,7 @@ class _SettingsListGroup extends StatelessWidget {
   }
 }
 
-/// Baris sakelar bergaya pengaturan sistem dengan target sentuh minimal 48dp.
+/// Baris sakelar bergaya `SettingsItem` dengan target sentuh minimal 48dp.
 class _SwitchSettingRow extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -514,37 +521,39 @@ class _SwitchSettingRow extends StatelessWidget {
       excludeFromSemantics: true,
       onTap: onChanged != null ? () => onChanged!(!value) : null,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48.0),
+        constraints: const BoxConstraints(minHeight: _settingsRowMinHeight),
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: QurafySpacing.space4,
-            vertical: hasSubtitle ? QurafySpacing.space3 : QurafySpacing.space1,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space4),
           child: Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      title,
-                      style: typography.body.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: isEnabled ? colors.ink : colors.muted,
-                      ),
-                    ),
-                    if (hasSubtitle) ...[
-                      const SizedBox(height: QurafySpacing.space1),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: QurafySpacing.space3,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
                       Text(
-                        subtitle!,
-                        style: typography.label.copyWith(
-                          fontWeight: FontWeight.w400,
-                          color: colors.muted,
+                        title,
+                        style: typography.body.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: isEnabled ? colors.ink : colors.muted,
                         ),
                       ),
+                      if (hasSubtitle) ...[
+                        const SizedBox(height: QurafySpacing.space1),
+                        Text(
+                          subtitle!,
+                          style: typography.label.copyWith(
+                            fontWeight: FontWeight.w400,
+                            color: colors.muted,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
               const SizedBox(width: QurafySpacing.space3),
@@ -604,11 +613,11 @@ class _ValueSettingRow extends StatelessWidget {
     );
 
     final content = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48.0),
+      constraints: const BoxConstraints(minHeight: _settingsRowMinHeight),
       child: Padding(
-        padding: EdgeInsets.symmetric(
+        padding: const EdgeInsets.symmetric(
           horizontal: QurafySpacing.space4,
-          vertical: hasSubtitle ? QurafySpacing.space3 : QurafySpacing.space4,
+          vertical: QurafySpacing.space3,
         ),
         child: Row(
           children: [
@@ -702,7 +711,7 @@ class _SoundModePickerRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48.0),
+          constraints: const BoxConstraints(minHeight: _settingsRowMinHeight),
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: QurafySpacing.space4,
@@ -750,7 +759,7 @@ class _SoundModePickerRow extends StatelessWidget {
   }
 }
 
-/// Catatan sekali tampil datar dengan tombol tutup 48dp dan pengumuman pembaca layar.
+/// Catatan sekali tampil dalam kartu Qurafy standar dengan tombol tutup 48dp.
 class _NoticeRow extends StatelessWidget {
   final String message;
   final VoidCallback onDismiss;
@@ -765,8 +774,6 @@ class _NoticeRow extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       child: QfSurfaceCard(
-        shadow: const [],
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
         padding: const EdgeInsets.fromLTRB(
           QurafySpacing.space4,
           QurafySpacing.space2,

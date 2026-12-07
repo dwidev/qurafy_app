@@ -76,6 +76,9 @@ class PrayerAlarmToggles extends StatelessWidget {
   }
 }
 
+/// Tinggi minimum satu baris waktu sholat agar selaras dengan `SettingsItem`.
+const double _prayerRowMinHeight = 62.0;
+
 /// Satu baris sakelar waktu sholat dengan area sentuh penuh dan label pembaca layar.
 class _PrayerToggleRow extends StatelessWidget {
   final String label;
@@ -101,20 +104,22 @@ class _PrayerToggleRow extends StatelessWidget {
       excludeFromSemantics: true,
       onTap: onChanged != null ? () => onChanged!(!isActive) : null,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48.0),
+        constraints: const BoxConstraints(minHeight: _prayerRowMinHeight),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: QurafySpacing.space4,
-            vertical: QurafySpacing.space1,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space4),
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  label,
-                  style: typography.body.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: isEnabled ? colors.ink : colors.muted,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: QurafySpacing.space3,
+                  ),
+                  child: Text(
+                    label,
+                    style: typography.body.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: isEnabled ? colors.ink : colors.muted,
+                    ),
                   ),
                 ),
               ),
