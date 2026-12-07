@@ -46,6 +46,8 @@ class AdhanSettingsPage extends StatelessWidget {
         ),
         title: Text(
           l10n.prayerAdhanSettingsTitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: typography.heading.copyWith(
             fontWeight: FontWeight.w500,
             color: colors.ink,
@@ -235,7 +237,6 @@ class _AdhanSettingsView extends StatelessWidget {
               ),
               _ValueSettingRow(
                 title: l10n.prayerMuezzinTitle,
-                subtitle: l10n.prayerMuezzinMoreSoon,
                 value: l10n.prayerMuezzinDefaultName,
                 isLargeText: isLargeText,
               ),
@@ -302,7 +303,6 @@ class _AdhanSettingsView extends StatelessWidget {
                 ),
                 _ValueSettingRow(
                   title: l10n.prayerTestPlayTitle,
-                  subtitle: l10n.prayerTestPlaySubtitle,
                   value: l10n.prayerPlayAction,
                   emphasizeValue: true,
                   isLargeText: isLargeText,
@@ -316,7 +316,7 @@ class _AdhanSettingsView extends StatelessWidget {
     );
   }
 
-  /// Menampilkan pemilih mode bunyi (Adzan, Getar, Hening) bergaya daftar sistem.
+  /// Menampilkan pemilih mode suara (Adzan, Getar, Senyap) bergaya daftar sistem.
   void _showSoundModePicker(
     BuildContext context,
     AdhanBloc bloc,
@@ -361,6 +361,8 @@ class _AdhanSettingsView extends StatelessWidget {
                       Expanded(
                         child: Text(
                           l10n.prayerSoundModeSection,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: typography.body.copyWith(
                             fontWeight: FontWeight.w600,
                             color: colors.ink,
@@ -537,6 +539,8 @@ class _SwitchSettingRow extends StatelessWidget {
                     children: [
                       Text(
                         title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: typography.body.copyWith(
                           fontWeight: FontWeight.w500,
                           color: isEnabled ? colors.ink : colors.muted,
@@ -612,6 +616,10 @@ class _ValueSettingRow extends StatelessWidget {
       color: emphasizeValue ? colors.ink : colors.muted,
     );
 
+    final trailingChromeWidth =
+        QurafySpacing.space3 +
+        (onTap != null ? QurafySpacing.space2 + 16.0 : 0.0);
+
     final content = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: _settingsRowMinHeight),
       child: Padding(
@@ -619,60 +627,72 @@ class _ValueSettingRow extends StatelessWidget {
           horizontal: QurafySpacing.space4,
           vertical: QurafySpacing.space3,
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    title,
-                    style: typography.body.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: colors.ink,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final maxValueWidth =
+                ((constraints.maxWidth - trailingChromeWidth) * 0.56).clamp(
+                  0.0,
+                  double.infinity,
+                );
+
+            return Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: typography.body.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: colors.ink,
+                        ),
+                      ),
+                      if (hasSubtitle) ...[
+                        const SizedBox(height: QurafySpacing.space1),
+                        Text(
+                          subtitle!,
+                          style: typography.label.copyWith(
+                            fontWeight: FontWeight.w400,
+                            color: colors.muted,
+                          ),
+                        ),
+                      ],
+                      if (isLargeText) ...[
+                        const SizedBox(height: QurafySpacing.space1),
+                        Text(value, style: valueStyle),
+                      ],
+                    ],
+                  ),
+                ),
+                if (!isLargeText) ...[
+                  const SizedBox(width: QurafySpacing.space3),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: maxValueWidth),
+                    child: Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: valueStyle,
                     ),
                   ),
-                  if (hasSubtitle) ...[
-                    const SizedBox(height: QurafySpacing.space1),
-                    Text(
-                      subtitle!,
-                      style: typography.label.copyWith(
-                        fontWeight: FontWeight.w400,
-                        color: colors.muted,
-                      ),
-                    ),
-                  ],
-                  if (isLargeText) ...[
-                    const SizedBox(height: QurafySpacing.space1),
-                    Text(value, style: valueStyle),
-                  ],
                 ],
-              ),
-            ),
-            if (!isLargeText) ...[
-              const SizedBox(width: QurafySpacing.space3),
-              Flexible(
-                flex: 0,
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: valueStyle,
-                ),
-              ),
-            ],
-            if (onTap != null) ...[
-              const SizedBox(width: QurafySpacing.space2),
-              ExcludeSemantics(
-                child: Icon(
-                  LucideIcons.chevronRight,
-                  size: 16.0,
-                  color: colors.faint,
-                ),
-              ),
-            ],
-          ],
+                if (onTap != null) ...[
+                  const SizedBox(width: QurafySpacing.space2),
+                  ExcludeSemantics(
+                    child: Icon(
+                      LucideIcons.chevronRight,
+                      size: 16.0,
+                      color: colors.faint,
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );
@@ -685,7 +705,7 @@ class _ValueSettingRow extends StatelessWidget {
   }
 }
 
-/// Satu opsi dalam pemilih mode bunyi dengan tanda centang aksen saat terpilih.
+/// Satu opsi dalam pemilih mode suara dengan tanda centang aksen saat terpilih.
 class _SoundModePickerRow extends StatelessWidget {
   final String title;
   final String description;
@@ -725,6 +745,8 @@ class _SoundModePickerRow extends StatelessWidget {
                     children: [
                       Text(
                         title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: typography.body.copyWith(
                           fontWeight: FontWeight.w500,
                           color: colors.ink,

@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -20,14 +24,69 @@ import '../../../../helpers/test_locale_cubit.dart';
 
 class MockAdhanBloc extends Mock implements AdhanBloc {}
 
+/// Memuat font sans-serif proporsional dari SDK Flutter agar pengukuran
+/// overflow teks di uji widget mencerminkan lebar huruf nyata, bukan kotak Ahem.
+Future<bool> _loadProportionalTestFont() async {
+  Directory current = File(Platform.resolvedExecutable).parent;
+  Directory? fontsDir;
+  for (var depth = 0; depth < 8; depth++) {
+    final direct = Directory('${current.path}/material_fonts');
+    if (direct.existsSync()) {
+      fontsDir = direct;
+      break;
+    }
+    final nested = Directory(
+      '${current.path}/bin/cache/artifacts/material_fonts',
+    );
+    if (nested.existsSync()) {
+      fontsDir = nested;
+      break;
+    }
+    final parent = current.parent;
+    if (parent.path == current.path) break;
+    current = parent;
+  }
+  final flutterRoot = Platform.environment['FLUTTER_ROOT'];
+  if (fontsDir == null && flutterRoot != null && flutterRoot.isNotEmpty) {
+    final envDir = Directory('$flutterRoot/bin/cache/artifacts/material_fonts');
+    if (envDir.existsSync()) {
+      fontsDir = envDir;
+    }
+  }
+  if (fontsDir == null) return false;
+
+  final regular = File('${fontsDir.path}/Roboto-Regular.ttf');
+  final medium = File('${fontsDir.path}/Roboto-Medium.ttf');
+  if (!regular.existsSync() || !medium.existsSync()) return false;
+
+  final loader = FontLoader('Inter')
+    ..addFont(
+      Future.value(
+        ByteData.sublistView(Uint8List.fromList(regular.readAsBytesSync())),
+      ),
+    )
+    ..addFont(
+      Future.value(
+        ByteData.sublistView(Uint8List.fromList(medium.readAsBytesSync())),
+      ),
+    );
+  await loader.load();
+  return true;
+}
+
 void main() {
   setUpAll(() {
     registerFallbackValue(const AdhanNoticeDismissed());
   });
 
-  Widget wrap(AdhanBloc bloc, {bool dark = false, double textScale = 1.0}) {
+  Widget wrap(
+    AdhanBloc bloc, {
+    bool dark = false,
+    double textScale = 1.0,
+    Locale locale = const Locale('id'),
+  }) {
     return MaterialApp(
-      locale: const Locale('id'),
+      locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: dark ? QurafyTheme.dark : QurafyTheme.light,
@@ -59,13 +118,16 @@ void main() {
     bool dark = false,
     Size physicalSize = const Size(1170, 2532),
     double textScale = 1.0,
+    Locale locale = const Locale('id'),
   }) async {
     tester.view.physicalSize = physicalSize;
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(wrap(bloc, dark: dark, textScale: textScale));
+    await tester.pumpWidget(
+      wrap(bloc, dark: dark, textScale: textScale, locale: locale),
+    );
     await tester.pump();
   }
 
@@ -92,18 +154,24 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(QfSectionLabel),
+          matching: find.text('Umum'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(QfSurfaceCard),
           matching: find.text('Suara adzan'),
         ),
         findsOneWidget,
       );
-      expect(find.text('Suara waktu sholat'), findsOneWidget);
-      expect(find.text('Cara berbunyi'), findsOneWidget);
+      expect(find.text('Mode suara'), findsOneWidget);
       expect(find.text('Adzan'), findsOneWidget);
-      expect(find.text('5 dari 5 aktif'), findsOneWidget);
+      expect(find.text('5/5 aktif'), findsOneWidget);
       expect(find.text('Subuh'), findsOneWidget);
       expect(find.text('Isya'), findsOneWidget);
       final attributionFinder = find.text(
-        'Audio adzan: Nasser al-Qatami, domain publik.',
+        'Suara adzan: Nasser al-Qatami, domain publik.',
       );
       await tester.scrollUntilVisible(attributionFinder, 250.0);
       expect(attributionFinder, findsOneWidget);
@@ -122,10 +190,10 @@ void main() {
       );
       await pumpPage(tester, bloc);
 
-      expect(find.text('Cara berbunyi'), findsNothing);
-      expect(find.text('0 dari 5 aktif'), findsOneWidget);
+      expect(find.text('Mode suara'), findsNothing);
+      expect(find.text('0/5 aktif'), findsOneWidget);
       expect(
-        find.text('Nyalakan suara waktu sholat di atas untuk memilih waktu.'),
+        find.text('Aktifkan suara adzan untuk memilih waktu.'),
         findsOneWidget,
       );
 
@@ -159,7 +227,7 @@ void main() {
     expect(event.settings.enabled, isFalse);
   });
 
-  testWidgets('memilih mode bunyi lewat picker mengirim AdhanSettingsChanged', (
+  testWidgets('memilih mode suara lewat picker mengirim AdhanSettingsChanged', (
     tester,
   ) async {
     final bloc = stubBloc(
@@ -170,11 +238,11 @@ void main() {
     );
     await pumpPage(tester, bloc);
 
-    await tester.tap(find.text('Cara berbunyi'));
+    await tester.tap(find.text('Mode suara'));
     await tester.pumpAndSettle();
 
     expect(find.text('Getar'), findsOneWidget);
-    expect(find.text('Hening'), findsOneWidget);
+    expect(find.text('Senyap'), findsOneWidget);
 
     await tester.tap(find.text('Getar'));
     await tester.pumpAndSettle();
@@ -225,8 +293,9 @@ void main() {
       );
       await pumpPage(tester, bloc);
 
-      final fullAdhanTitle = find.text('Adzan penuh saat aplikasi terbuka');
+      final fullAdhanTitle = find.text('Adzan penuh');
       await tester.scrollUntilVisible(fullAdhanTitle, 250.0);
+      expect(find.text('Saat aplikasi terbuka'), findsOneWidget);
       await tester.tap(fullAdhanTitle);
       await tester.pump();
 
@@ -237,9 +306,8 @@ void main() {
               as AdhanSettingsChanged;
       expect(fullAdhanEvent.settings.playFullAdhanInApp, isFalse);
 
-      await tester.scrollUntilVisible(find.text('Pilihan muadzin'), 250.0);
+      await tester.scrollUntilVisible(find.text('Muadzin'), 250.0);
       expect(find.text('Nasser al-Qatami'), findsOneWidget);
-      expect(find.text('Pilihan lain segera hadir'), findsOneWidget);
       expect(find.byType(QfComingSoonBadge), findsNothing);
 
       final allowRow = find.text('Izinkan');
@@ -271,8 +339,9 @@ void main() {
       await tester.pump();
       verify(() => bloc.add(any(that: isA<AdhanTestScheduled>()))).called(1);
 
-      final testPlayRow = find.text('Putar');
+      final testPlayRow = find.text('Uji suara');
       await tester.scrollUntilVisible(testPlayRow, 250.0);
+      expect(find.text('Putar'), findsOneWidget);
       await tester.tap(testPlayRow);
       await tester.pump();
       verify(() => bloc.add(any(that: isA<AdhanTestPlayRequested>())))
@@ -299,10 +368,16 @@ void main() {
         textScale: 2.0,
       );
 
-      expect(find.text('Suara waktu sholat'), findsOneWidget);
-      await tester.tap(find.text('Cara berbunyi'));
+      expect(
+        find.descendant(
+          of: find.byType(QfSurfaceCard),
+          matching: find.text('Suara adzan'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Mode suara'));
       await tester.pumpAndSettle();
-      expect(find.text('Hening'), findsOneWidget);
+      expect(find.text('Senyap'), findsOneWidget);
       await tester.tap(find.byTooltip('Tutup').last);
       await tester.pumpAndSettle();
 
@@ -429,26 +504,24 @@ void main() {
           .widgetList<QfSectionLabel>(find.byType(QfSectionLabel))
           .map((label) => label.text)
           .toList();
-      expect(sectionLabels, <String>[
-        'Suara adzan',
-        'Waktu yang diingatkan',
-        'Putar di aplikasi',
-        'Uji',
-      ]);
+      expect(sectionLabels, <String>['Umum', 'Waktu', 'Pemutaran', 'Uji']);
 
       expect(find.byType(QfSurfaceCard), findsNWidgets(4));
 
       QfSurfaceCard cardContaining(String text) {
         final cardFinder = find.ancestor(
-          of: find.text(text),
+          of: find.descendant(
+            of: find.byType(QfSurfaceCard),
+            matching: find.text(text),
+          ),
           matching: find.byType(QfSurfaceCard),
         );
         expect(cardFinder, findsOneWidget);
         return tester.widget<QfSurfaceCard>(cardFinder);
       }
 
-      final soundCard = cardContaining('Suara waktu sholat');
-      expect(cardContaining('Cara berbunyi'), same(soundCard));
+      final soundCard = cardContaining('Suara adzan');
+      expect(cardContaining('Mode suara'), same(soundCard));
 
       final prayersCard = cardContaining('Subuh');
       expect(cardContaining('Dzuhur'), same(prayersCard));
@@ -456,12 +529,12 @@ void main() {
       expect(cardContaining('Maghrib'), same(prayersCard));
       expect(cardContaining('Isya'), same(prayersCard));
 
-      final playbackCard = cardContaining('Adzan penuh saat aplikasi terbuka');
-      expect(cardContaining('Pilihan muadzin'), same(playbackCard));
-      expect(cardContaining('Alarm tepat waktu'), same(playbackCard));
+      final playbackCard = cardContaining('Adzan penuh');
+      expect(cardContaining('Muadzin'), same(playbackCard));
+      expect(cardContaining('Alarm tepat'), same(playbackCard));
 
       final testingCard = cardContaining('Uji notifikasi');
-      expect(cardContaining('Putar adzan sekarang'), same(testingCard));
+      expect(cardContaining('Uji suara'), same(testingCard));
 
       expect(
         <QfSurfaceCard>{
@@ -499,10 +572,7 @@ void main() {
       expectInnerDividers(testingCard, 1);
 
       final modeRow = find
-          .ancestor(
-            of: find.text('Cara berbunyi'),
-            matching: find.byType(InkWell),
-          )
+          .ancestor(of: find.text('Mode suara'), matching: find.byType(InkWell))
           .first;
       expect(tester.getSize(modeRow).height, 62.0);
 
@@ -510,6 +580,11 @@ void main() {
           .ancestor(of: find.text('Subuh'), matching: find.byType(InkWell))
           .first;
       expect(tester.getSize(subuhRow).height, 62.0);
+
+      final testSoundRow = find
+          .ancestor(of: find.text('Uji suara'), matching: find.byType(InkWell))
+          .first;
+      expect(tester.getSize(testSoundRow).height, 62.0);
     },
   );
 
@@ -531,10 +606,7 @@ void main() {
           ),
         );
 
-        expect(
-          find.bySemanticsLabel('Aktifkan suara waktu sholat'),
-          findsOneWidget,
-        );
+        expect(find.bySemanticsLabel('Aktifkan suara adzan'), findsOneWidget);
 
         final closeSize = tester.getSize(find.byTooltip('Tutup'));
         expect(closeSize.width, greaterThanOrEqualTo(48.0));
@@ -546,7 +618,7 @@ void main() {
 
         final modeRow = find
             .ancestor(
-              of: find.text('Cara berbunyi'),
+              of: find.text('Mode suara'),
               matching: find.byType(InkWell),
             )
             .first;
@@ -555,10 +627,7 @@ void main() {
         await tester.scrollUntilVisible(find.text('Subuh'), 200.0);
         expect(find.bySemanticsLabel('Pengingat waktu Subuh'), findsOneWidget);
 
-        await tester.scrollUntilVisible(
-          find.text('Adzan penuh saat aplikasi terbuka'),
-          250.0,
-        );
+        await tester.scrollUntilVisible(find.text('Adzan penuh'), 250.0);
         expect(
           find.bySemanticsLabel('Putar adzan penuh saat aplikasi terbuka'),
           findsOneWidget,
@@ -580,6 +649,210 @@ void main() {
         expect(tester.getSize(testRow).height, greaterThanOrEqualTo(48.0));
       } finally {
         semantics.dispose();
+      }
+    },
+  );
+
+  testWidgets(
+    'label utama muat satu baris tanpa elipsis atau overflow di lebar 320dp dengan textScaler 1.3',
+    (tester) async {
+      final hasRealFont = await _loadProportionalTestFont();
+      expect(
+        hasRealFont,
+        isTrue,
+        reason: 'font proporsional dari SDK Flutter harus tersedia',
+      );
+
+      void expectSingleLineIntact(Finder finder, String name) {
+        expect(finder, findsOneWidget, reason: '$name harus tampil');
+        final text = tester.widget<Text>(finder);
+        expect(text.maxLines, 1, reason: '$name wajib maxLines: 1');
+        expect(
+          text.overflow,
+          TextOverflow.ellipsis,
+          reason: '$name wajib TextOverflow.ellipsis',
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: finder, matching: find.byType(RichText)),
+        );
+        expect(
+          paragraph.didExceedMaxLines,
+          isFalse,
+          reason: '$name tidak boleh terpotong elipsis di 320dp 1.3x',
+        );
+        final painter = TextPainter(
+          text: paragraph.text,
+          textDirection: paragraph.textDirection,
+          textScaler: paragraph.textScaler,
+        )..layout(maxWidth: paragraph.constraints.maxWidth);
+        expect(
+          painter.computeLineMetrics().length,
+          1,
+          reason: '$name tidak boleh membungkus dua baris',
+        );
+      }
+
+      void expectSectionSingleLine(String label) {
+        final sectionFinder = find.descendant(
+          of: find.byType(QfSectionLabel),
+          matching: find.text(label),
+        );
+        expect(
+          sectionFinder,
+          findsOneWidget,
+          reason: 'seksi $label harus tampil',
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: sectionFinder, matching: find.byType(RichText)),
+        );
+        final painter = TextPainter(
+          text: paragraph.text,
+          textDirection: paragraph.textDirection,
+          textScaler: paragraph.textScaler,
+        )..layout(maxWidth: paragraph.constraints.maxWidth);
+        expect(
+          painter.computeLineMetrics().length,
+          1,
+          reason: 'seksi $label tidak boleh membungkus dua baris',
+        );
+      }
+
+      final cases = <(Locale, Map<String, List<String>>)>[
+        (
+          const Locale('id'),
+          <String, List<String>>{
+            'appBar': <String>['Suara adzan'],
+            'sections': <String>['Umum', 'Waktu', 'Pemutaran', 'Uji'],
+            'rows': <String>[
+              'Suara adzan',
+              'Mode suara',
+              'Subuh',
+              'Dzuhur',
+              'Ashar',
+              'Maghrib',
+              'Isya',
+              'Adzan penuh',
+              'Muadzin',
+              'Alarm tepat',
+              'Uji notifikasi',
+              'Uji suara',
+            ],
+            'pickerTrigger': <String>['Mode suara'],
+            'pickerLabels': <String>['Mode suara', 'Adzan', 'Getar', 'Senyap'],
+            'values': <String>[
+              'Adzan',
+              'Nasser al-Qatami',
+              'Izinkan',
+              'Uji',
+              'Putar',
+            ],
+            'closeTooltip': <String>['Tutup'],
+          },
+        ),
+        (
+          const Locale('en'),
+          <String, List<String>>{
+            'appBar': <String>['Adhan sound'],
+            'sections': <String>['General', 'Times', 'Playback', 'Test'],
+            'rows': <String>[
+              'Adhan sound',
+              'Sound mode',
+              'Fajr',
+              'Dhuhr',
+              'Asr',
+              'Maghrib',
+              'Isha',
+              'Full adhan',
+              'Muezzin',
+              'Exact alarm',
+              'Test notification',
+              'Test sound',
+            ],
+            'pickerTrigger': <String>['Sound mode'],
+            'pickerLabels': <String>[
+              'Sound mode',
+              'Adhan',
+              'Vibrate',
+              'Silent',
+            ],
+            'values': <String>[
+              'Adhan',
+              'Nasser al-Qatami',
+              'Allow',
+              'Test',
+              'Play',
+            ],
+            'closeTooltip': <String>['Close'],
+          },
+        ),
+      ];
+
+      for (final (locale, labels) in cases) {
+        await pumpPage(
+          tester,
+          stubBloc(
+            const AdhanState(
+              isLoading: false,
+              audioAvailable: true,
+              needsExactAlarm: true,
+              settings: AdhanSettings(enabled: true),
+            ),
+          ),
+          physicalSize: const Size(960, 4800),
+          textScale: 1.3,
+          locale: locale,
+        );
+
+        expect(tester.takeException(), isNull);
+
+        expectSingleLineIntact(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text(labels['appBar']!.single),
+          ),
+          'AppBar (${locale.languageCode})',
+        );
+
+        for (final section in labels['sections']!) {
+          expectSectionSingleLine(section);
+        }
+
+        for (final row in labels['rows']!) {
+          expectSingleLineIntact(
+            find.descendant(
+              of: find.byType(QfSurfaceCard),
+              matching: find.text(row),
+            ),
+            'Row "$row" (${locale.languageCode})',
+          );
+        }
+
+        for (final value in labels['values']!) {
+          expectSingleLineIntact(
+            find.descendant(
+              of: find.byType(QfSurfaceCard),
+              matching: find.text(value),
+            ),
+            'Value "$value" (${locale.languageCode})',
+          );
+        }
+
+        await tester.tap(find.text(labels['pickerTrigger']!.single));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        for (final option in labels['pickerLabels']!) {
+          expectSingleLineIntact(
+            find.descendant(
+              of: find.byType(BottomSheet),
+              matching: find.text(option),
+            ),
+            'Picker "$option" (${locale.languageCode})',
+          );
+        }
+
+        await tester.tap(find.byTooltip(labels['closeTooltip']!.single));
+        await tester.pumpAndSettle();
       }
     },
   );
