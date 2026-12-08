@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
@@ -16,6 +19,7 @@ import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_gat
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 
+import '../../../../helpers/test_locale_cubit.dart';
 import '../../../../support/localized_test_app.dart';
 import '../../../subscription/helpers/entitlement_test_helpers.dart';
 
@@ -35,6 +39,17 @@ class _FakeOnboardingGateCubit extends Cubit<OnboardingGateState>
   Future<void> complete() async {}
 }
 
+/// Server yang tidak pernah menjawab — menguji batas tunggu gerbang promo.
+class _HangingEntitlementRepository extends FakeEntitlementRepository {
+  final Completer<void> _never = Completer<void>();
+
+  @override
+  Future<Entitlement> getEntitlements() async {
+    await _never.future;
+    return super.getEntitlements();
+  }
+}
+
 void main() {
   late MockAuthBloc authBloc;
   late _FakeOnboardingGateCubit gateCubit;
@@ -46,11 +61,15 @@ void main() {
 
     gateCubit = _FakeOnboardingGateCubit();
     getIt.registerFactory<OnboardingGateCubit>(() => gateCubit);
+    getIt.registerFactory<LocaleCubit>(buildTestLocaleCubit);
   });
 
   tearDown(() async {
     if (getIt.isRegistered<OnboardingGateCubit>()) {
       getIt.unregister<OnboardingGateCubit>();
+    }
+    if (getIt.isRegistered<LocaleCubit>()) {
+      getIt.unregister<LocaleCubit>();
     }
     if (getIt.isRegistered<EntitlementCubit>()) {
       getIt.unregister<EntitlementCubit>();
@@ -59,9 +78,12 @@ void main() {
 
   /// Mendaftarkan [EntitlementCubit] nyata di DI. Status dimulai sebagai
   /// [EntitlementInitial] sampai test memanggil `start()`.
-  EntitlementCubit registerEntitlement(Entitlement entitlement) {
+  EntitlementCubit registerEntitlement(
+    Entitlement entitlement, {
+    FakeEntitlementRepository? repository,
+  }) {
     final cubit = buildEntitlementCubit(
-      FakeEntitlementRepository(entitlement: entitlement),
+      repository ?? FakeEntitlementRepository(entitlement: entitlement),
     );
     getIt.registerFactory<EntitlementCubit>(() => cubit);
     return cubit;
@@ -129,7 +151,7 @@ void main() {
     expect(find.text('HALAMAN_BERANDA'), findsNothing);
   });
 
-  testWidgets('status belum pasti (Initial) tidak membuka promo', (
+  testWidgets('status belum pasti (Initial) lalu Gratis: promo tampil', (
     tester,
   ) async {
     registerEntitlement(freeEntitlement); // sengaja tanpa start()
@@ -137,6 +159,44 @@ void main() {
     await tester.pumpWidget(appWithRouter(buildRouter()));
     await tester.pump();
     await completeLogin(tester);
+
+    expect(find.text('HALAMAN_PROMO'), findsOneWidget);
+    expect(find.text('HALAMAN_BERANDA'), findsNothing);
+  });
+
+  testWidgets(
+    'status belum pasti (Initial) lalu Pro: beranda, promo dilewati',
+    (tester) async {
+      registerEntitlement(proEntitlement); // sengaja tanpa start()
+
+      await tester.pumpWidget(appWithRouter(buildRouter()));
+      await tester.pump();
+      await completeLogin(tester);
+
+      expect(find.text('HALAMAN_BERANDA'), findsOneWidget);
+      expect(find.text('HALAMAN_PROMO'), findsNothing);
+    },
+  );
+
+  testWidgets('status tetap belum pasti: beranda setelah batas tunggu', (
+    tester,
+  ) async {
+    registerEntitlement(
+      freeEntitlement,
+      repository: _HangingEntitlementRepository(),
+    );
+
+    await tester.pumpWidget(appWithRouter(buildRouter()));
+    await tester.pump();
+    await gateCubit.resolve();
+    await tester.pump();
+    // Masih menunggu, navigasi belum diputuskan.
+    await tester.pump(const Duration(milliseconds: 500));
+    // Lewat 1200 ms: jatuh ke beranda tanpa menggantung.
+    await tester.pump(const Duration(milliseconds: 800));
+    // Navigasi terjadi tepat saat batas tunggu lewat; satu frame lagi untuk
+    // membangun tujuan berikutnya.
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('HALAMAN_BERANDA'), findsOneWidget);
     expect(find.text('HALAMAN_PROMO'), findsNothing);

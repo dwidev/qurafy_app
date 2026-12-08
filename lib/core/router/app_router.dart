@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 
 import '../di/injection.dart';
+import '../localization/locale_cubit.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
@@ -280,8 +281,14 @@ class AppRouter {
       GoRoute(
         path: locationPermissionPath,
         builder: (context, state) => LocationPermissionPage(
-          onDone: () =>
-              context.go(destinationAfterAuth(getIt<EntitlementCubit>().state)),
+          onDone: () async {
+            final entitlement = await resolvedEntitlementForPromotion(
+              getIt<EntitlementCubit>(),
+              language: getIt<LocaleCubit>().state.code,
+            );
+            if (!context.mounted) return;
+            context.go(AppRouter.destinationAfterAuth(entitlement));
+          },
         ),
       ),
       GoRoute(path: loginPath, builder: (context, state) => const LoginPage()),
