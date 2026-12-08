@@ -26,6 +26,13 @@ class FakeSubscriptionRepository implements SubscriptionRepository {
   Future<List<SubscriptionPlan>> getPlans() async => plans;
 
   @override
+  Future<Entitlement> verifyPurchase({
+    required String productId,
+    required String purchaseToken,
+    String? transactionId,
+  }) async => throw UnimplementedError('tidak dipakai di test ini');
+
+  @override
   Future<CachedEntitlement?> readCachedEntitlements(String userId) async =>
       cache[userId];
 

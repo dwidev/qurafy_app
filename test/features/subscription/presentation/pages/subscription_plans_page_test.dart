@@ -11,11 +11,14 @@ import 'package:qurafy_app/features/subscription/domain/entities/subscription_pl
 import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/get_subscription_plans_use_case.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/subscription_plans_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/pages/subscription_plans_page.dart';
 import 'package:qurafy_app/features/subscription/presentation/widgets/plan_price_placeholder.dart';
+import 'package:qurafy_app/features/subscription/domain/usecases/verify_purchase_use_case.dart';
 
 import '../../helpers/entitlement_test_helpers.dart';
+import '../../helpers/fake_billing_service.dart';
 import '../../../../helpers/test_locale_cubit.dart';
 
 /// Repository palsu untuk menguji katalog dan entitlement tanpa jaringan.
@@ -39,6 +42,13 @@ class _FakeRepository implements SubscriptionRepository {
   @override
   Future<Entitlement> getEntitlements() async =>
       entitlement ?? Entitlement.free;
+
+  @override
+  Future<Entitlement> verifyPurchase({
+    required String productId,
+    required String purchaseToken,
+    String? transactionId,
+  }) async => throw UnimplementedError('tidak dipakai di test ini');
 
   @override
   Future<CachedEntitlement?> readCachedEntitlements(String userId) async =>
@@ -110,15 +120,23 @@ Future<_FakeRepository> _pump(
   );
   final entitlementCubit = buildEntitlementCubit(repository)
     ..start(language: 'id');
+  final purchaseCubit = PurchaseCubit(
+    FakeBillingService(),
+    VerifyPurchaseUseCase(repository),
+  );
 
   getIt.registerFactory<SubscriptionPlansCubit>(() => plansCubit);
   getIt.registerFactory<EntitlementCubit>(() => entitlementCubit);
+  getIt.registerFactory<PurchaseCubit>(() => purchaseCubit);
   addTearDown(() {
     if (getIt.isRegistered<SubscriptionPlansCubit>()) {
       getIt.unregister<SubscriptionPlansCubit>();
     }
     if (getIt.isRegistered<EntitlementCubit>()) {
       getIt.unregister<EntitlementCubit>();
+    }
+    if (getIt.isRegistered<PurchaseCubit>()) {
+      getIt.unregister<PurchaseCubit>();
     }
   });
 

@@ -27,6 +27,19 @@ class SubscriptionRepositoryImpl implements SubscriptionRepository {
     return _remoteDataSource.getPlans();
   }
 
+  @override
+  Future<Entitlement> verifyPurchase({
+    required String productId,
+    required String purchaseToken,
+    String? transactionId,
+  }) {
+    return _remoteDataSource.verifyPurchase(
+      productId: productId,
+      purchaseToken: purchaseToken,
+      transactionId: transactionId,
+    );
+  }
+
   /// Cache tersimpan milik [userId], atau `null` bila belum ada.
   ///
   /// Kelayakan Pro dipangkas pada `expiresAt` di dalam [CachedEntitlements.

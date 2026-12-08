@@ -1,0 +1,64 @@
+import 'dart:async';
+
+import 'package:qurafy_app/features/subscription/data/datasources/billing_service.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/billing_product.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/billing_purchase.dart';
+
+/// Toko palsu: tidak ada SDK, tidak ada jaringan.
+class FakeBillingService implements BillingService {
+  final _controller = StreamController<BillingPurchase>.broadcast();
+
+  bool available = true;
+  bool startCalled = false;
+
+  List<BillingProduct> products = const [];
+  final List<String> buyCalls = [];
+
+  Object? buyError;
+  Object? restoreError;
+
+  int restoreCalls = 0;
+
+  /// Pembelian yang dikirim ke stream saat `restorePurchases` dipanggil.
+  List<BillingPurchase> restoredPurchases = const [];
+
+  @override
+  Stream<BillingPurchase> get purchaseStream => _controller.stream;
+
+  @override
+  Future<bool> isAvailable() async => available;
+
+  @override
+  Future<void> start() async {
+    startCalled = true;
+  }
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<List<BillingProduct>> queryProducts(Set<String> productIds) async =>
+      products.where((p) => productIds.contains(p.productId)).toList();
+
+  @override
+  Future<bool> buySubscription(String productId) async {
+    buyCalls.add(productId);
+    final error = buyError;
+    if (error != null) throw error;
+    return true;
+  }
+
+  @override
+  Future<void> restorePurchases() async {
+    restoreCalls++;
+    final error = restoreError;
+    if (error != null) throw error;
+    for (final purchase in restoredPurchases) {
+      _controller.add(purchase);
+    }
+  }
+
+  void emit(BillingPurchase purchase) => _controller.add(purchase);
+
+  Future<void> dispose() => _controller.close();
+}

@@ -1,0 +1,38 @@
+import 'package:equatable/equatable.dart';
+
+/// Tahapan alur pembelian yang terlihat oleh UI.
+///
+/// `pending` dan `canceled` tidak ada di daftar inti tetapi dibutuhkan layar
+/// untuk memberi tahu pengguna; keduanya bukan kegagalan.
+enum PurchaseStatus {
+  idle,
+  loading,
+  purchasing,
+  pending,
+  verifying,
+  success,
+  canceled,
+
+  /// Restore selesai tanpa satu pun pembelian yang bisa diverifikasi.
+  restoredNothing,
+  error,
+}
+
+class PurchaseState extends Equatable {
+  final PurchaseStatus status;
+
+  /// Pesan dari server/toko; bisa kosong bila kegagalan terjadi di klien.
+  final String message;
+
+  const PurchaseState({this.status = PurchaseStatus.idle, this.message = ''});
+
+  /// Benar selama alur berjalan — dipakai untuk menonaktifkan CTA.
+  bool get isBusy =>
+      status == PurchaseStatus.loading ||
+      status == PurchaseStatus.purchasing ||
+      status == PurchaseStatus.pending ||
+      status == PurchaseStatus.verifying;
+
+  @override
+  List<Object?> get props => [status, message];
+}

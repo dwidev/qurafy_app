@@ -9,6 +9,14 @@ abstract class SubscriptionRemoteDataSource {
   Future<EntitlementsModel> getEntitlements();
 
   Future<List<SubscriptionPlanModel>> getPlans();
+
+  /// Memverifikasi bukti pembelian Play Store (§9.1.4) dan mengembalikan
+  /// entitlement terbaru.
+  Future<EntitlementsModel> verifyPurchase({
+    required String productId,
+    required String purchaseToken,
+    String? transactionId,
+  });
 }
 
 @LazySingleton(as: SubscriptionRemoteDataSource)
@@ -46,5 +54,28 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
         .whereType<Map<String, dynamic>>()
         .map(SubscriptionPlanModel.fromJson)
         .toList();
+  }
+
+  /// `transactionId` hanya dikirim bila ada; server memakainya untuk
+  /// idempotensi, sedangkan `purchaseToken` tetap wajib.
+  @override
+  Future<EntitlementsModel> verifyPurchase({
+    required String productId,
+    required String purchaseToken,
+    String? transactionId,
+  }) async {
+    final response = await _client.post(
+      ApiEndpoints.subscriptionVerify,
+      data: {
+        'provider': 'play_store',
+        'productId': productId,
+        'purchaseToken': purchaseToken,
+        if (transactionId != null && transactionId.isNotEmpty)
+          'transactionId': transactionId,
+      },
+    );
+    final raw = response.data as Map<String, dynamic>;
+    final data = raw['data'] as Map<String, dynamic>? ?? raw;
+    return EntitlementsModel.fromJson(data);
   }
 }

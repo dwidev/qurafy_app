@@ -2495,6 +2495,10 @@
   },
   "subFreeSummary": "Mushaf text, translation, qari audio, and one active khatam plan.",
   "subFreeTierPill": "Basic",
+  "subFreeTrialBadge": "Free trial",
+  "@subFreeTrialBadge": {
+    "description": "Badge on a plan card when the Play Store offer has a zero-price pricing phase."
+  },
   "subGoToHomeCta": "Go to Home",
   "subGridAnalytics": "Reading analytics",
   "subGridBackgroundAudio": "Background audio",
@@ -2590,6 +2594,18 @@
   "subPromoPlansLoadFailed": "Couldn't load plans",
   "subPromoReviewsHeading": "Stories from Qurafy readers",
   "subPromoSubheadline": "Open a full reading management space without changing the free mushaf reading and daily schedule.",
+  "subPurchaseCanceled": "Purchase canceled.",
+  "@subPurchaseCanceled": {
+    "description": "Snackbar after the user dismisses the Play Store purchase sheet."
+  },
+  "subPurchasePending": "Payment is pending. Pro activates once Google Play finishes processing.",
+  "@subPurchasePending": {
+    "description": "Snackbar when Play Store reports a pending purchase (e.g. cash payment)."
+  },
+  "subStoreUnavailable": "The store is not available right now. Try again later.",
+  "@subStoreUnavailable": {
+    "description": "Shown when the plan has no store SKU or store products could not be loaded."
+  },
   "subRedeemComingSoon": "Code \"{code}\" redemption in the app is coming soon. Account status will be rechecked.",
   "@subRedeemComingSoon": {
     "placeholders": {
