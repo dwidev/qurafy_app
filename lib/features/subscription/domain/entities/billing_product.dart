@@ -13,12 +13,19 @@ class BillingProduct extends Equatable {
   /// Benar bila produk punya offer dengan fase harga 0 (masa uji coba).
   final bool hasFreeTrial;
 
+  /// `offerToken` dari offer yang dipilih saat katalog dimuat.
+  ///
+  /// Play menolak `launchBillingFlow` untuk langganan tanpa token ini, jadi
+  /// token dibawa bersama produk dan dipakai apa adanya saat membeli.
+  final String? offerToken;
+
   const BillingProduct({
     required this.productId,
     required this.price,
     this.hasFreeTrial = false,
+    this.offerToken,
   });
 
   @override
-  List<Object?> get props => [productId, price, hasFreeTrial];
+  List<Object?> get props => [productId, price, hasFreeTrial, offerToken];
 }

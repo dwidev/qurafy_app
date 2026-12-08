@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../domain/entities/billing_product.dart';
@@ -17,6 +18,11 @@ class BillingException implements Exception {
   @override
   String toString() => 'BillingException($message)';
 }
+
+typedef LaunchPurchase = Future<bool> Function(PurchaseParam param);
+typedef QueryProductDetails = Future<ProductDetailsResponse> Function(
+  Set<String> productIds,
+);
 
 /// Abstraksi Google Play Billing / StoreKit.
 ///
@@ -48,11 +54,30 @@ abstract class BillingService {
 class PlayBillingService implements BillingService {
   /// Backend meng-acknowledge pembelian lewat Play Developer API, jadi klien
   /// **tidak** memanggil `completePurchase`.
-  final InAppPurchase _iap = InAppPurchase.instance;
+  final InAppPurchase? _inAppPurchase;
+
+  InAppPurchase get _iap => _inAppPurchase ?? InAppPurchase.instance;
+
+  /// Batas peluncuran alur pembelian. Bisa diganti di test supaya
+  /// `PurchaseParam` yang dikirim bisa diperiksa tanpa toko.
+  final LaunchPurchase? launchPurchase;
+
+  /// Batas kueri katalog, bisa diganti di test tanpa plugin.
+  final QueryProductDetails? queryProductDetails;
 
   final _controller = StreamController<BillingPurchase>.broadcast();
+
+  /// Detail yang dipakai `launchBillingFlow`, sudah berpasangan dengan offer
+  /// yang dipilih saat katalog dimuat.
   final Map<String, ProductDetails> _purchasable = {};
+  final Map<String, BillingProduct> _products = {};
   StreamSubscription<List<PurchaseDetails>>? _updates;
+
+  PlayBillingService({
+    @ignoreParam InAppPurchase? iap,
+    @ignoreParam this.launchPurchase,
+    @ignoreParam this.queryProductDetails,
+  }) : _inAppPurchase = iap;
 
   @override
   Stream<BillingPurchase> get purchaseStream => _controller.stream;
@@ -96,9 +121,12 @@ class PlayBillingService implements BillingService {
   @override
   Future<List<BillingProduct>> queryProducts(Set<String> productIds) async {
     try {
-      final response = await _iap.queryProductDetails(productIds);
+      final response = await (queryProductDetails ?? _iap.queryProductDetails)(
+        productIds,
+      );
       final catalog = mapBillingCatalog(response);
       _purchasable.addAll(catalog.purchasable);
+      _products.addAll({for (final p in catalog.products) p.productId: p});
       return catalog.products;
     } on PlatformException catch (e) {
       throw BillingException(e.message ?? e.code);
@@ -111,13 +139,26 @@ class PlayBillingService implements BillingService {
     if (details == null) {
       throw const BillingException('Produk toko belum dimuat.');
     }
+    final offerToken = _products[productId]?.offerToken;
+
+    // Langganan Play wajib membawa `offerToken`; token dipilih sekali saat
+    // katalog dimuat dan tidak dihitung ulang di sini.
+    final PurchaseParam param = offerToken == null
+        ? PurchaseParam(productDetails: details)
+        : GooglePlayPurchaseParam(
+            productDetails: details,
+            offerToken: offerToken,
+          );
+
     try {
-      return await _iap.buyNonConsumable(
-        purchaseParam: PurchaseParam(productDetails: details),
-      );
+      return await (launchPurchase ?? _buyNonConsumable)(param);
     } on PlatformException catch (e) {
       throw BillingException(e.message ?? e.code);
     }
+  }
+
+  Future<bool> _buyNonConsumable(PurchaseParam param) {
+    return _iap.buyNonConsumable(purchaseParam: param);
   }
 
   @override

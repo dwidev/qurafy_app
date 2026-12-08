@@ -51,6 +51,7 @@ import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dar
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
+import 'package:qurafy_app/features/subscription/presentation/widgets/purchase_reconciler_listener.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -346,10 +347,12 @@ class _MyAppState extends State<MyApp> {
                           }
                         },
                         behavior: HitTestBehavior.translucent,
-                        child: HabitReminderListener(
-                          child: FocusLockStatusRefresh(
-                            child: FocusLockFailureListener(
-                              child: child ?? const SizedBox.shrink(),
+                        child: PurchaseReconcilerListener(
+                          child: HabitReminderListener(
+                            child: FocusLockStatusRefresh(
+                              child: FocusLockFailureListener(
+                                child: child ?? const SizedBox.shrink(),
+                              ),
                             ),
                           ),
                         ),

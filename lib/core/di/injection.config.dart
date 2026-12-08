@@ -542,6 +542,8 @@ import '../../features/subscription/presentation/cubit/purchase_cubit.dart'
     as _i833;
 import '../../features/subscription/presentation/cubit/subscription_plans_cubit.dart'
     as _i809;
+import '../../features/subscription/presentation/purchase_reconciler.dart'
+    as _i533;
 import '../../features/tafsir/data/datasources/tafsir_remote_data_source.dart'
     as _i393;
 import '../../features/tafsir/data/repositories/tafsir_repository_impl.dart'
@@ -1734,6 +1736,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i833.PurchaseCubit>(
       () => _i833.PurchaseCubit(
+        gh<_i9.BillingService>(),
+        gh<_i278.VerifyPurchaseUseCase>(),
+      ),
+    );
+    gh.lazySingleton<_i533.PurchaseReconciler>(
+      () => _i533.PurchaseReconciler(
         gh<_i9.BillingService>(),
         gh<_i278.VerifyPurchaseUseCase>(),
       ),
