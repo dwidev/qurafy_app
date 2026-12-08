@@ -64,8 +64,11 @@ import '../../features/zakat/presentation/pages/zakat_calculator_page.dart';
 import '../../features/zikir/presentation/pages/zikir_counter_page.dart';
 import '../../features/settings/presentation/pages/bookmarks_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
+import '../../features/subscription/presentation/cubit/entitlement_cubit.dart';
+import '../../features/subscription/presentation/cubit/entitlement_state.dart';
 import '../../features/subscription/presentation/pages/manage_subscription_page.dart';
 import '../../features/subscription/presentation/pages/pro_promotion_page.dart';
+import '../../features/subscription/presentation/pro_promo_gate.dart';
 import '../../features/subscription/presentation/pages/subscription_plans_page.dart';
 import '../../features/subscription/presentation/pages/support_qurafy_page.dart';
 import '../../features/habit_tracker/presentation/pages/habit_tracker_page.dart';
@@ -192,6 +195,21 @@ class AppRouter {
   static String hifzRecitePath(String title, {int ayah = 1}) =>
       '$hifzRecitePathRoot?title=${Uri.encodeComponent(title)}&ayah=$ayah';
 
+  /// Tujuan setelah login atau izin lokasi: promo Pro hanya untuk pengguna
+  /// yang sudah dipastikan Gratis, selain itu langsung ke beranda.
+  static String destinationAfterAuth(EntitlementState entitlement) =>
+      shouldShowProPromotion(entitlement) ? proPromotionPath : dashboardPath;
+
+  /// Penjaga rute [proPromotionPath] untuk deep link: pengguna Pro (atau status
+  /// yang belum pasti) dialihkan ke beranda.
+  static String? proPromotionRedirect(
+    BuildContext context,
+    GoRouterState state,
+  ) {
+    final entitlement = getIt<EntitlementCubit>().state;
+    return shouldShowProPromotion(entitlement) ? null : dashboardPath;
+  }
+
   /// Membangun halaman modal penuh dengan transisi muncul dari bawah ke atas
   /// (`Offset(0, 1)` → `Offset.zero`), menghormati `disableAnimations` (§6).
   static CustomTransitionPage<void> buildProPromotionPage({
@@ -261,8 +279,10 @@ class AppRouter {
       ),
       GoRoute(
         path: locationPermissionPath,
-        builder: (context, state) =>
-            LocationPermissionPage(onDone: () => context.go(proPromotionPath)),
+        builder: (context, state) => LocationPermissionPage(
+          onDone: () =>
+              context.go(destinationAfterAuth(getIt<EntitlementCubit>().state)),
+        ),
       ),
       GoRoute(path: loginPath, builder: (context, state) => const LoginPage()),
       GoRoute(
@@ -777,6 +797,7 @@ class AppRouter {
       ),
       GoRoute(
         path: proPromotionPath,
+        redirect: proPromotionRedirect,
         pageBuilder: (context, state) => buildProPromotionPage(
           pageKey: state.pageKey,
           child: ProPromotionPage(onDismiss: () => context.go(dashboardPath)),

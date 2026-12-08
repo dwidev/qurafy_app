@@ -1,0 +1,144 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/router/app_router.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:qurafy_app/features/auth/presentation/pages/login_page.dart';
+import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_gate_cubit.dart';
+import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_gate_state.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
+
+import '../../../../support/localized_test_app.dart';
+import '../../../subscription/helpers/entitlement_test_helpers.dart';
+
+class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
+
+/// Gate onboarding yang langsung menyatakan izin lokasi tidak perlu ditampilkan,
+/// supaya test ini hanya menguji keputusan promo-versus-beranda.
+class _FakeOnboardingGateCubit extends Cubit<OnboardingGateState>
+    implements OnboardingGateCubit {
+  _FakeOnboardingGateCubit() : super(const OnboardingGateInitial());
+
+  @override
+  Future<void> resolve() async =>
+      emit(const OnboardingGateResolved(showLocationPermission: false));
+
+  @override
+  Future<void> complete() async {}
+}
+
+void main() {
+  late MockAuthBloc authBloc;
+  late _FakeOnboardingGateCubit gateCubit;
+
+  setUp(() {
+    authBloc = MockAuthBloc();
+    when(() => authBloc.state).thenReturn(const Unauthenticated());
+    when(() => authBloc.stream).thenAnswer((_) => const Stream.empty());
+
+    gateCubit = _FakeOnboardingGateCubit();
+    getIt.registerFactory<OnboardingGateCubit>(() => gateCubit);
+  });
+
+  tearDown(() async {
+    if (getIt.isRegistered<OnboardingGateCubit>()) {
+      getIt.unregister<OnboardingGateCubit>();
+    }
+    if (getIt.isRegistered<EntitlementCubit>()) {
+      getIt.unregister<EntitlementCubit>();
+    }
+  });
+
+  /// Mendaftarkan [EntitlementCubit] nyata di DI. Status dimulai sebagai
+  /// [EntitlementInitial] sampai test memanggil `start()`.
+  EntitlementCubit registerEntitlement(Entitlement entitlement) {
+    final cubit = buildEntitlementCubit(
+      FakeEntitlementRepository(entitlement: entitlement),
+    );
+    getIt.registerFactory<EntitlementCubit>(() => cubit);
+    return cubit;
+  }
+
+  Widget appWithRouter(GoRouter router) => BlocProvider<AuthBloc>.value(
+    value: authBloc,
+    child: localizedTestApp(
+      null,
+      routerConfig: router,
+      theme: QurafyTheme.light,
+    ),
+  );
+
+  GoRouter buildRouter() => GoRouter(
+    initialLocation: AppRouter.loginPath,
+    routes: [
+      GoRoute(path: AppRouter.loginPath, builder: (_, _) => const LoginPage()),
+      GoRoute(
+        path: AppRouter.proPromotionPath,
+        builder: (_, _) => const Scaffold(body: Text('HALAMAN_PROMO')),
+      ),
+      GoRoute(
+        path: AppRouter.dashboardPath,
+        builder: (_, _) => const Scaffold(body: Text('HALAMAN_BERANDA')),
+      ),
+      GoRoute(
+        path: AppRouter.locationPermissionPath,
+        builder: (_, _) => const Scaffold(body: Text('HALAMAN_IZIN_LOKASI')),
+      ),
+    ],
+  );
+
+  /// Menyelesaikan login: gate onboarding selesai, lalu listener LoginPage
+  /// memilih tujuan berikutnya.
+  Future<void> completeLogin(WidgetTester tester) async {
+    await gateCubit.resolve();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  testWidgets('pengguna Pro langsung ke beranda, promo tidak tampil', (
+    tester,
+  ) async {
+    final entitlementCubit = registerEntitlement(proEntitlement);
+    await entitlementCubit.start(language: 'id');
+
+    await tester.pumpWidget(appWithRouter(buildRouter()));
+    await tester.pump();
+    await completeLogin(tester);
+
+    expect(find.text('HALAMAN_BERANDA'), findsOneWidget);
+    expect(find.text('HALAMAN_PROMO'), findsNothing);
+  });
+
+  testWidgets('pengguna Gratis terkonfirmasi melihat promo', (tester) async {
+    final entitlementCubit = registerEntitlement(freeEntitlement);
+    await entitlementCubit.start(language: 'id');
+
+    await tester.pumpWidget(appWithRouter(buildRouter()));
+    await tester.pump();
+    await completeLogin(tester);
+
+    expect(find.text('HALAMAN_PROMO'), findsOneWidget);
+    expect(find.text('HALAMAN_BERANDA'), findsNothing);
+  });
+
+  testWidgets('status belum pasti (Initial) tidak membuka promo', (
+    tester,
+  ) async {
+    registerEntitlement(freeEntitlement); // sengaja tanpa start()
+
+    await tester.pumpWidget(appWithRouter(buildRouter()));
+    await tester.pump();
+    await completeLogin(tester);
+
+    expect(find.text('HALAMAN_BERANDA'), findsOneWidget);
+    expect(find.text('HALAMAN_PROMO'), findsNothing);
+  });
+}

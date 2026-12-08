@@ -13,6 +13,7 @@ import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../../core/widgets/quran_marquee.dart';
 import '../../../onboarding/presentation/cubit/onboarding_gate_cubit.dart';
 import '../../../onboarding/presentation/cubit/onboarding_gate_state.dart';
+import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../legal/presentation/pages/legal_page.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
@@ -90,7 +91,9 @@ class _LoginPageState extends State<LoginPage> {
             context.go(
               state.showLocationPermission
                   ? AppRouter.locationPermissionPath
-                  : AppRouter.proPromotionPath,
+                  : AppRouter.destinationAfterAuth(
+                      getIt<EntitlementCubit>().state,
+                    ),
             );
           }
         },
