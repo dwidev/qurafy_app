@@ -9,6 +9,14 @@ abstract class SubscriptionRepository {
   /// terurut naik menurut `sortOrder`.
   Future<List<SubscriptionPlan>> getPlans();
 
+  /// Memverifikasi pembelian toko ke `POST /api/v1/subscriptions/verify`
+  /// (§9.1.4) dan mengembalikan entitlement terbaru.
+  Future<Entitlement> verifyPurchase({
+    required String productId,
+    required String purchaseToken,
+    String? transactionId,
+  });
+
   /// Snapshot terakhir yang tersimpan di perangkat untuk [userId].
   ///
   /// Mengembalikan `null` bila belum pernah disimpan atau cache rusak.

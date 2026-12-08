@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -20,10 +21,13 @@ import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/qf_pro_badge.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../legal/presentation/pages/legal_page.dart';
+import '../../domain/entities/billing_product.dart';
 import '../../domain/entities/entitlement.dart';
 import '../../domain/entities/subscription_plan.dart';
 import '../cubit/entitlement_cubit.dart';
 import '../cubit/entitlement_state.dart';
+import '../cubit/purchase_cubit.dart';
+import '../cubit/purchase_state.dart';
 import '../cubit/subscription_plans_cubit.dart';
 import '../cubit/subscription_plans_state.dart';
 import '../widgets/plan_feature_icons.dart';
@@ -44,17 +48,29 @@ class SubscriptionPlansPage extends StatefulWidget {
 
 class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
   late final SubscriptionPlansCubit _plansCubit;
+  late final PurchaseCubit _purchaseCubit;
+  StreamSubscription<SubscriptionPlansState>? _plansUpdates;
   String? _selectedPlanId;
 
   @override
   void initState() {
     super.initState();
     _plansCubit = getIt<SubscriptionPlansCubit>();
+    _purchaseCubit = getIt<PurchaseCubit>();
+    _plansUpdates = _plansCubit.stream.listen((state) {
+      if (state is SubscriptionPlansLoaded) {
+        _purchaseCubit.loadProducts(
+          state.plans.map((plan) => plan.playStoreProductId),
+        );
+      }
+    });
     _plansCubit.load(context.read<LocaleCubit>().state.code);
   }
 
   @override
   void dispose() {
+    _plansUpdates?.cancel();
+    _purchaseCubit.close();
     _plansCubit.close();
     super.dispose();
   }
@@ -96,111 +112,162 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
 
   void _onSubscribeTap(BuildContext innerContext, SubscriptionPlan plan) {
     HapticFeedback.lightImpact();
-    innerContext.read<EntitlementCubit>().refreshNow(
-      language: innerContext.read<LocaleCubit>().state.code,
-    );
-    QfSnackBar.success(
-      innerContext,
-      innerContext.l10n.subPlanPurchaseSoon(plan.displayName),
-    );
+    final productId = plan.playStoreProductId;
+    if (productId == null || _purchaseCubit.productFor(productId) == null) {
+      QfSnackBar.error(innerContext, innerContext.l10n.subStoreUnavailable);
+      return;
+    }
+    _purchaseCubit.buy(productId);
+  }
+
+  /// Snackbar hasil pembelian. Penyegaran entitlement dilakukan di sini karena
+  /// cubit pembelian tidak boleh bergantung pada cubit lain.
+  void _onPurchaseState(BuildContext context, PurchaseState state) {
+    final l10n = context.l10n;
+    switch (state.status) {
+      case PurchaseStatus.success:
+        context.read<EntitlementCubit>().refreshNow(
+          language: context.read<LocaleCubit>().state.code,
+        );
+        QfSnackBar.success(context, l10n.subSyncSuccess);
+      case PurchaseStatus.pending:
+        QfSnackBar.show(context, l10n.subPurchasePending);
+      case PurchaseStatus.canceled:
+        QfSnackBar.show(context, l10n.subPurchaseCanceled);
+      case PurchaseStatus.error:
+        QfSnackBar.error(
+          context,
+          state.message.isEmpty ? l10n.errorGeneric : state.message,
+        );
+      case PurchaseStatus.idle:
+      case PurchaseStatus.loading:
+      case PurchaseStatus.purchasing:
+      case PurchaseStatus.verifying:
+      case PurchaseStatus.restoredNothing:
+        break;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: QurafyTheme.dark,
-      child: Builder(
-        builder: (darkContext) {
-          final colors = darkContext.colors;
+    return BlocListener<PurchaseCubit, PurchaseState>(
+      bloc: _purchaseCubit,
+      listenWhen: (previous, current) => previous.status != current.status,
+      listener: _onPurchaseState,
+      child: Theme(
+        data: QurafyTheme.dark,
+        child: Builder(
+          builder: (darkContext) {
+            final colors = darkContext.colors;
 
-          return BlocBuilder<EntitlementCubit, EntitlementState>(
-            builder: (context, entitlementState) {
-              return BlocBuilder<
-                SubscriptionPlansCubit,
-                SubscriptionPlansState
-              >(
-                bloc: _plansCubit,
-                builder: (context, plansState) {
-                  final paidPlans = plansState is SubscriptionPlansLoaded
-                      ? _orderedPaidPlans(plansState.plans)
-                      : const <SubscriptionPlan>[];
-                  final selectedPlan = _resolveSelectedPlan(paidPlans);
+            return BlocBuilder<EntitlementCubit, EntitlementState>(
+              builder: (context, entitlementState) {
+                return BlocBuilder<
+                  SubscriptionPlansCubit,
+                  SubscriptionPlansState
+                >(
+                  bloc: _plansCubit,
+                  builder: (context, plansState) {
+                    final paidPlans = plansState is SubscriptionPlansLoaded
+                        ? _orderedPaidPlans(plansState.plans)
+                        : const <SubscriptionPlan>[];
+                    final selectedPlan = _resolveSelectedPlan(paidPlans);
 
-                  return Scaffold(
-                    backgroundColor: colors.paper,
-                    body: Column(
-                      children: [
-                        Expanded(
-                          child: CustomScrollView(
-                            physics: const BouncingScrollPhysics(
-                              parent: AlwaysScrollableScrollPhysics(),
-                            ),
-                            slivers: [
-                              _PlansParallaxSliverAppBar(
-                                onClose: () => _dismiss(darkContext),
-                              ),
-                              SliverToBoxAdapter(
-                                child: SafeArea(
-                                  top: false,
-                                  bottom:
-                                      selectedPlan == null ||
-                                      entitlementState.isPro,
-                                  child: Center(
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 480.0,
-                                      ),
-                                      child: entitlementState.isPro
-                                          ? _ProStatusView(
-                                              entitlement:
-                                                  entitlementState
-                                                      .entitlementOrNull ??
-                                                  Entitlement.free,
-                                              featureItems:
-                                                  selectedPlan?.featureItems ??
-                                                  const [],
-                                              featureKeys:
-                                                  selectedPlan?.features ??
-                                                  const [],
-                                            )
-                                          : _PlansBodySwitch(
-                                              state: plansState,
-                                              paidPlans: paidPlans,
-                                              selectedPlan: selectedPlan,
-                                              onSelectPlan: _selectPlan,
-                                              onRetry: () => _plansCubit.load(
-                                                context
-                                                    .read<LocaleCubit>()
-                                                    .state
-                                                    .code,
-                                              ),
-                                            ),
-                                    ),
+                    return BlocBuilder<PurchaseCubit, PurchaseState>(
+                      bloc: _purchaseCubit,
+                      builder: (context, purchaseState) {
+                        final selectedProduct = _purchaseCubit.productFor(
+                          selectedPlan?.playStoreProductId,
+                        );
+
+                        return Scaffold(
+                          backgroundColor: colors.paper,
+                          body: Column(
+                            children: [
+                              Expanded(
+                                child: CustomScrollView(
+                                  physics: const BouncingScrollPhysics(
+                                    parent: AlwaysScrollableScrollPhysics(),
                                   ),
+                                  slivers: [
+                                    _PlansParallaxSliverAppBar(
+                                      onClose: () => _dismiss(darkContext),
+                                    ),
+                                    SliverToBoxAdapter(
+                                      child: SafeArea(
+                                        top: false,
+                                        bottom:
+                                            selectedPlan == null ||
+                                            entitlementState.isPro,
+                                        child: Center(
+                                          child: ConstrainedBox(
+                                            constraints: const BoxConstraints(
+                                              maxWidth: 480.0,
+                                            ),
+                                            child: entitlementState.isPro
+                                                ? _ProStatusView(
+                                                    entitlement:
+                                                        entitlementState
+                                                            .entitlementOrNull ??
+                                                        Entitlement.free,
+                                                    featureItems:
+                                                        selectedPlan
+                                                            ?.featureItems ??
+                                                        const [],
+                                                    featureKeys:
+                                                        selectedPlan
+                                                            ?.features ??
+                                                        const [],
+                                                  )
+                                                : _PlansBodySwitch(
+                                                    state: plansState,
+                                                    paidPlans: paidPlans,
+                                                    selectedPlan: selectedPlan,
+                                                    storeProducts:
+                                                        _purchaseCubit.products,
+                                                    onSelectPlan: _selectPlan,
+                                                    onRetry: () =>
+                                                        _plansCubit.load(
+                                                          context
+                                                              .read<
+                                                                LocaleCubit
+                                                              >()
+                                                              .state
+                                                              .code,
+                                                        ),
+                                                  ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
+                              if (!entitlementState.isPro &&
+                                  selectedPlan != null)
+                                Builder(
+                                  builder: (scaffoldContext) =>
+                                      _StickyPlanCheckoutBar(
+                                        selectedPlan: selectedPlan,
+                                        storeProduct: selectedProduct,
+                                        isProcessing: purchaseState.isBusy,
+                                        onSubscribeTap: () => _onSubscribeTap(
+                                          scaffoldContext,
+                                          selectedPlan,
+                                        ),
+                                      ),
+                                ),
                             ],
                           ),
-                        ),
-                        if (!entitlementState.isPro && selectedPlan != null)
-                          Builder(
-                            builder: (scaffoldContext) =>
-                                _StickyPlanCheckoutBar(
-                                  selectedPlan: selectedPlan,
-                                  onSubscribeTap: () => _onSubscribeTap(
-                                    scaffoldContext,
-                                    selectedPlan,
-                                  ),
-                                ),
-                          ),
-                      ],
-                    ),
-                  );
-                },
-              );
-            },
-          );
-        },
+                        );
+                      },
+                    );
+                  },
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }
@@ -518,6 +585,7 @@ class _PlansBodySwitch extends StatelessWidget {
   final SubscriptionPlansState state;
   final List<SubscriptionPlan> paidPlans;
   final SubscriptionPlan? selectedPlan;
+  final Map<String, BillingProduct> storeProducts;
   final ValueChanged<String> onSelectPlan;
   final VoidCallback onRetry;
 
@@ -525,6 +593,7 @@ class _PlansBodySwitch extends StatelessWidget {
     required this.state,
     required this.paidPlans,
     required this.selectedPlan,
+    required this.storeProducts,
     required this.onSelectPlan,
     required this.onRetry,
   });
@@ -538,6 +607,7 @@ class _PlansBodySwitch extends StatelessWidget {
           allPlans: (state as SubscriptionPlansLoaded).plans,
           paidPlans: paidPlans,
           selectedPlan: selectedPlan!,
+          storeProducts: storeProducts,
           onSelectPlan: onSelectPlan,
         ),
       SubscriptionPlansLoaded() => Padding(
@@ -625,12 +695,14 @@ class _UnifiedPlansContent extends StatelessWidget {
   final List<SubscriptionPlan> allPlans;
   final List<SubscriptionPlan> paidPlans;
   final SubscriptionPlan selectedPlan;
+  final Map<String, BillingProduct> storeProducts;
   final ValueChanged<String> onSelectPlan;
 
   const _UnifiedPlansContent({
     required this.allPlans,
     required this.paidPlans,
     required this.selectedPlan,
+    required this.storeProducts,
     required this.onSelectPlan,
   });
 
@@ -661,6 +733,7 @@ class _UnifiedPlansContent extends StatelessWidget {
           _SideBySidePlanSelector(
             paidPlans: paidPlans,
             selectedPlanId: selectedPlan.id,
+            storeProducts: storeProducts,
             onSelectPlan: onSelectPlan,
           ),
           if (featureSource.featureItems.isNotEmpty) ...[
@@ -980,11 +1053,13 @@ class _UnifiedProFeaturesCard extends StatelessWidget {
 class _SideBySidePlanSelector extends StatelessWidget {
   final List<SubscriptionPlan> paidPlans;
   final String selectedPlanId;
+  final Map<String, BillingProduct> storeProducts;
   final ValueChanged<String> onSelectPlan;
 
   const _SideBySidePlanSelector({
     required this.paidPlans,
     required this.selectedPlanId,
+    required this.storeProducts,
     required this.onSelectPlan,
   });
 
@@ -1008,6 +1083,7 @@ class _SideBySidePlanSelector extends StatelessWidget {
                 if (i > 0) const SizedBox(height: gap),
                 _PlanChoiceTile(
                   plan: paidPlans[i],
+                  storeProduct: storeProducts[paidPlans[i].playStoreProductId],
                   selected: paidPlans[i].id == selectedPlanId,
                   onTap: () => onSelectPlan(paidPlans[i].id),
                 ),
@@ -1029,6 +1105,7 @@ class _SideBySidePlanSelector extends StatelessWidget {
                   Expanded(
                     child: _PlanChoiceTile(
                       plan: first,
+                      storeProduct: storeProducts[first.playStoreProductId],
                       selected: first.id == selectedPlanId,
                       onTap: () => onSelectPlan(first.id),
                     ),
@@ -1038,6 +1115,7 @@ class _SideBySidePlanSelector extends StatelessWidget {
                     Expanded(
                       child: _PlanChoiceTile(
                         plan: second,
+                        storeProduct: storeProducts[second.playStoreProductId],
                         selected: second.id == selectedPlanId,
                         onTap: () => onSelectPlan(second.id),
                       ),
@@ -1062,6 +1140,7 @@ class _SideBySidePlanSelector extends StatelessWidget {
 /// dipilih, netral tenang saat tidak dipilih.
 class _PlanChoiceTile extends StatelessWidget {
   final SubscriptionPlan plan;
+  final BillingProduct? storeProduct;
   final bool selected;
   final VoidCallback onTap;
 
@@ -1069,6 +1148,7 @@ class _PlanChoiceTile extends StatelessWidget {
     required this.plan,
     required this.selected,
     required this.onTap,
+    this.storeProduct,
   });
 
   @override
@@ -1078,7 +1158,9 @@ class _PlanChoiceTile extends StatelessWidget {
 
     final l10n = context.l10n;
     final isBestValue = plan.highlighted || plan.isYearly;
-    final price = planPricePlaceholder(plan) ?? '-';
+    // Harga dari toko bila sudah dimuat; placeholder hanya jaring pengaman.
+    final price = storeProduct?.price ?? planPricePlaceholder(plan) ?? '-';
+    final hasFreeTrial = storeProduct?.hasFreeTrial ?? false;
     final strikePrice = planStrikePricePlaceholder(plan);
     final period = localizedPlanPeriodLabel(context, plan);
     final bgColor = selected
@@ -1182,6 +1264,15 @@ class _PlanChoiceTile extends StatelessWidget {
                               runSpacing: 2.0,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
+                                if (hasFreeTrial)
+                                  Text(
+                                    l10n.subFreeTrialBadge,
+                                    style: typo.caption.copyWith(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: colors.ink,
+                                    ),
+                                  ),
                                 if (strikePrice != null)
                                   Text(
                                     strikePrice,
@@ -1425,16 +1516,20 @@ class _FooterLegalButton extends StatelessWidget {
 /// yang mengikuti siklus paket yang sedang dipilih.
 class _StickyPlanCheckoutBar extends StatelessWidget {
   final SubscriptionPlan selectedPlan;
+  final BillingProduct? storeProduct;
+  final bool isProcessing;
   final VoidCallback onSubscribeTap;
 
   const _StickyPlanCheckoutBar({
     required this.selectedPlan,
     required this.onSubscribeTap,
+    this.storeProduct,
+    this.isProcessing = false,
   });
 
   String _ctaLabel(BuildContext context) {
     final l10n = context.l10n;
-    final price = planPricePlaceholder(selectedPlan);
+    final price = storeProduct?.price ?? planPricePlaceholder(selectedPlan);
     final cycle = selectedPlan.isYearly
         ? l10n.subCycleYearly
         : l10n.subCycleMonthly;
@@ -1471,7 +1566,7 @@ class _StickyPlanCheckoutBar extends StatelessWidget {
               children: [
                 QfButton(
                   label: _ctaLabel(context),
-                  onPressed: onSubscribeTap,
+                  onPressed: isProcessing ? null : onSubscribeTap,
                   variant: QfButtonVariant.light,
                   size: QfButtonSize.lg,
                   expand: true,

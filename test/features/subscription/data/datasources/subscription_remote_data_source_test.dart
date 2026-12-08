@@ -4,6 +4,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/constants/api_endpoints.dart';
 import 'package:qurafy_app/core/network/dio_client.dart';
 import 'package:qurafy_app/features/subscription/data/datasources/subscription_remote_data_source.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/subscription_plan.dart';
 
 class MockDioClient extends Mock implements DioClient {}
@@ -118,6 +119,74 @@ void main() {
 
       expect(plans, hasLength(1));
       expect(plans.single.id, 'free');
+    });
+  });
+
+  group('verifyPurchase', () {
+    test('posts the Play Store receipt and maps the entitlement', () async {
+      when(
+        () => mockClient.post(
+          ApiEndpoints.subscriptionVerify,
+          data: any(named: 'data'),
+        ),
+      ).thenAnswer(
+        (_) async => jsonResponse({
+          'code': '200',
+          'data': {
+            'tier': 'pro',
+            'status': 'active',
+            'features': ['weekly_recap'],
+          },
+        }),
+      );
+
+      final entitlement = await dataSource.verifyPurchase(
+        productId: 'qurafy_pro_monthly',
+        purchaseToken: 'token-1',
+        transactionId: 'order-1',
+      );
+
+      expect(entitlement.tier, SubscriptionTier.pro);
+      final body =
+          verify(
+                () => mockClient.post(
+                  ApiEndpoints.subscriptionVerify,
+                  data: captureAny(named: 'data'),
+                ),
+              ).captured.single
+              as Map<String, dynamic>;
+      expect(body['provider'], 'play_store');
+      expect(body['productId'], 'qurafy_pro_monthly');
+      expect(body['purchaseToken'], 'token-1');
+      expect(body['transactionId'], 'order-1');
+    });
+
+    test('omits transactionId when the store does not provide one', () async {
+      when(
+        () => mockClient.post(
+          ApiEndpoints.subscriptionVerify,
+          data: any(named: 'data'),
+        ),
+      ).thenAnswer(
+        (_) async => jsonResponse({
+          'data': {'tier': 'pro', 'status': 'active'},
+        }),
+      );
+
+      await dataSource.verifyPurchase(
+        productId: 'qurafy_pro_monthly',
+        purchaseToken: 'token-1',
+      );
+
+      final body =
+          verify(
+                () => mockClient.post(
+                  ApiEndpoints.subscriptionVerify,
+                  data: captureAny(named: 'data'),
+                ),
+              ).captured.single
+              as Map<String, dynamic>;
+      expect(body.containsKey('transactionId'), isFalse);
     });
   });
 }

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
+import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/router/app_router.dart';
@@ -19,6 +20,8 @@ import '../../../legal/presentation/pages/legal_page.dart';
 import '../../domain/entities/entitlement.dart';
 import '../cubit/entitlement_cubit.dart';
 import '../cubit/entitlement_state.dart';
+import '../cubit/purchase_cubit.dart';
+import '../cubit/purchase_state.dart';
 
 /// Satu entri riwayat transaksi atau perubahan masa aktif langganan.
 class SubscriptionHistoryEntry {
@@ -68,6 +71,19 @@ class ManageSubscriptionPage extends StatefulWidget {
 
 class _ManageSubscriptionPageState extends State<ManageSubscriptionPage> {
   bool _isRestoring = false;
+  late final PurchaseCubit _purchaseCubit;
+
+  @override
+  void initState() {
+    super.initState();
+    _purchaseCubit = getIt<PurchaseCubit>();
+  }
+
+  @override
+  void dispose() {
+    _purchaseCubit.close();
+    super.dispose();
+  }
 
   Future<void> _handleRestorePurchases() async {
     if (_isRestoring) return;
@@ -75,16 +91,29 @@ class _ManageSubscriptionPageState extends State<ManageSubscriptionPage> {
       _isRestoring = true;
     });
 
-    final cubit = context.read<EntitlementCubit>();
-    await cubit.refreshNow(language: context.read<LocaleCubit>().state.code);
+    final entitlementCubit = context.read<EntitlementCubit>();
+    final language = context.read<LocaleCubit>().state.code;
+
+    // Restore mengirim pembelian lama ke stream; cubit memverifikasinya ke
+    // server. Entitlement lalu disegarkan supaya status di layar ini ikut.
+    await _purchaseCubit.restore();
+    final purchaseStatus = _purchaseCubit.state.status;
+
+    await entitlementCubit.refreshNow(language: language);
     if (!mounted) return;
 
     setState(() {
       _isRestoring = false;
     });
 
-    final nextState = cubit.state;
+    final nextState = entitlementCubit.state;
     final l10n = context.l10n;
+    if (purchaseStatus == PurchaseStatus.error) {
+      final message = _purchaseCubit.state.message;
+      QfSnackBar.error(context, message.isEmpty ? l10n.errorGeneric : message);
+      return;
+    }
+
     if (nextState is EntitlementError) {
       QfSnackBar.error(
         context,

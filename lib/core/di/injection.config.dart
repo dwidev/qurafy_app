@@ -520,6 +520,8 @@ import '../../features/share_card/presentation/bloc/share_card_tool_settings_cub
 import '../../features/share_card/presentation/services/share_card_image_service.dart'
     as _i694;
 import '../../features/splash/presentation/bloc/splash_bloc.dart' as _i442;
+import '../../features/subscription/data/datasources/billing_service.dart'
+    as _i9;
 import '../../features/subscription/data/datasources/entitlement_local_data_source.dart'
     as _i289;
 import '../../features/subscription/data/datasources/subscription_remote_data_source.dart'
@@ -532,8 +534,12 @@ import '../../features/subscription/domain/usecases/get_subscription_plans_use_c
     as _i623;
 import '../../features/subscription/domain/usecases/resolve_entitlement_use_case.dart'
     as _i251;
+import '../../features/subscription/domain/usecases/verify_purchase_use_case.dart'
+    as _i278;
 import '../../features/subscription/presentation/cubit/entitlement_cubit.dart'
     as _i157;
+import '../../features/subscription/presentation/cubit/purchase_cubit.dart'
+    as _i833;
 import '../../features/subscription/presentation/cubit/subscription_plans_cubit.dart'
     as _i809;
 import '../../features/tafsir/data/datasources/tafsir_remote_data_source.dart'
@@ -736,6 +742,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i491.QiblaCompassDataSource>(
       () => const _i491.QiblaCompassDataSourceImpl(),
     );
+    gh.lazySingleton<_i9.BillingService>(() => _i9.PlayBillingService());
     gh.lazySingleton<_i289.EntitlementLocalDataSource>(
       () => _i289.EntitlementLocalDataSourceImpl(gh<_i460.SharedPreferences>()),
     );
@@ -1348,6 +1355,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i251.ResolveEntitlementUseCase>(
       () => _i251.ResolveEntitlementUseCase(gh<_i185.SubscriptionRepository>()),
     );
+    gh.factory<_i278.VerifyPurchaseUseCase>(
+      () => _i278.VerifyPurchaseUseCase(gh<_i185.SubscriptionRepository>()),
+    );
     gh.factory<_i329.DisableRemindersUseCase>(
       () => _i329.DisableRemindersUseCase(gh<_i488.ReminderRepository>()),
     );
@@ -1720,6 +1730,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i796.GetMyInvitationsUseCase>(),
         gh<_i796.AcceptGroupInvitationUseCase>(),
         gh<_i796.RejectGroupInvitationUseCase>(),
+      ),
+    );
+    gh.factory<_i833.PurchaseCubit>(
+      () => _i833.PurchaseCubit(
+        gh<_i9.BillingService>(),
+        gh<_i278.VerifyPurchaseUseCase>(),
       ),
     );
     gh.factory<_i17.MushafPageCubit>(
