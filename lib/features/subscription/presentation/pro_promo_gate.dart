@@ -5,21 +5,24 @@ import 'cubit/entitlement_state.dart';
 
 /// Batas tunggu maksimum untuk status yang belum pasti sebelum navigasi.
 ///
-/// Promo hanya tampil untuk pengguna yang **dipastikan** Gratis, tetapi
-/// menahan navigasi demi itu punya harga. Satu kali in-flight request yang
-/// normalnya selesai cepat; kalau jaringan lambat, pengguna tetap masuk beranda
-/// setelah batas ini dan promo dilewati.
+/// Promo tampil untuk pengguna yang bukan Pro, tetapi menahan navigasi demi itu
+/// punya harga. Satu kali in-flight request yang normalnya selesai cepat; kalau
+/// jaringan lambat, pengguna tetap masuk **promo** setelah batas ini kecuali
+/// status sudah berubah menjadi Pro.
 const Duration proPromotionResolveTimeout = Duration(milliseconds: 1200);
 
-/// Promo Pro hanya boleh tampil bila status pengguna **dipastikan** Gratis.
+/// Promo Pro disembunyikan **hanya** untuk status Pro yang sudah pasti.
 ///
-/// Pengguna Pro (termasuk nilai dari cache atau yang basi) dan status yang
-/// belum pasti — loading, error, belum dimulai — tidak menampilkan promo:
-/// layar ini tidak boleh muncul maupun berkedip untuk pelanggan Pro. Jalur
-/// amannya adalah beranda.
+/// Pengguna Pro (termasuk nilai dari cache atau yang basi) tidak menampilkan
+/// promo, sedangkan pengguna Gratis dan status yang gagal dimuat tetap
+/// menampilkannya. Status yang belum pasti (initial/loading) belum dirender;
+/// pemanggil menunggu keputusan sampai batas waktu lalu menampilkan promo bila
+/// status tidak berubah menjadi Pro.
 bool shouldShowProPromotion(EntitlementState state) => switch (state) {
   EntitlementLoaded(:final entitlement) => !entitlement.isPro,
   EntitlementFromCache(:final entitlement) => !entitlement.isPro,
+  EntitlementStale(:final entitlement) => !entitlement.isPro,
+  EntitlementError() => true,
   _ => false,
 };
 
@@ -30,8 +33,8 @@ bool shouldShowProPromotion(EntitlementState state) => switch (state) {
 /// dipanggil sekali (cubit meng-*dedupe* panggilan yang sedang berjalan, jadi
 /// `HomePage` yang juga memulai tidak menambah request) lalu menunggu state
 /// pertama yang pasti paling lama [timeout]. Timeout, error, atau cubit yang
-/// ditutup mengembalikan state apa adanya — pemanggil lalu jatuh ke beranda,
-/// bukan promo.
+/// ditutup mengembalikan state apa adanya — pemanggil lalu menampilkan promo
+/// kecuali status sudah pasti Pro.
 Future<EntitlementState> resolvedEntitlementForPromotion(
   EntitlementCubit cubit, {
   required String language,

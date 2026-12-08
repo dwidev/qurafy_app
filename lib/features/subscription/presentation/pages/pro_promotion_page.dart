@@ -16,6 +16,7 @@ import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../legal/presentation/pages/legal_page.dart';
 import '../../domain/entities/subscription_plan.dart';
 import '../cubit/entitlement_cubit.dart';
+import '../cubit/entitlement_state.dart';
 import '../cubit/subscription_plans_cubit.dart';
 import '../cubit/subscription_plans_state.dart';
 import '../widgets/plan_price_placeholder.dart';
@@ -244,6 +245,17 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Satu-satunya sumber kebenaran adalah cubit yang dipasang akar aplikasi
+    // (bukan instance baru dari DI). Pengguna Pro yang lolos ke rute ini lewat
+    // deep link langsung dikembalikan ke beranda.
+    final entitlement = context.read<EntitlementCubit?>()?.state;
+    if (entitlement?.isPro ?? false) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.go(AppRouter.dashboardPath);
+      });
+      return const SizedBox.shrink();
+    }
+
     return Theme(
       data: QurafyTheme.dark,
       child: Builder(

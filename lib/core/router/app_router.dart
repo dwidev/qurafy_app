@@ -196,20 +196,11 @@ class AppRouter {
   static String hifzRecitePath(String title, {int ayah = 1}) =>
       '$hifzRecitePathRoot?title=${Uri.encodeComponent(title)}&ayah=$ayah';
 
-  /// Tujuan setelah login atau izin lokasi: promo Pro hanya untuk pengguna
-  /// yang sudah dipastikan Gratis, selain itu langsung ke beranda.
+  /// Tujuan setelah login atau izin lokasi: promo Pro untuk semua yang bukan
+  /// Pro. Status yang gagal dimuat atau tidak kunjung pasti diperlakukan sama
+  /// seperti Gratis, jadi promo tetap tampil.
   static String destinationAfterAuth(EntitlementState entitlement) =>
-      shouldShowProPromotion(entitlement) ? proPromotionPath : dashboardPath;
-
-  /// Penjaga rute [proPromotionPath] untuk deep link: pengguna Pro (atau status
-  /// yang belum pasti) dialihkan ke beranda.
-  static String? proPromotionRedirect(
-    BuildContext context,
-    GoRouterState state,
-  ) {
-    final entitlement = getIt<EntitlementCubit>().state;
-    return shouldShowProPromotion(entitlement) ? null : dashboardPath;
-  }
+      entitlement.isPro ? dashboardPath : proPromotionPath;
 
   /// Membangun halaman modal penuh dengan transisi muncul dari bawah ke atas
   /// (`Offset(0, 1)` → `Offset.zero`), menghormati `disableAnimations` (§6).
@@ -283,7 +274,7 @@ class AppRouter {
         builder: (context, state) => LocationPermissionPage(
           onDone: () async {
             final entitlement = await resolvedEntitlementForPromotion(
-              getIt<EntitlementCubit>(),
+              context.read<EntitlementCubit>(),
               language: getIt<LocaleCubit>().state.code,
             );
             if (!context.mounted) return;
@@ -804,7 +795,6 @@ class AppRouter {
       ),
       GoRoute(
         path: proPromotionPath,
-        redirect: proPromotionRedirect,
         pageBuilder: (context, state) => buildProPromotionPage(
           pageKey: state.pageKey,
           child: ProPromotionPage(onDismiss: () => context.go(dashboardPath)),

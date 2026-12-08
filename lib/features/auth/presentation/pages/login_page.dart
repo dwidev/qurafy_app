@@ -66,7 +66,7 @@ class _LoginPageState extends State<LoginPage> {
     }
 
     final entitlement = await resolvedEntitlementForPromotion(
-      getIt<EntitlementCubit>(),
+      context.read<EntitlementCubit>(),
       language: getIt<LocaleCubit>().state.code,
     );
     if (!mounted) return;

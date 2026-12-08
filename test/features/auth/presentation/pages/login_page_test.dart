@@ -76,27 +76,30 @@ void main() {
     }
   });
 
-  /// Mendaftarkan [EntitlementCubit] nyata di DI. Status dimulai sebagai
-  /// [EntitlementInitial] sampai test memanggil `start()`.
-  EntitlementCubit registerEntitlement(
+  /// Membangun [EntitlementCubit] nyata dengan status awal [EntitlementInitial]
+  /// sampai test memanggil `start()`. Cubit ini dipasang sebagai provider akar,
+  /// bukan lewat DI: halaman harus memakai instance yang sama dengan gerbang.
+  EntitlementCubit buildEntitlementForTest(
     Entitlement entitlement, {
     FakeEntitlementRepository? repository,
   }) {
-    final cubit = buildEntitlementCubit(
+    return buildEntitlementCubit(
       repository ?? FakeEntitlementRepository(entitlement: entitlement),
     );
-    getIt.registerFactory<EntitlementCubit>(() => cubit);
-    return cubit;
   }
 
-  Widget appWithRouter(GoRouter router) => BlocProvider<AuthBloc>.value(
-    value: authBloc,
-    child: localizedTestApp(
-      null,
-      routerConfig: router,
-      theme: QurafyTheme.light,
-    ),
-  );
+  Widget appWithRouter(GoRouter router, EntitlementCubit entitlementCubit) =>
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<AuthBloc>.value(value: authBloc),
+          BlocProvider<EntitlementCubit>.value(value: entitlementCubit),
+        ],
+        child: localizedTestApp(
+          null,
+          routerConfig: router,
+          theme: QurafyTheme.light,
+        ),
+      );
 
   GoRouter buildRouter() => GoRouter(
     initialLocation: AppRouter.loginPath,
@@ -128,10 +131,10 @@ void main() {
   testWidgets('pengguna Pro langsung ke beranda, promo tidak tampil', (
     tester,
   ) async {
-    final entitlementCubit = registerEntitlement(proEntitlement);
+    final entitlementCubit = buildEntitlementForTest(proEntitlement);
     await entitlementCubit.start(language: 'id');
 
-    await tester.pumpWidget(appWithRouter(buildRouter()));
+    await tester.pumpWidget(appWithRouter(buildRouter(), entitlementCubit));
     await tester.pump();
     await completeLogin(tester);
 
@@ -140,10 +143,10 @@ void main() {
   });
 
   testWidgets('pengguna Gratis terkonfirmasi melihat promo', (tester) async {
-    final entitlementCubit = registerEntitlement(freeEntitlement);
+    final entitlementCubit = buildEntitlementForTest(freeEntitlement);
     await entitlementCubit.start(language: 'id');
 
-    await tester.pumpWidget(appWithRouter(buildRouter()));
+    await tester.pumpWidget(appWithRouter(buildRouter(), entitlementCubit));
     await tester.pump();
     await completeLogin(tester);
 
@@ -154,9 +157,11 @@ void main() {
   testWidgets('status belum pasti (Initial) lalu Gratis: promo tampil', (
     tester,
   ) async {
-    registerEntitlement(freeEntitlement); // sengaja tanpa start()
+    final entitlementCubit = buildEntitlementForTest(
+      freeEntitlement,
+    ); // sengaja tanpa start()
 
-    await tester.pumpWidget(appWithRouter(buildRouter()));
+    await tester.pumpWidget(appWithRouter(buildRouter(), entitlementCubit));
     await tester.pump();
     await completeLogin(tester);
 
@@ -167,9 +172,11 @@ void main() {
   testWidgets(
     'status belum pasti (Initial) lalu Pro: beranda, promo dilewati',
     (tester) async {
-      registerEntitlement(proEntitlement); // sengaja tanpa start()
+      final entitlementCubit = buildEntitlementForTest(
+        proEntitlement,
+      ); // sengaja tanpa start()
 
-      await tester.pumpWidget(appWithRouter(buildRouter()));
+      await tester.pumpWidget(appWithRouter(buildRouter(), entitlementCubit));
       await tester.pump();
       await completeLogin(tester);
 
@@ -178,27 +185,27 @@ void main() {
     },
   );
 
-  testWidgets('status tetap belum pasti: beranda setelah batas tunggu', (
+  testWidgets('status tetap belum pasti: promo setelah batas tunggu', (
     tester,
   ) async {
-    registerEntitlement(
+    final entitlementCubit = buildEntitlementForTest(
       freeEntitlement,
       repository: _HangingEntitlementRepository(),
     );
 
-    await tester.pumpWidget(appWithRouter(buildRouter()));
+    await tester.pumpWidget(appWithRouter(buildRouter(), entitlementCubit));
     await tester.pump();
     await gateCubit.resolve();
     await tester.pump();
     // Masih menunggu, navigasi belum diputuskan.
     await tester.pump(const Duration(milliseconds: 500));
-    // Lewat 1200 ms: jatuh ke beranda tanpa menggantung.
+    // Lewat 1200 ms: promo ditampilkan tanpa menggantung.
     await tester.pump(const Duration(milliseconds: 800));
     // Navigasi terjadi tepat saat batas tunggu lewat; satu frame lagi untuk
     // membangun tujuan berikutnya.
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('HALAMAN_BERANDA'), findsOneWidget);
-    expect(find.text('HALAMAN_PROMO'), findsNothing);
+    expect(find.text('HALAMAN_PROMO'), findsOneWidget);
+    expect(find.text('HALAMAN_BERANDA'), findsNothing);
   });
 }

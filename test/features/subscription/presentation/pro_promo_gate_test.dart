@@ -25,18 +25,27 @@ void main() {
   final freshUntil = DateTime.now().toUtc().add(const Duration(days: 1));
 
   group('shouldShowProPromotion', () {
-    test('hanya true untuk status Gratis yang dikonfirmasi', () {
-      expect(
-        shouldShowProPromotion(const EntitlementLoaded(freeEntitlement)),
-        isTrue,
-      );
-      expect(
-        shouldShowProPromotion(
-          EntitlementFromCache(freeEntitlement, freshUntil: freshUntil),
-        ),
-        isTrue,
-      );
-    });
+    test(
+      'true untuk status Gratis yang dikonfirmasi dari server, cache, basi',
+      () {
+        expect(
+          shouldShowProPromotion(const EntitlementLoaded(freeEntitlement)),
+          isTrue,
+        );
+        expect(
+          shouldShowProPromotion(
+            EntitlementFromCache(freeEntitlement, freshUntil: freshUntil),
+          ),
+          isTrue,
+        );
+        expect(
+          shouldShowProPromotion(
+            const EntitlementStale(freeEntitlement, 'offline'),
+          ),
+          isTrue,
+        );
+      },
+    );
 
     test('false untuk Pro dari server maupun cache/basi', () {
       expect(
@@ -57,19 +66,10 @@ void main() {
       );
     });
 
-    test('false saat status belum pasti atau gagal dimuat', () {
+    test('true saat status gagal dimuat, false saat belum pasti', () {
+      expect(shouldShowProPromotion(const EntitlementError('offline')), isTrue);
       expect(shouldShowProPromotion(const EntitlementInitial()), isFalse);
       expect(shouldShowProPromotion(const EntitlementLoading()), isFalse);
-      expect(
-        shouldShowProPromotion(const EntitlementError('offline')),
-        isFalse,
-      );
-      expect(
-        shouldShowProPromotion(
-          const EntitlementStale(freeEntitlement, 'offline'),
-        ),
-        isFalse,
-      );
     });
   });
 
@@ -103,7 +103,7 @@ void main() {
     });
 
     test(
-      'tetap belum pasti setelah timeout: beranda, tidak menggantung',
+      'tetap belum pasti setelah timeout: promo, tidak menggantung',
       () async {
         final cubit = buildEntitlementCubit(_GatedRepository());
 
@@ -115,7 +115,10 @@ void main() {
         );
         stopwatch.stop();
 
-        expect(AppRouter.destinationAfterAuth(state), AppRouter.dashboardPath);
+        expect(
+          AppRouter.destinationAfterAuth(state),
+          AppRouter.proPromotionPath,
+        );
         expect(stopwatch.elapsed, lessThan(const Duration(seconds: 1)));
         await cubit.close();
       },
@@ -159,21 +162,29 @@ void main() {
   });
 
   group('AppRouter.destinationAfterAuth', () {
-    test('Gratis terkonfirmasi diarahkan ke promo', () {
-      expect(
-        AppRouter.destinationAfterAuth(
-          const EntitlementLoaded(freeEntitlement),
-        ),
-        AppRouter.proPromotionPath,
-      );
-    });
-
-    test('Pro dan status belum pasti diarahkan ke beranda', () {
+    test('Gratis, error, dan status belum pasti diarahkan ke promo', () {
       for (final state in <EntitlementState>[
-        const EntitlementLoaded(proEntitlement),
+        const EntitlementLoaded(freeEntitlement),
+        EntitlementFromCache(freeEntitlement, freshUntil: freshUntil),
+        const EntitlementStale(freeEntitlement, 'offline'),
+        const EntitlementError('offline'),
+        // Hasil timeout: status tetap belum pasti, promo tetap tampil.
         const EntitlementInitial(),
         const EntitlementLoading(),
-        const EntitlementError('offline'),
+      ]) {
+        expect(
+          AppRouter.destinationAfterAuth(state),
+          AppRouter.proPromotionPath,
+          reason: '$state',
+        );
+      }
+    });
+
+    test('Pro diarahkan ke beranda', () {
+      for (final state in <EntitlementState>[
+        const EntitlementLoaded(proEntitlement),
+        EntitlementFromCache(proEntitlement, freshUntil: freshUntil),
+        const EntitlementStale(proEntitlement, 'offline'),
       ]) {
         expect(
           AppRouter.destinationAfterAuth(state),
