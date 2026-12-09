@@ -3,12 +3,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
@@ -346,13 +348,19 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
       if (_overlayOpen) return;
       _overlayOpen = true;
       final cubit = context.read<OnboardingPermissionCubit>();
+      final router = GoRouter.of(context);
       final finished = await OnboardingPermissionOverlay.show(
         context,
         cubit: cubit,
       );
       _overlayOpen = false;
-      if (finished == true && mounted) {
+      if (!mounted) return;
+      if (finished == true) {
         await _completeIntroAndNavigate();
+      } else {
+        // Ditutup lewat tombol X: kembali ke awal perkenalan, bukan lanjut
+        // ke login dengan izin yang belum diputuskan.
+        router.go(AppRouter.onboardingIntroPath);
       }
       return;
     }
