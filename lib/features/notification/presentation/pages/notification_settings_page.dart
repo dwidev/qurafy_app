@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -75,15 +77,61 @@ class _ReminderSettingsView extends StatefulWidget {
   State<_ReminderSettingsView> createState() => _ReminderSettingsViewState();
 }
 
-class _ReminderSettingsViewState extends State<_ReminderSettingsView> {
+class _ReminderSettingsViewState extends State<_ReminderSettingsView>
+    with WidgetsBindingObserver {
   bool _promptShown = false;
+  bool _overlayVisible = false;
+  bool _refreshingPermission = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _maybePromptPermission();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Saat app kembali ke depan (mis. dari Settings), baca ulang status izin.
+  /// Bila sudah diberikan: tutup overlay dan muat ulang daftar reminder agar
+  /// banner disclaimer hilang dan status granted dipakai.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    unawaited(_refreshPermissionStatus());
+  }
+
+  Future<void> _refreshPermissionStatus() async {
+    if (_refreshingPermission || !mounted) return;
+    _refreshingPermission = true;
+    try {
+      final status = await NotificationPermissionService.status();
+      if (!mounted) return;
+      final granted =
+          status.isGranted || status.isLimited || status.isProvisional;
+      if (!granted) return;
+
+      if (_overlayVisible) {
+        _overlayVisible = false;
+        final navigator = Navigator.of(context, rootNavigator: true);
+        // pop langsung: overlay memasang PopScope(canPop: false), jadi
+        // maybePop akan ditolak padahal izin sudah diberikan.
+        if (navigator.canPop()) navigator.pop();
+      }
+      context.read<ReminderSettingsBloc>().add(
+        RemindersLoadRequested(
+          language: context.read<LocaleCubit>().state.code,
+        ),
+      );
+    } finally {
+      _refreshingPermission = false;
+    }
   }
 
   /// Tampil sekali per pembukaan halaman. Context di sini berada DI BAWAH
@@ -96,6 +144,7 @@ class _ReminderSettingsViewState extends State<_ReminderSettingsView> {
     _promptShown = true;
 
     final permanentlyDenied = status.isPermanentlyDenied || status.isRestricted;
+    _overlayVisible = true;
     await NotificationPermissionOverlay.show(
       context,
       permanentlyDenied: permanentlyDenied,
@@ -111,10 +160,11 @@ class _ReminderSettingsViewState extends State<_ReminderSettingsView> {
       },
     );
 
+    _overlayVisible = false;
     if (!mounted) return;
-    context.read<ReminderSettingsBloc>().add(
-      RemindersLoadRequested(language: context.read<LocaleCubit>().state.code),
-    );
+    // Selain resume, requestNow yang langsung granted juga harus menyegarkan
+    // status supaya banner hilang tanpa menunggu pindah app.
+    await _refreshPermissionStatus();
   }
 
   @override

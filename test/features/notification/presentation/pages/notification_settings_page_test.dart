@@ -39,6 +39,8 @@ void main() {
     registerFallbackValue(const HikmahEnabledToggled(true));
   });
 
+  var permissionStatusIndex = 0;
+
   setUp(() {
     reminderBloc = _MockReminderSettingsBloc();
     preferencesBloc = _MockNotificationPreferencesBloc();
@@ -61,7 +63,9 @@ void main() {
     );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(permissionsChannel, (call) async {
-          if (call.method == 'checkPermissionStatus') return 0; // denied
+          if (call.method == 'checkPermissionStatus') {
+            return permissionStatusIndex; // 0 denied, 1 granted
+          }
           return 0;
         });
   });
@@ -105,6 +109,43 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(tester.takeException(), isNull);
+    verify(() => reminderBloc.add(any(that: isA<RemindersLoadRequested>())))
+        .called(greaterThanOrEqualTo(1));
+  });
+
+  testWidgets('kembali dari Settings dengan izin aktif menutup overlay', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: QurafyTheme.light,
+        home: BlocProvider<LocaleCubit>.value(
+          value: localeCubit,
+          child: const NotificationSettingsPage(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(
+      find.byKey(const ValueKey('notification_permission_later')),
+      findsOneWidget,
+    );
+
+    // Simulasi pengguna menyalakan izin di Settings lalu kembali ke app.
+    permissionStatusIndex = 1;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(
+      find.byKey(const ValueKey('notification_permission_later')),
+      findsNothing,
+    );
     verify(() => reminderBloc.add(any(that: isA<RemindersLoadRequested>())))
         .called(greaterThanOrEqualTo(1));
   });
