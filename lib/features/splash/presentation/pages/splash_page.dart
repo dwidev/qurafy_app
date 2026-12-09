@@ -11,9 +11,7 @@ import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_event.dart';
-import '../../../onboarding/presentation/cubit/onboarding_gate_cubit.dart';
 import '../../../onboarding/presentation/cubit/onboarding_intro_cubit.dart';
-import '../../../onboarding/presentation/cubit/onboarding_gate_state.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../bloc/splash_bloc.dart';
 import '../bloc/splash_event.dart';
@@ -28,9 +26,6 @@ class SplashPage extends StatelessWidget {
       providers: [
         BlocProvider<SplashBloc>(
           create: (_) => getIt<SplashBloc>()..add(const SplashAppStarted()),
-        ),
-        BlocProvider<OnboardingGateCubit>(
-          create: (_) => getIt<OnboardingGateCubit>(),
         ),
         BlocProvider<OnboardingIntroCubit>.value(
           value: getIt<OnboardingIntroCubit>(),
@@ -100,7 +95,7 @@ class _SplashPageViewState extends State<_SplashPageView> {
       context.read<EntitlementCubit>().start(
         language: context.read<LocaleCubit>().state.code,
       );
-      context.read<OnboardingGateCubit>().resolve();
+      context.go(AppRouter.dashboardPath);
     } else if (state is SplashUnauthenticated) {
       context.go(AppRouter.loginPath);
     }
@@ -126,172 +121,161 @@ class _SplashPageViewState extends State<_SplashPageView> {
           _navigate(state);
         }
       },
-      child: BlocListener<OnboardingGateCubit, OnboardingGateState>(
-        listener: (context, state) {
-          if (state is OnboardingGateResolved) {
-            context.go(
-              state.showLocationPermission
-                  ? AppRouter.locationPermissionPath
-                  : AppRouter.dashboardPath,
-            );
-          }
-        },
-        child: GestureDetector(
-          onTap: _onScreenTapped,
-          behavior: HitTestBehavior.opaque,
-          child: Scaffold(
-            backgroundColor: colors.paper,
-            body: Stack(
-              children: [
-                // 1. Subtle Ambient Breathing Aura
-                Center(
-                  child:
-                      Container(
-                            width: 260,
-                            height: 260,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  colors.accent.withValues(
-                                    alpha: isDark ? 0.12 : 0.07,
-                                  ),
-                                  Colors.transparent,
-                                ],
-                                stops: const [0.0, 1.0],
+      child: GestureDetector(
+        onTap: _onScreenTapped,
+        behavior: HitTestBehavior.opaque,
+        child: Scaffold(
+          backgroundColor: colors.paper,
+          body: Stack(
+            children: [
+              // 1. Subtle Ambient Breathing Aura
+              Center(
+                child:
+                    Container(
+                          width: 260,
+                          height: 260,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: [
+                                colors.accent.withValues(
+                                  alpha: isDark ? 0.12 : 0.07,
+                                ),
+                                Colors.transparent,
+                              ],
+                              stops: const [0.0, 1.0],
+                            ),
+                          ),
+                        )
+                        .animate(
+                          onPlay: (controller) =>
+                              controller.repeat(reverse: true),
+                        )
+                        .scale(
+                          begin: const Offset(0.92, 0.92),
+                          end: const Offset(1.08, 1.08),
+                          duration: 2600.ms,
+                          curve: Curves.easeInOutSine,
+                        ),
+              ),
+
+              // 2. Main Center Branding
+              Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Soft Emblem Logo Box
+                    Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                            color: colors.surface,
+                            borderRadius: BorderRadius.circular(22),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(
+                                  alpha: isDark ? 0.3 : 0.04,
+                                ),
+                                blurRadius: 16,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                image: DecorationImage(
+                                  image: AssetImage("assets/logo.png"),
+                                ),
                               ),
                             ),
-                          )
-                          .animate(
-                            onPlay: (controller) =>
-                                controller.repeat(reverse: true),
-                          )
-                          .scale(
-                            begin: const Offset(0.92, 0.92),
-                            end: const Offset(1.08, 1.08),
-                            duration: 2600.ms,
-                            curve: Curves.easeInOutSine,
                           ),
-                ),
+                        )
+                        .animate()
+                        .fadeIn(duration: 600.ms, curve: Curves.easeOut)
+                        .scale(
+                          begin: const Offset(0.85, 0.85),
+                          duration: 700.ms,
+                          curve: Curves.easeOutCubic,
+                        ),
+                    const SizedBox(height: 24),
 
-                // 2. Main Center Branding
-                Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Soft Emblem Logo Box
-                      Container(
-                            width: 72,
-                            height: 72,
-                            decoration: BoxDecoration(
-                              color: colors.surface,
-                              borderRadius: BorderRadius.circular(22),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(
-                                    alpha: isDark ? 0.3 : 0.04,
-                                  ),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Center(
-                              child: Container(
+                    // Wordmark: Qurafy (Lora Serif)
+                    Text(
+                          'Qurafy',
+                          style: typography.fontVoice.copyWith(
+                            fontSize: 38,
+                            fontWeight: FontWeight.w600,
+                            color: colors.ink,
+                            letterSpacing: -0.5,
+                          ),
+                        )
+                        .animate(delay: 200.ms)
+                        .fadeIn(duration: 600.ms, curve: Curves.easeOut)
+                        .slideY(
+                          begin: 0.18,
+                          end: 0,
+                          duration: 650.ms,
+                          curve: Curves.easeOutCubic,
+                        ),
+                    const SizedBox(height: 8),
+
+                    Text(
+                          context.l10n.splashTagline,
+                          style: typography.body.copyWith(
+                            color: colors.muted,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w400,
+                            letterSpacing: 0.2,
+                          ),
+                        )
+                        .animate(delay: 450.ms)
+                        .fadeIn(duration: 600.ms, curve: Curves.easeOut)
+                        .slideY(
+                          begin: 0.15,
+                          end: 0,
+                          duration: 600.ms,
+                          curve: Curves.easeOutCubic,
+                        ),
+                  ],
+                ),
+              ),
+
+              // 3. Bottom Minimalist Indicator
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 48,
+                child:
+                    Center(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 5,
+                                height: 5,
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  image: DecorationImage(
-                                    image: AssetImage("assets/logo.png"),
-                                  ),
+                                  color: colors.accent,
+                                  shape: BoxShape.circle,
                                 ),
                               ),
-                            ),
-                          )
-                          .animate()
-                          .fadeIn(duration: 600.ms, curve: Curves.easeOut)
-                          .scale(
-                            begin: const Offset(0.85, 0.85),
-                            duration: 700.ms,
-                            curve: Curves.easeOutCubic,
-                          ),
-                      const SizedBox(height: 24),
-
-                      // Wordmark: Qurafy (Lora Serif)
-                      Text(
-                            'Qurafy',
-                            style: typography.fontVoice.copyWith(
-                              fontSize: 38,
-                              fontWeight: FontWeight.w600,
-                              color: colors.ink,
-                              letterSpacing: -0.5,
-                            ),
-                          )
-                          .animate(delay: 200.ms)
-                          .fadeIn(duration: 600.ms, curve: Curves.easeOut)
-                          .slideY(
-                            begin: 0.18,
-                            end: 0,
-                            duration: 650.ms,
-                            curve: Curves.easeOutCubic,
-                          ),
-                      const SizedBox(height: 8),
-
-                      Text(
-                            context.l10n.splashTagline,
-                            style: typography.body.copyWith(
-                              color: colors.muted,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w400,
-                              letterSpacing: 0.2,
-                            ),
-                          )
-                          .animate(delay: 450.ms)
-                          .fadeIn(duration: 600.ms, curve: Curves.easeOut)
-                          .slideY(
-                            begin: 0.15,
-                            end: 0,
-                            duration: 600.ms,
-                            curve: Curves.easeOutCubic,
-                          ),
-                    ],
-                  ),
-                ),
-
-                // 3. Bottom Minimalist Indicator
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 48,
-                  child:
-                      Center(
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 5,
-                                  height: 5,
-                                  decoration: BoxDecoration(
-                                    color: colors.accent,
-                                    shape: BoxShape.circle,
-                                  ),
+                              const SizedBox(width: 8),
+                              Text(
+                                context.l10n.splashPreparing,
+                                style: typography.caption.copyWith(
+                                  color: colors.faint,
+                                  fontSize: 11,
+                                  letterSpacing: 0.3,
                                 ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  context.l10n.splashPreparing,
-                                  style: typography.caption.copyWith(
-                                    color: colors.faint,
-                                    fontSize: 11,
-                                    letterSpacing: 0.3,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                          .animate(delay: 600.ms)
-                          .fadeIn(duration: 600.ms, curve: Curves.easeOut),
-                ),
-              ],
-            ),
+                              ),
+                            ],
+                          ),
+                        )
+                        .animate(delay: 600.ms)
+                        .fadeIn(duration: 600.ms, curve: Curves.easeOut),
+              ),
+            ],
           ),
         ),
       ),

@@ -328,28 +328,26 @@ import '../../features/notification/presentation/bloc/notification_preferences_b
     as _i1050;
 import '../../features/notification/presentation/bloc/notification_push_bloc.dart'
     as _i414;
-import '../../features/onboarding/data/datasources/location_onboarding_local_data_source.dart'
-    as _i365;
 import '../../features/onboarding/data/datasources/user_timezone_remote_data_source.dart'
     as _i689;
+import '../../features/onboarding/data/repositories/onboarding_permission_repository_impl.dart'
+    as _i1064;
 import '../../features/onboarding/data/repositories/user_timezone_repository_impl.dart'
     as _i1046;
+import '../../features/onboarding/domain/repositories/onboarding_permission_repository.dart'
+    as _i665;
 import '../../features/onboarding/domain/repositories/user_timezone_repository.dart'
     as _i377;
 import '../../features/onboarding/domain/usecases/resolve_device_timezone_use_case.dart'
     as _i791;
-import '../../features/onboarding/domain/usecases/should_show_location_permission_use_case.dart'
-    as _i645;
 import '../../features/onboarding/domain/usecases/sync_device_timezone_use_case.dart'
     as _i245;
 import '../../features/onboarding/domain/usecases/update_user_timezone_use_case.dart'
     as _i556;
-import '../../features/onboarding/presentation/cubit/location_permission_cubit.dart'
-    as _i418;
-import '../../features/onboarding/presentation/cubit/onboarding_gate_cubit.dart'
-    as _i981;
 import '../../features/onboarding/presentation/cubit/onboarding_intro_cubit.dart'
     as _i979;
+import '../../features/onboarding/presentation/cubit/onboarding_permission_cubit.dart'
+    as _i563;
 import '../../features/prayer_time/data/datasources/adhan_settings_local_data_source.dart'
     as _i969;
 import '../../features/prayer_time/data/datasources/prayer_alarm_local_data_source.dart'
@@ -716,11 +714,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i695.FocusLockLocalDataSource>(
       () => _i695.FocusLockLocalDataSource(gh<_i460.SharedPreferences>()),
     );
-    gh.lazySingleton<_i365.LocationOnboardingLocalDataSource>(
-      () => _i365.LocationOnboardingLocalDataSource(
-        gh<_i460.SharedPreferences>(),
-      ),
-    );
     gh.lazySingleton<_i969.AdhanSettingsLocalDataSource>(
       () => _i969.AdhanSettingsLocalDataSource(gh<_i460.SharedPreferences>()),
     );
@@ -776,6 +769,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i900.FocusLockService>(),
       ),
     );
+    gh.lazySingleton<_i665.OnboardingPermissionRepository>(
+      () => _i1064.OnboardingPermissionRepositoryImpl(
+        gh<_i670.QurafyPreferenceStore>(),
+      ),
+    );
     gh.factory<_i363.SyncHabitRemindersUseCase>(
       () => _i363.SyncHabitRemindersUseCase(gh<_i427.HabitReminderScheduler>()),
     );
@@ -822,11 +820,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i666.SecureStorageService>(),
         gh<_i630.AliceService>(),
         gh<_i838.SessionExpiryNotifier>(),
-      ),
-    );
-    gh.factory<_i645.ShouldShowLocationPermissionUseCase>(
-      () => _i645.ShouldShowLocationPermissionUseCase(
-        gh<_i365.LocationOnboardingLocalDataSource>(),
       ),
     );
     gh.lazySingleton<_i259.CalendarRemoteDataSource>(
@@ -962,6 +955,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i437.LoadReadingSessionDraftUseCase>(),
         gh<_i827.SaveReadingSessionDraftUseCase>(),
         gh<_i812.ClearReadingSessionDraftUseCase>(),
+      ),
+    );
+    gh.factory<_i563.OnboardingPermissionCubit>(
+      () => _i563.OnboardingPermissionCubit(
+        gh<_i665.OnboardingPermissionRepository>(),
       ),
     );
     gh.lazySingleton<_i542.SavedVersesRepository>(
@@ -1141,12 +1139,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i701.ReleaseFocusLockUseCase>(),
         gh<_i360.ReconcileFocusLockUseCase>(),
         gh<_i261.OpenFocusLockPermissionSettingsUseCase>(),
-      ),
-    );
-    gh.factory<_i981.OnboardingGateCubit>(
-      () => _i981.OnboardingGateCubit(
-        gh<_i645.ShouldShowLocationPermissionUseCase>(),
-        gh<_i365.LocationOnboardingLocalDataSource>(),
       ),
     );
     gh.factory<_i998.DecryptReflectionUseCase>(
@@ -1791,13 +1783,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i406.MediaCatalogCubit(
         gh<_i703.GetRecitationsUseCase>(),
         gh<_i494.GetReciterChapterTracksUseCase>(),
-      ),
-    );
-    gh.factory<_i418.LocationPermissionCubit>(
-      () => _i418.LocationPermissionCubit(
-        gh<_i791.ResolveDeviceTimezoneUseCase>(),
-        gh<_i245.SyncDeviceTimezoneUseCase>(),
-        gh<_i365.LocationOnboardingLocalDataSource>(),
       ),
     );
     gh.factoryParam<_i695.GroupRotationBoardBloc, String, dynamic>(

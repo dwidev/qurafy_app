@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/errors/error_category.dart';
@@ -31,6 +34,7 @@ import '../../../reminders/presentation/bloc/reminder_settings_bloc.dart';
 import '../../../reminders/presentation/bloc/reminder_settings_event.dart';
 import '../../../reminders/presentation/bloc/reminder_settings_state.dart';
 import '../widgets/daily_reminder_switch_card.dart';
+import '../widgets/notification_permission_overlay.dart';
 import '../widgets/behind_send_hour_tile.dart';
 import '../widgets/quiet_hours_section.dart';
 import '../widgets/reminder_kind_tile.dart';
@@ -66,8 +70,102 @@ class NotificationSettingsPage extends StatelessWidget {
   }
 }
 
-class _ReminderSettingsView extends StatelessWidget {
+class _ReminderSettingsView extends StatefulWidget {
   const _ReminderSettingsView();
+
+  @override
+  State<_ReminderSettingsView> createState() => _ReminderSettingsViewState();
+}
+
+class _ReminderSettingsViewState extends State<_ReminderSettingsView>
+    with WidgetsBindingObserver {
+  bool _promptShown = false;
+  bool _overlayVisible = false;
+  bool _refreshingPermission = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _maybePromptPermission();
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Saat app kembali ke depan (mis. dari Settings), baca ulang status izin.
+  /// Bila sudah diberikan: tutup overlay dan muat ulang daftar reminder agar
+  /// banner disclaimer hilang dan status granted dipakai.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    unawaited(_refreshPermissionStatus());
+  }
+
+  Future<void> _refreshPermissionStatus() async {
+    if (_refreshingPermission || !mounted) return;
+    _refreshingPermission = true;
+    try {
+      final status = await NotificationPermissionService.status();
+      if (!mounted) return;
+      final granted =
+          status.isGranted || status.isLimited || status.isProvisional;
+      if (!granted) return;
+
+      if (_overlayVisible) {
+        _overlayVisible = false;
+        final navigator = Navigator.of(context, rootNavigator: true);
+        // pop langsung: overlay memasang PopScope(canPop: false), jadi
+        // maybePop akan ditolak padahal izin sudah diberikan.
+        if (navigator.canPop()) navigator.pop();
+      }
+      context.read<ReminderSettingsBloc>().add(
+        RemindersLoadRequested(
+          language: context.read<LocaleCubit>().state.code,
+        ),
+      );
+    } finally {
+      _refreshingPermission = false;
+    }
+  }
+
+  /// Tampil sekali per pembukaan halaman. Context di sini berada DI BAWAH
+  /// MultiBlocProvider, jadi ReminderSettingsBloc terlihat.
+  Future<void> _maybePromptPermission() async {
+    if (_promptShown) return;
+    final status = await NotificationPermissionService.status();
+    if (!mounted) return;
+    if (status.isGranted || status.isLimited || status.isProvisional) return;
+    _promptShown = true;
+
+    final permanentlyDenied = status.isPermanentlyDenied || status.isRestricted;
+    _overlayVisible = true;
+    await NotificationPermissionOverlay.show(
+      context,
+      permanentlyDenied: permanentlyDenied,
+      onAllow: () async {
+        if (permanentlyDenied) {
+          await NotificationPermissionService.openSystemSettings();
+          return;
+        }
+        final result = await NotificationPermissionService.requestNow();
+        if (result.isPermanentlyDenied || result.isRestricted) {
+          await NotificationPermissionService.openSystemSettings();
+        }
+      },
+    );
+
+    _overlayVisible = false;
+    if (!mounted) return;
+    // Selain resume, requestNow yang langsung granted juga harus menyegarkan
+    // status supaya banner hilang tanpa menunggu pindah app.
+    await _refreshPermissionStatus();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -243,102 +341,112 @@ class _LoadedView extends StatelessWidget {
 
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space4,
-          vertical: QurafySpacing.space2,
-        ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Ajakan Pro (atau status Qurafy Pro aktif)
-            _tierBanner(context, settings),
-
-            // SEKSI 1: MUTIARA AYAT & PENCAPAIAN
-            _systemNotificationsSection(context),
-
-            // SEKSI 2: PENGINGAT KHATAM (PERSONAL)
-            if (!settings.offerAvailable)
-              const _OfferUnavailableCard()
-            else ...[
-              ReminderSectionHeader(title: l10n.notifSectionKhatamReminders),
-              ReminderSectionCard(
-                dividerIndent: QfSettingsTile.horizontalPadding,
+            // Banner full-bleed, anak pertama di dalam scroll (bukan fixed):
+            // menempel di bawah app bar saat awal, lalu ikut ter-scroll.
+            if (!state.permissionGranted) const NotificationSystemDisclaimer(),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: QurafySpacing.space4,
+                vertical: QurafySpacing.space2,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  DailyReminderSwitchCard(
-                    isActive: settings.isKindActive(ReminderKind.daily),
-                    permissionGranted: state.permissionGranted,
-                    onChanged: (value) => bloc.add(
-                      ReminderKindToggled(
-                        kind: ReminderKind.daily,
-                        isActive: value,
-                        language: context.read<LocaleCubit>().state.code,
-                      ),
+                  _tierBanner(context, settings),
+
+                  // SEKSI 1: MUTIARA AYAT & PENCAPAIAN
+                  _systemNotificationsSection(context),
+
+                  // SEKSI 2: PENGINGAT KHATAM (PERSONAL)
+                  if (!settings.offerAvailable)
+                    const _OfferUnavailableCard()
+                  else ...[
+                    ReminderSectionHeader(
+                      title: l10n.notifSectionKhatamReminders,
                     ),
-                    onOpenSystemSettings:
-                        NotificationPermissionService.openSystemSettings,
-                  ),
-                  SendHourTile(
-                    settings: settings,
-                    enabled: settings.isKindActive(ReminderKind.daily),
-                    onHourSelected: (hour) => bloc.add(
-                      SendHourChanged(
-                        hour,
-                        language: context.read<LocaleCubit>().state.code,
-                      ),
+                    ReminderSectionCard(
+                      dividerIndent: QfSettingsTile.horizontalPadding,
+                      children: [
+                        DailyReminderSwitchCard(
+                          isActive: settings.isKindActive(ReminderKind.daily),
+                          onChanged: (value) => bloc.add(
+                            ReminderKindToggled(
+                              kind: ReminderKind.daily,
+                              isActive: value,
+                              language: context.read<LocaleCubit>().state.code,
+                            ),
+                          ),
+                        ),
+                        SendHourTile(
+                          settings: settings,
+                          enabled: settings.isKindActive(ReminderKind.daily),
+                          onHourSelected: (hour) => bloc.add(
+                            SendHourChanged(
+                              hour,
+                              language: context.read<LocaleCubit>().state.code,
+                            ),
+                          ),
+                        ),
+                        ReminderShiftNotice(settings: settings),
+                        _kindTile(context, ReminderKind.weekend),
+                        _kindTile(context, ReminderKind.behind),
+                        BehindSendHourTile(
+                          settings: settings,
+                          enabled: settings.isKindActive(ReminderKind.behind),
+                          onHourSelected: (hour) => bloc.add(
+                            BehindSendHourChanged(
+                              hour,
+                              language: context.read<LocaleCubit>().state.code,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  ReminderShiftNotice(settings: settings),
-                  _kindTile(context, ReminderKind.weekend),
-                  _kindTile(context, ReminderKind.behind),
-                  BehindSendHourTile(
-                    settings: settings,
-                    enabled: settings.isKindActive(ReminderKind.behind),
-                    onHourSelected: (hour) => bloc.add(
-                      BehindSendHourChanged(
-                        hour,
-                        language: context.read<LocaleCubit>().state.code,
-                      ),
+                    const SizedBox(height: QurafySpacing.space5),
+
+                    // SEKSI 3: GROUP
+                    ReminderSectionHeader(title: l10n.notifSectionGroupKhatam),
+                    ReminderSectionCard(
+                      children: [_groupNotificationTile(context)],
                     ),
-                  ),
+                    const SizedBox(height: QurafySpacing.space5),
+
+                    // SEKSI 4: JAM TENANG (GLOBAL)
+                    ReminderSectionHeader(title: l10n.notifSectionQuietHours),
+                    ReminderSectionCard(
+                      dividerIndent: QfSettingsTile.horizontalPadding,
+                      children: [
+                        QuietHoursSection(
+                          quietHours: settings.quietHours,
+                          onEnabledChanged: (value) => bloc.add(
+                            QuietHoursToggled(
+                              value,
+                              language: context.read<LocaleCubit>().state.code,
+                            ),
+                          ),
+                          onStartChanged: (minutes) => bloc.add(
+                            QuietHoursStartChanged(
+                              minutes,
+                              language: context.read<LocaleCubit>().state.code,
+                            ),
+                          ),
+                          onEndChanged: (minutes) => bloc.add(
+                            QuietHoursEndChanged(
+                              minutes,
+                              language: context.read<LocaleCubit>().state.code,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: QurafySpacing.space6),
                 ],
               ),
-              const SizedBox(height: QurafySpacing.space5),
-
-              // SEKSI 3: GROUP
-              ReminderSectionHeader(title: l10n.notifSectionGroupKhatam),
-              ReminderSectionCard(children: [_groupNotificationTile(context)]),
-              const SizedBox(height: QurafySpacing.space5),
-
-              // SEKSI 4: JAM TENANG (GLOBAL)
-              ReminderSectionHeader(title: l10n.notifSectionQuietHours),
-              ReminderSectionCard(
-                dividerIndent: QfSettingsTile.horizontalPadding,
-                children: [
-                  QuietHoursSection(
-                    quietHours: settings.quietHours,
-                    onEnabledChanged: (value) => bloc.add(
-                      QuietHoursToggled(
-                        value,
-                        language: context.read<LocaleCubit>().state.code,
-                      ),
-                    ),
-                    onStartChanged: (minutes) => bloc.add(
-                      QuietHoursStartChanged(
-                        minutes,
-                        language: context.read<LocaleCubit>().state.code,
-                      ),
-                    ),
-                    onEndChanged: (minutes) => bloc.add(
-                      QuietHoursEndChanged(
-                        minutes,
-                        language: context.read<LocaleCubit>().state.code,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            const SizedBox(height: QurafySpacing.space6),
+            ),
           ],
         ),
       ),
@@ -358,12 +466,7 @@ class _LoadedView extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: QurafySpacing.space5),
       child: QfPlanSurface(
-        padding: const EdgeInsets.fromLTRB(
-          QurafySpacing.space5,
-          QurafySpacing.space5,
-          QurafySpacing.space5,
-          QurafySpacing.space5,
-        ),
+        padding: const EdgeInsets.all(QurafySpacing.space5),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -545,6 +648,102 @@ class _OfferUnavailableCard extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Satu disclaimer di bawah kartu Pro: notifikasi sistem mati, jadi push
+/// tidak akan muncul sampai izin diberikan. Daftar notifikasi di aplikasi
+/// tetap berjalan. Bisa diketuk untuk membuka Pengaturan sistem.
+class NotificationSystemDisclaimer extends StatelessWidget {
+  /// Callback opsional untuk test; bila kosong, widget meminta izin sendiri.
+  final VoidCallback? onAllow;
+
+  const NotificationSystemDisclaimer({super.key, this.onAllow});
+
+  /// Minta izin bila masih bisa; kalau sudah ditolak permanen, buka Pengaturan.
+  Future<void> _requestPermission(BuildContext context) async {
+    final bloc = context.read<ReminderSettingsBloc>();
+    final language = context.read<LocaleCubit>().state.code;
+
+    final status = await NotificationPermissionService.status();
+    if (!context.mounted) return;
+    if (status.isGranted || status.isLimited || status.isProvisional) return;
+    if (status.isPermanentlyDenied || status.isRestricted) {
+      await NotificationPermissionService.openSystemSettings();
+      return;
+    }
+
+    final result = await NotificationPermissionService.requestNow();
+    if (!context.mounted) return;
+    if (result.isPermanentlyDenied || result.isRestricted) {
+      await NotificationPermissionService.openSystemSettings();
+      return;
+    }
+    if (result.isGranted || result.isLimited || result.isProvisional) {
+      bloc.add(RemindersLoadRequested(language: language));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final l10n = context.l10n;
+
+    // Warning strip full-bleed tepat di bawah app bar: tanpa padding luar,
+    // tanpa radius, tanpa border/shadow. Warna tint warning lembut di atas
+    // permukaan, bukan putih polos.
+    return Container(
+      width: double.infinity,
+      // Tanpa margin kiri/kanan/atas; hanya jarak bawah supaya banner tidak
+      // menempel ke kartu Pro.
+      margin: const EdgeInsets.only(bottom: QurafySpacing.space4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: QurafySpacing.space4,
+        vertical: QurafySpacing.space3,
+      ),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          colors.warning.withValues(alpha: 0.12),
+          colors.surface,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeSemantics(
+            child: Icon(
+              LucideIcons.triangleAlert,
+              size: 18.0,
+              color: colors.warning,
+            ),
+          ),
+          const SizedBox(width: QurafySpacing.space2),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: QurafySpacing.space1),
+              child: Text(
+                l10n.notifPermissionDeniedHint,
+                style: typography.label.copyWith(color: colors.body),
+              ),
+            ),
+          ),
+          const SizedBox(width: QurafySpacing.space1),
+          TextButton(
+            key: const ValueKey('notif_permission_allow_action'),
+            onPressed: onAllow ?? () => _requestPermission(context),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(44.0, 44.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: QurafySpacing.space2,
+              ),
+              foregroundColor: colors.warning,
+            ),
+            child: Text(l10n.notifPermissionDialogAllow),
           ),
         ],
       ),

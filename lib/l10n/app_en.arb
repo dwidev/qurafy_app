@@ -69,6 +69,55 @@
   "locationTimezoneValue": "Time zone: {timezone}",
   "locationPrivacyTitle": "Privacy policy",
   "locationPrivacyBody": "Location is only used to determine your time zone and prayer times. We don't store your location history and never share location data with third parties.",
+  "onboardingPermissionsTitle": "Allow permissions",
+  "onboardingPermissionsSubtitle": "Set location and notifications so prayer times and reading reminders match your schedule.",
+  "onboardingPermissionsSectionLabel": "Device permissions",
+  "onboardingPermissionsLoading": "Checking permission status...",
+  "onboardingPermissionLocationTitle": "Location",
+  "onboardingPermissionLocationSubtitle": "Required for time zone and prayer times. Your position isn't tracked.",
+  "onboardingPermissionNotificationTitle": "Notifications",
+  "onboardingPermissionNotificationSubtitle": "Optional for reading reminders and prayer times.",
+  "onboardingPermissionStatusNotRequested": "Not requested",
+  "onboardingPermissionStatusGranted": "Allowed",
+  "onboardingPermissionStatusDenied": "Denied",
+  "onboardingPermissionStatusPermanentlyDenied": "Permanently denied",
+  "onboardingPermissionActionAllowAll": "Allow permissions",
+  "onboardingPermissionActionAllowLocation": "Allow location",
+  "onboardingPermissionActionAllowNotification": "Allow notifications",
+  "onboardingPermissionActionOpenSettings": "Open Settings",
+  "onboardingPermissionActionSkipNotification": "Skip notifications",
+  "onboardingPermissionLocationRequiredNote": "Location is required to continue. Open Settings to turn it on.",
+  "onboardingPermissionOpenSettingsHint": "Tap to open app settings",
+  "onboardingPermissionRequestHint": "Tap to request this permission",
+  "onboardingPermissionActionEnableNotification": "Turn on notifications",
+  "onboardingPermissionLocationDeniedNote": "Prayer times use the default location until location access is enabled in Settings.",
+  "onboardingPermissionActionContinue": "Continue",
+  "onboardingPermissionActionGoToLocation": "Set up location",
+  "onboardingPermissionStatusSkipped": "Skipped",
+  "onboardingPermissionStepLabel": "{current}/{total}",
+  "@onboardingPermissionStepLabel": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingPermissionStepSemantic": "Step {current} of {total}",
+  "@onboardingPermissionStepSemantic": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingPermissionLocationPermanentNote": "Location permission is permanently denied. Open Settings to turn it on, or choose Continue.",
+  "onboardingPermissionLocationStillNeededNote": "Complete location permission on the previous slide before continuing.",
   "@locationTimezoneValue": {
     "placeholders": {
       "timezone": {
@@ -1600,6 +1649,13 @@
     }
   },
   "notifHikmahSubtitle": "One chosen ayah every day",
+  "notifPermissionDialogTitle": "Turn on notifications",
+  "notifPermissionDialogBody": "Allow notifications so reminders, the daily verse, and achievements can be delivered.",
+  "notifPermissionOverlayTitle": "Notifications are not allowed",
+  "notifPermissionDialogAllow": "Allow",
+  "notifPermissionDialogLater": "Not now",
+  "notifPermissionDialogOpenSettings": "Open Settings",
+  "notifPermissionDeniedHint": "Allow notifications to enable push notifications so prayer reminders, daily verses, and achievements can be delivered to your device. In-app notifications remain available.",
   "notifHikmahTitle": "Daily ayah wisdom",
   "notifInfoAchievementsBody": "News when a khatam schedule is finished, your streak grows, or a full khatam is completed. Turning it off changes nothing about your progress, only the announcements.",
   "notifInfoBehindBody": "Shows up when an earlier day is still unread, so you can catch up calmly. Available on Qurafy Pro only.",
@@ -2249,7 +2305,6 @@
     }
   },
   "reminderNoActivePlan": "The next reminder appears once you have an active Khatam Plan.",
-  "reminderPermissionDeniedHint": "Notifications are off in system settings. Turn them on to get reminders.",
   "reminderProRequiredSubtitle": "Requires Qurafy Pro",
   "reminderQuietHoursEnd": "Ends",
   "reminderQuietHoursStart": "Starts",

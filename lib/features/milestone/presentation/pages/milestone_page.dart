@@ -212,10 +212,7 @@ class _MilestoneErrorView extends StatelessWidget {
   final ErrorCategory category;
   final VoidCallback onRetry;
 
-  const _MilestoneErrorView({
-    required this.category,
-    required this.onRetry,
-  });
+  const _MilestoneErrorView({required this.category, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {

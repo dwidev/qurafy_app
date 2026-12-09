@@ -73,14 +73,21 @@ class QfButton extends StatelessWidget {
     Color textColor = colors.body;
 
     if (!isEnabled) {
-      bg =
-          (variant == QfButtonVariant.primary ||
-              variant == QfButtonVariant.dark ||
-              variant == QfButtonVariant.light)
-          ? colors.edgeSoft
-          : colors.surface;
-      border = BorderSide(color: colors.edgeSoft, width: 1);
-      textColor = colors.faint;
+      if (variant == QfButtonVariant.light) {
+        // Tombol putih di atas permukaan gelap: saat nonaktif tetap terbaca
+        // sebagai tombol putih, bukan kotak abu yang terlihat transparan.
+        bg = Colors.white.withValues(alpha: 0.72);
+        border = BorderSide.none;
+        textColor = const Color(0xFF0A0A0A).withValues(alpha: 0.55);
+      } else {
+        bg =
+            (variant == QfButtonVariant.primary ||
+                variant == QfButtonVariant.dark)
+            ? colors.edgeSoft
+            : colors.surface;
+        border = BorderSide(color: colors.edgeSoft, width: 1);
+        textColor = colors.faint;
+      }
     } else {
       switch (variant) {
         case QfButtonVariant.primary:

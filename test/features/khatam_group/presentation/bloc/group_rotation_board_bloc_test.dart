@@ -136,11 +136,7 @@ void main() {
           bloc.stream,
           emitsThrough(
             isA<GroupRotationBoardState>()
-                .having(
-                  (s) => s.message,
-                  'pesan',
-                  KhatamGroupMessage.slotTaken,
-                )
+                .having((s) => s.message, 'pesan', KhatamGroupMessage.slotTaken)
                 // Respons `take` (§3.20.6) menggantikan baris lama di tempat:
                 // porsi tak lagi terbuka, status jadi `taken`.
                 .having(
@@ -304,11 +300,7 @@ void main() {
         bloc.stream,
         emitsThrough(
           isA<GroupRotationBoardState>()
-              .having(
-                (s) => s.message,
-                'pesan',
-                KhatamGroupMessage.slotTaken,
-              )
+              .having((s) => s.message, 'pesan', KhatamGroupMessage.slotTaken)
               .having((s) => s.error, 'tanpa error', isNull),
         ),
       );

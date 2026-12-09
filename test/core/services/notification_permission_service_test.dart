@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
@@ -92,5 +93,77 @@ void main() {
 
     expect(shown, isFalse);
     expect(read, 0);
+  });
+
+  test(
+    'requestStatusWith returns final status and marks asked on mobile',
+    () async {
+      final store = await _store({});
+      var requested = 0;
+
+      final status = await NotificationPermissionService.requestStatusWith(
+        isMobile: true,
+        store: store,
+        readStatus: () async => PermissionStatus.denied,
+        requestPermission: () async {
+          requested++;
+          return PermissionStatus.granted;
+        },
+      );
+
+      expect(status, PermissionStatus.granted);
+      expect(requested, 1);
+      expect(NotificationPermissionService.hasBeenAsked(store), isTrue);
+    },
+  );
+
+  test('requestStatusWith does not prompt when already granted or permanentlyDenied', () async {
+    for (final current in [
+      PermissionStatus.granted,
+      PermissionStatus.provisional,
+      PermissionStatus.limited,
+      PermissionStatus.permanentlyDenied,
+      PermissionStatus.restricted,
+    ]) {
+      final store = await _store({});
+      var requested = 0;
+
+      final status = await NotificationPermissionService.requestStatusWith(
+        isMobile: true,
+        store: store,
+        readStatus: () async => current,
+        requestPermission: () async {
+          requested++;
+          return PermissionStatus.granted;
+        },
+      );
+
+      expect(status, current);
+      expect(requested, 0, reason: '$current should not open system dialog');
+    }
+  });
+
+  group('openSystemSettings', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+
+    test('memanggil kanal notifikasi aplikasi', () async {
+      const channel = MethodChannel('app.qurafy.quran/notification_settings');
+      final calls = <String>[];
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls.add(call.method);
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
+
+      final opened = await NotificationPermissionService.openSystemSettings();
+
+      expect(opened, isTrue);
+      expect(calls, ['openNotificationSettings']);
+    });
   });
 }

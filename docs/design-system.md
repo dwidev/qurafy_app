@@ -416,6 +416,21 @@ Dipakai untuk layar penuh yang terkunci (Analytics retrospektif, Phase 3 Yearly/
 - Tap-backdrop ditahan saat overlay tampil
 - Blur dihapus sebelum pop supaya tidak mengikuti transisi keluar
 
+### 11.3a Overlay Standar (`QfBlurOverlay`)
+
+Aturan tetap (keputusan CEO, Des 2026): **overlay informasi/izin = blur penuh
+tanpa card**. Card hanya dipakai untuk konten yang memang kartu, seperti
+perayaan trophy (`trophy_reveal_dialog.dart`); overlay izin, disclaimer, dan
+permintaan aksi tidak boleh memakai card/panel/kotak.
+
+- Komponen: `lib/core/widgets/overlays/qf_blur_overlay.dart` (`QfBlurOverlay`).
+- Latar: `BackdropFilter` blur (sigma 8, animasi masuk) + scrim hitam 0.78.
+- Konten: slot bebas, langsung di atas blur; tanpa gradient, shadow, border,
+  atau permukaan berwarna milik sendiri.
+- Non-dismissible secara default; konten menyediakan tombol aksi/skip sendiri.
+- Semantics: `scopesRoute: true` dengan label dialog.
+- Aman 320dp + `textScale` 1.3; target sentuh 44dp; maksimal tiga role teks.
+
 ### 11.4 Wrapper Intercept (`QfProFeatureWrapper`)
 
 Komponen pembungkus tombol fitur Pro untuk tier Free.

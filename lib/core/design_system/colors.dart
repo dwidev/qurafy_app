@@ -41,6 +41,10 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
   /// penanda aksi destruktif di menu/tombol.
   final Color danger;
 
+  /// Penanda peringatan netral (bukan destruktif): dipakai ikon disclaimer
+  /// ketika fitur tidak aktif karena pengaturan sistem, mis. notifikasi mati.
+  final Color warning;
+
   /// Gradasi gelap khas Khatam Plan — dipakai kartu target & CTA utama.
   ///
   /// Sebelumnya warna ini disalin hardcoded di 4 file (today_schedule_hero_card,
@@ -68,6 +72,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     required this.heroGradientEnd,
     required this.miss,
     required this.danger,
+    required this.warning,
     required this.planSurfaceStart,
     required this.planSurfaceEnd,
     required this.planSurfaceBorder,
@@ -104,6 +109,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
       const Color(0xFFFFFFFF),
     ),
     danger: const Color(0xFFEF4444),
+    warning: const Color(0xFFB45309),
     planSurfaceStart: const Color(0xFF26292B),
     planSurfaceEnd: const Color(0xFF0D0F10),
     planSurfaceBorder: Colors.white.withValues(alpha: 0.10),
@@ -134,6 +140,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
       const Color(0xFF171717),
     ),
     danger: const Color(0xFFF87171),
+    warning: const Color(0xFFFBBF24),
     planSurfaceStart: const Color(0xFF222222),
     planSurfaceEnd: const Color(0xFF121212),
     planSurfaceBorder: const Color(0xFF2E2E2E).withValues(alpha: 0.6),
@@ -159,6 +166,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     Color? heroGradientEnd,
     Color? miss,
     Color? danger,
+    Color? warning,
     Color? planSurfaceStart,
     Color? planSurfaceEnd,
     Color? planSurfaceBorder,
@@ -182,6 +190,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
       heroGradientEnd: heroGradientEnd ?? this.heroGradientEnd,
       miss: miss ?? this.miss,
       danger: danger ?? this.danger,
+      warning: warning ?? this.warning,
       planSurfaceStart: planSurfaceStart ?? this.planSurfaceStart,
       planSurfaceEnd: planSurfaceEnd ?? this.planSurfaceEnd,
       planSurfaceBorder: planSurfaceBorder ?? this.planSurfaceBorder,
@@ -214,6 +223,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
       heroGradientEnd: Color.lerp(heroGradientEnd, other.heroGradientEnd, t)!,
       miss: Color.lerp(miss, other.miss, t)!,
       danger: Color.lerp(danger, other.danger, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
       planSurfaceStart: Color.lerp(
         planSurfaceStart,
         other.planSurfaceStart,

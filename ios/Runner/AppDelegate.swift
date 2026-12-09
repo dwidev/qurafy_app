@@ -25,6 +25,34 @@ import WidgetKit
     setupLiveActivityChannel(with: engineBridge.applicationRegistrar.messenger())
     setupFocusLockChannel(with: engineBridge.applicationRegistrar.messenger())
     setupWidgetDataChannel(with: engineBridge.applicationRegistrar.messenger())
+    setupNotificationSettingsChannel(with: engineBridge.applicationRegistrar.messenger())
+  }
+
+  /// Membuka langsung layar notifikasi aplikasi di Settings (iOS 15.4+),
+  /// dengan fallback ke halaman app details.
+  private func setupNotificationSettingsChannel(with binaryMessenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "app.qurafy.quran/notification_settings",
+      binaryMessenger: binaryMessenger
+    )
+
+    channel.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) in
+      guard call.method == "openNotificationSettings" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      DispatchQueue.main.async {
+        // Halaman pengaturan aplikasi (daftar izin: Location, Notifications,
+        // dll), bukan Settings root dan bukan notification-only.
+        guard let url = URL(string: UIApplication.openSettingsURLString) else {
+          result(FlutterError(code: "UNAVAILABLE", message: "settings url missing", details: nil))
+          return
+        }
+        UIApplication.shared.open(url, options: [:]) { opened in
+          result(opened ? nil : FlutterError(code: "UNAVAILABLE", message: "cannot open settings", details: nil))
+        }
+      }
+    }
   }
 
   /// Menulis snapshot JSON ke App Group agar widget bisa membacanya, lalu meminta

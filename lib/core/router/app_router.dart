@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 
 import '../di/injection.dart';
-import '../localization/locale_cubit.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
@@ -39,7 +38,6 @@ import '../../features/notification/presentation/pages/notification_info_page.da
 import '../../features/notification/presentation/pages/notification_page.dart';
 import '../../features/notification/presentation/pages/notification_settings_page.dart';
 import '../../features/onboarding/presentation/cubit/onboarding_intro_cubit.dart';
-import '../../features/onboarding/presentation/pages/location_permission_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_intro_page.dart';
 import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/journey/presentation/pages/journey_calendar_page.dart';
@@ -65,11 +63,9 @@ import '../../features/zakat/presentation/pages/zakat_calculator_page.dart';
 import '../../features/zikir/presentation/pages/zikir_counter_page.dart';
 import '../../features/settings/presentation/pages/bookmarks_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
-import '../../features/subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../features/subscription/presentation/cubit/entitlement_state.dart';
 import '../../features/subscription/presentation/pages/manage_subscription_page.dart';
 import '../../features/subscription/presentation/pages/pro_promotion_page.dart';
-import '../../features/subscription/presentation/pro_promo_gate.dart';
 import '../../features/subscription/presentation/pages/subscription_plans_page.dart';
 import '../../features/subscription/presentation/pages/support_qurafy_page.dart';
 import '../../features/habit_tracker/presentation/pages/habit_tracker_page.dart';
@@ -135,8 +131,6 @@ class AppRouter {
   /// Rute pembaca mushaf langsung (kompatibilitas backwards).
   static const String mushafPreviewPath = '/mushaf-preview';
 
-  /// Halaman izin akses lokasi (sebelum masuk dashboard).
-  static const String locationPermissionPath = '/onboarding/location';
   static const String onboardingIntroPath = OnboardingIntroPage.path;
 
   /// Tab daftar Khatam Bareng (bagian dari shell bottom bar).
@@ -266,19 +260,6 @@ class AppRouter {
             // tidak membuka halaman login untuk sesi yang sudah masuk.
             final authenticated = getIt<AuthBloc>().state is Authenticated;
             context.go(authenticated ? dashboardPath : loginPath);
-          },
-        ),
-      ),
-      GoRoute(
-        path: locationPermissionPath,
-        builder: (context, state) => LocationPermissionPage(
-          onDone: () async {
-            final entitlement = await resolvedEntitlementForPromotion(
-              context.read<EntitlementCubit>(),
-              language: getIt<LocaleCubit>().state.code,
-            );
-            if (!context.mounted) return;
-            context.go(AppRouter.destinationAfterAuth(entitlement));
           },
         ),
       ),
