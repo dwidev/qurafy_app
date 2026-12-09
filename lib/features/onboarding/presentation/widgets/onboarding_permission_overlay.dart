@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/overlays/qf_blur_overlay.dart';
 import '../../domain/entities/onboarding_permission_status.dart';
 import '../cubit/onboarding_permission_cubit.dart';
 import '../cubit/onboarding_permission_state.dart';
@@ -29,39 +29,13 @@ class OnboardingPermissionOverlay extends StatefulWidget {
     BuildContext context, {
     required OnboardingPermissionCubit cubit,
   }) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    return showGeneralDialog<bool>(
-      context: context,
-      useRootNavigator: true,
-      barrierDismissible: false,
-      barrierLabel: '',
-      barrierColor: Colors.black.withValues(alpha: 0.78),
-      transitionDuration: reduceMotion
-          ? Duration.zero
-          : const Duration(milliseconds: 180),
-      pageBuilder: (dialogContext, _, _) =>
-          BlocProvider<OnboardingPermissionCubit>.value(
-            value: cubit,
-            child: const Material(
-              type: MaterialType.transparency,
-              child: OnboardingPermissionOverlay(),
-            ),
-          ),
-      transitionBuilder: (dialogContext, animation, _, child) {
-        if (MediaQuery.disableAnimationsOf(dialogContext)) return child;
-        final curve = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
-        );
-        return BackdropFilter(
-          filter: ImageFilter.blur(
-            sigmaX: 8.0 * curve.value,
-            sigmaY: 8.0 * curve.value,
-          ),
-          child: FadeTransition(opacity: curve, child: child),
-        );
-      },
+    return QfBlurOverlay.show<bool>(
+      context,
+      semanticsLabel: context.l10n.onboardingPermissionsTitle,
+      child: BlocProvider<OnboardingPermissionCubit>.value(
+        value: cubit,
+        child: const OnboardingPermissionOverlay(),
+      ),
     );
   }
 
