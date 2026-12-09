@@ -33,13 +33,15 @@ void main() {
           .first,
     );
     final decoration = container.decoration! as BoxDecoration;
-    // Tint, bukan putih polos; tanpa border.
+    // Tint, bukan putih polos; tanpa border/radius.
     expect(decoration.color, isNot(Colors.white));
     expect(decoration.border, isNull);
-    // Sudut atas saja (menyatu dengan kartu Pro di bawahnya).
-    final radius = decoration.borderRadius! as BorderRadius;
-    expect(radius.topLeft.x, 20.0);
-    expect(radius.bottomLeft.y, 0.0);
+    expect(decoration.borderRadius, isNull);
+    // Full-bleed: selebar layar uji.
+    expect(
+      tester.getSize(find.byType(NotificationSystemDisclaimer)).width,
+      tester.view.physicalSize.width / tester.view.devicePixelRatio,
+    );
     expect(
       find.textContaining('Daftar notifikasi tetap tersedia'),
       findsOneWidget,

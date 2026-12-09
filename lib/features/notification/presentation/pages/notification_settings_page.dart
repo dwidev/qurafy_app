@@ -292,109 +292,114 @@ class _LoadedView extends StatelessWidget {
     final l10n = context.l10n;
 
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space4,
-          vertical: QurafySpacing.space2,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Banner izin notifikasi menempel di atas kartu Pro (tanpa gap),
-            // hanya saat izin sistem belum diberikan. Switch tetap bebas.
-            _tierBanner(
-              context,
-              settings,
-              header: state.permissionGranted
-                  ? null
-                  : const NotificationSystemDisclaimer(),
+      child: Column(
+        children: [
+          // Banner full-bleed tepat di bawah app bar: tanpa padding luar,
+          // tanpa radius, hanya saat izin sistem belum diberikan.
+          if (!state.permissionGranted) const NotificationSystemDisclaimer(),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: QurafySpacing.space4,
+                vertical: QurafySpacing.space2,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _tierBanner(context, settings),
+
+                  // SEKSI 1: MUTIARA AYAT & PENCAPAIAN
+                  _systemNotificationsSection(context),
+
+                  // SEKSI 2: PENGINGAT KHATAM (PERSONAL)
+                  if (!settings.offerAvailable)
+                    const _OfferUnavailableCard()
+                  else ...[
+                    ReminderSectionHeader(
+                      title: l10n.notifSectionKhatamReminders,
+                    ),
+                    ReminderSectionCard(
+                      dividerIndent: QfSettingsTile.horizontalPadding,
+                      children: [
+                        DailyReminderSwitchCard(
+                          isActive: settings.isKindActive(ReminderKind.daily),
+                          onChanged: (value) => bloc.add(
+                            ReminderKindToggled(
+                              kind: ReminderKind.daily,
+                              isActive: value,
+                              language: context.read<LocaleCubit>().state.code,
+                            ),
+                          ),
+                        ),
+                        SendHourTile(
+                          settings: settings,
+                          enabled: settings.isKindActive(ReminderKind.daily),
+                          onHourSelected: (hour) => bloc.add(
+                            SendHourChanged(
+                              hour,
+                              language: context.read<LocaleCubit>().state.code,
+                            ),
+                          ),
+                        ),
+                        ReminderShiftNotice(settings: settings),
+                        _kindTile(context, ReminderKind.weekend),
+                        _kindTile(context, ReminderKind.behind),
+                        BehindSendHourTile(
+                          settings: settings,
+                          enabled: settings.isKindActive(ReminderKind.behind),
+                          onHourSelected: (hour) => bloc.add(
+                            BehindSendHourChanged(
+                              hour,
+                              language: context.read<LocaleCubit>().state.code,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: QurafySpacing.space5),
+
+                    // SEKSI 3: GROUP
+                    ReminderSectionHeader(title: l10n.notifSectionGroupKhatam),
+                    ReminderSectionCard(
+                      children: [_groupNotificationTile(context)],
+                    ),
+                    const SizedBox(height: QurafySpacing.space5),
+
+                    // SEKSI 4: JAM TENANG (GLOBAL)
+                    ReminderSectionHeader(title: l10n.notifSectionQuietHours),
+                    ReminderSectionCard(
+                      dividerIndent: QfSettingsTile.horizontalPadding,
+                      children: [
+                        QuietHoursSection(
+                          quietHours: settings.quietHours,
+                          onEnabledChanged: (value) => bloc.add(
+                            QuietHoursToggled(
+                              value,
+                              language: context.read<LocaleCubit>().state.code,
+                            ),
+                          ),
+                          onStartChanged: (minutes) => bloc.add(
+                            QuietHoursStartChanged(
+                              minutes,
+                              language: context.read<LocaleCubit>().state.code,
+                            ),
+                          ),
+                          onEndChanged: (minutes) => bloc.add(
+                            QuietHoursEndChanged(
+                              minutes,
+                              language: context.read<LocaleCubit>().state.code,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: QurafySpacing.space6),
+                ],
+              ),
             ),
-
-            // SEKSI 1: MUTIARA AYAT & PENCAPAIAN
-            _systemNotificationsSection(context),
-
-            // SEKSI 2: PENGINGAT KHATAM (PERSONAL)
-            if (!settings.offerAvailable)
-              const _OfferUnavailableCard()
-            else ...[
-              ReminderSectionHeader(title: l10n.notifSectionKhatamReminders),
-              ReminderSectionCard(
-                dividerIndent: QfSettingsTile.horizontalPadding,
-                children: [
-                  DailyReminderSwitchCard(
-                    isActive: settings.isKindActive(ReminderKind.daily),
-                    onChanged: (value) => bloc.add(
-                      ReminderKindToggled(
-                        kind: ReminderKind.daily,
-                        isActive: value,
-                        language: context.read<LocaleCubit>().state.code,
-                      ),
-                    ),
-                  ),
-                  SendHourTile(
-                    settings: settings,
-                    enabled: settings.isKindActive(ReminderKind.daily),
-                    onHourSelected: (hour) => bloc.add(
-                      SendHourChanged(
-                        hour,
-                        language: context.read<LocaleCubit>().state.code,
-                      ),
-                    ),
-                  ),
-                  ReminderShiftNotice(settings: settings),
-                  _kindTile(context, ReminderKind.weekend),
-                  _kindTile(context, ReminderKind.behind),
-                  BehindSendHourTile(
-                    settings: settings,
-                    enabled: settings.isKindActive(ReminderKind.behind),
-                    onHourSelected: (hour) => bloc.add(
-                      BehindSendHourChanged(
-                        hour,
-                        language: context.read<LocaleCubit>().state.code,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: QurafySpacing.space5),
-
-              // SEKSI 3: GROUP
-              ReminderSectionHeader(title: l10n.notifSectionGroupKhatam),
-              ReminderSectionCard(children: [_groupNotificationTile(context)]),
-              const SizedBox(height: QurafySpacing.space5),
-
-              // SEKSI 4: JAM TENANG (GLOBAL)
-              ReminderSectionHeader(title: l10n.notifSectionQuietHours),
-              ReminderSectionCard(
-                dividerIndent: QfSettingsTile.horizontalPadding,
-                children: [
-                  QuietHoursSection(
-                    quietHours: settings.quietHours,
-                    onEnabledChanged: (value) => bloc.add(
-                      QuietHoursToggled(
-                        value,
-                        language: context.read<LocaleCubit>().state.code,
-                      ),
-                    ),
-                    onStartChanged: (minutes) => bloc.add(
-                      QuietHoursStartChanged(
-                        minutes,
-                        language: context.read<LocaleCubit>().state.code,
-                      ),
-                    ),
-                    onEndChanged: (minutes) => bloc.add(
-                      QuietHoursEndChanged(
-                        minutes,
-                        language: context.read<LocaleCubit>().state.code,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            const SizedBox(height: QurafySpacing.space6),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -404,71 +409,60 @@ class _LoadedView extends StatelessWidget {
   /// Bila Pro belum aktif, kartu menawarkan upgrade (tombol putih [light]).
   /// Bila sudah Pro, kartu berubah menjadi penanda status yang tenang, bukan
   /// ajakan.
-  Widget _tierBanner(
-    BuildContext context,
-    ReminderSettings settings, {
-    Widget? header,
-  }) {
+  Widget _tierBanner(BuildContext context, ReminderSettings settings) {
     final typography = context.typography;
     final l10n = context.l10n;
     final isPro = settings.tier == ReminderTier.pro;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: QurafySpacing.space5),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ?header,
-          QfPlanSurface(
-            padding: const EdgeInsets.all(QurafySpacing.space5),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: QfPlanSurface(
+        padding: const EdgeInsets.all(QurafySpacing.space5),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: QfQurafyProWordmark(
-                        fontSize: 17.0,
-                        badgeSize: 11.0,
-                        textColor: Colors.white,
-                      ),
+                const Expanded(
+                  child: QfQurafyProWordmark(
+                    fontSize: 17.0,
+                    badgeSize: 11.0,
+                    textColor: Colors.white,
+                  ),
+                ),
+                if (isPro)
+                  Text(
+                    l10n.notifProActiveBadge,
+                    style: typography.caption.copyWith(
+                      fontSize: 12.0,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white.withValues(alpha: 0.7),
                     ),
-                    if (isPro)
-                      Text(
-                        l10n.notifProActiveBadge,
-                        style: typography.caption.copyWith(
-                          fontSize: 12.0,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white.withValues(alpha: 0.7),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: QurafySpacing.space2),
-                Text(
-                  isPro ? l10n.notifProActiveDesc : l10n.notifProUpgradeDesc,
-                  style: typography.body.copyWith(
-                    color: Colors.white.withValues(alpha: 0.78),
-                    fontSize: 13.5,
-                    height: 1.45,
                   ),
-                ),
-                if (!isPro) ...[
-                  const SizedBox(height: QurafySpacing.space4),
-                  QfButton(
-                    onPressed: () =>
-                        context.push(AppRouter.subscriptionPlansPath),
-                    variant: QfButtonVariant.light,
-                    size: QfButtonSize.sm,
-                    pill: true,
-                    label: l10n.notifUpgradeToPro,
-                    icon: LucideIcons.crown,
-                  ),
-                ],
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: QurafySpacing.space2),
+            Text(
+              isPro ? l10n.notifProActiveDesc : l10n.notifProUpgradeDesc,
+              style: typography.body.copyWith(
+                color: Colors.white.withValues(alpha: 0.78),
+                fontSize: 13.5,
+                height: 1.45,
+              ),
+            ),
+            if (!isPro) ...[
+              const SizedBox(height: QurafySpacing.space4),
+              QfButton(
+                onPressed: () => context.push(AppRouter.subscriptionPlansPath),
+                variant: QfButtonVariant.light,
+                size: QfButtonSize.sm,
+                pill: true,
+                label: l10n.notifUpgradeToPro,
+                icon: LucideIcons.crown,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -661,22 +655,20 @@ class _NotificationSystemDisclaimerState
 
     // Padding hanya vertikal: horizontal mengikuti padding kartu Pro supaya
     // tepi kiri/kanan sejajar, tanpa padding ganda.
-    // Menyatu dengan kartu Pro di bawahnya: sudut atas mengikuti radius kartu
-    // (20), sudut bawah siku, tanpa border atau jarak luar. Warna adalah tint
-    // warning lembut di atas permukaan, bukan putih polos.
+    // Warning strip full-bleed tepat di bawah app bar: tanpa padding luar,
+    // tanpa radius, tanpa border/shadow. Warna tint warning lembut di atas
+    // permukaan, bukan putih polos.
     return Container(
-      padding: const EdgeInsets.fromLTRB(
-        QurafySpacing.space5,
-        QurafySpacing.space3,
-        QurafySpacing.space2,
-        QurafySpacing.space3,
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: QurafySpacing.space4,
+        vertical: QurafySpacing.space3,
       ),
       decoration: BoxDecoration(
         color: Color.alphaBlend(
           colors.warning.withValues(alpha: 0.12),
           colors.surface,
         ),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20.0)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
