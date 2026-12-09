@@ -651,6 +651,9 @@ class NotificationSystemDisclaimer extends StatelessWidget {
     // permukaan, bukan putih polos.
     return Container(
       width: double.infinity,
+      // Tanpa margin kiri/kanan/atas; hanya jarak bawah supaya banner tidak
+      // menempel ke kartu Pro.
+      margin: const EdgeInsets.only(bottom: QurafySpacing.space4),
       padding: const EdgeInsets.symmetric(
         horizontal: QurafySpacing.space4,
         vertical: QurafySpacing.space3,
