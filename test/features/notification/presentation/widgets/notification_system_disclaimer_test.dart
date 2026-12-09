@@ -47,7 +47,7 @@ void main() {
               NotificationSystemDisclaimer(onAllow: () {}),
               Expanded(
                 child: NotificationPermissionOverlay(
-                  permanentlyDenied: false,
+                  permanentlyDenied: true,
                   onAllow: () async {},
                   onLater: () {},
                 ),

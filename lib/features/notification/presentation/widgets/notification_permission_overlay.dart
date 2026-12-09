@@ -79,9 +79,7 @@ class NotificationPermissionOverlay extends StatelessWidget {
                   ),
                   const SizedBox(height: QurafySpacing.space3),
                   Text(
-                    permanentlyDenied
-                        ? l10n.notifPermissionDialogPermanentBody
-                        : l10n.notifPermissionDeniedHint,
+                    l10n.notifPermissionDeniedHint,
                     textAlign: TextAlign.center,
                     style: typography.body.copyWith(
                       color: Colors.white.withValues(alpha: 0.78),

@@ -87,6 +87,6 @@ void main() {
     );
 
     expect(find.text('Buka Pengaturan'), findsOneWidget);
-    expect(find.textContaining('pengaturan sistem'), findsOneWidget);
+    expect(find.textContaining('mengaktifkan push notifikasi'), findsOneWidget);
   });
 }

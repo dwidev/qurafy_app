@@ -741,7 +741,6 @@
   "notifHikmahSubtitle": "Satu ayat pilihan setiap hari",
   "notifPermissionDialogTitle": "Nyalakan notifikasi",
   "notifPermissionDialogBody": "Izinkan notifikasi agar pengingat, ayat harian, dan pencapaian bisa dikirim.",
-  "notifPermissionDialogPermanentBody": "Notifikasi dimatikan di pengaturan sistem. Buka Pengaturan untuk mengizinkannya.",
   "notifPermissionOverlayTitle": "Notifikasi belum diizinkan",
   "notifPermissionDialogAllow": "Izinkan",
   "notifPermissionDialogLater": "Nanti",

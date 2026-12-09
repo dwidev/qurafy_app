@@ -1651,7 +1651,6 @@
   "notifHikmahSubtitle": "One chosen ayah every day",
   "notifPermissionDialogTitle": "Turn on notifications",
   "notifPermissionDialogBody": "Allow notifications so reminders, the daily verse, and achievements can be delivered.",
-  "notifPermissionDialogPermanentBody": "Notifications are off in system settings. Open Settings to allow them.",
   "notifPermissionOverlayTitle": "Notifications are not allowed",
   "notifPermissionDialogAllow": "Allow",
   "notifPermissionDialogLater": "Not now",
