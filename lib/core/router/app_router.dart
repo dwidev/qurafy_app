@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 
 import '../di/injection.dart';
+import '../localization/locale_cubit.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
@@ -64,8 +65,11 @@ import '../../features/zakat/presentation/pages/zakat_calculator_page.dart';
 import '../../features/zikir/presentation/pages/zikir_counter_page.dart';
 import '../../features/settings/presentation/pages/bookmarks_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
+import '../../features/subscription/presentation/cubit/entitlement_cubit.dart';
+import '../../features/subscription/presentation/cubit/entitlement_state.dart';
 import '../../features/subscription/presentation/pages/manage_subscription_page.dart';
 import '../../features/subscription/presentation/pages/pro_promotion_page.dart';
+import '../../features/subscription/presentation/pro_promo_gate.dart';
 import '../../features/subscription/presentation/pages/subscription_plans_page.dart';
 import '../../features/subscription/presentation/pages/support_qurafy_page.dart';
 import '../../features/habit_tracker/presentation/pages/habit_tracker_page.dart';
@@ -192,6 +196,12 @@ class AppRouter {
   static String hifzRecitePath(String title, {int ayah = 1}) =>
       '$hifzRecitePathRoot?title=${Uri.encodeComponent(title)}&ayah=$ayah';
 
+  /// Tujuan setelah login atau izin lokasi: promo Pro untuk semua yang bukan
+  /// Pro. Status yang gagal dimuat atau tidak kunjung pasti diperlakukan sama
+  /// seperti Gratis, jadi promo tetap tampil.
+  static String destinationAfterAuth(EntitlementState entitlement) =>
+      entitlement.isPro ? dashboardPath : proPromotionPath;
+
   /// Membangun halaman modal penuh dengan transisi muncul dari bawah ke atas
   /// (`Offset(0, 1)` → `Offset.zero`), menghormati `disableAnimations` (§6).
   static CustomTransitionPage<void> buildProPromotionPage({
@@ -261,8 +271,16 @@ class AppRouter {
       ),
       GoRoute(
         path: locationPermissionPath,
-        builder: (context, state) =>
-            LocationPermissionPage(onDone: () => context.go(proPromotionPath)),
+        builder: (context, state) => LocationPermissionPage(
+          onDone: () async {
+            final entitlement = await resolvedEntitlementForPromotion(
+              context.read<EntitlementCubit>(),
+              language: getIt<LocaleCubit>().state.code,
+            );
+            if (!context.mounted) return;
+            context.go(AppRouter.destinationAfterAuth(entitlement));
+          },
+        ),
       ),
       GoRoute(path: loginPath, builder: (context, state) => const LoginPage()),
       GoRoute(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/localization/locale_cubit.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
@@ -13,6 +16,8 @@ import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../../core/widgets/quran_marquee.dart';
 import '../../../onboarding/presentation/cubit/onboarding_gate_cubit.dart';
 import '../../../onboarding/presentation/cubit/onboarding_gate_state.dart';
+import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
+import '../../../subscription/presentation/pro_promo_gate.dart';
 import '../../../legal/presentation/pages/legal_page.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
@@ -47,6 +52,25 @@ class _LoginPageState extends State<LoginPage> {
     _tosRecognizer.dispose();
     _privacyRecognizer.dispose();
     super.dispose();
+  }
+
+  /// Menentukan tujuan setelah gate onboarding selesai.
+  ///
+  /// Status entitlement yang belum pasti ditunggu sebentar (maks.
+  /// [proPromotionResolveTimeout]) supaya pengguna Gratis tetap melihat promo
+  /// pada sesi pertama, tanpa membuat pengguna Pro melihatnya.
+  Future<void> _goAfterAuth(bool showLocationPermission) async {
+    if (showLocationPermission) {
+      context.go(AppRouter.locationPermissionPath);
+      return;
+    }
+
+    final entitlement = await resolvedEntitlementForPromotion(
+      context.read<EntitlementCubit>(),
+      language: getIt<LocaleCubit>().state.code,
+    );
+    if (!mounted) return;
+    context.go(AppRouter.destinationAfterAuth(entitlement));
   }
 
   /// Pesan siap tampil untuk kegagalan masuk. Kode auth yang stabil dipetakan
@@ -87,11 +111,7 @@ class _LoginPageState extends State<LoginPage> {
       child: BlocListener<OnboardingGateCubit, OnboardingGateState>(
         listener: (context, state) {
           if (state is OnboardingGateResolved) {
-            context.go(
-              state.showLocationPermission
-                  ? AppRouter.locationPermissionPath
-                  : AppRouter.proPromotionPath,
-            );
+            unawaited(_goAfterAuth(state.showLocationPermission));
           }
         },
         child: BlocConsumer<AuthBloc, AuthState>(

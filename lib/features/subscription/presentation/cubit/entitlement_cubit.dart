@@ -49,6 +49,14 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// supaya `resumed` tidak menjadi badai request.
   DateTime? _lastFetchAttemptAt;
 
+  /// Panggilan [start] yang masih berjalan.
+  ///
+  /// Splash, listener login, dan gerbang promo bisa memulainya hampir
+  /// bersamaan. Satu request sudah cukup: panggilan berikutnya menumpang pada
+  /// future yang sama, lalu field ini dikosongkan supaya `start` berikutnya
+  /// (mis. setelah ganti akun) tetap memuat ulang.
+  Future<void>? _startInFlight;
+
   EntitlementCubit(this._resolveEntitlement, this._getCurrentUser)
     : super(const EntitlementInitial());
 
@@ -60,7 +68,11 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// cache akun lain dibuang, cache segar dipakai apa adanya tanpa memanggil
   /// server, dan cache basi atau kosong memicu permintaan ke server. Cubit
   /// hanya menampilkan hasilnya.
-  Future<void> start({required String language}) async {
+  Future<void> start({required String language}) =>
+      _startInFlight ??= _start(language: language)
+          .whenComplete(() => _startInFlight = null);
+
+  Future<void> _start({required String language}) async {
     final userId = await _currentUserId();
     if (userId == null) return;
 
