@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/nav/qf_settings_tile.dart';
 
@@ -13,22 +12,17 @@ import 'package:qurafy_app/core/widgets/nav/qf_settings_tile.dart';
 /// ditepati.
 class DailyReminderSwitchCard extends StatelessWidget {
   final bool isActive;
-  final bool permissionGranted;
   final ValueChanged<bool> onChanged;
-  final VoidCallback onOpenSystemSettings;
 
   const DailyReminderSwitchCard({
     super.key,
     required this.isActive,
-    required this.permissionGranted,
     required this.onChanged,
-    required this.onOpenSystemSettings,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final typography = context.typography;
     final l10n = context.l10n;
 
     return Column(
@@ -42,31 +36,9 @@ class DailyReminderSwitchCard extends StatelessWidget {
           trailing: Switch.adaptive(
             value: isActive,
             activeTrackColor: colors.accent,
-            onChanged: (value) {
-              if (value && !permissionGranted) {
-                onOpenSystemSettings();
-                return;
-              }
-              onChanged(value);
-            },
+            onChanged: onChanged,
           ),
         ),
-        if (!permissionGranted)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              QurafySpacing.space4,
-              0,
-              QurafySpacing.space4,
-              QurafySpacing.space3,
-            ),
-            child: Text(
-              l10n.reminderPermissionDeniedHint,
-              style: typography.caption.copyWith(
-                color: colors.faint,
-                height: 1.5,
-              ),
-            ),
-          ),
       ],
     );
   }

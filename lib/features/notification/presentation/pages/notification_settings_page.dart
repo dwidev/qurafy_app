@@ -324,7 +324,6 @@ class _LoadedView extends StatelessWidget {
                 children: [
                   DailyReminderSwitchCard(
                     isActive: settings.isKindActive(ReminderKind.daily),
-                    permissionGranted: state.permissionGranted,
                     onChanged: (value) => bloc.add(
                       ReminderKindToggled(
                         kind: ReminderKind.daily,
@@ -332,8 +331,6 @@ class _LoadedView extends StatelessWidget {
                         language: context.read<LocaleCubit>().state.code,
                       ),
                     ),
-                    onOpenSystemSettings:
-                        NotificationPermissionService.openSystemSettings,
                   ),
                   SendHourTile(
                     settings: settings,

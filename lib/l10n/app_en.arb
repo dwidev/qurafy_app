@@ -1653,7 +1653,6 @@
   "notifPermissionDialogBody": "Allow notifications so reminders, the daily verse, and achievements can be delivered.",
   "notifPermissionDialogPermanentBody": "Notifications are off in system settings. Open Settings to allow them.",
   "notifPermissionOverlayTitle": "Notifications are not allowed",
-  "notifPermissionOverlayBody": "Notification permission is not granted. Notifications will not appear as push, but you will still receive the notification list inside the app. You can allow it now, or skip and enable it later in Settings.",
   "notifPermissionDialogAllow": "Allow",
   "notifPermissionDialogLater": "Not now",
   "notifPermissionDialogOpenSettings": "Open Settings",
@@ -2307,7 +2306,6 @@
     }
   },
   "reminderNoActivePlan": "The next reminder appears once you have an active Khatam Plan.",
-  "reminderPermissionDeniedHint": "Notifications are off in system settings. Turn them on to get reminders.",
   "reminderProRequiredSubtitle": "Requires Qurafy Pro",
   "reminderQuietHoursEnd": "Ends",
   "reminderQuietHoursStart": "Starts",
