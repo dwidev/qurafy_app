@@ -17,7 +17,9 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         theme: QurafyTheme.light,
         home: Scaffold(
-          body: NotificationSystemDisclaimer(onAllow: () => tapped++),
+          body: SingleChildScrollView(
+            child: NotificationSystemDisclaimer(onAllow: () => tapped++),
+          ),
         ),
       ),
     );
@@ -41,6 +43,14 @@ void main() {
     expect(
       tester.getSize(find.byType(NotificationSystemDisclaimer)).width,
       tester.view.physicalSize.width / tester.view.devicePixelRatio,
+    );
+    // Banner dirender di dalam SingleChildScrollView, jadi ikut ter-scroll.
+    expect(
+      find.ancestor(
+        of: find.byType(NotificationSystemDisclaimer),
+        matching: find.byType(SingleChildScrollView),
+      ),
+      findsOneWidget,
     );
     expect(
       find.textContaining('Daftar notifikasi tetap tersedia'),

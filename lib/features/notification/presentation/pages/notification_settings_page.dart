@@ -292,13 +292,14 @@ class _LoadedView extends StatelessWidget {
     final l10n = context.l10n;
 
     return SafeArea(
-      child: Column(
-        children: [
-          // Banner full-bleed tepat di bawah app bar: tanpa padding luar,
-          // tanpa radius, hanya saat izin sistem belum diberikan.
-          if (!state.permissionGranted) const NotificationSystemDisclaimer(),
-          Expanded(
-            child: SingleChildScrollView(
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Banner full-bleed, anak pertama di dalam scroll (bukan fixed):
+            // menempel di bawah app bar saat awal, lalu ikut ter-scroll.
+            if (!state.permissionGranted) const NotificationSystemDisclaimer(),
+            Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: QurafySpacing.space4,
                 vertical: QurafySpacing.space2,
@@ -398,8 +399,8 @@ class _LoadedView extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
