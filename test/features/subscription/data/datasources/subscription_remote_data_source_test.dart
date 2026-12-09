@@ -136,6 +136,7 @@ void main() {
             'tier': 'pro',
             'status': 'active',
             'features': ['weekly_recap'],
+            'newlyUnlocked': ['first_pro_member'],
           },
         }),
       );
@@ -146,7 +147,8 @@ void main() {
         transactionId: 'order-1',
       );
 
-      expect(entitlement.tier, SubscriptionTier.pro);
+      expect(entitlement.entitlements.tier, SubscriptionTier.pro);
+      expect(entitlement.newlyUnlocked, ['first_pro_member']);
       final body =
           verify(
                 () => mockClient.post(

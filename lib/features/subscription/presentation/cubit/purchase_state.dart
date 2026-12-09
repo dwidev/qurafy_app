@@ -24,7 +24,15 @@ class PurchaseState extends Equatable {
   /// Pesan dari server/toko; bisa kosong bila kegagalan terjadi di klien.
   final String message;
 
-  const PurchaseState({this.status = PurchaseStatus.idle, this.message = ''});
+  /// Lencana baru dari server pada verifikasi ini (mis. `first_pro_member`).
+  /// Kosong bila tidak ada; overlay hanya ditampilkan bila berisi.
+  final List<String> newlyUnlocked;
+
+  const PurchaseState({
+    this.status = PurchaseStatus.idle,
+    this.message = '',
+    this.newlyUnlocked = const [],
+  });
 
   /// Benar selama alur berjalan — dipakai untuk menonaktifkan CTA.
   bool get isBusy =>
@@ -34,5 +42,5 @@ class PurchaseState extends Equatable {
       status == PurchaseStatus.verifying;
 
   @override
-  List<Object?> get props => [status, message];
+  List<Object?> get props => [status, message, newlyUnlocked];
 }

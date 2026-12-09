@@ -7,6 +7,7 @@ import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/subscription_plan.dart';
 import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/get_subscription_plans_use_case.dart';
@@ -44,7 +45,7 @@ class _FakeRepository implements SubscriptionRepository {
       entitlement ?? Entitlement.free;
 
   @override
-  Future<Entitlement> verifyPurchase({
+  Future<VerifyPurchaseResult> verifyPurchase({
     required String productId,
     required String purchaseToken,
     String? transactionId,

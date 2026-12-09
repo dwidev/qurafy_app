@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'dart:async';
 
 import 'package:injectable/injectable.dart';
@@ -27,6 +29,10 @@ class PurchaseReconciler {
   StreamSubscription<BillingPurchase>? _updates;
   RefreshEntitlement? _refreshEntitlement;
 
+  /// Dipanggil dengan kode lencana baru setelah verify sukses. Null pada
+  /// pemakaian yang tidak ingin menampilkan overlay (mis. test).
+  ValueChanged<List<String>>? onNewlyUnlocked;
+
   /// Token yang verifikasinya masih berjalan. Event ganda (stream + restore)
   /// untuk token yang sama tidak boleh menembak server dua kali.
   final Set<String> _inFlight = {};
@@ -44,8 +50,12 @@ class PurchaseReconciler {
   bool get isStarted => _started;
 
   /// Mulai mendengarkan toko dan langsung rekonsiliasi pembelian tertunda.
-  Future<void> start({required RefreshEntitlement refreshEntitlement}) async {
+  Future<void> start({
+    required RefreshEntitlement refreshEntitlement,
+    ValueChanged<List<String>>? onNewlyUnlocked,
+  }) async {
     _refreshEntitlement = refreshEntitlement;
+    this.onNewlyUnlocked = onNewlyUnlocked;
     if (_started) return;
 
     _started = true;
@@ -70,6 +80,7 @@ class PurchaseReconciler {
   Future<void> stop() async {
     _started = false;
     _refreshEntitlement = null;
+    onNewlyUnlocked = null;
     _verified.clear();
     await _updates?.cancel();
     _updates = null;
@@ -117,6 +128,11 @@ class PurchaseReconciler {
       final verified = result.fold((_) => false, (_) => true);
       if (!verified) return;
       _verified.add(token);
+      result.fold((_) {}, (value) {
+        if (value.newlyUnlocked.isNotEmpty) {
+          onNewlyUnlocked?.call(value.newlyUnlocked);
+        }
+      });
       await _refreshEntitlement?.call();
     } finally {
       _inFlight.remove(token);

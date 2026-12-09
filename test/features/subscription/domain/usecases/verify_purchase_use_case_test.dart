@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
 import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/verify_purchase_use_case.dart';
 
@@ -29,7 +30,9 @@ void main() {
         purchaseToken: any(named: 'purchaseToken'),
         transactionId: any(named: 'transactionId'),
       ),
-    ).thenAnswer((_) async => proEntitlement);
+    ).thenAnswer(
+      (_) async => const VerifyPurchaseResult(entitlement: proEntitlement),
+    );
 
     final result = await useCase(
       const VerifyPurchaseParams(
@@ -39,7 +42,14 @@ void main() {
       ),
     );
 
-    expect(result.getOrElse((_) => Entitlement.free), proEntitlement);
+    expect(
+      result
+          .getOrElse(
+            (_) => const VerifyPurchaseResult(entitlement: Entitlement.free),
+          )
+          .entitlement,
+      proEntitlement,
+    );
     verify(
       () => repository.verifyPurchase(
         productId: 'qurafy_pro_monthly',
