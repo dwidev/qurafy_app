@@ -746,7 +746,7 @@
   "notifPermissionDialogAllow": "Izinkan",
   "notifPermissionDialogLater": "Nanti",
   "notifPermissionDialogOpenSettings": "Buka Pengaturan",
-  "notifPermissionDeniedHint": "Notifikasi belum diizinkan. Notifikasi tidak muncul sebagai push, tetapi kamu tetap menerima daftar notifikasi di aplikasi.",
+  "notifPermissionDeniedHint": "Izinkan notifikasi untuk mengaktifkan push notifikasi agar pengingat sholat, ayat harian, dan pencapaian bisa dikirim ke perangkat. Daftar notifikasi tetap tersedia di aplikasi.",
   "notifHikmahTitle": "Mutiara ayat harian",
   "notifInfoAchievementsBody": "Kabar saat jadwal khatam tuntas, rentetan hari bertambah, atau satu khatam selesai. Mematikannya tidak mengubah progresmu, hanya berhenti mengabarkannya.",
   "notifInfoBehindBody": "Muncul kalau ada hari lampau yang belum kamu baca, supaya bisa dikejar pelan-pelan. Hanya bisa dinyalakan di Qurafy Pro.",

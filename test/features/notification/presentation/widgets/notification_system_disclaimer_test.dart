@@ -22,8 +22,8 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('tidak muncul sebagai push'), findsOneWidget);
-    expect(find.textContaining('daftar notifikasi'), findsOneWidget);
+    expect(find.textContaining('mengaktifkan push notifikasi'), findsOneWidget);
+    expect(find.textContaining('Daftar notifikasi tetap tersedia'), findsOneWidget);
 
     await tester.tap(
       find.byKey(const ValueKey('notif_permission_allow_action')),
@@ -58,6 +58,6 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('tidak muncul sebagai push'), findsNWidgets(2));
+    expect(find.textContaining('mengaktifkan push notifikasi'), findsNWidgets(2));
   });
 }

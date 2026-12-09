@@ -307,8 +307,8 @@ class _LoadedView extends StatelessWidget {
             // bisa diubah, tetapi push tidak muncul sampai izin sistem
             // diberikan. Daftar notifikasi in-app tetap berjalan.
             if (!state.permissionGranted) ...[
-              const SizedBox(height: QurafySpacing.space3),
               const NotificationSystemDisclaimer(),
+              const SizedBox(height: QurafySpacing.space2),
             ],
 
             // SEKSI 1: MUTIARA AYAT & PENCAPAIAN

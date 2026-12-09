@@ -1656,7 +1656,7 @@
   "notifPermissionDialogAllow": "Allow",
   "notifPermissionDialogLater": "Not now",
   "notifPermissionDialogOpenSettings": "Open Settings",
-  "notifPermissionDeniedHint": "Notifications are not allowed. They will not appear as push, but you still receive the notification list in the app.",
+  "notifPermissionDeniedHint": "Allow notifications to enable push notifications so prayer reminders, daily verses, and achievements can be delivered to your device. In-app notifications remain available.",
   "notifHikmahTitle": "Daily ayah wisdom",
   "notifInfoAchievementsBody": "News when a khatam schedule is finished, your streak grows, or a full khatam is completed. Turning it off changes nothing about your progress, only the announcements.",
   "notifInfoBehindBody": "Shows up when an earlier day is still unread, so you can catch up calmly. Available on Qurafy Pro only.",
