@@ -300,16 +300,15 @@ class _LoadedView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Banner info izin notifikasi: di atas kartu Pro, hanya saat izin
-            // sistem belum diberikan. Switch tetap bisa diubah; push tidak
-            // muncul sampai izin diberikan.
-            if (!state.permissionGranted) ...[
-              const NotificationSystemDisclaimer(),
-              const SizedBox(height: QurafySpacing.space4),
-            ],
-
-            // Ajakan Pro (atau status Qurafy Pro aktif)
-            _tierBanner(context, settings),
+            // Banner izin notifikasi menempel di atas kartu Pro (tanpa gap),
+            // hanya saat izin sistem belum diberikan. Switch tetap bebas.
+            _tierBanner(
+              context,
+              settings,
+              header: state.permissionGranted
+                  ? null
+                  : const NotificationSystemDisclaimer(),
+            ),
 
             // SEKSI 1: MUTIARA AYAT & PENCAPAIAN
             _systemNotificationsSection(context),
@@ -405,65 +404,71 @@ class _LoadedView extends StatelessWidget {
   /// Bila Pro belum aktif, kartu menawarkan upgrade (tombol putih [light]).
   /// Bila sudah Pro, kartu berubah menjadi penanda status yang tenang, bukan
   /// ajakan.
-  Widget _tierBanner(BuildContext context, ReminderSettings settings) {
+  Widget _tierBanner(
+    BuildContext context,
+    ReminderSettings settings, {
+    Widget? header,
+  }) {
     final typography = context.typography;
     final l10n = context.l10n;
     final isPro = settings.tier == ReminderTier.pro;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: QurafySpacing.space5),
-      child: QfPlanSurface(
-        padding: const EdgeInsets.fromLTRB(
-          QurafySpacing.space5,
-          QurafySpacing.space5,
-          QurafySpacing.space5,
-          QurafySpacing.space5,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ?header,
+          QfPlanSurface(
+            padding: const EdgeInsets.all(QurafySpacing.space5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Expanded(
-                  child: QfQurafyProWordmark(
-                    fontSize: 17.0,
-                    badgeSize: 11.0,
-                    textColor: Colors.white,
+                Row(
+                  children: [
+                    const Expanded(
+                      child: QfQurafyProWordmark(
+                        fontSize: 17.0,
+                        badgeSize: 11.0,
+                        textColor: Colors.white,
+                      ),
+                    ),
+                    if (isPro)
+                      Text(
+                        l10n.notifProActiveBadge,
+                        style: typography.caption.copyWith(
+                          fontSize: 12.0,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white.withValues(alpha: 0.7),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: QurafySpacing.space2),
+                Text(
+                  isPro ? l10n.notifProActiveDesc : l10n.notifProUpgradeDesc,
+                  style: typography.body.copyWith(
+                    color: Colors.white.withValues(alpha: 0.78),
+                    fontSize: 13.5,
+                    height: 1.45,
                   ),
                 ),
-                if (isPro)
-                  Text(
-                    l10n.notifProActiveBadge,
-                    style: typography.caption.copyWith(
-                      fontSize: 12.0,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.7),
-                    ),
+                if (!isPro) ...[
+                  const SizedBox(height: QurafySpacing.space4),
+                  QfButton(
+                    onPressed: () =>
+                        context.push(AppRouter.subscriptionPlansPath),
+                    variant: QfButtonVariant.light,
+                    size: QfButtonSize.sm,
+                    pill: true,
+                    label: l10n.notifUpgradeToPro,
+                    icon: LucideIcons.crown,
                   ),
+                ],
               ],
             ),
-            const SizedBox(height: QurafySpacing.space2),
-            Text(
-              isPro ? l10n.notifProActiveDesc : l10n.notifProUpgradeDesc,
-              style: typography.body.copyWith(
-                color: Colors.white.withValues(alpha: 0.78),
-                fontSize: 13.5,
-                height: 1.45,
-              ),
-            ),
-            if (!isPro) ...[
-              const SizedBox(height: QurafySpacing.space4),
-              QfButton(
-                onPressed: () => context.push(AppRouter.subscriptionPlansPath),
-                variant: QfButtonVariant.light,
-                size: QfButtonSize.sm,
-                pill: true,
-                label: l10n.notifUpgradeToPro,
-                icon: LucideIcons.crown,
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -656,17 +661,22 @@ class _NotificationSystemDisclaimerState
 
     // Padding hanya vertikal: horizontal mengikuti padding kartu Pro supaya
     // tepi kiri/kanan sejajar, tanpa padding ganda.
+    // Menyatu dengan kartu Pro di bawahnya: sudut atas mengikuti radius kartu
+    // (20), sudut bawah siku, tanpa border atau jarak luar. Warna adalah tint
+    // warning lembut di atas permukaan, bukan putih polos.
     return Container(
       padding: const EdgeInsets.fromLTRB(
-        QurafySpacing.space4,
+        QurafySpacing.space5,
         QurafySpacing.space3,
         QurafySpacing.space2,
         QurafySpacing.space3,
       ),
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
+        color: Color.alphaBlend(
+          colors.warning.withValues(alpha: 0.12),
+          colors.surface,
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20.0)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

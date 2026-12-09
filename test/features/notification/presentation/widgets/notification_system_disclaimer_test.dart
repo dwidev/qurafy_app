@@ -25,13 +25,25 @@ void main() {
     expect(find.textContaining('mengaktifkan push notifikasi'), findsOneWidget);
     // Banner: latar surface + border tipis, bukan teks polos.
     final container = tester.widget<Container>(
-      find.ancestor(
-        of: find.textContaining('mengaktifkan push notifikasi'),
-        matching: find.byType(Container),
-      ).first,
+      find
+          .ancestor(
+            of: find.textContaining('mengaktifkan push notifikasi'),
+            matching: find.byType(Container),
+          )
+          .first,
     );
-    expect(container.decoration, isA<BoxDecoration>());
-    expect(find.textContaining('Daftar notifikasi tetap tersedia'), findsOneWidget);
+    final decoration = container.decoration! as BoxDecoration;
+    // Tint, bukan putih polos; tanpa border.
+    expect(decoration.color, isNot(Colors.white));
+    expect(decoration.border, isNull);
+    // Sudut atas saja (menyatu dengan kartu Pro di bawahnya).
+    final radius = decoration.borderRadius! as BorderRadius;
+    expect(radius.topLeft.x, 20.0);
+    expect(radius.bottomLeft.y, 0.0);
+    expect(
+      find.textContaining('Daftar notifikasi tetap tersedia'),
+      findsOneWidget,
+    );
 
     await tester.tap(
       find.byKey(const ValueKey('notif_permission_allow_action')),
@@ -66,6 +78,9 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('mengaktifkan push notifikasi'), findsNWidgets(2));
+    expect(
+      find.textContaining('mengaktifkan push notifikasi'),
+      findsNWidgets(2),
+    );
   });
 }
