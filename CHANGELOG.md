@@ -5,6 +5,12 @@ Versi mengikuti `version:` di `pubspec.yaml` (`X.Y.Z+N`), dan tag git selalu `v<
 
 ## [Unreleased]
 
+## [1.0.0+5] - belum dirilis
+
+Build uji IAP, bukan rilis pengguna: paket produksi `app.qurafy.quran` dengan
+`BASE_URL` diarahkan ke backend UAT, supaya pembelian Play Billing bisa diuji
+license tester sebelum production. Isi fitur sama dengan 1.0.0+4.
+
 ## [1.0.0+4] - belum dirilis
 
 Rilis pertama Android (Qurafy). Isi utama: khatam plan dan sesi bacaan, mushaf dan
