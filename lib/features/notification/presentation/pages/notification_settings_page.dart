@@ -300,16 +300,16 @@ class _LoadedView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Ajakan Pro (atau status Qurafy Pro aktif)
-            _tierBanner(context, settings),
-
-            // Satu disclaimer saja, tepat di bawah kartu Pro: switch tetap
-            // bisa diubah, tetapi push tidak muncul sampai izin sistem
-            // diberikan. Daftar notifikasi in-app tetap berjalan.
+            // Banner info izin notifikasi: di atas kartu Pro, hanya saat izin
+            // sistem belum diberikan. Switch tetap bisa diubah; push tidak
+            // muncul sampai izin diberikan.
             if (!state.permissionGranted) ...[
               const NotificationSystemDisclaimer(),
-              const SizedBox(height: QurafySpacing.space2),
+              const SizedBox(height: QurafySpacing.space4),
             ],
+
+            // Ajakan Pro (atau status Qurafy Pro aktif)
+            _tierBanner(context, settings),
 
             // SEKSI 1: MUTIARA AYAT & PENCAPAIAN
             _systemNotificationsSection(context),
@@ -656,8 +656,18 @@ class _NotificationSystemDisclaimerState
 
     // Padding hanya vertikal: horizontal mengikuti padding kartu Pro supaya
     // tepi kiri/kanan sejajar, tanpa padding ganda.
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space2),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        QurafySpacing.space4,
+        QurafySpacing.space3,
+        QurafySpacing.space2,
+        QurafySpacing.space3,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
+        border: Border.all(color: colors.edgeSoft, width: 1.0),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

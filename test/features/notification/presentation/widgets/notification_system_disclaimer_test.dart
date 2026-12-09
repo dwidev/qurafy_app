@@ -23,6 +23,14 @@ void main() {
     );
 
     expect(find.textContaining('mengaktifkan push notifikasi'), findsOneWidget);
+    // Banner: latar surface + border tipis, bukan teks polos.
+    final container = tester.widget<Container>(
+      find.ancestor(
+        of: find.textContaining('mengaktifkan push notifikasi'),
+        matching: find.byType(Container),
+      ).first,
+    );
+    expect(container.decoration, isA<BoxDecoration>());
     expect(find.textContaining('Daftar notifikasi tetap tersedia'), findsOneWidget);
 
     await tester.tap(
