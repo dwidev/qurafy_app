@@ -560,8 +560,11 @@ void main() {
       await cubit.start(language: 'id');
       final calls = repository.getEntitlementsCalls;
 
-      // Server baru saja mencabut langganan (mis. refund di luar aplikasi).
-      repository.entitlement = Entitlement.free;
+      // Server mencabut langganan secara eksplisit (mis. refund di luar app).
+      // Status non-eksplisit tidak boleh menurunkan Pro (lihat race guard).
+      repository.entitlement = const Entitlement(
+        status: SubscriptionStatus.refunded,
+      );
       await cubit.refreshNow(language: 'id');
 
       expect(
