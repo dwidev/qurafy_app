@@ -11,22 +11,21 @@ import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
+import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_permission_cubit.dart';
+import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_permission_state.dart';
+import 'package:qurafy_app/features/onboarding/presentation/widgets/onboarding_permission_overlay.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_reveal_dialog.dart';
 
 import '../cubit/onboarding_intro_cubit.dart';
-import '../cubit/onboarding_permission_cubit.dart';
-import '../cubit/onboarding_permission_state.dart';
-import '../widgets/onboarding_permission_overlay.dart';
 
 /// Perkenalan singkat untuk pemasangan pertama.
 ///
 /// Selalu gelap (video + scrim gelap adalah identitas layar ini), video latar
 /// penuh untuk ketiga slide, dan badge pencapaian yang berputar pelan pada
-/// slide terakhir. Setelah tombol Mulai Perjalanan ditekan, status izin lokasi
-/// dan notifikasi diperiksa: bila belum lengkap, overlay carousel izin tampil
-/// sebelum flag selesai disimpan dan navigasi berlanjut ke login.
+/// slide terakhir. Tidak ada form, izin, atau login di layar ini; setelah
+/// selesai atau dilewati, flag disimpan di cubit dan layar tidak muncul lagi.
 class OnboardingIntroPage extends StatelessWidget {
   static const String path = '/onboarding/intro';
 
@@ -36,6 +35,8 @@ class OnboardingIntroPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Cubit dipasang DI ATAS view, bukan di dalam build view, supaya state dan
+    // tombol di dalamnya bisa membacanya. Store tetap hanya hidup di cubit.
     return Theme(
       data: QurafyTheme.dark,
       child: MultiBlocProvider(
@@ -84,22 +85,33 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
     duration: const Duration(milliseconds: 360),
   );
 
+  /// Opasitas lapisan video logo di atas video utama: 1 = logo terlihat,
+  /// 0 = hanya video utama. Fade turun ke 0 saat logo selesai.
+  late final AnimationController _logoFade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 180),
+    value: 1,
+  );
+
   int _index = 0;
 
-  /// Dua controller, dua-duanya disiapkan sejak awal.
+  /// Hanya logo yang disiapkan saat layar dibuka: satu decoder saja yang
+  /// bekerja selama video 1, jadi tidak ada dua decoder yang berebut GPU.
+  /// Video utama baru dibuat saat dibutuhkan (logo selesai / pindah slide).
   VideoPlayerController? _logo;
   VideoPlayerController? _main;
+  Future<bool>? _mainPrepare;
   bool _logoReady = false;
   bool _mainReady = false;
   bool _showMain = false;
   bool _videosInitStarted = false;
   bool _switching = false;
   bool _uiRevealed = false;
+  bool _overlayOpen = false;
+  bool _completed = false;
 
   bool _appActive = true;
   bool _reduceMotion = false;
-  bool _overlayOpen = false;
-  bool _completed = false;
 
   @override
   void initState() {
@@ -136,6 +148,7 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
     _disposeVideos();
     _logoMove.dispose();
     _uiReveal.dispose();
+    _logoFade.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -152,6 +165,9 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
       // berhenti di frame terakhir.
       await controller.setLooping(loop);
       await controller.setVolume(0);
+      // Tegaskan laju normal: kalau platform mewarisi rate lain, video akan
+      // terlihat lebih cepat dari aslinya.
+      await controller.setPlaybackSpeed(1.0);
       return true;
     } catch (_) {
       // File rusak / decoder tidak tersedia: diamkan, jangan crash.
@@ -164,42 +180,66 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
     if (_videosInitStarted) return;
     _videosInitStarted = true;
 
+    // Hanya logo: video utama sengaja belum disentuh sampai logo selesai,
+    // supaya hanya ada satu decoder yang bekerja selama video 1.
     final logo = VideoPlayerController.asset(_logoAsset);
-    final main = VideoPlayerController.asset(_mainAsset);
     _logo = logo;
-    _main = main;
 
-    final results = await Future.wait([
-      _prepare(logo, loop: false),
-      _prepare(main, loop: true),
-    ]);
+    final logoReady = await _prepare(logo, loop: false);
     if (!mounted) return;
 
     setState(() {
-      _logoReady = results[0];
-      _mainReady = results[1];
-      if (!_logoReady) _logo = null;
-      if (!_mainReady) _main = null;
+      _logoReady = logoReady;
+      if (!logoReady) _logo = null;
     });
 
-    if (_logoReady) {
+    if (logoReady) {
       logo.addListener(_onLogoProgress);
       await logo.seekTo(Duration.zero);
       unawaited(logo.play());
-    }
-    // Kalau dua-duanya gagal, poster saja tetapi UI tetap harus muncul.
-    if (!_logoReady && !_mainReady) {
-      _revealUi();
       return;
     }
 
-    // Kalau logo gagal, langsung mulai dari video utama.
-    if (!_logoReady && _mainReady) {
-      setState(() => _showMain = true);
+    // Logo gagal: pakai video utama sebagai latar, poster tetap di bawahnya.
+    final mainReady = await _ensureMainPrepared();
+    if (!mounted) return;
+    if (!mainReady) {
       _revealUi();
-      await main.seekTo(Duration.zero);
-      unawaited(main.play());
+      return;
     }
+    _logoFade.value = 0;
+    setState(() => _showMain = true);
+    _revealUi();
+    _playMainAfterFrame();
+  }
+
+  /// Menyiapkan video utama sekali saja. Pemanggil beruntun (logo selesai
+  /// bersamaan dengan user pindah slide) memakai future yang sama, bukan
+  /// membuat decoder kedua.
+  Future<bool> _ensureMainPrepared() {
+    if (_mainReady) return Future<bool>.value(true);
+    return _mainPrepare ??= _prepareMain();
+  }
+
+  /// Initialize, volume 0, seek 0, paused. Belum diputar: logo masih
+  /// menampilkan frame terakhirnya sampai frame pertama video utama siap.
+  Future<bool> _prepareMain() async {
+    final main = VideoPlayerController.asset(_mainAsset);
+    _main = main;
+
+    final ready = await _prepare(main, loop: true);
+    if (!mounted || !identical(_main, main)) return false;
+    if (!ready) {
+      _main = null;
+      _mainPrepare = null;
+      return false;
+    }
+
+    await main.seekTo(Duration.zero);
+    await main.pause();
+    if (!mounted || !identical(_main, main)) return false;
+    setState(() => _mainReady = true);
+    return true;
   }
 
   void _disposeVideos() {
@@ -207,6 +247,7 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
     final main = _main;
     _logo = null;
     _main = null;
+    _mainPrepare = null;
     _logoReady = false;
     _mainReady = false;
     logo?.removeListener(_onLogoProgress);
@@ -223,36 +264,71 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
     }
   }
 
-  /// Logo selesai: tukar ke video utama dan, tepat di momen ini, tampilkan UI
-  /// onboarding untuk pertama kali.
+  /// Logo selesai: logo berhenti di frame terakhirnya (tanpa seek ke 0) dan
+  /// frame itu yang menutupi layar selama video utama disiapkan. Begitu video
+  /// utama siap, lapisan bertumpuk dipasang, logo memudar, main diputar
+  /// setelah frame pertama main benar-benar tergambar.
   Future<void> _switchLogoToMain() async {
     try {
-      final main = _main;
-      if (main == null || !_mainReady) {
-        // Hanya logo yang siap: putar ulang logo, UI tetap muncul.
-        await _logo?.seekTo(Duration.zero);
-        unawaited(_logo?.play());
+      final logo = _logo;
+      if (logo != null) {
+        // Hentikan logo tanpa seek ke 0: frame terakhirnya tetap terlihat
+        // selama video utama disiapkan, dan `isCompleted` tetap true sehingga
+        // logo tidak pernah diputar lagi (termasuk oleh _syncPlayback).
+        logo.removeListener(_onLogoProgress);
+        await logo.pause();
+      }
+
+      final ready = await _ensureMainPrepared();
+      if (!mounted) return;
+
+      if (!ready) {
+        // Video utama gagal: logo tetap di frame terakhirnya, UI tetap
+        // muncul, video 1 tidak pernah diputar ulang.
         _revealUi();
         return;
       }
 
       _moveLogoToCorner();
-      await main.seekTo(Duration.zero);
-      await main.play();
-      if (!mounted) return;
       setState(() => _showMain = true);
+      _fadeLogoOut();
       _revealUi();
-      // Video logo tidak pernah dipakai lagi: hentikan penuh dan lepas dari
-      // tampilan supaya frame terakhirnya tidak menutupi video utama.
-      final logo = _logo;
-      if (logo != null) {
-        logo.removeListener(_onLogoProgress);
-        await logo.pause();
-        await logo.seekTo(Duration.zero);
-      }
+      _playMainAfterFrame();
     } finally {
       _switching = false;
     }
+  }
+
+  /// Logo memudar di atas video utama. Nilainya tetap 1 sampai fade mulai,
+  /// jadi tidak ada frame kosong di antara kedua video.
+  void _fadeLogoOut() {
+    if (_reduceMotion) {
+      _logoFade.value = 0;
+      return;
+    }
+    if (_logoFade.value > 0) {
+      unawaited(
+        _logoFade.animateTo(
+          0,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    }
+  }
+
+  /// Putar video utama setelah frame pertamanya benar-benar tampil, bukan
+  /// sebelumnya: tidak ada frame kosong maupun frame logo di antara swap.
+  void _playMainAfterFrame() {
+    final main = _main;
+    if (main == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _reduceMotion || !_appActive || !_showMain) return;
+      if (!main.value.isPlaying) unawaited(main.play());
+    });
+    // Kalau tidak ada yang menjadwalkan frame, callback di atas tidak akan
+    // pernah jalan dan video utama diam di frame pertama.
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   /// Logo tengah mengecil + pindah ke pojok kiri atas, satu interpolasi.
@@ -291,11 +367,11 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
     }
 
     if (other != null && other.value.isPlaying) unawaited(other.pause());
-    if (active != null &&
-        active.value.isInitialized &&
-        !active.value.isPlaying) {
-      unawaited(active.play());
-    }
+    if (active == null || !active.value.isInitialized) return;
+    // Video 1 hanya sekali: setelah selesai, rebuild / resume / didChange
+    // Dependencies tidak boleh memutarnya lagi.
+    if (active == _logo && active.value.isCompleted) return;
+    if (!active.value.isPlaying) unawaited(active.play());
   }
 
   void _onPageChanged(int index) {
@@ -309,26 +385,28 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
   }
 
   /// Slide 2/3 selalu memakai video utama. Kalau user pindah saat logo masih
-  /// berjalan, video utama mulai dari awal dan logo berhenti.
+  /// berjalan, logo menahan frame terakhirnya selama video utama disiapkan,
+  /// lalu memudar dan video utama mulai setelah frame-nya tampil.
   Future<void> _ensureMainOnLaterSlides() async {
     _revealUi();
     _moveLogoToCorner();
-    final main = _main;
-    if (main == null || !_mainReady) return;
-
-    if (!_showMain) {
-      await main.seekTo(Duration.zero);
-      if (!mounted) return;
-      setState(() => _showMain = true);
-    }
-    if (!main.value.isPlaying) unawaited(main.play());
-
     final logo = _logo;
-    if (logo != null) {
+    if (logo != null && !_mainReady) {
+      // Pause saja: jangan seek ke 0, supaya logo tidak bisa mulai lagi dari
+      // awal saat user kembali ke slide 1. Frame terakhirnya menutupi layar
+      // selama video utama disiapkan.
       logo.removeListener(_onLogoProgress);
       await logo.pause();
-      await logo.seekTo(Duration.zero);
     }
+
+    final ready = await _ensureMainPrepared();
+    if (!mounted) return;
+
+    if (ready && !_showMain) {
+      setState(() => _showMain = true);
+    }
+    _fadeLogoOut();
+    if (ready) _playMainAfterFrame();
   }
 
   /// Memulai pemeriksaan izin sebelum menyelesaikan onboarding dan menuju login.
@@ -418,8 +496,11 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
           children: [
             _Backdrop(
               posterAsset: _posterAsset,
-              video: _showMain ? _main : _logo,
-              videoReady: _showMain ? _mainReady : _logoReady,
+              logo: _logo,
+              main: _main,
+              logoOpacity: _logoFade,
+              logoReady: _logoReady,
+              mainReady: _mainReady,
               playable: !reduceMotion,
             ),
             // Logo putih: tengah saat video 1, mengecil ke pojok kiri atas saat
@@ -436,7 +517,7 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
                 ),
               ),
             ),
-            const _ReadabilityScrim(),
+            const RepaintBoundary(child: _ReadabilityScrim()),
             SafeArea(
               // Hanya isi konten yang memudar; PageView tidak pernah dibungkus
               // IgnorePointer supaya swipe tetap bisa dipakai kapan saja.
@@ -577,40 +658,69 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
   }
 }
 
-/// Latar: poster dulu, video menyusul dengan fade, satu file untuk semua slide.
+/// Latar: poster dulu, lalu dua lapisan video.
+///
+/// Video utama baru dipasang setelah siap (selalu di bawah), dan video logo di
+/// atasnya dengan opasitas sendiri. Selama video utama disiapkan, lapisan logo
+/// tetap ter-mount di frame terakhirnya, jadi tidak pernah ada frame kosong.
+/// Tiap lapisan punya `RepaintBoundary` sendiri supaya animasi halaman tidak
+/// memaksa tekstur video ikut di-repaint.
 class _Backdrop extends StatelessWidget {
   final String posterAsset;
-  final VideoPlayerController? video;
-  final bool videoReady;
+  final VideoPlayerController? logo;
+  final VideoPlayerController? main;
+  final Animation<double> logoOpacity;
+  final bool logoReady;
+  final bool mainReady;
   final bool playable;
 
   const _Backdrop({
     required this.posterAsset,
-    required this.video,
-    required this.videoReady,
+    required this.logo,
+    required this.main,
+    required this.logoOpacity,
+    required this.logoReady,
+    required this.mainReady,
     required this.playable,
   });
 
   @override
   Widget build(BuildContext context) {
-    final controller = video;
+    final logoController = logo;
+    final mainController = main;
+
+    Widget layer(VideoPlayerController controller) {
+      return RepaintBoundary(
+        child: FittedBox(
+          fit: BoxFit.cover,
+          clipBehavior: Clip.hardEdge,
+          child: SizedBox(
+            width: controller.value.size.width,
+            height: controller.value.size.height,
+            child: VideoPlayer(controller),
+          ),
+        ),
+      );
+    }
+
+    // Poster hanya tampil sampai ada video yang siap dan bisa diputar. Setelah
+    // tekstur video siap, poster di bawahnya bisa "menembus" sesaat di sebagian
+    // GPU Android saat tekstur di-upload ulang, terlihat sebagai kedipan. Video
+    // menutup penuh layar, jadi poster tidak diperlukan lagi saat video hidup.
+    final videoVisible = playable && (logoReady || mainReady);
 
     return IgnorePointer(
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(posterAsset, fit: BoxFit.cover),
-          if (controller != null && videoReady && playable)
-            // Tukar video tanpa crossfade: kedua controller sudah siap, jadi
-            // pergantian terjadi di frame yang sama di atas poster.
-            FittedBox(
-              fit: BoxFit.cover,
-              clipBehavior: Clip.hardEdge,
-              child: SizedBox(
-                width: controller.value.size.width,
-                height: controller.value.size.height,
-                child: VideoPlayer(controller),
-              ),
+          if (!videoVisible) Image.asset(posterAsset, fit: BoxFit.cover),
+          if (mainController != null && mainReady && playable)
+            layer(mainController),
+          if (logoController != null && logoReady && playable)
+            FadeTransition(
+              key: const ValueKey<String>('onboarding-logo-video'),
+              opacity: logoOpacity,
+              child: layer(logoController),
             ),
         ],
       ),
