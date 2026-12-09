@@ -4,6 +4,7 @@ import 'package:qurafy_app/features/auth/domain/entities/user.dart';
 import 'package:qurafy_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:qurafy_app/features/auth/domain/usecases/get_current_user_use_case.dart';
 import 'package:qurafy_app/features/subscription/data/datasources/entitlement_local_data_source.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
 import 'package:qurafy_app/features/subscription/data/models/cached_entitlements.dart';
 import 'package:qurafy_app/features/subscription/data/models/entitlements_model.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
@@ -126,7 +127,7 @@ class FakeEntitlementRepository implements SubscriptionRepository {
   Future<List<SubscriptionPlan>> getPlans() async => const [];
 
   @override
-  Future<Entitlement> verifyPurchase({
+  Future<VerifyPurchaseResult> verifyPurchase({
     required String productId,
     required String purchaseToken,
     String? transactionId,

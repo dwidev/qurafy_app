@@ -1,6 +1,7 @@
 import 'package:injectable/injectable.dart';
 
 import '../../domain/entities/entitlement.dart';
+import '../../domain/entities/verify_purchase_result.dart';
 import '../../domain/entities/subscription_plan.dart';
 import '../../domain/repositories/subscription_repository.dart';
 import '../datasources/entitlement_local_data_source.dart';
@@ -28,15 +29,19 @@ class SubscriptionRepositoryImpl implements SubscriptionRepository {
   }
 
   @override
-  Future<Entitlement> verifyPurchase({
+  Future<VerifyPurchaseResult> verifyPurchase({
     required String productId,
     required String purchaseToken,
     String? transactionId,
-  }) {
-    return _remoteDataSource.verifyPurchase(
+  }) async {
+    final response = await _remoteDataSource.verifyPurchase(
       productId: productId,
       purchaseToken: purchaseToken,
       transactionId: transactionId,
+    );
+    return VerifyPurchaseResult(
+      entitlement: response.entitlements,
+      newlyUnlocked: response.newlyUnlocked,
     );
   }
 

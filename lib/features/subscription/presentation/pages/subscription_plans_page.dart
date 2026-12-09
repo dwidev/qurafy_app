@@ -28,6 +28,7 @@ import '../cubit/entitlement_cubit.dart';
 import '../cubit/entitlement_state.dart';
 import '../cubit/purchase_cubit.dart';
 import '../cubit/purchase_state.dart';
+import '../pro_trophy_presenter.dart';
 import '../cubit/subscription_plans_cubit.dart';
 import '../cubit/subscription_plans_state.dart';
 import '../widgets/plan_feature_icons.dart';
@@ -126,10 +127,18 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
     final l10n = context.l10n;
     switch (state.status) {
       case PurchaseStatus.success:
-        context.read<EntitlementCubit>().refreshNow(
-          language: context.read<LocaleCubit>().state.code,
+        unawaited(
+          context.read<EntitlementCubit>().refreshNow(
+            language: context.read<LocaleCubit>().state.code,
+          ),
         );
         QfSnackBar.success(context, l10n.subSyncSuccess);
+        // Lencana Pro pertama tampil menimpa paywall; store dialog sudah
+        // ditutup pada titik ini karena verify dipanggil setelah purchase
+        // selesai. Gerbang di presenter mencegah tampil ganda.
+        if (state.newlyUnlocked.isNotEmpty) {
+          unawaited(ProTrophyPresenter.present(context, state.newlyUnlocked));
+        }
       case PurchaseStatus.pending:
         QfSnackBar.show(context, l10n.subPurchasePending);
       case PurchaseStatus.canceled:

@@ -2550,6 +2550,8 @@
   },
   "subFreeSummary": "Mushaf text, translation, qari audio, and one active khatam plan.",
   "subFreeTierPill": "Basic",
+  "proTrophyCaption": "Welcome to Qurafy Pro",
+  "proTrophyDescription": "Your paid subscription is active. Analytics, smart reminders, and the other Pro features are now unlocked.",
   "subFreeTrialBadge": "Free trial",
   "@subFreeTrialBadge": {
     "description": "Badge on a plan card when the Play Store offer has a zero-price pricing phase."

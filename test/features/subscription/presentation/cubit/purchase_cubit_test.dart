@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/subscription/data/datasources/billing_service.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/billing_product.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/billing_purchase.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
@@ -46,7 +47,12 @@ void main() {
         purchaseToken: any(named: 'purchaseToken'),
         transactionId: any(named: 'transactionId'),
       ),
-    ).thenAnswer((_) async => _proEntitlement);
+    ).thenAnswer(
+      (_) async => const VerifyPurchaseResult(
+        entitlement: _proEntitlement,
+        newlyUnlocked: ['first_pro_member'],
+      ),
+    );
   }
 
   setUp(() async {
@@ -96,6 +102,7 @@ void main() {
       ),
     ).called(1);
     expect(cubit.state.status, PurchaseStatus.success);
+    expect(cubit.state.newlyUnlocked, ['first_pro_member']);
   });
 
   test('verify failure surfaces the server message as an error', () async {

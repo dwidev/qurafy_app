@@ -170,7 +170,12 @@ class PurchaseCubit extends Cubit<PurchaseState> {
       (failure) => emit(
         PurchaseState(status: PurchaseStatus.error, message: failure.message),
       ),
-      (_) => emit(const PurchaseState(status: PurchaseStatus.success)),
+      (verified) => emit(
+        PurchaseState(
+          status: PurchaseStatus.success,
+          newlyUnlocked: verified.newlyUnlocked,
+        ),
+      ),
     );
   }
 

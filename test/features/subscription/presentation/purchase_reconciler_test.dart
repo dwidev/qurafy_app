@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/billing_purchase.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/verify_purchase_use_case.dart';
@@ -43,7 +44,9 @@ void main() {
         purchaseToken: any(named: 'purchaseToken'),
         transactionId: any(named: 'transactionId'),
       ),
-    ).thenAnswer((_) async => _proEntitlement);
+    ).thenAnswer(
+      (_) async => const VerifyPurchaseResult(entitlement: _proEntitlement),
+    );
   }
 
   setUp(() {
@@ -111,7 +114,7 @@ void main() {
   });
 
   test('a token is not verified twice concurrently', () async {
-    final pending = Completer<Entitlement>();
+    final pending = Completer<VerifyPurchaseResult>();
     when(
       () => repository.verifyPurchase(
         productId: any(named: 'productId'),
@@ -133,7 +136,7 @@ void main() {
       ),
     ).called(1);
 
-    pending.complete(_proEntitlement);
+    pending.complete(const VerifyPurchaseResult(entitlement: _proEntitlement));
     await pumpEventQueue();
     expect(refreshes, 1);
   });

@@ -8,6 +8,7 @@ import '../../../../core/localization/locale_cubit.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../cubit/entitlement_cubit.dart';
+import '../pro_trophy_presenter.dart';
 import '../purchase_reconciler.dart';
 import 'entitlement_listener.dart';
 
@@ -75,6 +76,10 @@ class _PurchaseReconcilerListenerState extends State<PurchaseReconcilerListener>
         refreshEntitlement: () => effective.read<EntitlementCubit>().refreshNow(
           language: getIt<LocaleCubit>().state.code,
         ),
+        onNewlyUnlocked: (codes) {
+          if (!effective.mounted) return;
+          ProTrophyPresenter.present(effective, codes);
+        },
       ),
     );
   }

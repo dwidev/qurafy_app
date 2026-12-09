@@ -3,6 +3,7 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/entitlements_model.dart';
+import '../models/verify_purchase_response.dart';
 import '../models/subscription_plan_model.dart';
 
 abstract class SubscriptionRemoteDataSource {
@@ -12,7 +13,7 @@ abstract class SubscriptionRemoteDataSource {
 
   /// Memverifikasi bukti pembelian Play Store (§9.1.4) dan mengembalikan
   /// entitlement terbaru.
-  Future<EntitlementsModel> verifyPurchase({
+  Future<VerifyPurchaseResponse> verifyPurchase({
     required String productId,
     required String purchaseToken,
     String? transactionId,
@@ -59,7 +60,7 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
   /// `transactionId` hanya dikirim bila ada; server memakainya untuk
   /// idempotensi, sedangkan `purchaseToken` tetap wajib.
   @override
-  Future<EntitlementsModel> verifyPurchase({
+  Future<VerifyPurchaseResponse> verifyPurchase({
     required String productId,
     required String purchaseToken,
     String? transactionId,
@@ -76,6 +77,6 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
     );
     final raw = response.data as Map<String, dynamic>;
     final data = raw['data'] as Map<String, dynamic>? ?? raw;
-    return EntitlementsModel.fromJson(data);
+    return VerifyPurchaseResponse.fromJson(data);
   }
 }

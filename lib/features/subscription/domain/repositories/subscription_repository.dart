@@ -1,4 +1,5 @@
 import '../entities/entitlement.dart';
+import '../entities/verify_purchase_result.dart';
 import '../entities/subscription_plan.dart';
 
 abstract class SubscriptionRepository {
@@ -11,7 +12,7 @@ abstract class SubscriptionRepository {
 
   /// Memverifikasi pembelian toko ke `POST /api/v1/subscriptions/verify`
   /// (§9.1.4) dan mengembalikan entitlement terbaru.
-  Future<Entitlement> verifyPurchase({
+  Future<VerifyPurchaseResult> verifyPurchase({
     required String productId,
     required String purchaseToken,
     String? transactionId,
