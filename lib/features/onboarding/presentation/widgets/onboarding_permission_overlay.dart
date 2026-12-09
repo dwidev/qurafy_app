@@ -154,52 +154,30 @@ class _OnboardingPermissionOverlayState
         child: SafeArea(
           child: Padding(
             padding: QurafySpacing.all5,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: Semantics(
-                    scopesRoute: true,
-                    explicitChildNodes: true,
-                    label: l10n.onboardingPermissionsTitle,
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          maxWidth: _maxContentWidth,
-                        ),
-                        child:
-                            BlocBuilder<
-                              OnboardingPermissionCubit,
-                              OnboardingPermissionState
-                            >(
-                              builder: (context, state) {
-                                if (state is! OnboardingPermissionReady) {
-                                  return const SizedBox.shrink();
-                                }
-                                return _OverlayContent(
-                                  state: state,
-                                  pageController: _pageController,
-                                );
-                              },
-                            ),
+            child: Semantics(
+              scopesRoute: true,
+              explicitChildNodes: true,
+              label: l10n.onboardingPermissionsTitle,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+                  child:
+                      BlocBuilder<
+                        OnboardingPermissionCubit,
+                        OnboardingPermissionState
+                      >(
+                        builder: (context, state) {
+                          if (state is! OnboardingPermissionReady) {
+                            return const SizedBox.shrink();
+                          }
+                          return _OverlayContent(
+                            state: state,
+                            pageController: _pageController,
+                          );
+                        },
                       ),
-                    ),
-                  ),
                 ),
-                Positioned(
-                  top: 0,
-                  right: 0,
-                  child: IconButton(
-                    key: const ValueKey('onboarding_permission_close'),
-                    tooltip: l10n.commonClose,
-                    onPressed: () => Navigator.of(context).pop(false),
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size(44.0, 44.0),
-                      foregroundColor: Colors.white,
-                    ),
-                    icon: const Icon(LucideIcons.x, size: 22.0),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

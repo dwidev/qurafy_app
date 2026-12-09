@@ -196,37 +196,5 @@ void main() {
         expect(introCubit.state, isTrue);
       },
     );
-
-    testWidgets(
-      'closing the overlay returns to the onboarding intro instead of login',
-      (tester) async {
-        final repo = _FlowPermissionRepository(
-          locationStatus: OnboardingPermissionStatus.notRequested,
-          notificationStatus: OnboardingPermissionStatus.notRequested,
-        );
-        await registerDependencies(repo);
-        final router = _buildRouter();
-
-        await tester.pumpWidget(_buildFlowApp(router));
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text('Lewati'));
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text('Mulai Perjalanan'));
-        await tester.pumpAndSettle();
-
-        expect(find.byType(OnboardingPermissionOverlay), findsOneWidget);
-
-        await tester.tap(
-          find.byKey(const ValueKey('onboarding_permission_close')),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.byType(OnboardingPermissionOverlay), findsNothing);
-        expect(find.text('LOGIN_SCREEN_MARKER'), findsNothing);
-        expect(find.text('Mulai Perjalanan'), findsOneWidget);
-      },
-    );
   });
 }
