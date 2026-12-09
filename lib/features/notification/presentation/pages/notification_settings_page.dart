@@ -610,23 +610,19 @@ class _OfferUnavailableCard extends StatelessWidget {
 /// Satu disclaimer di bawah kartu Pro: notifikasi sistem mati, jadi push
 /// tidak akan muncul sampai izin diberikan. Daftar notifikasi di aplikasi
 /// tetap berjalan. Bisa diketuk untuk membuka Pengaturan sistem.
-class NotificationSystemDisclaimer extends StatefulWidget {
+class NotificationSystemDisclaimer extends StatelessWidget {
   /// Callback opsional untuk test; bila kosong, widget meminta izin sendiri.
   final VoidCallback? onAllow;
 
   const NotificationSystemDisclaimer({super.key, this.onAllow});
 
-  @override
-  State<NotificationSystemDisclaimer> createState() =>
-      _NotificationSystemDisclaimerState();
-}
-
-class _NotificationSystemDisclaimerState
-    extends State<NotificationSystemDisclaimer> {
   /// Minta izin bila masih bisa; kalau sudah ditolak permanen, buka Pengaturan.
-  Future<void> _requestPermission() async {
+  Future<void> _requestPermission(BuildContext context) async {
+    final bloc = context.read<ReminderSettingsBloc>();
+    final language = context.read<LocaleCubit>().state.code;
+
     final status = await NotificationPermissionService.status();
-    if (!mounted) return;
+    if (!context.mounted) return;
     if (status.isGranted || status.isLimited || status.isProvisional) return;
     if (status.isPermanentlyDenied || status.isRestricted) {
       await NotificationPermissionService.openSystemSettings();
@@ -634,17 +630,13 @@ class _NotificationSystemDisclaimerState
     }
 
     final result = await NotificationPermissionService.requestNow();
-    if (!mounted) return;
+    if (!context.mounted) return;
     if (result.isPermanentlyDenied || result.isRestricted) {
       await NotificationPermissionService.openSystemSettings();
       return;
     }
     if (result.isGranted || result.isLimited || result.isProvisional) {
-      context.read<ReminderSettingsBloc>().add(
-        RemindersLoadRequested(
-          language: context.read<LocaleCubit>().state.code,
-        ),
-      );
+      bloc.add(RemindersLoadRequested(language: language));
     }
   }
 
@@ -654,8 +646,6 @@ class _NotificationSystemDisclaimerState
     final typography = context.typography;
     final l10n = context.l10n;
 
-    // Padding hanya vertikal: horizontal mengikuti padding kartu Pro supaya
-    // tepi kiri/kanan sejajar, tanpa padding ganda.
     // Warning strip full-bleed tepat di bawah app bar: tanpa padding luar,
     // tanpa radius, tanpa border/shadow. Warna tint warning lembut di atas
     // permukaan, bukan putih polos.
@@ -683,15 +673,18 @@ class _NotificationSystemDisclaimerState
           ),
           const SizedBox(width: QurafySpacing.space2),
           Expanded(
-            child: Text(
-              l10n.notifPermissionDeniedHint,
-              style: typography.label.copyWith(color: colors.body),
+            child: Padding(
+              padding: const EdgeInsets.only(top: QurafySpacing.space1),
+              child: Text(
+                l10n.notifPermissionDeniedHint,
+                style: typography.label.copyWith(color: colors.body),
+              ),
             ),
           ),
-          const SizedBox(width: QurafySpacing.space2),
+          const SizedBox(width: QurafySpacing.space1),
           TextButton(
             key: const ValueKey('notif_permission_allow_action'),
-            onPressed: widget.onAllow ?? _requestPermission,
+            onPressed: onAllow ?? () => _requestPermission(context),
             style: TextButton.styleFrom(
               minimumSize: const Size(44.0, 44.0),
               padding: const EdgeInsets.symmetric(
