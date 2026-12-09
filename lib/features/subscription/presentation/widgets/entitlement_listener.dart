@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -52,6 +54,13 @@ class _EntitlementListenerState extends State<EntitlementListener>
   /// Menjaga refresh tidak menumpuk saat event `resumed` datang beruntun.
   bool _refreshing = false;
 
+  /// `Unauthenticated` bisa muncul sesaat saat cek sesi gagal (mis. jaringan),
+  /// bukan berarti pengguna logout. Penghapusan entitlement ditunda sebentar
+  /// dan dibatalkan bila sesi ternyata kembali login, supaya status Pro tidak
+  /// sempat jatuh ke Gratis.
+  Timer? _clearTimer;
+  static const Duration _clearDelay = Duration(seconds: 2);
+
   @override
   void initState() {
     super.initState();
@@ -63,8 +72,19 @@ class _EntitlementListenerState extends State<EntitlementListener>
 
   @override
   void dispose() {
+    _clearTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _scheduleClear() {
+    _clearTimer?.cancel();
+    _clearTimer = Timer(_clearDelay, () {
+      if (!mounted) return;
+      if (context.read<AuthBloc>().state is Unauthenticated) {
+        context.read<EntitlementCubit>().clear();
+      }
+    });
   }
 
   @override
@@ -113,9 +133,10 @@ class _EntitlementListenerState extends State<EntitlementListener>
       listenWhen: shouldReactToAuthChange,
       listener: (context, state) {
         if (state is Authenticated) {
+          _clearTimer?.cancel();
           _start();
         } else if (state is Unauthenticated) {
-          context.read<EntitlementCubit>().clear();
+          _scheduleClear();
         }
       },
       child: widget.child,

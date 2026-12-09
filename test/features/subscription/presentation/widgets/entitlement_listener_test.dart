@@ -1,7 +1,24 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/localization/locale_cubit.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 import 'package:qurafy_app/features/auth/domain/entities/user.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_state.dart';
 import 'package:qurafy_app/features/subscription/presentation/widgets/entitlement_listener.dart';
+
+import '../../../../helpers/test_locale_cubit.dart';
+
+class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
+    implements AuthBloc {}
+
+class _MockEntitlementCubit extends MockCubit<EntitlementState>
+    implements EntitlementCubit {}
 
 void main() {
   group('shouldReactToAuthChange', () {
@@ -51,6 +68,54 @@ void main() {
         ),
         false,
       );
+    });
+  });
+
+  group('debounce clear', () {
+    late _MockAuthBloc authBloc;
+    late _MockEntitlementCubit entitlementCubit;
+
+    setUp(() {
+      authBloc = _MockAuthBloc();
+      entitlementCubit = _MockEntitlementCubit();
+      when(() => authBloc.state).thenReturn(const Unauthenticated());
+      when(() => authBloc.stream).thenAnswer((_) => const Stream.empty());
+      when(() => entitlementCubit.state).thenReturn(const EntitlementInitial());
+      when(() => entitlementCubit.stream)
+          .thenAnswer((_) => const Stream.empty());
+      when(() => entitlementCubit.start(language: any(named: 'language')))
+          .thenAnswer((_) async {});
+      when(
+        () => entitlementCubit.refreshIfStale(language: any(named: 'language')),
+      ).thenAnswer((_) async {});
+      when(() => entitlementCubit.clear()).thenAnswer((_) async {});
+    });
+
+    Widget build() => MultiBlocProvider(
+      providers: [
+        BlocProvider<AuthBloc>.value(value: authBloc),
+        BlocProvider<EntitlementCubit>.value(value: entitlementCubit),
+        BlocProvider<LocaleCubit>.value(value: buildTestLocaleCubit()),
+      ],
+      child: const MaterialApp(home: EntitlementListener(child: SizedBox())),
+    );
+
+    testWidgets('Unauthenticated transien tidak langsung clear', (
+      tester,
+    ) async {
+      whenListen(
+        authBloc,
+        Stream.fromIterable(const [
+          Unauthenticated(),
+          Authenticated(user: _unauthPlaceholder),
+        ]),
+        initialState: const Authenticated(user: _unauthPlaceholder),
+      );
+      await tester.pumpWidget(build());
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      verifyNever(() => entitlementCubit.clear());
     });
   });
 }

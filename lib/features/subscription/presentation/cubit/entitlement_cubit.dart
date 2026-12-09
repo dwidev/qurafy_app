@@ -55,12 +55,29 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// bersamaan. Satu request sudah cukup: panggilan berikutnya menumpang pada
   /// future yang sama, lalu field ini dikosongkan supaya `start` berikutnya
   /// (mis. setelah ganti akun) tetap memuat ulang.
-  Future<void>? _startInFlight;
+  /// Permintaan refresh yang sedang berjalan (start/refreshIfStale/refreshNow
+  /// berbagi satu pipeline).
+  Future<void>? _inFlight;
+
+  /// Nomor urut permintaan. Hasil dengan nomor lebih lama dibuang, sehingga
+  /// respons lambat (mis. berisi Free sebelum pembelian) tidak bisa menimpa
+  /// hasil terbaru (Pro sesudah verifikasi).
+  int _requestSeq = 0;
+
+  /// Entitlement terakhir yang dikonfirmasi. Dipakai sebagai lantai: tier Pro
+  /// tidak diturunkan oleh kegagalan request atau respons lama; hanya
+  /// revoked/expired eksplisit dari server yang boleh menurunkannya.
+  Entitlement? _lastConfirmed;
+
+  /// Pemilik [_lastConfirmed]; ganti akun mengosongkannya supaya Pro akun lama
+  /// tidak terbawa.
+  String? _lastUserId;
 
   EntitlementCubit(this._resolveEntitlement, this._getCurrentUser)
     : super(const EntitlementInitial());
 
-  Entitlement get current => state.entitlementOrNull ?? Entitlement.free;
+  Entitlement get current =>
+      state.entitlementOrNull ?? _lastConfirmed ?? Entitlement.free;
 
   /// Menyiapkan status pengguna yang sedang login (login / cold start).
   ///
@@ -69,19 +86,7 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// server, dan cache basi atau kosong memicu permintaan ke server. Cubit
   /// hanya menampilkan hasilnya.
   Future<void> start({required String language}) =>
-      _startInFlight ??= _start(language: language)
-          .whenComplete(() => _startInFlight = null);
-
-  Future<void> _start({required String language}) async {
-    final userId = await _currentUserId();
-    if (userId == null) return;
-
-    _lastFetchAttemptAt = DateTime.now().toUtc();
-    final outcome = await _resolve(userId);
-    final next = await _stateOf(outcome, language);
-    if (isClosed) return;
-    emit(next);
-  }
+      _refresh(language: language);
 
   /// Menyegarkan status saat app kembali ke depan.
   ///
@@ -90,15 +95,8 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// Selain itu penyelesaian cache-versus-server diserahkan ke use case, yang
   /// menjawab dari cache selama TTL-nya masih berlaku.
   Future<void> refreshIfStale({required String language}) async {
-    final userId = await _currentUserId();
-    if (userId == null) return;
     if (!_resumeCheckDue()) return;
-
-    _lastFetchAttemptAt = DateTime.now().toUtc();
-    final outcome = await _resolve(userId);
-    final next = await _stateOf(outcome, language);
-    if (isClosed) return;
-    emit(next);
+    await _refresh(language: language);
   }
 
   /// Sinkronisasi paksa, mengabaikan TTL cache.
@@ -107,16 +105,103 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// pengguna meminta penyegaran eksplisit dari layar langganan. Aturan
   /// "lewati cache" tetap milik use case lewat `force`, sehingga cubit tidak
   /// pernah berbicara langsung ke repository.
-  Future<void> refreshNow({required String language}) async {
+  Future<void> refreshNow({required String language}) =>
+      _refresh(language: language, force: true);
+
+  /// Satu pipeline untuk semua refresh.
+  ///
+  /// Non-force menumpang future yang sedang berjalan (satu request cukup).
+  /// Force selalu memulai request baru dan menaikkan nomor urut, sehingga
+  /// hasil request lama yang belum selesai otomatis dibuang saat tiba.
+  Future<void> _refresh({required String language, bool force = false}) {
+    if (!force) {
+      final running = _inFlight;
+      if (running != null) return running;
+    }
+
+    final seq = ++_requestSeq;
+    late final Future<void> tracked;
+    tracked = _doRefresh(seq, language: language, force: force).whenComplete(
+      () {
+        if (identical(_inFlight, tracked)) _inFlight = null;
+      },
+    );
+    _inFlight = tracked;
+    return tracked;
+  }
+
+  Future<void> _doRefresh(
+    int seq, {
+    required String language,
+    required bool force,
+  }) async {
     final userId = await _currentUserId();
     if (userId == null) return;
 
+    if (_lastUserId != null && _lastUserId != userId) {
+      // Akun berganti: jangan bawa Pro akun sebelumnya.
+      _lastConfirmed = null;
+      if (!isClosed) emit(const EntitlementInitial());
+    }
+    _lastUserId = userId;
+
     _lastFetchAttemptAt = DateTime.now().toUtc();
-    final outcome = await _resolve(userId, force: true);
-    final next = await _stateOf(outcome, language);
-    if (isClosed) return;
+    final outcome = await _resolve(userId, force: force);
+    if (isClosed || seq != _requestSeq) return;
+
+    var next = await _stateOf(outcome, language);
+    next = _guardDowngrade(next, outcome);
+    if (isClosed || seq != _requestSeq) return;
     emit(next);
   }
+
+  /// Menahan penurunan tier Pro kecuali server menyatakan revoked/expired.
+  ///
+  /// Risiko yang dicegah: respons lama atau kegagalan jaringan menimpa status
+  /// Pro yang sudah dikonfirmasi, membuat UI tiba-tiba Gratis sampai resume
+  /// berikutnya.
+  EntitlementState _guardDowngrade(
+    EntitlementState next,
+    EntitlementOutcome outcome,
+  ) {
+    final incoming = outcome.entitlement;
+    final confirmed = _lastConfirmed;
+
+    if (incoming != null && !outcome.isStale && incoming.isPro) {
+      _lastConfirmed = incoming;
+      return next;
+    }
+
+    if (confirmed == null) {
+      if (incoming != null && !outcome.isStale) _lastConfirmed = incoming;
+      return next;
+    }
+
+    final explicitRevocation =
+        incoming != null &&
+        !incoming.isPro &&
+        const {
+          SubscriptionStatus.expired,
+          SubscriptionStatus.refunded,
+          SubscriptionStatus.revoked,
+        }.contains(incoming.status);
+
+    if (explicitRevocation && !outcome.isStale) {
+      _lastConfirmed = incoming;
+      return next;
+    }
+
+    if (confirmed.isPro) {
+      // Server gagal, respons kosong, atau tier free tanpa status eksplisit:
+      // pertahankan Pro terakhir dan tandai belum terkonfirmasi.
+      return EntitlementStale(confirmed, _staleMessage(outcome));
+    }
+
+    if (incoming != null && !outcome.isStale) _lastConfirmed = incoming;
+    return next;
+  }
+
+  String _staleMessage(EntitlementOutcome outcome) => outcome.message ?? '';
 
   /// Melupakan jeda antar-refresh, dipakai saat pengguna baru login.
   void resetFetchThrottle() => _lastFetchAttemptAt = null;
@@ -128,6 +213,8 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// dibersihkan pada login berikutnya (lihat [start]).
   Future<void> clear() async {
     final userId = await _currentUserId();
+    _lastConfirmed = null;
+    _lastUserId = null;
     emit(const EntitlementInitial());
     _lastFetchAttemptAt = null;
     if (userId != null) await _resolveEntitlement.clearCache(userId);
