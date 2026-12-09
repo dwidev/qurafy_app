@@ -12,10 +12,9 @@ import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
+import 'package:qurafy_app/features/auth/domain/entities/user.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:qurafy_app/features/auth/presentation/pages/login_page.dart';
-import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_gate_cubit.dart';
-import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_gate_state.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 
@@ -24,20 +23,6 @@ import '../../../../support/localized_test_app.dart';
 import '../../../subscription/helpers/entitlement_test_helpers.dart';
 
 class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
-
-/// Gate onboarding yang langsung menyatakan izin lokasi tidak perlu ditampilkan,
-/// supaya test ini hanya menguji keputusan promo-versus-beranda.
-class _FakeOnboardingGateCubit extends Cubit<OnboardingGateState>
-    implements OnboardingGateCubit {
-  _FakeOnboardingGateCubit() : super(const OnboardingGateInitial());
-
-  @override
-  Future<void> resolve() async =>
-      emit(const OnboardingGateResolved(showLocationPermission: false));
-
-  @override
-  Future<void> complete() async {}
-}
 
 /// Server yang tidak pernah menjawab — menguji batas tunggu gerbang promo.
 class _HangingEntitlementRepository extends FakeEntitlementRepository {
@@ -52,22 +37,36 @@ class _HangingEntitlementRepository extends FakeEntitlementRepository {
 
 void main() {
   late MockAuthBloc authBloc;
-  late _FakeOnboardingGateCubit gateCubit;
 
   setUp(() {
     authBloc = MockAuthBloc();
-    when(() => authBloc.state).thenReturn(const Unauthenticated());
-    when(() => authBloc.stream).thenAnswer((_) => const Stream.empty());
+    when(() => authBloc.state).thenReturn(
+      const Authenticated(
+        user: User(
+          id: 'user-1',
+          firebaseUid: 'firebase-1',
+          name: 'Ahmad',
+          email: 'test@qurafy.com',
+        ),
+      ),
+    );
+    when(() => authBloc.stream).thenAnswer(
+      (_) => Stream.value(
+        const Authenticated(
+          user: User(
+            id: 'user-1',
+            firebaseUid: 'firebase-1',
+            name: 'Ahmad',
+            email: 'test@qurafy.com',
+          ),
+        ),
+      ),
+    );
 
-    gateCubit = _FakeOnboardingGateCubit();
-    getIt.registerFactory<OnboardingGateCubit>(() => gateCubit);
     getIt.registerFactory<LocaleCubit>(buildTestLocaleCubit);
   });
 
   tearDown(() async {
-    if (getIt.isRegistered<OnboardingGateCubit>()) {
-      getIt.unregister<OnboardingGateCubit>();
-    }
     if (getIt.isRegistered<LocaleCubit>()) {
       getIt.unregister<LocaleCubit>();
     }
@@ -113,17 +112,12 @@ void main() {
         path: AppRouter.dashboardPath,
         builder: (_, _) => const Scaffold(body: Text('HALAMAN_BERANDA')),
       ),
-      GoRoute(
-        path: AppRouter.locationPermissionPath,
-        builder: (_, _) => const Scaffold(body: Text('HALAMAN_IZIN_LOKASI')),
-      ),
     ],
   );
 
   /// Menyelesaikan login: gate onboarding selesai, lalu listener LoginPage
   /// memilih tujuan berikutnya.
   Future<void> completeLogin(WidgetTester tester) async {
-    await gateCubit.resolve();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
   }
@@ -194,8 +188,6 @@ void main() {
     );
 
     await tester.pumpWidget(appWithRouter(buildRouter(), entitlementCubit));
-    await tester.pump();
-    await gateCubit.resolve();
     await tester.pump();
     // Masih menunggu, navigasi belum diputuskan.
     await tester.pump(const Duration(milliseconds: 500));
