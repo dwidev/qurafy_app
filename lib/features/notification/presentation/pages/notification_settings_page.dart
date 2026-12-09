@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/errors/error_category.dart';
@@ -40,8 +43,93 @@ import '../widgets/send_hour_tile.dart';
 
 /// Halaman terpadu pengaturan pemberitahuan global (Mutiara Ayat, Pencapaian,
 /// Kelompok, Pengingat Khatam, dan Jam Tenang).
-class NotificationSettingsPage extends StatelessWidget {
+class NotificationSettingsPage extends StatefulWidget {
   const NotificationSettingsPage({super.key});
+
+  @override
+  State<NotificationSettingsPage> createState() =>
+      _NotificationSettingsPageState();
+}
+
+class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_ensurePermission());
+    });
+  }
+
+  /// Saat halaman dibuka dan izin sistem belum diberikan, tampilkan dialog
+  /// yang meminta izin langsung; bila sudah ditolak permanen, arahkan ke
+  /// pengaturan sistem.
+  Future<void> _ensurePermission() async {
+    final status = await NotificationPermissionService.status();
+    if (!mounted) return;
+    if (status.isGranted || status.isLimited || status.isProvisional) return;
+
+    final l10n = context.l10n;
+    final permanentlyDenied = status.isPermanentlyDenied || status.isRestricted;
+    final granted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: dialogContext.colors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          l10n.notifPermissionDialogTitle,
+          style: dialogContext.typography.heading.copyWith(
+            color: dialogContext.colors.ink,
+          ),
+        ),
+        content: Text(
+          permanentlyDenied
+              ? l10n.notifPermissionDialogPermanentBody
+              : l10n.notifPermissionDialogBody,
+          style: dialogContext.typography.body.copyWith(
+            color: dialogContext.colors.body,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.notifPermissionDialogLater),
+          ),
+          QfButton(
+            label: permanentlyDenied
+                ? l10n.notifPermissionDialogOpenSettings
+                : l10n.notifPermissionDialogAllow,
+            onPressed: () async {
+              if (permanentlyDenied) {
+                await NotificationPermissionService.openSystemSettings();
+                if (dialogContext.mounted) {
+                  Navigator.of(dialogContext).pop(false);
+                }
+                return;
+              }
+              final result = await NotificationPermissionService.requestNow();
+              if (dialogContext.mounted) {
+                Navigator.of(dialogContext).pop(true);
+              }
+              if (result.isPermanentlyDenied || result.isRestricted) {
+                await NotificationPermissionService.openSystemSettings();
+              }
+            },
+            variant: QfButtonVariant.primary,
+            size: QfButtonSize.md,
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted) return;
+    if (granted == true || permanentlyDenied) {
+      context.read<ReminderSettingsBloc>().add(
+        RemindersLoadRequested(
+          language: context.read<LocaleCubit>().state.code,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

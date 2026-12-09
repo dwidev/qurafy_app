@@ -105,6 +105,14 @@ class NotificationPermissionService {
     );
   }
 
+  /// Status izin saat ini, dipakai UI yang perlu memutuskan sebelum meminta.
+  static Future<PermissionStatus> status() => Permission.notification.status;
+
+  /// Permintaan izin eksplisit dari UI (bukan alur startup). Tidak memakai
+  /// kunci `askedKey` karena pengguna memang meminta lewat dialog.
+  static Future<PermissionStatus> requestNow() =>
+      Permission.notification.request();
+
   /// Logika yang dipisah dari plugin agar urutan cek status, tandai sudah
   /// ditanya, lalu minta bisa diuji tanpa dialog sistem.
   @visibleForTesting

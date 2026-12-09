@@ -1649,6 +1649,12 @@
     }
   },
   "notifHikmahSubtitle": "One chosen ayah every day",
+  "notifPermissionDialogTitle": "Turn on notifications",
+  "notifPermissionDialogBody": "Allow notifications so reminders, the daily verse, and achievements can be delivered.",
+  "notifPermissionDialogPermanentBody": "Notifications are off in system settings. Open Settings to allow them.",
+  "notifPermissionDialogAllow": "Allow",
+  "notifPermissionDialogLater": "Not now",
+  "notifPermissionDialogOpenSettings": "Open Settings",
   "notifPermissionDeniedHint": "Notifications are off in system settings. Turn them on to receive the daily verse and achievements.",
   "notifHikmahTitle": "Daily ayah wisdom",
   "notifInfoAchievementsBody": "News when a khatam schedule is finished, your streak grows, or a full khatam is completed. Turning it off changes nothing about your progress, only the announcements.",
