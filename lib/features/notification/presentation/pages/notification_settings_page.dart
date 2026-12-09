@@ -34,6 +34,7 @@ import '../../../reminders/presentation/bloc/reminder_settings_bloc.dart';
 import '../../../reminders/presentation/bloc/reminder_settings_event.dart';
 import '../../../reminders/presentation/bloc/reminder_settings_state.dart';
 import '../widgets/daily_reminder_switch_card.dart';
+import '../widgets/notification_permission_overlay.dart';
 import '../widgets/behind_send_hour_tile.dart';
 import '../widgets/quiet_hours_section.dart';
 import '../widgets/reminder_kind_tile.dart';
@@ -68,61 +69,60 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
     if (!mounted) return;
     if (status.isGranted || status.isLimited || status.isProvisional) return;
 
-    final l10n = context.l10n;
     final permanentlyDenied = status.isPermanentlyDenied || status.isRestricted;
-    final granted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: dialogContext.colors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          l10n.notifPermissionDialogTitle,
-          style: dialogContext.typography.heading.copyWith(
-            color: dialogContext.colors.ink,
+    if (permanentlyDenied) {
+      // Tetap boleh dilewati: pengguna bisa mengaktifkan nanti lewat Settings.
+      final open = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: dialogContext.colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
+          title: Text(
+            context.l10n.notifPermissionDialogTitle,
+            style: dialogContext.typography.heading.copyWith(
+              color: dialogContext.colors.ink,
+            ),
+          ),
+          content: Text(
+            context.l10n.notifPermissionDialogPermanentBody,
+            style: dialogContext.typography.body.copyWith(
+              color: dialogContext.colors.body,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(context.l10n.notifPermissionDialogLater),
+            ),
+            QfButton(
+              label: context.l10n.notifPermissionDialogOpenSettings,
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              variant: QfButtonVariant.primary,
+              size: QfButtonSize.md,
+            ),
+          ],
         ),
-        content: Text(
-          permanentlyDenied
-              ? l10n.notifPermissionDialogPermanentBody
-              : l10n.notifPermissionDialogBody,
-          style: dialogContext.typography.body.copyWith(
-            color: dialogContext.colors.body,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.notifPermissionDialogLater),
-          ),
-          QfButton(
-            label: permanentlyDenied
-                ? l10n.notifPermissionDialogOpenSettings
-                : l10n.notifPermissionDialogAllow,
-            onPressed: () async {
-              if (permanentlyDenied) {
-                await NotificationPermissionService.openSystemSettings();
-                if (dialogContext.mounted) {
-                  Navigator.of(dialogContext).pop(false);
-                }
-                return;
-              }
-              final result = await NotificationPermissionService.requestNow();
-              if (dialogContext.mounted) {
-                Navigator.of(dialogContext).pop(true);
-              }
-              if (result.isPermanentlyDenied || result.isRestricted) {
-                await NotificationPermissionService.openSystemSettings();
-              }
-            },
-            variant: QfButtonVariant.primary,
-            size: QfButtonSize.md,
-          ),
-        ],
-      ),
+      );
+      if (open == true) {
+        await NotificationPermissionService.openSystemSettings();
+      }
+      return;
+    }
+
+    final granted = await NotificationPermissionOverlay.show(
+      context,
+      onAllow: () async {
+        final result = await NotificationPermissionService.requestNow();
+        if (result.isPermanentlyDenied || result.isRestricted) {
+          await NotificationPermissionService.openSystemSettings();
+        }
+      },
     );
 
     if (!mounted) return;
-    if (granted == true || permanentlyDenied) {
+    if (granted) {
       context.read<ReminderSettingsBloc>().add(
         RemindersLoadRequested(
           language: context.read<LocaleCubit>().state.code,
