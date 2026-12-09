@@ -43,8 +43,12 @@ import WidgetKit
       }
       DispatchQueue.main.async {
         let target: URL?
-        if #available(iOS 15.4, *) {
-          target = URL(string: UIApplication.openNotificationSettingsURLString)
+        // openNotificationSettingsURLString baru tersedia di iOS 16; deployment
+        // target proyek 15.0, jadi guard memakai 16.0 dan fallback ke app details.
+        if #available(iOS 16.0, *),
+          let direct = URL(string: UIApplication.openNotificationSettingsURLString)
+        {
+          target = direct
         } else {
           target = URL(string: UIApplication.openSettingsURLString)
         }
