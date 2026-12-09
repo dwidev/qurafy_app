@@ -1,10 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/errors/error_category.dart';
@@ -34,7 +31,6 @@ import '../../../reminders/presentation/bloc/reminder_settings_bloc.dart';
 import '../../../reminders/presentation/bloc/reminder_settings_event.dart';
 import '../../../reminders/presentation/bloc/reminder_settings_state.dart';
 import '../widgets/daily_reminder_switch_card.dart';
-import '../widgets/notification_permission_overlay.dart';
 import '../widgets/behind_send_hour_tile.dart';
 import '../widgets/quiet_hours_section.dart';
 import '../widgets/reminder_kind_tile.dart';
@@ -44,92 +40,8 @@ import '../widgets/send_hour_tile.dart';
 
 /// Halaman terpadu pengaturan pemberitahuan global (Mutiara Ayat, Pencapaian,
 /// Kelompok, Pengingat Khatam, dan Jam Tenang).
-class NotificationSettingsPage extends StatefulWidget {
+class NotificationSettingsPage extends StatelessWidget {
   const NotificationSettingsPage({super.key});
-
-  @override
-  State<NotificationSettingsPage> createState() =>
-      _NotificationSettingsPageState();
-}
-
-class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_ensurePermission());
-    });
-  }
-
-  /// Saat halaman dibuka dan izin sistem belum diberikan, tampilkan dialog
-  /// yang meminta izin langsung; bila sudah ditolak permanen, arahkan ke
-  /// pengaturan sistem.
-  Future<void> _ensurePermission() async {
-    final status = await NotificationPermissionService.status();
-    if (!mounted) return;
-    if (status.isGranted || status.isLimited || status.isProvisional) return;
-
-    final permanentlyDenied = status.isPermanentlyDenied || status.isRestricted;
-    if (permanentlyDenied) {
-      // Tetap boleh dilewati: pengguna bisa mengaktifkan nanti lewat Settings.
-      final open = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: dialogContext.colors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Text(
-            context.l10n.notifPermissionDialogTitle,
-            style: dialogContext.typography.heading.copyWith(
-              color: dialogContext.colors.ink,
-            ),
-          ),
-          content: Text(
-            context.l10n.notifPermissionDialogPermanentBody,
-            style: dialogContext.typography.body.copyWith(
-              color: dialogContext.colors.body,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(context.l10n.notifPermissionDialogLater),
-            ),
-            QfButton(
-              label: context.l10n.notifPermissionDialogOpenSettings,
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              variant: QfButtonVariant.primary,
-              size: QfButtonSize.md,
-            ),
-          ],
-        ),
-      );
-      if (open == true) {
-        await NotificationPermissionService.openSystemSettings();
-      }
-      return;
-    }
-
-    final granted = await NotificationPermissionOverlay.show(
-      context,
-      onAllow: () async {
-        final result = await NotificationPermissionService.requestNow();
-        if (result.isPermanentlyDenied || result.isRestricted) {
-          await NotificationPermissionService.openSystemSettings();
-        }
-      },
-    );
-
-    if (!mounted) return;
-    if (granted) {
-      context.read<ReminderSettingsBloc>().add(
-        RemindersLoadRequested(
-          language: context.read<LocaleCubit>().state.code,
-        ),
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -341,6 +253,16 @@ class _LoadedView extends StatelessWidget {
             // Ajakan Pro (atau status Qurafy Pro aktif)
             _tierBanner(context, settings),
 
+            // Satu disclaimer saja, tepat di bawah kartu Pro: switch tetap
+            // bisa diubah, tetapi push tidak muncul sampai izin sistem
+            // diberikan. Daftar notifikasi in-app tetap berjalan.
+            if (!state.permissionGranted) ...[
+              const SizedBox(height: QurafySpacing.space3),
+              NotificationSystemDisclaimer(
+                onTap: NotificationPermissionService.openSystemSettings,
+              ),
+            ],
+
             // SEKSI 1: MUTIARA AYAT & PENCAPAIAN
             _systemNotificationsSection(context),
 
@@ -528,45 +450,18 @@ class _LoadedView extends StatelessWidget {
                   title: l10n.notifHikmahTitle,
                   subtitle: l10n.notifHikmahSubtitle,
                   value: pref.hikmahEnabled,
-                  onChanged: (val) {
-                    if (val && !state.permissionGranted) {
-                      NotificationPermissionService.openSystemSettings();
-                      return;
-                    }
-                    notifBloc.add(HikmahEnabledToggled(val));
-                  },
+                  onChanged: (val) => notifBloc.add(HikmahEnabledToggled(val)),
                 ),
                 if (pref.hikmahEnabled) HikmahShiftNotice(preferences: pref),
                 NotificationSwitchTile(
                   title: l10n.notifAchievementsTitle,
                   subtitle: l10n.notifAchievementsSubtitle,
                   value: pref.pencapaianEnabled,
-                  onChanged: (val) {
-                    if (val && !state.permissionGranted) {
-                      NotificationPermissionService.openSystemSettings();
-                      return;
-                    }
-                    notifBloc.add(PencapaianEnabledToggled(val));
-                  },
+                  onChanged: (val) =>
+                      notifBloc.add(PencapaianEnabledToggled(val)),
                 ),
               ],
             ),
-            if (!state.permissionGranted)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  QfSettingsTile.horizontalPadding,
-                  QurafySpacing.space2,
-                  QfSettingsTile.horizontalPadding,
-                  0,
-                ),
-                child: Text(
-                  l10n.notifPermissionDeniedHint,
-                  style: context.typography.caption.copyWith(
-                    color: context.colors.faint,
-                    height: 1.5,
-                  ),
-                ),
-              ),
             const SizedBox(height: QurafySpacing.space5),
           ],
         );
@@ -662,6 +557,52 @@ class _OfferUnavailableCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Satu disclaimer di bawah kartu Pro: notifikasi sistem mati, jadi push
+/// tidak akan muncul sampai izin diberikan. Daftar notifikasi di aplikasi
+/// tetap berjalan. Bisa diketuk untuk membuka Pengaturan sistem.
+class NotificationSystemDisclaimer extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const NotificationSystemDisclaimer({super.key, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final l10n = context.l10n;
+
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+        child: Padding(
+          padding: QurafySpacing.all3,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(
+                child: Icon(
+                  LucideIcons.triangleAlert,
+                  size: 18.0,
+                  color: colors.warning,
+                ),
+              ),
+              const SizedBox(width: QurafySpacing.space2),
+              Expanded(
+                child: Text(
+                  l10n.notifPermissionDeniedHint,
+                  style: typography.label.copyWith(color: colors.body),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

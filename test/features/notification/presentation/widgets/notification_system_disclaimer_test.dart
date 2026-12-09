@@ -1,0 +1,31 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/features/notification/presentation/pages/notification_settings_page.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+
+void main() {
+  testWidgets('disclaimer menjelaskan push mati dan bisa membuka pengaturan', (
+    tester,
+  ) async {
+    var tapped = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: QurafyTheme.light,
+        home: Scaffold(
+          body: NotificationSystemDisclaimer(onTap: () => tapped++),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('tidak muncul sebagai push'), findsOneWidget);
+    expect(find.textContaining('daftar notifikasi'), findsOneWidget);
+
+    await tester.tap(find.byType(NotificationSystemDisclaimer));
+    await tester.pumpAndSettle();
+    expect(tapped, 1);
+  });
+}
