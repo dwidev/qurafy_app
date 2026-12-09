@@ -42,7 +42,10 @@ class OnboardingPermissionOverlay extends StatefulWidget {
       pageBuilder: (dialogContext, _, _) =>
           BlocProvider<OnboardingPermissionCubit>.value(
             value: cubit,
-            child: const OnboardingPermissionOverlay(),
+            child: const Material(
+              type: MaterialType.transparency,
+              child: OnboardingPermissionOverlay(),
+            ),
           ),
       transitionBuilder: (dialogContext, animation, _, child) {
         if (MediaQuery.disableAnimationsOf(dialogContext)) return child;
@@ -263,7 +266,7 @@ class _OverlayContent extends StatelessWidget {
           key: const ValueKey('onboarding_permission_primary_action'),
           label: state.isProcessing ? l10n.commonProcessing : label,
           onPressed: state.isProcessing ? null : action,
-          variant: QfButtonVariant.primary,
+          variant: QfButtonVariant.light,
           size: QfButtonSize.lg,
           expand: true,
         ),
@@ -275,6 +278,7 @@ class _OverlayContent extends StatelessWidget {
             style: TextButton.styleFrom(
               minimumSize: const Size(44.0, 44.0),
               foregroundColor: Colors.white,
+              textStyle: const TextStyle(decoration: TextDecoration.none),
             ),
             child: Text(secondaryLabel),
           ),
@@ -441,52 +445,56 @@ class _PermissionSlideBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final typography = context.typography;
 
-    return SingleChildScrollView(
-      padding: QurafySpacing.all4,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          ExcludeSemantics(child: Icon(icon, size: 40.0, color: Colors.white)),
-          const SizedBox(height: QurafySpacing.space4),
-          Semantics(
-            header: true,
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: typography.heading.copyWith(color: Colors.white),
+    return Center(
+      child: SingleChildScrollView(
+        padding: QurafySpacing.all4,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            ExcludeSemantics(
+              child: Icon(icon, size: 40.0, color: Colors.white),
             ),
-          ),
-          const SizedBox(height: QurafySpacing.space2),
-          Text(
-            statusLabel,
-            textAlign: TextAlign.center,
-            style: typography.label.copyWith(
-              color: Colors.white.withValues(alpha: 0.78),
-            ),
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          Text(
-            description,
-            textAlign: TextAlign.center,
-            style: typography.body.copyWith(
-              color: Colors.white.withValues(alpha: 0.78),
-            ),
-          ),
-          if (note != null) ...[
-            const SizedBox(height: QurafySpacing.space3),
+            const SizedBox(height: QurafySpacing.space4),
             Semantics(
-              liveRegion: true,
+              header: true,
               child: Text(
-                note!,
+                title,
                 textAlign: TextAlign.center,
-                style: typography.label.copyWith(
-                  color: Colors.white.withValues(alpha: 0.78),
-                ),
+                style: typography.heading.copyWith(color: Colors.white),
               ),
             ),
+            const SizedBox(height: QurafySpacing.space2),
+            Text(
+              statusLabel,
+              textAlign: TextAlign.center,
+              style: typography.label.copyWith(
+                color: Colors.white.withValues(alpha: 0.78),
+              ),
+            ),
+            const SizedBox(height: QurafySpacing.space3),
+            Text(
+              description,
+              textAlign: TextAlign.center,
+              style: typography.body.copyWith(
+                color: Colors.white.withValues(alpha: 0.78),
+              ),
+            ),
+            if (note != null) ...[
+              const SizedBox(height: QurafySpacing.space3),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  note!,
+                  textAlign: TextAlign.center,
+                  style: typography.label.copyWith(
+                    color: Colors.white.withValues(alpha: 0.78),
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
