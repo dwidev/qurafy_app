@@ -287,11 +287,7 @@ void main() {
           bloc.stream,
           emitsThrough(
             isA<GroupDetailState>()
-                .having(
-                  (s) => s.message,
-                  'pesan',
-                  KhatamGroupMessage.slotTaken,
-                )
+                .having((s) => s.message, 'pesan', KhatamGroupMessage.slotTaken)
                 .having((s) => s.error, 'tanpa error', isNull),
           ),
         );
@@ -421,7 +417,11 @@ void main() {
         emitsThrough(
           isA<GroupDetailState>()
               .having((s) => s.deleted, 'deleted', true)
-              .having((s) => s.message, 'pesan', KhatamGroupMessage.groupDeleted)
+              .having(
+                (s) => s.message,
+                'pesan',
+                KhatamGroupMessage.groupDeleted,
+              )
               .having((s) => s.error, 'tanpa error', isNull),
         ),
       );

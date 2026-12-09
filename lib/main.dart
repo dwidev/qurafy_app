@@ -23,10 +23,7 @@ import 'package:qurafy_app/core/services/audio/audio_service_readiness.dart';
 import 'package:qurafy_app/core/services/audio/chapter_audio_handler.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/session/session_expiry_notifier.dart';
-import 'package:qurafy_app/core/services/notification_permission_service.dart';
 import 'package:qurafy_app/core/startup/deferred_startup.dart';
-import 'package:qurafy_app/core/storage/qurafy_preference_store.dart';
-import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_intro_cubit.dart';
 import 'package:qurafy_app/core/services/reminder_notification_presenter.dart';
 import 'package:qurafy_app/core/services/reminder_push_notification_service.dart';
 import 'package:qurafy_app/core/services/system_notification_presenter.dart';
@@ -113,16 +110,7 @@ Future<void> main() async {
     initializeDateFormatting('id_ID', null),
   ]);
 
-  // 6. Sisa inisialisasi platform dijalankan setelah frame pertama supaya layar
-  //    awal tidak menunggu handler audio, push FCM, dan dialog izin.
   DeferredStartup.schedule(
-    isOnboardingComplete: () => getIt<OnboardingIntroCubit>().state,
-    onboardingState: getIt<OnboardingIntroCubit>().stream,
-    requestPermission: () async {
-      await NotificationPermissionService.requestNotificationPermission(
-        store: getIt<QurafyPreferenceStore>(),
-      );
-    },
     tasks: [
       () async {
         final language = getIt<LocaleCubit>().state.code;

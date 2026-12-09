@@ -20,7 +20,9 @@ Future<void> _pumpCard(
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: QurafyTheme.light,
-      home: Scaffold(body: NotificationItemCard(item: item, now: now)),
+      home: Scaffold(
+        body: NotificationItemCard(item: item, now: now),
+      ),
     ),
   );
 }
@@ -62,11 +64,7 @@ void main() {
       // Jam acuan dikunci supaya selisihnya selalu 7 jam, di zona mana pun.
       final now = DateTime(2026, 12, 6, 8);
       final createdAt = DateTime(2026, 12, 6, 1).toUtc();
-      await _pumpCard(
-        tester,
-        _item(createdAt: createdAt),
-        now: now,
-      );
+      await _pumpCard(tester, _item(createdAt: createdAt), now: now);
 
       expect(find.text('Kemarin'), findsNothing);
       expect(find.textContaining('jam'), findsOneWidget);

@@ -143,8 +143,7 @@ class ApiEndpoints {
   static const String analytics = '/api/v1/analytics';
 
   // Inspiration
-  static const String inspirationCategories =
-      '/api/v1/inspiration/categories';
+  static const String inspirationCategories = '/api/v1/inspiration/categories';
   static String inspirationCategory(String slug) =>
       '/api/v1/inspiration/categories/$slug';
 

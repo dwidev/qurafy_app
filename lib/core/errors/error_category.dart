@@ -17,8 +17,9 @@ ErrorCategory errorCategoryFromCode(String? code) {
 
   return switch (value) {
     'NETWORK_ERROR' => ErrorCategory.network,
-    'CACHE_ERROR' || 'VALIDATION_ERROR' || 'UNEXPECTED_ERROR' =>
-      ErrorCategory.system,
+    'CACHE_ERROR' ||
+    'VALIDATION_ERROR' ||
+    'UNEXPECTED_ERROR' => ErrorCategory.system,
     _ => ErrorCategory.server,
   };
 }

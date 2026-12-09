@@ -116,10 +116,7 @@ class _ShareCardErrorView extends StatelessWidget {
       body: SafeArea(
         child: Stack(
           children: [
-            QfErrorView(
-              category: ErrorCategory.system,
-              onRetry: onRetry,
-            ),
+            QfErrorView(category: ErrorCategory.system, onRetry: onRetry),
             Positioned(
               left: QurafySpacing.space2,
               top: QurafySpacing.space2,

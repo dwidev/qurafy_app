@@ -222,9 +222,6 @@ class _ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return QfErrorView(
-      category: errorCategoryFromCode(null),
-      onRetry: onRetry,
-    );
+    return QfErrorView(category: errorCategoryFromCode(null), onRetry: onRetry);
   }
 }
