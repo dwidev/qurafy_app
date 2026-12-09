@@ -428,11 +428,7 @@ class DetailError extends StatelessWidget {
   final ErrorCategory category;
   final VoidCallback onRetry;
 
-  const DetailError({
-    super.key,
-    required this.category,
-    required this.onRetry,
-  });
+  const DetailError({super.key, required this.category, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {

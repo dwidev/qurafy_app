@@ -29,7 +29,9 @@ void main() {
         ErrorCategory.network,
       );
       expect(
-        errorCategoryFromFailure(const ServerFailure(message: 'x', statusCode: 500)),
+        errorCategoryFromFailure(
+          const ServerFailure(message: 'x', statusCode: 500),
+        ),
         ErrorCategory.server,
       );
       expect(
@@ -45,7 +47,8 @@ void main() {
 
   group('sanitizeForCrashlytics', () {
     test('membuang header Authorization dan cookie', () {
-      const text = 'GET /me\nAuthorization: Bearer abc.def.ghi\nCookie: sid=123';
+      const text =
+          'GET /me\nAuthorization: Bearer abc.def.ghi\nCookie: sid=123';
       final clean = sanitizeForCrashlytics(text);
 
       expect(clean, isNot(contains('abc.def.ghi')));

@@ -275,9 +275,7 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
           ? _resolveCatalogError(l10n, catalog)
           : _resolvePlaybackError(l10n, playback);
       return _PlayerError(
-        category: isCatalogError
-            ? ErrorCategory.server
-            : ErrorCategory.system,
+        category: isCatalogError ? ErrorCategory.server : ErrorCategory.system,
         message: message,
         onRetry: () {
           if (isCatalogError) {

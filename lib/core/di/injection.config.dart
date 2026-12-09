@@ -332,8 +332,12 @@ import '../../features/onboarding/data/datasources/location_onboarding_local_dat
     as _i365;
 import '../../features/onboarding/data/datasources/user_timezone_remote_data_source.dart'
     as _i689;
+import '../../features/onboarding/data/repositories/onboarding_permission_repository_impl.dart'
+    as _i1064;
 import '../../features/onboarding/data/repositories/user_timezone_repository_impl.dart'
     as _i1046;
+import '../../features/onboarding/domain/repositories/onboarding_permission_repository.dart'
+    as _i665;
 import '../../features/onboarding/domain/repositories/user_timezone_repository.dart'
     as _i377;
 import '../../features/onboarding/domain/usecases/resolve_device_timezone_use_case.dart'
@@ -774,6 +778,11 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i62.FocusLockRepositoryImpl(
         gh<_i695.FocusLockLocalDataSource>(),
         gh<_i900.FocusLockService>(),
+      ),
+    );
+    gh.lazySingleton<_i665.OnboardingPermissionRepository>(
+      () => _i1064.OnboardingPermissionRepositoryImpl(
+        gh<_i670.QurafyPreferenceStore>(),
       ),
     );
     gh.factory<_i363.SyncHabitRemindersUseCase>(
@@ -1793,13 +1802,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i494.GetReciterChapterTracksUseCase>(),
       ),
     );
-    gh.factory<_i418.LocationPermissionCubit>(
-      () => _i418.LocationPermissionCubit(
-        gh<_i791.ResolveDeviceTimezoneUseCase>(),
-        gh<_i245.SyncDeviceTimezoneUseCase>(),
-        gh<_i365.LocationOnboardingLocalDataSource>(),
-      ),
-    );
     gh.factoryParam<_i695.GroupRotationBoardBloc, String, dynamic>(
       (param1, _) => _i695.GroupRotationBoardBloc(
         param1,
@@ -1845,6 +1847,14 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i639.WeeklyRecapCubit(
         gh<_i397.GetWeeklyRecapUseCase>(),
         gh<_i96.WeeklyRecapRepository>(),
+      ),
+    );
+    gh.factory<_i418.LocationPermissionCubit>(
+      () => _i418.LocationPermissionCubit(
+        gh<_i791.ResolveDeviceTimezoneUseCase>(),
+        gh<_i245.SyncDeviceTimezoneUseCase>(),
+        gh<_i365.LocationOnboardingLocalDataSource>(),
+        gh<_i665.OnboardingPermissionRepository>(),
       ),
     );
     gh.factory<_i157.EntitlementCubit>(
