@@ -42,15 +42,40 @@ import '../widgets/send_hour_tile.dart';
 
 /// Halaman terpadu pengaturan pemberitahuan global (Mutiara Ayat, Pencapaian,
 /// Kelompok, Pengingat Khatam, dan Jam Tenang).
-class NotificationSettingsPage extends StatefulWidget {
+class NotificationSettingsPage extends StatelessWidget {
   const NotificationSettingsPage({super.key});
 
   @override
-  State<NotificationSettingsPage> createState() =>
-      _NotificationSettingsPageState();
+  Widget build(BuildContext context) {
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => getIt<ReminderSettingsBloc>()
+            ..add(
+              RemindersLoadRequested(
+                language: context.read<LocaleCubit>().state.code,
+              ),
+            ),
+        ),
+        BlocProvider(
+          create: (_) =>
+              getIt<NotificationPreferencesBloc>()
+                ..add(const NotificationPreferencesLoadRequested()),
+        ),
+      ],
+      child: const _ReminderSettingsView(),
+    );
+  }
 }
 
-class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
+class _ReminderSettingsView extends StatefulWidget {
+  const _ReminderSettingsView();
+
+  @override
+  State<_ReminderSettingsView> createState() => _ReminderSettingsViewState();
+}
+
+class _ReminderSettingsViewState extends State<_ReminderSettingsView> {
   bool _promptShown = false;
 
   @override
@@ -61,9 +86,8 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
     });
   }
 
-  /// Tampil sekali per pembukaan halaman. `Nanti` hanya menutup overlay;
-  /// preferensi tidak berubah dan overlay tidak muncul lagi sampai halaman
-  /// dibuka ulang.
+  /// Tampil sekali per pembukaan halaman. Context di sini berada DI BAWAH
+  /// MultiBlocProvider, jadi ReminderSettingsBloc terlihat.
   Future<void> _maybePromptPermission() async {
     if (_promptShown) return;
     final status = await NotificationPermissionService.status();
@@ -92,32 +116,6 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
       RemindersLoadRequested(language: context.read<LocaleCubit>().state.code),
     );
   }
-
-  @override
-  Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider(
-          create: (_) => getIt<ReminderSettingsBloc>()
-            ..add(
-              RemindersLoadRequested(
-                language: context.read<LocaleCubit>().state.code,
-              ),
-            ),
-        ),
-        BlocProvider(
-          create: (_) =>
-              getIt<NotificationPreferencesBloc>()
-                ..add(const NotificationPreferencesLoadRequested()),
-        ),
-      ],
-      child: const _ReminderSettingsView(),
-    );
-  }
-}
-
-class _ReminderSettingsView extends StatelessWidget {
-  const _ReminderSettingsView();
 
   @override
   Widget build(BuildContext context) {
