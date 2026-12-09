@@ -42,17 +42,9 @@ import WidgetKit
         return
       }
       DispatchQueue.main.async {
-        let target: URL?
-        // openNotificationSettingsURLString baru tersedia di iOS 16; deployment
-        // target proyek 15.0, jadi guard memakai 16.0 dan fallback ke app details.
-        if #available(iOS 16.0, *),
-          let direct = URL(string: UIApplication.openNotificationSettingsURLString)
-        {
-          target = direct
-        } else {
-          target = URL(string: UIApplication.openSettingsURLString)
-        }
-        guard let url = target else {
+        // Halaman pengaturan aplikasi (daftar izin: Location, Notifications,
+        // dll), bukan Settings root dan bukan notification-only.
+        guard let url = URL(string: UIApplication.openSettingsURLString) else {
           result(FlutterError(code: "UNAVAILABLE", message: "settings url missing", details: nil))
           return
         }
