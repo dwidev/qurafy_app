@@ -16,7 +16,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         theme: QurafyTheme.light,
         home: Scaffold(
-          body: NotificationSystemDisclaimer(onTap: () => tapped++),
+          body: NotificationSystemDisclaimer(onAllow: () => tapped++),
         ),
       ),
     );
@@ -24,7 +24,9 @@ void main() {
     expect(find.textContaining('tidak muncul sebagai push'), findsOneWidget);
     expect(find.textContaining('daftar notifikasi'), findsOneWidget);
 
-    await tester.tap(find.byType(NotificationSystemDisclaimer));
+    await tester.tap(
+      find.byKey(const ValueKey('notif_permission_allow_action')),
+    );
     await tester.pumpAndSettle();
     expect(tapped, 1);
   });

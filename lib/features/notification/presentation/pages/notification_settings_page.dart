@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/errors/error_category.dart';
@@ -31,6 +32,7 @@ import '../../../reminders/presentation/bloc/reminder_settings_bloc.dart';
 import '../../../reminders/presentation/bloc/reminder_settings_event.dart';
 import '../../../reminders/presentation/bloc/reminder_settings_state.dart';
 import '../widgets/daily_reminder_switch_card.dart';
+import '../widgets/notification_permission_overlay.dart';
 import '../widgets/behind_send_hour_tile.dart';
 import '../widgets/quiet_hours_section.dart';
 import '../widgets/reminder_kind_tile.dart';
@@ -40,8 +42,56 @@ import '../widgets/send_hour_tile.dart';
 
 /// Halaman terpadu pengaturan pemberitahuan global (Mutiara Ayat, Pencapaian,
 /// Kelompok, Pengingat Khatam, dan Jam Tenang).
-class NotificationSettingsPage extends StatelessWidget {
+class NotificationSettingsPage extends StatefulWidget {
   const NotificationSettingsPage({super.key});
+
+  @override
+  State<NotificationSettingsPage> createState() =>
+      _NotificationSettingsPageState();
+}
+
+class _NotificationSettingsPageState extends State<NotificationSettingsPage> {
+  bool _promptShown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _maybePromptPermission();
+    });
+  }
+
+  /// Tampil sekali per pembukaan halaman. `Nanti` hanya menutup overlay;
+  /// preferensi tidak berubah dan overlay tidak muncul lagi sampai halaman
+  /// dibuka ulang.
+  Future<void> _maybePromptPermission() async {
+    if (_promptShown) return;
+    final status = await NotificationPermissionService.status();
+    if (!mounted) return;
+    if (status.isGranted || status.isLimited || status.isProvisional) return;
+    _promptShown = true;
+
+    final permanentlyDenied = status.isPermanentlyDenied || status.isRestricted;
+    await NotificationPermissionOverlay.show(
+      context,
+      permanentlyDenied: permanentlyDenied,
+      onAllow: () async {
+        if (permanentlyDenied) {
+          await NotificationPermissionService.openSystemSettings();
+          return;
+        }
+        final result = await NotificationPermissionService.requestNow();
+        if (result.isPermanentlyDenied || result.isRestricted) {
+          await NotificationPermissionService.openSystemSettings();
+        }
+      },
+    );
+
+    if (!mounted) return;
+    context.read<ReminderSettingsBloc>().add(
+      RemindersLoadRequested(language: context.read<LocaleCubit>().state.code),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -258,9 +308,7 @@ class _LoadedView extends StatelessWidget {
             // diberikan. Daftar notifikasi in-app tetap berjalan.
             if (!state.permissionGranted) ...[
               const SizedBox(height: QurafySpacing.space3),
-              NotificationSystemDisclaimer(
-                onTap: NotificationPermissionService.openSystemSettings,
-              ),
+              const NotificationSystemDisclaimer(),
             ],
 
             // SEKSI 1: MUTIARA AYAT & PENCAPAIAN
@@ -565,10 +613,43 @@ class _OfferUnavailableCard extends StatelessWidget {
 /// Satu disclaimer di bawah kartu Pro: notifikasi sistem mati, jadi push
 /// tidak akan muncul sampai izin diberikan. Daftar notifikasi di aplikasi
 /// tetap berjalan. Bisa diketuk untuk membuka Pengaturan sistem.
-class NotificationSystemDisclaimer extends StatelessWidget {
-  final VoidCallback onTap;
+class NotificationSystemDisclaimer extends StatefulWidget {
+  /// Callback opsional untuk test; bila kosong, widget meminta izin sendiri.
+  final VoidCallback? onAllow;
 
-  const NotificationSystemDisclaimer({super.key, required this.onTap});
+  const NotificationSystemDisclaimer({super.key, this.onAllow});
+
+  @override
+  State<NotificationSystemDisclaimer> createState() =>
+      _NotificationSystemDisclaimerState();
+}
+
+class _NotificationSystemDisclaimerState
+    extends State<NotificationSystemDisclaimer> {
+  /// Minta izin bila masih bisa; kalau sudah ditolak permanen, buka Pengaturan.
+  Future<void> _requestPermission() async {
+    final status = await NotificationPermissionService.status();
+    if (!mounted) return;
+    if (status.isGranted || status.isLimited || status.isProvisional) return;
+    if (status.isPermanentlyDenied || status.isRestricted) {
+      await NotificationPermissionService.openSystemSettings();
+      return;
+    }
+
+    final result = await NotificationPermissionService.requestNow();
+    if (!mounted) return;
+    if (result.isPermanentlyDenied || result.isRestricted) {
+      await NotificationPermissionService.openSystemSettings();
+      return;
+    }
+    if (result.isGranted || result.isLimited || result.isProvisional) {
+      context.read<ReminderSettingsBloc>().add(
+        RemindersLoadRequested(
+          language: context.read<LocaleCubit>().state.code,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -576,33 +657,41 @@ class NotificationSystemDisclaimer extends StatelessWidget {
     final typography = context.typography;
     final l10n = context.l10n;
 
-    return Semantics(
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-        child: Padding(
-          padding: QurafySpacing.all3,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ExcludeSemantics(
-                child: Icon(
-                  LucideIcons.triangleAlert,
-                  size: 18.0,
-                  color: colors.warning,
-                ),
-              ),
-              const SizedBox(width: QurafySpacing.space2),
-              Expanded(
-                child: Text(
-                  l10n.notifPermissionDeniedHint,
-                  style: typography.label.copyWith(color: colors.body),
-                ),
-              ),
-            ],
+    // Padding hanya vertikal: horizontal mengikuti padding kartu Pro supaya
+    // tepi kiri/kanan sejajar, tanpa padding ganda.
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeSemantics(
+            child: Icon(
+              LucideIcons.triangleAlert,
+              size: 18.0,
+              color: colors.warning,
+            ),
           ),
-        ),
+          const SizedBox(width: QurafySpacing.space2),
+          Expanded(
+            child: Text(
+              l10n.notifPermissionDeniedHint,
+              style: typography.label.copyWith(color: colors.body),
+            ),
+          ),
+          const SizedBox(width: QurafySpacing.space2),
+          TextButton(
+            key: const ValueKey('notif_permission_allow_action'),
+            onPressed: widget.onAllow ?? _requestPermission,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(44.0, 44.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: QurafySpacing.space2,
+              ),
+              foregroundColor: colors.warning,
+            ),
+            child: Text(l10n.notifPermissionDialogAllow),
+          ),
+        ],
       ),
     );
   }
