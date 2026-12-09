@@ -22,5 +22,15 @@ abstract class RegisterModule {
 
   @lazySingleton
   GoogleSignIn get googleSignIn =>
-      GoogleSignIn(scopes: const ['email', 'profile']);
+      // google_sign_in on Android returns a null idToken unless a server client
+      // is named, and Firebase Auth cannot sign in from an access token alone.
+      GoogleSignIn(
+        scopes: const ['email', 'profile'],
+        serverClientId: _googleWebClientId,
+      );
+
+  // Web OAuth client of the Firebase project, shared by both flavors. Not a
+  // secret: it ships inside google-services.json anyway.
+  static const String _googleWebClientId =
+      '399626238775-p3qcvo8o5g01u15fefu4j8tqbubochg9.apps.googleusercontent.com';
 }

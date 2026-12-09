@@ -5,6 +5,12 @@ Versi mengikuti `version:` di `pubspec.yaml` (`X.Y.Z+N`), dan tag git selalu `v<
 
 ## [Unreleased]
 
+## [1.0.0+6] - belum dirilis
+
+Build uji IAP (paket prod, backend UAT) dengan perbaikan login Google: `serverClientId`
+diberikan ke Google Sign-In supaya Android mengembalikan idToken yang dibutuhkan
+Firebase Auth.
+
 ## [1.0.0+5] - belum dirilis
 
 Build uji IAP, bukan rilis pengguna: paket produksi `app.qurafy.quran` dengan
