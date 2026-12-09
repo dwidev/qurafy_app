@@ -39,7 +39,6 @@ import '../../features/notification/presentation/pages/notification_info_page.da
 import '../../features/notification/presentation/pages/notification_page.dart';
 import '../../features/notification/presentation/pages/notification_settings_page.dart';
 import '../../features/onboarding/presentation/cubit/onboarding_intro_cubit.dart';
-import '../../features/onboarding/presentation/pages/location_permission_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_intro_page.dart';
 import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/journey/presentation/pages/journey_calendar_page.dart';
@@ -135,8 +134,6 @@ class AppRouter {
   /// Rute pembaca mushaf langsung (kompatibilitas backwards).
   static const String mushafPreviewPath = '/mushaf-preview';
 
-  /// Halaman izin akses lokasi (sebelum masuk dashboard).
-  static const String locationPermissionPath = '/onboarding/location';
   static const String onboardingIntroPath = OnboardingIntroPage.path;
 
   /// Tab daftar Khatam Bareng (bagian dari shell bottom bar).
@@ -266,19 +263,6 @@ class AppRouter {
             // tidak membuka halaman login untuk sesi yang sudah masuk.
             final authenticated = getIt<AuthBloc>().state is Authenticated;
             context.go(authenticated ? dashboardPath : loginPath);
-          },
-        ),
-      ),
-      GoRoute(
-        path: locationPermissionPath,
-        builder: (context, state) => LocationPermissionPage(
-          onDone: () async {
-            final entitlement = await resolvedEntitlementForPromotion(
-              context.read<EntitlementCubit>(),
-              language: getIt<LocaleCubit>().state.code,
-            );
-            if (!context.mounted) return;
-            context.go(AppRouter.destinationAfterAuth(entitlement));
           },
         ),
       ),

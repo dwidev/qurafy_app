@@ -89,6 +89,33 @@
   "onboardingPermissionLocationRequiredNote": "Location is required to continue. Open Settings to turn it on.",
   "onboardingPermissionOpenSettingsHint": "Tap to open app settings",
   "onboardingPermissionRequestHint": "Tap to request this permission",
+  "onboardingPermissionActionContinue": "Continue",
+  "onboardingPermissionActionGoToLocation": "Set up location",
+  "onboardingPermissionStatusSkipped": "Skipped",
+  "onboardingPermissionStepLabel": "{current}/{total}",
+  "@onboardingPermissionStepLabel": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingPermissionStepSemantic": "Step {current} of {total}",
+  "@onboardingPermissionStepSemantic": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingPermissionLocationPermanentNote": "Location permission is permanently denied. Open Settings to turn it on, or choose Continue.",
+  "onboardingPermissionLocationStillNeededNote": "Complete location permission on the previous slide before continuing.",
   "@locationTimezoneValue": {
     "placeholders": {
       "timezone": {

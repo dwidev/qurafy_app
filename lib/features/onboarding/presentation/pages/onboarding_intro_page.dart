@@ -16,13 +16,17 @@ import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_reveal_dialog.dart';
 
 import '../cubit/onboarding_intro_cubit.dart';
+import '../cubit/onboarding_permission_cubit.dart';
+import '../cubit/onboarding_permission_state.dart';
+import '../widgets/onboarding_permission_overlay.dart';
 
 /// Perkenalan singkat untuk pemasangan pertama.
 ///
 /// Selalu gelap (video + scrim gelap adalah identitas layar ini), video latar
 /// penuh untuk ketiga slide, dan badge pencapaian yang berputar pelan pada
-/// slide terakhir. Tidak ada form, izin, atau login di layar ini; setelah
-/// selesai atau dilewati, flag disimpan di cubit dan layar tidak muncul lagi.
+/// slide terakhir. Setelah tombol Mulai Perjalanan ditekan, status izin lokasi
+/// dan notifikasi diperiksa: bila belum lengkap, overlay carousel izin tampil
+/// sebelum flag selesai disimpan dan navigasi berlanjut ke login.
 class OnboardingIntroPage extends StatelessWidget {
   static const String path = '/onboarding/intro';
 
@@ -32,12 +36,17 @@ class OnboardingIntroPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Cubit dipasang DI ATAS view, bukan di dalam build view, supaya state dan
-    // tombol di dalamnya bisa membacanya. Store tetap hanya hidup di cubit.
     return Theme(
       data: QurafyTheme.dark,
-      child: BlocProvider<OnboardingIntroCubit>.value(
-        value: getIt<OnboardingIntroCubit>(),
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider<OnboardingIntroCubit>.value(
+            value: getIt<OnboardingIntroCubit>(),
+          ),
+          BlocProvider<OnboardingPermissionCubit>(
+            create: (_) => getIt<OnboardingPermissionCubit>(),
+          ),
+        ],
         child: _OnboardingIntroView(onDone: onDone),
       ),
     );
@@ -89,6 +98,8 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
 
   bool _appActive = true;
   bool _reduceMotion = false;
+  bool _overlayOpen = false;
+  bool _completed = false;
 
   @override
   void initState() {
@@ -320,7 +331,41 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
     }
   }
 
-  Future<void> _finish() async {
+  /// Memulai pemeriksaan izin sebelum menyelesaikan onboarding dan menuju login.
+  void _finish() {
+    unawaited(context.read<OnboardingPermissionCubit>().checkBeforeContinue());
+  }
+
+  /// Menampilkan overlay carousel bila izin belum lengkap, atau langsung
+  /// menyimpan penanda selesai dan melanjutkan ke login saat semua izin siap.
+  Future<void> _onPermissionStateChanged(
+    BuildContext context,
+    OnboardingPermissionState state,
+  ) async {
+    if (state is OnboardingPermissionReady) {
+      if (_overlayOpen) return;
+      _overlayOpen = true;
+      final cubit = context.read<OnboardingPermissionCubit>();
+      final finished = await OnboardingPermissionOverlay.show(
+        context,
+        cubit: cubit,
+      );
+      _overlayOpen = false;
+      if (finished == true && mounted) {
+        await _completeIntroAndNavigate();
+      }
+      return;
+    }
+
+    if (state is OnboardingPermissionDone && !_overlayOpen) {
+      await _completeIntroAndNavigate();
+    }
+  }
+
+  /// Menandai perkenalan onboarding selesai lalu memanggil [onDone] sekali.
+  Future<void> _completeIntroAndNavigate() async {
+    if (_completed) return;
+    _completed = true;
     final cubit = context.read<OnboardingIntroCubit>();
     await cubit.complete();
     if (!mounted) return;
@@ -332,10 +377,12 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
       _finish();
       return;
     }
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.jumpToPage(_index + 1);
+      return;
+    }
     _controller.nextPage(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 300),
       curve: Curves.easeOutCubic,
     );
   }
@@ -344,11 +391,13 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
   /// CTA di sana.
   void _skipToLast() {
     if (_isLast) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.jumpToPage(_slideCount - 1);
+      return;
+    }
     _controller.animateToPage(
       _slideCount - 1,
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 380),
+      duration: const Duration(milliseconds: 380),
       curve: Curves.easeOutCubic,
     );
   }
@@ -359,134 +408,139 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
     final l10n = context.l10n;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
-    return Scaffold(
-      backgroundColor: colors.paper,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          _Backdrop(
-            posterAsset: _posterAsset,
-            video: _showMain ? _main : _logo,
-            videoReady: _showMain ? _mainReady : _logoReady,
-            playable: !reduceMotion,
-          ),
-          // Logo putih: tengah saat video 1, mengecil ke pojok kiri atas saat
-          // video 2 mulai, dan tetap kecil di slide 2-3.
-          Positioned.fill(
-            child: IgnorePointer(
-              child: _SlideLogo(
-                progress: _index == 0 && !_reduceMotion
-                    ? CurvedAnimation(
-                        parent: _logoMove,
-                        curve: Curves.easeInOutCubic,
-                      )
-                    : const AlwaysStoppedAnimation<double>(1),
+    return BlocListener<OnboardingPermissionCubit, OnboardingPermissionState>(
+      listener: _onPermissionStateChanged,
+      child: Scaffold(
+        backgroundColor: colors.paper,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            _Backdrop(
+              posterAsset: _posterAsset,
+              video: _showMain ? _main : _logo,
+              videoReady: _showMain ? _mainReady : _logoReady,
+              playable: !reduceMotion,
+            ),
+            // Logo putih: tengah saat video 1, mengecil ke pojok kiri atas saat
+            // video 2 mulai, dan tetap kecil di slide 2-3.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: _SlideLogo(
+                  progress: _index == 0 && !_reduceMotion
+                      ? CurvedAnimation(
+                          parent: _logoMove,
+                          curve: Curves.easeInOutCubic,
+                        )
+                      : const AlwaysStoppedAnimation<double>(1),
+                ),
               ),
             ),
-          ),
-          const _ReadabilityScrim(),
-          SafeArea(
-            // Hanya isi konten yang memudar; PageView tidak pernah dibungkus
-            // IgnorePointer supaya swipe tetap bisa dipakai kapan saja.
-            child: AnimatedBuilder(
-              animation: _uiReveal,
-              builder: (context, child) {
-                final t = Curves.easeOutCubic.transform(_uiReveal.value);
-                return Opacity(
-                  opacity: t,
-                  child: Transform.translate(
-                    offset: Offset(0, (1 - t) * 12),
-                    child: child,
-                  ),
-                );
-              },
-              child: Column(
-                children: [
-                  Expanded(
-                    child: PageView.builder(
-                      controller: _controller,
-                      itemCount: _slideCount,
-                      onPageChanged: _onPageChanged,
-                      itemBuilder: (context, index) => _SlideContent(
-                        index: index,
+            const _ReadabilityScrim(),
+            SafeArea(
+              // Hanya isi konten yang memudar; PageView tidak pernah dibungkus
+              // IgnorePointer supaya swipe tetap bisa dipakai kapan saja.
+              child: AnimatedBuilder(
+                animation: _uiReveal,
+                builder: (context, child) {
+                  final t = Curves.easeOutCubic.transform(_uiReveal.value);
+                  return Opacity(
+                    opacity: t,
+                    child: Transform.translate(
+                      offset: Offset(0, (1 - t) * 12),
+                      child: child,
+                    ),
+                  );
+                },
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: PageView.builder(
                         controller: _controller,
-                        reduceMotion: reduceMotion,
-                        visual: _visualFor(index, reduceMotion),
-                        title: _titleFor(context, index),
-                        body: _bodyFor(context, index),
+                        itemCount: _slideCount,
+                        onPageChanged: _onPageChanged,
+                        itemBuilder: (context, index) => _SlideContent(
+                          index: index,
+                          controller: _controller,
+                          reduceMotion: reduceMotion,
+                          visual: _visualFor(index, reduceMotion),
+                          title: _titleFor(context, index),
+                          body: _bodyFor(context, index),
+                        ),
                       ),
                     ),
-                  ),
-                  // Hanya kontrol bawah yang dikunci sebelum UI muncul;
-                  // begitu _uiRevealed true, kunci tidak pernah kembali.
-                  IgnorePointer(
-                    ignoring: !_uiRevealed,
-                    child: Column(
-                      children: [
-                        const SizedBox(height: QurafySpacing.space4),
-                        _PageDots(
-                          count: _slideCount,
-                          activeIndex: _index,
-                          animate: !reduceMotion,
-                        ),
-                        const SizedBox(height: QurafySpacing.space5),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: QurafySpacing.space8,
+                    // Hanya kontrol bawah yang dikunci sebelum UI muncul;
+                    // begitu _uiRevealed true, kunci tidak pernah kembali.
+                    IgnorePointer(
+                      ignoring: !_uiRevealed,
+                      child: Column(
+                        children: [
+                          const SizedBox(height: QurafySpacing.space4),
+                          _PageDots(
+                            count: _slideCount,
+                            activeIndex: _index,
+                            animate: !reduceMotion,
                           ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 440),
-                            child: _CtaButton(
-                              isLast: _isLast,
-                              animate: !reduceMotion,
-                              onPressed: _next,
-                              label: _isLast
-                                  ? l10n.onboardingIntroStart
-                                  : l10n.onboardingIntroNext,
+                          const SizedBox(height: QurafySpacing.space5),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: QurafySpacing.space8,
+                            ),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 440),
+                              child: _CtaButton(
+                                isLast: _isLast,
+                                animate: !reduceMotion,
+                                onPressed: _next,
+                                label: _isLast
+                                    ? l10n.onboardingIntroStart
+                                    : l10n.onboardingIntroNext,
+                              ),
                             ),
                           ),
-                        ),
-                        // Lewati di bawah tombol, hanya sebelum slide terakhir.
-                        SizedBox(
-                          height: 44,
-                          child: Center(
-                            child: AnimatedOpacity(
-                              opacity: _isLast ? 0 : 1,
-                              duration: reduceMotion
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 180),
-                              child: IgnorePointer(
-                                ignoring: _isLast,
-                                child: TextButton(
-                                  onPressed: _skipToLast,
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: colors.ink,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: QurafySpacing.space4,
+                          // Lewati di bawah tombol, hanya sebelum slide terakhir.
+                          SizedBox(
+                            height: 44,
+                            child: Center(
+                              child: AnimatedOpacity(
+                                opacity: _isLast ? 0 : 1,
+                                duration: reduceMotion
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 180),
+                                child: IgnorePointer(
+                                  ignoring: _isLast,
+                                  child: TextButton(
+                                    onPressed: _skipToLast,
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: colors.ink,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: QurafySpacing.space4,
+                                      ),
                                     ),
-                                  ),
-                                  child: Text(
-                                    l10n.onboardingIntroSkip,
-                                    style: context.typography.body.copyWith(
-                                      color: colors.ink.withValues(alpha: 0.78),
-                                      fontSize: 14,
+                                    child: Text(
+                                      l10n.onboardingIntroSkip,
+                                      style: context.typography.body.copyWith(
+                                        color: colors.ink.withValues(
+                                          alpha: 0.78,
+                                        ),
+                                        fontSize: 14,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        // Jarak bawah supaya tombol tidak menempel di tepi layar.
-                        const SizedBox(height: QurafySpacing.space6),
-                      ],
+                          // Jarak bawah supaya tombol tidak menempel di tepi layar.
+                          const SizedBox(height: QurafySpacing.space6),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
