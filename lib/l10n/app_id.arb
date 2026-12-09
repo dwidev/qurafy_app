@@ -739,6 +739,7 @@
   "notifHikmahSendTimeNotice": "Dikirim setiap hari pukul {time}.",
   "notifHikmahShiftedNotice": "Digeser ke {time} karena jam tenang (biasanya {original}).",
   "notifHikmahSubtitle": "Satu ayat pilihan setiap hari",
+  "notifPermissionDeniedHint": "Notifikasi dimatikan di pengaturan sistem. Nyalakan agar ayat harian dan pencapaian bisa dikirim.",
   "notifHikmahTitle": "Mutiara ayat harian",
   "notifInfoAchievementsBody": "Kabar saat jadwal khatam tuntas, rentetan hari bertambah, atau satu khatam selesai. Mematikannya tidak mengubah progresmu, hanya berhenti mengabarkannya.",
   "notifInfoBehindBody": "Muncul kalau ada hari lampau yang belum kamu baca, supaya bisa dikejar pelan-pelan. Hanya bisa dinyalakan di Qurafy Pro.",

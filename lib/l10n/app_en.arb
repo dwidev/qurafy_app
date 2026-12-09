@@ -1649,6 +1649,7 @@
     }
   },
   "notifHikmahSubtitle": "One chosen ayah every day",
+  "notifPermissionDeniedHint": "Notifications are off in system settings. Turn them on to receive the daily verse and achievements.",
   "notifHikmahTitle": "Daily ayah wisdom",
   "notifInfoAchievementsBody": "News when a khatam schedule is finished, your streak grows, or a full khatam is completed. Turning it off changes nothing about your progress, only the announcements.",
   "notifInfoBehindBody": "Shows up when an earlier day is still unread, so you can catch up calmly. Available on Qurafy Pro only.",

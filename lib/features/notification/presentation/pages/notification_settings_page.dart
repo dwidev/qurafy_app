@@ -440,18 +440,45 @@ class _LoadedView extends StatelessWidget {
                   title: l10n.notifHikmahTitle,
                   subtitle: l10n.notifHikmahSubtitle,
                   value: pref.hikmahEnabled,
-                  onChanged: (val) => notifBloc.add(HikmahEnabledToggled(val)),
+                  onChanged: (val) {
+                    if (val && !state.permissionGranted) {
+                      NotificationPermissionService.openSystemSettings();
+                      return;
+                    }
+                    notifBloc.add(HikmahEnabledToggled(val));
+                  },
                 ),
                 if (pref.hikmahEnabled) HikmahShiftNotice(preferences: pref),
                 NotificationSwitchTile(
                   title: l10n.notifAchievementsTitle,
                   subtitle: l10n.notifAchievementsSubtitle,
                   value: pref.pencapaianEnabled,
-                  onChanged: (val) =>
-                      notifBloc.add(PencapaianEnabledToggled(val)),
+                  onChanged: (val) {
+                    if (val && !state.permissionGranted) {
+                      NotificationPermissionService.openSystemSettings();
+                      return;
+                    }
+                    notifBloc.add(PencapaianEnabledToggled(val));
+                  },
                 ),
               ],
             ),
+            if (!state.permissionGranted)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  QfSettingsTile.horizontalPadding,
+                  QurafySpacing.space2,
+                  QfSettingsTile.horizontalPadding,
+                  0,
+                ),
+                child: Text(
+                  l10n.notifPermissionDeniedHint,
+                  style: context.typography.caption.copyWith(
+                    color: context.colors.faint,
+                    height: 1.5,
+                  ),
+                ),
+              ),
             const SizedBox(height: QurafySpacing.space5),
           ],
         );
