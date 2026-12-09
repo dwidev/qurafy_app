@@ -186,11 +186,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(
-          find.byKey(const ValueKey('onboarding_permission_primary_action')),
-        );
-        await tester.pumpAndSettle();
-
+        // Setelah notifikasi dijawab, overlay langsung lanjut ke login tanpa
+        // tombol Lanjut tambahan.
         expect(find.byType(OnboardingPermissionOverlay), findsNothing);
         expect(find.text('LOGIN_SCREEN_MARKER'), findsOneWidget);
         expect(introCubit.state, isTrue);

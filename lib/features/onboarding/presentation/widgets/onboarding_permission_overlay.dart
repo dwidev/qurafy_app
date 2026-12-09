@@ -76,6 +76,7 @@ class _OnboardingPermissionOverlayState
 
   late final PageController _pageController;
   late final AppLifecycleListener _lifecycleListener;
+  bool _autoFinishing = false;
 
   @override
   void initState() {
@@ -137,6 +138,20 @@ class _OnboardingPermissionOverlayState
               if (navigator.canPop()) {
                 navigator.pop(true);
               }
+            },
+          ),
+          BlocListener<OnboardingPermissionCubit, OnboardingPermissionState>(
+            // Begitu kedua izin sudah dijawab (termasuk notifikasi dilewati),
+            // langsung lanjut ke login tanpa menunggu tombol Lanjut.
+            listenWhen: (_, state) =>
+                state is OnboardingPermissionReady && state.canFinish,
+            listener: (context, state) {
+              if (_autoFinishing) return;
+              _autoFinishing = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                context.read<OnboardingPermissionCubit>().finish();
+              });
             },
           ),
           BlocListener<OnboardingPermissionCubit, OnboardingPermissionState>(

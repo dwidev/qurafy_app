@@ -128,16 +128,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(repo.notificationRequestCalls, 1);
-        expect(
-          find.byKey(const ValueKey('onboarding_permission_primary_action')),
-          findsOneWidget,
-        );
-
-        await tester.tap(
-          find.byKey(const ValueKey('onboarding_permission_primary_action')),
-        );
-        await tester.pumpAndSettle();
-
+        // Setelah notifikasi dijawab, overlay langsung menyelesaikan diri
+        // tanpa menunggu tombol Lanjut.
         expect(cubit.state, isA<OnboardingPermissionDone>());
 
         await cubit.close();
@@ -242,10 +234,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(repo.notificationRequestCalls, 0);
-        expect(
-          find.byKey(const ValueKey('onboarding_permission_primary_action')),
-          findsOneWidget,
-        );
+        // Notifikasi dilewati: sama-sama langsung menyelesaikan overlay.
+        expect(cubit.state, isA<OnboardingPermissionDone>());
 
         await cubit.close();
       },
