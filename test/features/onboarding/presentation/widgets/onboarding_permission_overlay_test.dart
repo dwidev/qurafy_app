@@ -110,39 +110,31 @@ void main() {
 
         expect(find.text('Lokasi'), findsOneWidget);
         expect(find.text('1/2'), findsOneWidget);
-        expect(
-          find.byKey(const ValueKey('onboarding_permission_finish_button')),
-          findsNothing,
-        );
+        expect(find.text('Izinkan lokasi'), findsOneWidget);
 
         await tester.tap(
-          find.byKey(const ValueKey('onboarding_permission_location_action')),
+          find.byKey(const ValueKey('onboarding_permission_primary_action')),
         );
         await tester.pumpAndSettle();
 
         expect(repo.locationRequestCalls, 1);
         expect(find.text('Notifikasi'), findsOneWidget);
         expect(find.text('2/2'), findsOneWidget);
-        expect(
-          find.byKey(const ValueKey('onboarding_permission_finish_button')),
-          findsNothing,
-        );
+        expect(find.text('Aktifkan notifikasi'), findsOneWidget);
 
         await tester.tap(
-          find.byKey(
-            const ValueKey('onboarding_permission_notification_action'),
-          ),
+          find.byKey(const ValueKey('onboarding_permission_primary_action')),
         );
         await tester.pumpAndSettle();
 
         expect(repo.notificationRequestCalls, 1);
         expect(
-          find.byKey(const ValueKey('onboarding_permission_finish_button')),
+          find.byKey(const ValueKey('onboarding_permission_primary_action')),
           findsOneWidget,
         );
 
         await tester.tap(
-          find.byKey(const ValueKey('onboarding_permission_finish_button')),
+          find.byKey(const ValueKey('onboarding_permission_primary_action')),
         );
         await tester.pumpAndSettle();
 
@@ -165,14 +157,14 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.tap(
-          find.byKey(const ValueKey('onboarding_permission_location_action')),
+          find.byKey(const ValueKey('onboarding_permission_primary_action')),
         );
         await tester.pumpAndSettle();
 
         expect(find.text('1/2'), findsOneWidget);
         expect(find.text('Ditolak'), findsOneWidget);
         expect(
-          find.byKey(const ValueKey('onboarding_permission_location_action')),
+          find.byKey(const ValueKey('onboarding_permission_primary_action')),
           findsOneWidget,
         );
 
@@ -222,22 +214,22 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.byKey(const ValueKey('onboarding_permission_location_settings')),
+          find.byKey(const ValueKey('onboarding_permission_primary_action')),
           findsOneWidget,
         );
         expect(
-          find.byKey(const ValueKey('onboarding_permission_location_continue')),
+          find.byKey(const ValueKey('onboarding_permission_secondary_action')),
           findsOneWidget,
         );
 
         await tester.tap(
-          find.byKey(const ValueKey('onboarding_permission_location_settings')),
+          find.byKey(const ValueKey('onboarding_permission_primary_action')),
         );
         await tester.pumpAndSettle();
         expect(repo.openSettingsCalls, 1);
 
         await tester.tap(
-          find.byKey(const ValueKey('onboarding_permission_location_continue')),
+          find.byKey(const ValueKey('onboarding_permission_secondary_action')),
         );
         await tester.pumpAndSettle();
 
@@ -245,13 +237,13 @@ void main() {
         expect(find.text('Notifikasi'), findsOneWidget);
 
         await tester.tap(
-          find.byKey(const ValueKey('onboarding_permission_notification_skip')),
+          find.byKey(const ValueKey('onboarding_permission_secondary_action')),
         );
         await tester.pumpAndSettle();
 
         expect(repo.notificationRequestCalls, 0);
         expect(
-          find.byKey(const ValueKey('onboarding_permission_finish_button')),
+          find.byKey(const ValueKey('onboarding_permission_primary_action')),
           findsOneWidget,
         );
 
@@ -272,7 +264,7 @@ void main() {
         await tester.pumpAndSettle();
 
         final buttonFinder = find.byKey(
-          const ValueKey('onboarding_permission_location_action'),
+          const ValueKey('onboarding_permission_primary_action'),
         );
         await tester.tap(buttonFinder);
         await tester.pump();
@@ -398,7 +390,7 @@ void main() {
 
           expect(tester.takeException(), isNull);
 
-          expect(find.byType(QfSurfaceCard), findsOneWidget);
+          expect(find.byType(QfSurfaceCard), findsNothing);
 
           final primaryButtons = tester
               .widgetList<QfButton>(find.byType(QfButton))

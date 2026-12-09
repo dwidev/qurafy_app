@@ -89,6 +89,8 @@
   "onboardingPermissionLocationRequiredNote": "Location is required to continue. Open Settings to turn it on.",
   "onboardingPermissionOpenSettingsHint": "Tap to open app settings",
   "onboardingPermissionRequestHint": "Tap to request this permission",
+  "onboardingPermissionActionEnableNotification": "Turn on notifications",
+  "onboardingPermissionLocationDeniedNote": "Prayer times use the default location until location access is enabled in Settings.",
   "onboardingPermissionActionContinue": "Continue",
   "onboardingPermissionActionGoToLocation": "Set up location",
   "onboardingPermissionStatusSkipped": "Skipped",

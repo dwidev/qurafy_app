@@ -175,19 +175,19 @@ void main() {
         expect(repo.checkLocationCalls, 1);
 
         await tester.tap(
-          find.byKey(const ValueKey('onboarding_permission_location_action')),
+          find.byKey(const ValueKey('onboarding_permission_primary_action')),
         );
         await tester.pumpAndSettle();
 
         expect(find.text('2/2'), findsOneWidget);
 
         await tester.tap(
-          find.byKey(const ValueKey('onboarding_permission_notification_skip')),
+          find.byKey(const ValueKey('onboarding_permission_secondary_action')),
         );
         await tester.pumpAndSettle();
 
         await tester.tap(
-          find.byKey(const ValueKey('onboarding_permission_finish_button')),
+          find.byKey(const ValueKey('onboarding_permission_primary_action')),
         );
         await tester.pumpAndSettle();
 

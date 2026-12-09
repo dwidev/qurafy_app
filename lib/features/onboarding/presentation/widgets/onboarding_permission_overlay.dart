@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,8 +8,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
-import '../../../../core/widgets/cards/qf_section_label.dart';
-import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../domain/entities/onboarding_permission_status.dart';
 import '../cubit/onboarding_permission_cubit.dart';
 import '../cubit/onboarding_permission_state.dart';
@@ -36,7 +35,7 @@ class OnboardingPermissionOverlay extends StatefulWidget {
       useRootNavigator: true,
       barrierDismissible: false,
       barrierLabel: '',
-      barrierColor: Colors.black.withValues(alpha: 0.56),
+      barrierColor: Colors.black.withValues(alpha: 0.78),
       transitionDuration: reduceMotion
           ? Duration.zero
           : const Duration(milliseconds: 180),
@@ -47,7 +46,18 @@ class OnboardingPermissionOverlay extends StatefulWidget {
           ),
       transitionBuilder: (dialogContext, animation, _, child) {
         if (MediaQuery.disableAnimationsOf(dialogContext)) return child;
-        return FadeTransition(opacity: animation, child: child);
+        final curve = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: 8.0 * curve.value,
+            sigmaY: 8.0 * curve.value,
+          ),
+          child: FadeTransition(opacity: curve, child: child),
+        );
       },
     );
   }
@@ -59,11 +69,7 @@ class OnboardingPermissionOverlay extends StatefulWidget {
 
 class _OnboardingPermissionOverlayState
     extends State<OnboardingPermissionOverlay> {
-  static const double _maxCardWidth = 400.0;
-  static const double _baseSlideHeight = 300.0;
-  static const double _permanentDenialSlideHeight = 396.0;
-  static const double _minCardHeight = 280.0;
-  static const double _maxCardHeightCap = 580.0;
+  static const double _maxContentWidth = 400.0;
 
   late final PageController _pageController;
   late final AppLifecycleListener _lifecycleListener;
@@ -143,54 +149,33 @@ class _OnboardingPermissionOverlayState
           ),
         ],
         child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-              final maxCardHeight =
-                  (constraints.maxHeight - QurafySpacing.space4 * 2).clamp(
-                    _minCardHeight,
-                    _maxCardHeightCap,
-                  );
-
-              return Center(
-                child: Padding(
-                  padding: QurafySpacing.all4,
-                  child: Semantics(
-                    scopesRoute: true,
-                    explicitChildNodes: true,
-                    label: l10n.onboardingPermissionsTitle,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: _maxCardWidth,
-                        maxHeight: maxCardHeight,
+          child: Padding(
+            padding: QurafySpacing.all5,
+            child: Semantics(
+              scopesRoute: true,
+              explicitChildNodes: true,
+              label: l10n.onboardingPermissionsTitle,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+                  child:
+                      BlocBuilder<
+                        OnboardingPermissionCubit,
+                        OnboardingPermissionState
+                      >(
+                        builder: (context, state) {
+                          if (state is! OnboardingPermissionReady) {
+                            return const SizedBox.shrink();
+                          }
+                          return _OverlayContent(
+                            state: state,
+                            pageController: _pageController,
+                          );
+                        },
                       ),
-                      child:
-                          BlocBuilder<
-                            OnboardingPermissionCubit,
-                            OnboardingPermissionState
-                          >(
-                            builder: (context, state) {
-                              if (state is! OnboardingPermissionReady) {
-                                return const SizedBox.shrink();
-                              }
-                              final baseHeight =
-                                  state.isLocationPermanentlyDenied
-                                  ? _permanentDenialSlideHeight
-                                  : _baseSlideHeight;
-                              final slideHeight =
-                                  baseHeight * textScale.clamp(1.0, 1.45);
-                              return _OverlayCard(
-                                state: state,
-                                pageController: _pageController,
-                                slideHeight: slideHeight,
-                              );
-                            },
-                          ),
-                    ),
-                  ),
                 ),
-              );
-            },
+              ),
+            ),
           ),
         ),
       ),
@@ -198,101 +183,188 @@ class _OnboardingPermissionOverlayState
   }
 }
 
-/// Satu kartu permukaan tunggal mengikuti gaya `settings_page.dart`:
-/// header `QfSectionLabel` + indikator langkah, carousel `PageView`, dan
-/// footer indikator halaman + tombol Lanjut saat semua izin selesai.
-class _OverlayCard extends StatelessWidget {
+/// Isi overlay: satu kolom terpusat tanpa kartu. Konten slide langsung di
+/// atas latar blur, dan hanya ada SATU tombol global di bawah carousel yang
+/// labelnya mengikuti slide aktif dan status izin.
+class _OverlayContent extends StatelessWidget {
   final OnboardingPermissionReady state;
   final PageController pageController;
-  final double slideHeight;
 
-  const _OverlayCard({
-    required this.state,
-    required this.pageController,
-    required this.slideHeight,
-  });
+  const _OverlayContent({required this.state, required this.pageController});
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
     final l10n = context.l10n;
     final cubit = context.read<OnboardingPermissionCubit>();
-    final currentStep = state.currentPage + 1;
+    final onLocationSlide =
+        state.currentPage == OnboardingPermissionReady.locationSlideIndex;
 
-    return QfSurfaceCard(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: QurafySpacing.all4,
-            child: QfSectionLabel(
-              l10n.onboardingPermissionsSectionLabel,
-              trailing: Semantics(
-                label: l10n.onboardingPermissionStepSemantic(
-                  currentStep,
-                  OnboardingPermissionReady.slideCount,
-                ),
-                child: ExcludeSemantics(
-                  child: Text(
-                    l10n.onboardingPermissionStepLabel(
-                      currentStep,
-                      OnboardingPermissionReady.slideCount,
-                    ),
-                    style: typography.label.copyWith(color: colors.muted),
-                  ),
-                ),
+    final label = _primaryLabel(
+      context,
+      state,
+      onLocationSlide: onLocationSlide,
+    );
+    if (label == null) return const SizedBox.shrink();
+
+    final action = _primaryAction(
+      state,
+      cubit,
+      onLocationSlide: onLocationSlide,
+    );
+    final secondaryLabel = _secondaryLabel(
+      context,
+      state,
+      onLocationSlide: onLocationSlide,
+    );
+    final secondaryAction = _secondaryAction(
+      state,
+      cubit,
+      onLocationSlide: onLocationSlide,
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Expanded(
+          child: PageView(
+            controller: pageController,
+            onPageChanged: cubit.onPageChanged,
+            children: [
+              _LocationSlide(state: state),
+              _NotificationSlide(state: state),
+            ],
+          ),
+        ),
+        const SizedBox(height: QurafySpacing.space4),
+        Semantics(
+          label: l10n.onboardingPermissionStepSemantic(
+            state.currentPage + 1,
+            OnboardingPermissionReady.slideCount,
+          ),
+          child: ExcludeSemantics(
+            child: Text(
+              l10n.onboardingPermissionStepLabel(
+                state.currentPage + 1,
+                OnboardingPermissionReady.slideCount,
+              ),
+              style: context.typography.label.copyWith(
+                color: Colors.white.withValues(alpha: 0.78),
               ),
             ),
           ),
-          Divider(height: 1.0, thickness: 1.0, color: colors.edgeSoft),
-          Flexible(
-            child: SizedBox(
-              height: slideHeight,
-              child: PageView(
-                controller: pageController,
-                onPageChanged: cubit.onPageChanged,
-                children: [
-                  _LocationSlide(state: state),
-                  _NotificationSlide(state: state),
-                ],
-              ),
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        _OverlayPageDots(
+          count: OnboardingPermissionReady.slideCount,
+          activeIndex: state.currentPage,
+        ),
+        const SizedBox(height: QurafySpacing.space4),
+        QfButton(
+          key: const ValueKey('onboarding_permission_primary_action'),
+          label: state.isProcessing ? l10n.commonProcessing : label,
+          onPressed: state.isProcessing ? null : action,
+          variant: QfButtonVariant.primary,
+          size: QfButtonSize.lg,
+          expand: true,
+        ),
+        if (secondaryLabel != null) ...[
+          const SizedBox(height: QurafySpacing.space2),
+          TextButton(
+            key: const ValueKey('onboarding_permission_secondary_action'),
+            onPressed: state.isProcessing ? null : secondaryAction,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(44.0, 44.0),
+              foregroundColor: Colors.white,
             ),
-          ),
-          Divider(height: 1.0, thickness: 1.0, color: colors.edgeSoft),
-          Padding(
-            padding: QurafySpacing.all4,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _OverlayPageDots(
-                  count: OnboardingPermissionReady.slideCount,
-                  activeIndex: state.currentPage,
-                ),
-                if (state.canFinish) ...[
-                  const SizedBox(height: QurafySpacing.space3),
-                  QfButton(
-                    key: const ValueKey('onboarding_permission_finish_button'),
-                    label: l10n.onboardingPermissionActionContinue,
-                    onPressed: state.isProcessing ? null : cubit.finish,
-                    variant: QfButtonVariant.primary,
-                    size: QfButtonSize.lg,
-                    expand: true,
-                  ),
-                ],
-              ],
-            ),
+            child: Text(secondaryLabel),
           ),
         ],
-      ),
+      ],
     );
+  }
+
+  /// Label tombol global menurut slide aktif dan status kedua izin.
+  String? _primaryLabel(
+    BuildContext context,
+    OnboardingPermissionReady state, {
+    required bool onLocationSlide,
+  }) {
+    final l10n = context.l10n;
+
+    if (state.isLocationPermanentlyDenied &&
+        !state.locationProceededAfterPermanentDenial &&
+        onLocationSlide) {
+      return l10n.onboardingPermissionActionOpenSettings;
+    }
+    if (onLocationSlide && !state.isLocationResolved) {
+      return l10n.onboardingPermissionActionAllowLocation;
+    }
+    if (!onLocationSlide && !state.isNotificationResolved) {
+      return state.isNotificationPermanentlyDenied
+          ? l10n.onboardingPermissionActionOpenSettings
+          : l10n.onboardingPermissionActionEnableNotification;
+    }
+    if (state.canFinish) return l10n.onboardingPermissionActionContinue;
+    return l10n.onboardingPermissionActionContinue;
+  }
+
+  VoidCallback _primaryAction(
+    OnboardingPermissionReady state,
+    OnboardingPermissionCubit cubit, {
+    required bool onLocationSlide,
+  }) {
+    if (state.isLocationPermanentlyDenied &&
+        !state.locationProceededAfterPermanentDenial &&
+        onLocationSlide) {
+      return cubit.openSettings;
+    }
+    if (onLocationSlide && !state.isLocationResolved) {
+      return cubit.requestLocation;
+    }
+    if (!onLocationSlide && !state.isNotificationResolved) {
+      return state.isNotificationPermanentlyDenied
+          ? cubit.openSettings
+          : cubit.requestNotification;
+    }
+    if (state.canFinish) return cubit.finish;
+    return cubit.finish;
+  }
+
+  String? _secondaryLabel(
+    BuildContext context,
+    OnboardingPermissionReady state, {
+    required bool onLocationSlide,
+  }) {
+    final l10n = context.l10n;
+    if (!onLocationSlide && !state.isNotificationResolved) {
+      return l10n.onboardingPermissionActionSkipNotification;
+    }
+    if (onLocationSlide &&
+        state.isLocationPermanentlyDenied &&
+        !state.locationProceededAfterPermanentDenial) {
+      return l10n.onboardingPermissionActionContinue;
+    }
+    return null;
+  }
+
+  VoidCallback? _secondaryAction(
+    OnboardingPermissionReady state,
+    OnboardingPermissionCubit cubit, {
+    required bool onLocationSlide,
+  }) {
+    if (!onLocationSlide && !state.isNotificationResolved) {
+      return cubit.skipNotification;
+    }
+    if (onLocationSlide &&
+        state.isLocationPermanentlyDenied &&
+        !state.locationProceededAfterPermanentDenial) {
+      return cubit.proceedAfterLocationPermanentlyDenied;
+    }
+    return null;
   }
 }
 
-/// Slide pertama: permintaan izin lokasi wajib dengan jalur Buka Pengaturan
-/// dan opsi Lanjut ketika ditolak permanen.
+/// Slide pertama: penjelasan izin lokasi. Tombol aksi ada di footer global.
 class _LocationSlide extends StatelessWidget {
   final OnboardingPermissionReady state;
 
@@ -301,69 +373,27 @@ class _LocationSlide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cubit = context.read<OnboardingPermissionCubit>();
 
-    final List<Widget> actions = [];
-    if (!state.isLocationGranted && !state.isLocationPermanentlyDenied) {
-      actions.add(
-        QfButton(
-          key: const ValueKey('onboarding_permission_location_action'),
-          label: state.isProcessing
-              ? l10n.commonProcessing
-              : l10n.onboardingPermissionActionAllowLocation,
-          onPressed: state.isProcessing ? null : cubit.requestLocation,
-          variant: QfButtonVariant.primary,
-          size: QfButtonSize.lg,
-          expand: true,
-        ),
-      );
-    } else if (state.isLocationPermanentlyDenied) {
-      actions.add(
-        QfButton(
-          key: const ValueKey('onboarding_permission_location_settings'),
-          label: state.isProcessing
-              ? l10n.commonProcessing
-              : l10n.onboardingPermissionActionOpenSettings,
-          onPressed: state.isProcessing ? null : cubit.openSettings,
-          variant: state.canFinish
-              ? QfButtonVariant.secondary
-              : QfButtonVariant.primary,
-          size: QfButtonSize.lg,
-          expand: true,
-        ),
-      );
-      if (!state.locationProceededAfterPermanentDenial) {
-        actions.add(const SizedBox(height: QurafySpacing.space2));
-        actions.add(
-          QfButton(
-            key: const ValueKey('onboarding_permission_location_continue'),
-            label: l10n.onboardingPermissionActionContinue,
-            onPressed: state.isProcessing
-                ? null
-                : cubit.proceedAfterLocationPermanentlyDenied,
-            variant: QfButtonVariant.secondary,
-            size: QfButtonSize.lg,
-            expand: true,
-          ),
-        );
-      }
-    }
+    final note = switch (state.locationStatus) {
+      OnboardingPermissionStatus.permanentlyDenied =>
+        l10n.onboardingPermissionLocationPermanentNote,
+      OnboardingPermissionStatus.denied =>
+        l10n.onboardingPermissionLocationDeniedNote,
+      _ => null,
+    };
 
     return _PermissionSlideBody(
       icon: LucideIcons.mapPin,
       title: l10n.onboardingPermissionLocationTitle,
       description: l10n.onboardingPermissionLocationSubtitle,
       statusLabel: _statusLabel(context, state.locationStatus),
-      statusColor: _statusColor(context, state.locationStatus),
-      note: state.isLocationPermanentlyDenied
-          ? l10n.onboardingPermissionLocationPermanentNote
-          : null,
-      actions: actions,
+      note: note,
     );
   }
 }
 
-/// Slide kedua: permintaan izin notifikasi opsional dengan opsi lewati.
+/// Slide kedua: penjelasan izin notifikasi (selalu opsional). Tombol aksi ada
+/// di footer global, termasuk opsi lewati.
 class _NotificationSlide extends StatelessWidget {
   final OnboardingPermissionReady state;
 
@@ -372,181 +402,89 @@ class _NotificationSlide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cubit = context.read<OnboardingPermissionCubit>();
 
     final statusLabel =
         state.notificationSkipped && !state.isNotificationGranted
         ? l10n.onboardingPermissionStatusSkipped
         : _statusLabel(context, state.notificationStatus);
-    final statusColor =
-        state.notificationSkipped && !state.isNotificationGranted
-        ? context.colors.muted
-        : _statusColor(context, state.notificationStatus);
-
-    final List<Widget> actions = [];
-    if (!state.isNotificationResolved) {
-      final isPermanent = state.isNotificationPermanentlyDenied;
-      actions.add(
-        QfButton(
-          key: const ValueKey('onboarding_permission_notification_action'),
-          label: state.isProcessing
-              ? l10n.commonProcessing
-              : (isPermanent
-                    ? l10n.onboardingPermissionActionOpenSettings
-                    : l10n.onboardingPermissionActionAllowNotification),
-          onPressed: state.isProcessing
-              ? null
-              : (isPermanent ? cubit.openSettings : cubit.requestNotification),
-          variant: QfButtonVariant.primary,
-          size: QfButtonSize.lg,
-          expand: true,
-        ),
-      );
-      actions.add(const SizedBox(height: QurafySpacing.space2));
-      actions.add(
-        QfButton(
-          key: const ValueKey('onboarding_permission_notification_skip'),
-          label: l10n.onboardingPermissionActionSkipNotification,
-          onPressed: state.isProcessing ? null : cubit.skipNotification,
-          variant: QfButtonVariant.secondary,
-          size: QfButtonSize.lg,
-          expand: true,
-        ),
-      );
-    } else if (!state.isLocationResolved) {
-      actions.add(
-        QfButton(
-          key: const ValueKey('onboarding_permission_go_to_location'),
-          label: l10n.onboardingPermissionActionGoToLocation,
-          onPressed: state.isProcessing ? null : cubit.goToLocationSlide,
-          variant: QfButtonVariant.primary,
-          size: QfButtonSize.lg,
-          expand: true,
-        ),
-      );
-    } else if (state.isNotificationPermanentlyDenied) {
-      actions.add(
-        QfButton(
-          key: const ValueKey('onboarding_permission_notification_settings'),
-          label: state.isProcessing
-              ? l10n.commonProcessing
-              : l10n.onboardingPermissionActionOpenSettings,
-          onPressed: state.isProcessing ? null : cubit.openSettings,
-          variant: QfButtonVariant.secondary,
-          size: QfButtonSize.lg,
-          expand: true,
-        ),
-      );
-    }
-
-    final note = state.isNotificationResolved && !state.isLocationResolved
-        ? l10n.onboardingPermissionLocationStillNeededNote
-        : null;
 
     return _PermissionSlideBody(
       icon: LucideIcons.bell,
       title: l10n.onboardingPermissionNotificationTitle,
       description: l10n.onboardingPermissionNotificationSubtitle,
       statusLabel: statusLabel,
-      statusColor: statusColor,
-      note: note,
-      actions: actions,
+      note: state.isNotificationResolved && !state.isLocationResolved
+          ? l10n.onboardingPermissionLocationStillNeededNote
+          : null,
     );
   }
 }
 
-/// Tata letak isi satu slide izin: ikon netral, judul, status teks biasa,
-/// deskripsi singkat, catatan opsional, dan tombol aksi dalam area gulir
-/// sehingga aman pada lebar 320dp dan textScale 1.3.
+/// Isi satu slide tanpa kartu: ikon netral polos, judul, status, deskripsi,
+/// dan catatan opsional. Tidak ada tombol di dalam slide.
 class _PermissionSlideBody extends StatelessWidget {
   final IconData icon;
   final String title;
   final String description;
   final String statusLabel;
-  final Color statusColor;
   final String? note;
-  final List<Widget> actions;
 
   const _PermissionSlideBody({
     required this.icon,
     required this.title,
     required this.description,
     required this.statusLabel,
-    required this.statusColor,
-    required this.note,
-    required this.actions,
+    this.note,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final typography = context.typography;
 
     return SingleChildScrollView(
       padding: QurafySpacing.all4,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ExcludeSemantics(
-                child: Container(
-                  width: 36.0,
-                  height: 36.0,
-                  decoration: BoxDecoration(
-                    color: colors.edgeSoft,
-                    borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
-                  ),
-                  child: Icon(icon, size: 18.0, color: colors.ink),
-                ),
-              ),
-              const SizedBox(width: QurafySpacing.space3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        style: typography.heading.copyWith(color: colors.ink),
-                      ),
-                    ),
-                    const SizedBox(height: QurafySpacing.space1),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        statusLabel,
-                        style: typography.label.copyWith(color: statusColor),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          ExcludeSemantics(child: Icon(icon, size: 40.0, color: Colors.white)),
+          const SizedBox(height: QurafySpacing.space4),
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: typography.heading.copyWith(color: Colors.white),
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space2),
+          Text(
+            statusLabel,
+            textAlign: TextAlign.center,
+            style: typography.label.copyWith(
+              color: Colors.white.withValues(alpha: 0.78),
+            ),
           ),
           const SizedBox(height: QurafySpacing.space3),
           Text(
             description,
-            style: typography.body.copyWith(color: colors.muted),
+            textAlign: TextAlign.center,
+            style: typography.body.copyWith(
+              color: Colors.white.withValues(alpha: 0.78),
+            ),
           ),
           if (note != null) ...[
-            const SizedBox(height: QurafySpacing.space2),
+            const SizedBox(height: QurafySpacing.space3),
             Semantics(
               liveRegion: true,
               child: Text(
                 note!,
+                textAlign: TextAlign.center,
                 style: typography.label.copyWith(
-                  fontWeight: FontWeight.w400,
-                  color: colors.body,
+                  color: Colors.white.withValues(alpha: 0.78),
                 ),
               ),
             ),
-          ],
-          if (actions.isNotEmpty) ...[
-            const SizedBox(height: QurafySpacing.space4),
-            ...actions,
           ],
         ],
       ),
@@ -554,7 +492,6 @@ class _PermissionSlideBody extends StatelessWidget {
   }
 }
 
-/// Indikator titik halaman netral (tanpa warna aksen) untuk carousel dua slide.
 class _OverlayPageDots extends StatelessWidget {
   final int count;
   final int activeIndex;
@@ -606,19 +543,5 @@ String _statusLabel(BuildContext context, OnboardingPermissionStatus value) {
       return l10n.onboardingPermissionStatusDenied;
     case OnboardingPermissionStatus.permanentlyDenied:
       return l10n.onboardingPermissionStatusPermanentlyDenied;
-  }
-}
-
-/// Memilih warna teks netral berkontras AA sesuai status izin.
-Color _statusColor(BuildContext context, OnboardingPermissionStatus value) {
-  final colors = context.colors;
-  switch (value) {
-    case OnboardingPermissionStatus.granted:
-      return colors.ink;
-    case OnboardingPermissionStatus.denied:
-    case OnboardingPermissionStatus.permanentlyDenied:
-      return colors.body;
-    case OnboardingPermissionStatus.notRequested:
-      return colors.muted;
   }
 }

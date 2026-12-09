@@ -89,6 +89,8 @@
   "onboardingPermissionLocationRequiredNote": "Lokasi wajib diizinkan untuk melanjutkan. Buka Pengaturan untuk mengaktifkannya.",
   "onboardingPermissionOpenSettingsHint": "Ketuk untuk membuka pengaturan aplikasi",
   "onboardingPermissionRequestHint": "Ketuk untuk meminta izin ini",
+  "onboardingPermissionActionEnableNotification": "Aktifkan notifikasi",
+  "onboardingPermissionLocationDeniedNote": "Waktu sholat memakai lokasi default sampai izin lokasi diaktifkan di Pengaturan.",
   "onboardingPermissionActionContinue": "Lanjut",
   "onboardingPermissionActionGoToLocation": "Atur lokasi",
   "onboardingPermissionStatusSkipped": "Dilewati",
