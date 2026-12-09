@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/notification/presentation/pages/notification_settings_page.dart';
+import 'package:qurafy_app/features/notification/presentation/widgets/notification_permission_overlay.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 void main() {
@@ -29,5 +30,34 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tapped, 1);
+  });
+
+  testWidgets('body overlay memakai kalimat yang sama dengan disclaimer', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: QurafyTheme.light,
+        home: Scaffold(
+          body: Column(
+            children: [
+              NotificationSystemDisclaimer(onAllow: () {}),
+              Expanded(
+                child: NotificationPermissionOverlay(
+                  permanentlyDenied: false,
+                  onAllow: () async {},
+                  onLater: () {},
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('tidak muncul sebagai push'), findsNWidgets(2));
   });
 }
