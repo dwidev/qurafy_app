@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../storage/qurafy_preference_store.dart';
@@ -8,6 +9,11 @@ import '../storage/qurafy_preference_store.dart';
 /// Mengelola pemeriksaan dan permintaan izin notifikasi di Android 13+ dan iOS.
 class NotificationPermissionService {
   const NotificationPermissionService._();
+
+  /// Kanal native khusus layar notifikasi aplikasi (bukan app details umum).
+  static const MethodChannel _notificationSettingsChannel = MethodChannel(
+    'app.qurafy.quran/notification_settings',
+  );
 
   /// Penanda bahwa izin notifikasi pernah diminta agar status `denied` bisa
   /// dibedakan antara belum diminta dan ditolak, serta mencegah dialog ganda.
@@ -166,9 +172,26 @@ class NotificationPermissionService {
     return false;
   }
 
-  /// Membuka pengaturan notifikasi aplikasi di sistem.
+  /// Membuka langsung layar pengaturan notifikasi aplikasi di sistem.
+  ///
+  /// Android memakai ACTION_APP_NOTIFICATION_SETTINGS, iOS memakai
+  /// openNotificationSettingsURLString. Bila kanal khusus tidak tersedia,
+  /// jatuh ke [openAppSettings] (app details umum).
   static Future<bool> openSystemSettings() async {
     if (kIsWeb) return false;
+
+    try {
+      await _notificationSettingsChannel.invokeMethod<void>(
+        'openNotificationSettings',
+      );
+      return true;
+    } on PlatformException catch (e) {
+      debugPrint(
+        '[NotificationPermission] notification settings unavailable: $e',
+      );
+    } on MissingPluginException catch (e) {
+      debugPrint('[NotificationPermission] channel missing: $e');
+    }
 
     try {
       return await openAppSettings();

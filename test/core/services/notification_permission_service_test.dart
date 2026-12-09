@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
@@ -140,5 +141,29 @@ void main() {
       expect(status, current);
       expect(requested, 0, reason: '$current should not open system dialog');
     }
+  });
+
+  group('openSystemSettings', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+
+    test('memanggil kanal notifikasi aplikasi', () async {
+      const channel = MethodChannel('app.qurafy.quran/notification_settings');
+      final calls = <String>[];
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls.add(call.method);
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
+
+      final opened = await NotificationPermissionService.openSystemSettings();
+
+      expect(opened, isTrue);
+      expect(calls, ['openNotificationSettings']);
+    });
   });
 }

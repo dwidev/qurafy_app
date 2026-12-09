@@ -1,6 +1,8 @@
 package app.qurafy.quran
 
+import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import com.ryanheise.audioservice.AudioServiceActivity
 import app.qurafy.quran.focuslock.FocusDndController
 import app.qurafy.quran.focuslock.FocusLockManager
@@ -8,6 +10,7 @@ import app.qurafy.quran.focuslock.FocusSessionSignal
 import app.qurafy.quran.focuslock.setupFocusLockChannel
 import app.qurafy.quran.liveactivity.setupLiveActivityChannel
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : AudioServiceActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,6 +48,28 @@ class MainActivity : AudioServiceActivity() {
     // sengaja memakai nama yang sama supaya `LiveActivityService` di Dart
     // tetap satu pintu.
     setupLiveActivityChannel(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
+
+    // Langsung ke layar notifikasi aplikasi (bukan app details umum), supaya
+    // pengguna tinggal menyalakan toggle izin notifikasi.
+    MethodChannel(
+      flutterEngine.dartExecutor.binaryMessenger,
+      "app.qurafy.quran/notification_settings",
+    ).setMethodCallHandler { call, result ->
+      if (call.method != "openNotificationSettings") {
+        result.notImplemented()
+        return@setMethodCallHandler
+      }
+      try {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+          putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        startActivity(intent)
+        result.success(null)
+      } catch (error: Exception) {
+        result.error("UNAVAILABLE", error.message, null)
+      }
+    }
   }
 
   /**
