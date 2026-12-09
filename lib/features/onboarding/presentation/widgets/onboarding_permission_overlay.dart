@@ -225,65 +225,71 @@ class _OverlayContent extends StatelessWidget {
       onLocationSlide: onLocationSlide,
     );
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Expanded(
-          child: PageView(
-            controller: pageController,
-            onPageChanged: cubit.onPageChanged,
-            children: [
-              _LocationSlide(state: state),
-              _NotificationSlide(state: state),
-            ],
+    final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.45);
+    final slideHeight = 260.0 * scale;
+
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: slideHeight,
+            child: PageView(
+              controller: pageController,
+              onPageChanged: cubit.onPageChanged,
+              children: [
+                _LocationSlide(state: state),
+                _NotificationSlide(state: state),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: QurafySpacing.space4),
-        Semantics(
-          label: l10n.onboardingPermissionStepSemantic(
-            state.currentPage + 1,
-            OnboardingPermissionReady.slideCount,
-          ),
-          child: ExcludeSemantics(
-            child: Text(
-              l10n.onboardingPermissionStepLabel(
-                state.currentPage + 1,
-                OnboardingPermissionReady.slideCount,
-              ),
-              style: context.typography.label.copyWith(
-                color: Colors.white.withValues(alpha: 0.78),
+          const SizedBox(height: QurafySpacing.space4),
+          Semantics(
+            label: l10n.onboardingPermissionStepSemantic(
+              state.currentPage + 1,
+              OnboardingPermissionReady.slideCount,
+            ),
+            child: ExcludeSemantics(
+              child: Text(
+                l10n.onboardingPermissionStepLabel(
+                  state.currentPage + 1,
+                  OnboardingPermissionReady.slideCount,
+                ),
+                style: context.typography.label.copyWith(
+                  color: Colors.white.withValues(alpha: 0.78),
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: QurafySpacing.space3),
-        _OverlayPageDots(
-          count: OnboardingPermissionReady.slideCount,
-          activeIndex: state.currentPage,
-        ),
-        const SizedBox(height: QurafySpacing.space4),
-        QfButton(
-          key: const ValueKey('onboarding_permission_primary_action'),
-          label: state.isProcessing ? l10n.commonProcessing : label,
-          onPressed: state.isProcessing ? null : action,
-          variant: QfButtonVariant.light,
-          size: QfButtonSize.lg,
-          expand: true,
-        ),
-        if (secondaryLabel != null) ...[
-          const SizedBox(height: QurafySpacing.space2),
-          TextButton(
-            key: const ValueKey('onboarding_permission_secondary_action'),
-            onPressed: state.isProcessing ? null : secondaryAction,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(44.0, 44.0),
-              foregroundColor: Colors.white,
-              textStyle: const TextStyle(decoration: TextDecoration.none),
-            ),
-            child: Text(secondaryLabel),
+          const SizedBox(height: QurafySpacing.space3),
+          _OverlayPageDots(
+            count: OnboardingPermissionReady.slideCount,
+            activeIndex: state.currentPage,
           ),
+          const SizedBox(height: QurafySpacing.space4),
+          QfButton(
+            key: const ValueKey('onboarding_permission_primary_action'),
+            label: state.isProcessing ? l10n.commonProcessing : label,
+            onPressed: state.isProcessing ? null : action,
+            variant: QfButtonVariant.light,
+            size: QfButtonSize.lg,
+            expand: true,
+          ),
+          if (secondaryLabel != null) ...[
+            const SizedBox(height: QurafySpacing.space2),
+            TextButton(
+              key: const ValueKey('onboarding_permission_secondary_action'),
+              onPressed: state.isProcessing ? null : secondaryAction,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(44.0, 44.0),
+                foregroundColor: Colors.white,
+                textStyle: const TextStyle(decoration: TextDecoration.none),
+              ),
+              child: Text(secondaryLabel),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 
