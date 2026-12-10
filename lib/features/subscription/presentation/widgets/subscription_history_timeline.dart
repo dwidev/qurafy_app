@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../core/constants/app_identity.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
-import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/subscription_history_entry.dart';
 
 /// Riwayat langganan dari server: memuat, kosong, gagal, atau daftar.
@@ -16,31 +12,7 @@ import '../../domain/entities/subscription_history_entry.dart';
 class SubscriptionHistoryTimeline extends StatelessWidget {
   final AsyncSnapshot<List<SubscriptionHistoryEntry>> snapshot;
 
-  /// Pembuka tautan, bisa diganti test. Default membuka di luar aplikasi.
-  final Future<bool> Function(Uri uri) launch;
-
-  const SubscriptionHistoryTimeline({
-    super.key,
-    required this.snapshot,
-    this.launch = _launchExternal,
-  });
-
-  static Future<bool> _launchExternal(Uri uri) =>
-      launchUrl(uri, mode: LaunchMode.externalApplication);
-
-  static Uri playSubscriptionUri() => Uri.parse(
-    'https://play.google.com/store/account/subscriptions'
-    '?package=${AppIdentity.bundleId}',
-  );
-
-  Future<void> _openPlay(BuildContext context) async {
-    try {
-      if (await launch(playSubscriptionUri())) return;
-    } catch (_) {
-      // Jatuh ke pesan di bawah.
-    }
-    if (context.mounted) QfSnackBar.error(context, context.l10n.errorGeneric);
-  }
+  const SubscriptionHistoryTimeline({super.key, required this.snapshot});
 
   @override
   Widget build(BuildContext context) {
@@ -52,52 +24,17 @@ class SubscriptionHistoryTimeline extends StatelessWidget {
     }
 
     final entries = snapshot.data ?? const [];
-    if (entries.isEmpty) {
-      return _HistoryWithPlayButton(
-        onOpenPlay: () => _openPlay(context),
-        child: const _HistoryMessageCard.empty(),
-      );
-    }
+    if (entries.isEmpty) return const _HistoryMessageCard.empty();
 
-    return _HistoryWithPlayButton(
-      onOpenPlay: () => _openPlay(context),
-      child: QfSurfaceCard(
-        child: Column(
-          children: [
-            for (var i = 0; i < entries.length; i++) ...[
-              if (i > 0) const _HistoryDivider(),
-              _HistoryRow(entry: entries[i]),
-            ],
+    return QfSurfaceCard(
+      child: Column(
+        children: [
+          for (var i = 0; i < entries.length; i++) ...[
+            if (i > 0) const _HistoryDivider(),
+            _HistoryRow(entry: entries[i]),
           ],
-        ),
+        ],
       ),
-    );
-  }
-}
-
-class _HistoryWithPlayButton extends StatelessWidget {
-  final Widget child;
-  final VoidCallback onOpenPlay;
-
-  const _HistoryWithPlayButton({required this.child, required this.onOpenPlay});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        child,
-        const SizedBox(height: QurafySpacing.space3),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: QfButton(
-            label: context.l10n.subHistoryOpenPlay,
-            onPressed: onOpenPlay,
-            variant: QfButtonVariant.secondary,
-            size: QfButtonSize.sm,
-          ),
-        ),
-      ],
     );
   }
 }

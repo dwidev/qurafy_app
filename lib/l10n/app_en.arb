@@ -2571,7 +2571,6 @@
   "subHistoryErrorBody": "Check your connection, then reopen this page.",
   "subHistoryErrorTitle": "History could not be loaded",
   "subHistoryLoading": "Loading subscription history…",
-  "subHistoryOpenPlay": "View payment history in Google Play",
   "subHistorySandboxTag": "Test",
   "subHistoryTypeCancelled": "Cancelled",
   "subHistoryTypeCurrent": "Current status",
