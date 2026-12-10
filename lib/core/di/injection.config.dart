@@ -532,6 +532,8 @@ import '../../features/subscription/domain/repositories/subscription_repository.
     as _i185;
 import '../../features/subscription/domain/usecases/acknowledge_entitlement_trophies_use_case.dart'
     as _i649;
+import '../../features/subscription/domain/usecases/get_subscription_history_use_case.dart'
+    as _i489;
 import '../../features/subscription/domain/usecases/get_subscription_plans_use_case.dart'
     as _i623;
 import '../../features/subscription/domain/usecases/resolve_entitlement_use_case.dart'
@@ -1355,6 +1357,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i649.AcknowledgeEntitlementTrophiesUseCase>(
       () => _i649.AcknowledgeEntitlementTrophiesUseCase(
+        gh<_i185.SubscriptionRepository>(),
+      ),
+    );
+    gh.factory<_i489.GetSubscriptionHistoryUseCase>(
+      () => _i489.GetSubscriptionHistoryUseCase(
         gh<_i185.SubscriptionRepository>(),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:qurafy_app/features/subscription/domain/entities/subscription_history_entry.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement_snapshot.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
@@ -13,6 +14,10 @@ import 'package:qurafy_app/features/subscription/domain/repositories/subscriptio
 /// Cache lokal disimulasikan di memori supaya perilaku "cache dulu, lalu
 /// server" tetap bisa diuji tanpa `SharedPreferences`.
 class FakeSubscriptionRepository implements SubscriptionRepository {
+  @override
+  Future<List<SubscriptionHistoryEntry>> getHistory({int limit = 20}) async =>
+      const [];
+
   FakeSubscriptionRepository({this.entitlement = Entitlement.free});
 
   Entitlement entitlement;

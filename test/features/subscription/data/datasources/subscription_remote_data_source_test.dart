@@ -251,4 +251,66 @@ void main() {
       expect(body.containsKey('transactionId'), isFalse);
     });
   });
+  group('getHistory', () {
+    test('reads entries from the standard envelope', () async {
+      when(
+        () => mockClient.get(
+          ApiEndpoints.subscriptionHistory,
+          queryParameters: any(named: 'queryParameters'),
+        ),
+      ).thenAnswer(
+        (_) async => jsonResponse({
+          'data': {
+            'entries': [
+              {
+                'type': 'renewal',
+                'productId': 'qurafy_pro_yearly',
+                'occurredAt': '2026-12-01T10:00:00Z',
+                'status': 'active',
+                'environment': 'production',
+              },
+              {
+                'type': 'purchase',
+                'productId': 'qurafy_pro_monthly',
+                'occurredAt': '2026-11-01T10:00:00Z',
+              },
+              {'type': 'purchase', 'productId': 'rusak'},
+            ],
+          },
+        }),
+      );
+
+      final entries = await dataSource.getHistory();
+
+      expect(entries, hasLength(2));
+      expect(entries.first.productId, 'qurafy_pro_yearly');
+      expect(entries.first.environment, 'production');
+      expect(entries.last.productId, 'qurafy_pro_monthly');
+    });
+
+    test('asks for the requested page size', () async {
+      when(
+        () => mockClient.get(
+          ApiEndpoints.subscriptionHistory,
+          queryParameters: any(named: 'queryParameters'),
+        ),
+      ).thenAnswer(
+        (_) async => jsonResponse({
+          'data': {'entries': []},
+        }),
+      );
+
+      await dataSource.getHistory(limit: 5);
+
+      final query =
+          verify(
+                () => mockClient.get(
+                  ApiEndpoints.subscriptionHistory,
+                  queryParameters: captureAny(named: 'queryParameters'),
+                ),
+              ).captured.single
+              as Map<String, dynamic>;
+      expect(query['limit'], 5);
+    });
+  });
 }

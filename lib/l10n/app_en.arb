@@ -2566,19 +2566,22 @@
   "subGridSmartReminders": "Smart reminders",
   "subGridUnlimitedPause": "Unlimited pauses",
   "subGridWeeklyRecap": "Weekly recap",
-  "subHistoryAccountSub": "Account subscription",
   "subHistoryEmptyBody": "Purchases through Google Play, the App Store, or code redemption will appear here automatically.",
   "subHistoryEmptyTitle": "No transactions yet",
-  "subHistoryFoundingMember": "Founding member",
-  "subHistoryNoExpiry": "No expiry",
-  "subHistoryUntil": "Until {date}",
-  "@subHistoryUntil": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
+  "subHistoryErrorBody": "Check your connection, then reopen this page.",
+  "subHistoryErrorTitle": "History could not be loaded",
+  "subHistoryLoading": "Loading subscription history…",
+  "subHistoryOpenPlay": "View payment history in Google Play",
+  "subHistorySandboxTag": "Test",
+  "subHistoryTypeCancelled": "Cancelled",
+  "subHistoryTypeCurrent": "Current status",
+  "subHistoryTypeExpired": "Expired",
+  "subHistoryTypeGrace": "Payment failed",
+  "subHistoryTypePurchase": "Purchase",
+  "subHistoryTypeRefunded": "Refunded",
+  "subHistoryTypeRenewal": "Renewal",
+  "subHistoryTypeRevoked": "Revoked",
+  "subHistoryTypeUnknown": "Subscription activity",
   "subLegalAutoRenew": "Auto-renewal can be managed anytime from the Subscriptions menu in Google Play or the App Store.",
   "subManageTitle": "Manage subscription",
   "subManageInPlayTitle": "Manage in Google Play",
@@ -2697,10 +2700,6 @@
       }
     }
   },
-  "subSampleAccessCode": "Access code",
-  "subSampleMonthlyTitle": "Qurafy Pro Monthly",
-  "subSampleVoucherTitle": "Ramadan Access Voucher (30 Days)",
-  "subSampleYearlyTitle": "Qurafy Pro Yearly",
   "subSave43": "Save 43%",
   "subSectionHistory": "Subscription history",
   "subSectionManagement": "Management",

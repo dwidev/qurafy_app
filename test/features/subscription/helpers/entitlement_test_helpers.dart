@@ -1,3 +1,4 @@
+import 'package:qurafy_app/features/subscription/domain/entities/subscription_history_entry.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/auth/domain/entities/auth_token.dart';
 import 'package:qurafy_app/features/auth/domain/entities/user.dart';
@@ -106,6 +107,10 @@ const freeEntitlement = Entitlement();
 
 /// Repository palsu untuk test widget: cache di memori, server bisa disetel.
 class FakeEntitlementRepository implements SubscriptionRepository {
+  @override
+  Future<List<SubscriptionHistoryEntry>> getHistory({int limit = 20}) async =>
+      const [];
+
   FakeEntitlementRepository({this.entitlement = freeEntitlement});
 
   Entitlement entitlement;
