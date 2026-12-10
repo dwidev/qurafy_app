@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
@@ -64,6 +66,17 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// respons lambat (mis. berisi Free sebelum pembelian) tidak bisa menimpa
   /// hasil terbaru (Pro sesudah verifikasi).
   int _requestSeq = 0;
+
+  /// Kode lencana baru yang perlu ditampilkan, di luar state entitlement.
+  ///
+  /// Sengaja bukan field state: menambahkan kode tidak boleh menaikkan derajat
+  /// state (cache/stale tetap cache/stale) karena cache hanya untuk paint dan
+  /// server tetap penentu konfirmasi.
+  final StreamController<List<String>> _newlyUnlockedController =
+      StreamController<List<String>>.broadcast();
+
+  Stream<List<String>> get newlyUnlockedCodes =>
+      _newlyUnlockedController.stream;
 
   /// Entitlement terakhir yang dikonfirmasi. Dipakai sebagai lantai: tier Pro
   /// tidak diturunkan oleh kegagalan request atau respons lama; hanya
@@ -138,7 +151,13 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// status sebenarnya tetap menunggu jawaban server.
   void publishNewlyUnlocked(List<String> codes) {
     if (codes.isEmpty || isClosed) return;
-    emit(EntitlementLoaded(current, newlyUnlocked: codes));
+    _newlyUnlockedController.add(codes);
+  }
+
+  @override
+  Future<void> close() {
+    _newlyUnlockedController.close();
+    return super.close();
   }
 
   /// Satu pipeline untuk semua refresh.
