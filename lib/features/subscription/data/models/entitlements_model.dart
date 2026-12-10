@@ -1,6 +1,12 @@
 import '../../domain/entities/entitlement.dart';
 
 class EntitlementsModel extends Entitlement {
+  /// Lencana yang masih menunggu di-acknowledge pada response server ini.
+  ///
+  /// Tidak ikut [toJson] / cache: nilainya hanya boleh datang dari response
+  /// live supaya paint cache tidak memunculkan ulang lencana yang sudah di-ack.
+  final List<String> newlyUnlocked;
+
   const EntitlementsModel({
     super.tier,
     super.status,
@@ -8,6 +14,7 @@ class EntitlementsModel extends Entitlement {
     super.cancelAtPeriodEnd,
     super.features,
     super.limits,
+    this.newlyUnlocked = const [],
   });
 
   static const freeDefault = EntitlementsModel();
@@ -26,8 +33,13 @@ class EntitlementsModel extends Entitlement {
           .map((e) => e.toString())
           .toList(),
       limits: _parseLimits(json['limits'] as Map<String, dynamic>?),
+      newlyUnlocked: _parseCodes(json['newlyUnlocked']),
     );
   }
+
+  /// Kode yang bukan string diabaikan; bentuk tak dikenal dianggap kosong.
+  static List<String> _parseCodes(Object? raw) =>
+      raw is List ? raw.whereType<String>().toList(growable: false) : const [];
 
   /// Membaca `limits` (§9.1.1). Field yang hilang jatuh ke default paket Gratis
   /// supaya response lama tetap aman; `0` dipertahankan sebagai "tanpa batas".
@@ -64,7 +76,7 @@ class EntitlementsModel extends Entitlement {
   ///
   /// Bentuknya sengaja identik dengan response §9.1.1 supaya pembacaan cache
   /// memakai parser yang sama — satu sumber format, tanpa jalur parsing kedua
-  /// yang bisa menyimpang.
+  /// yang bisa menyimpang. `newlyUnlocked` sengaja tidak ditulis.
   Map<String, dynamic> toJson() => {
     'tier': tier == SubscriptionTier.pro ? 'pro' : 'free',
     'status': _statusToJson(status),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/entitlement_snapshot.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_state.dart';
 
 import '../../helpers/entitlement_test_helpers.dart';
@@ -9,22 +10,26 @@ import '../../helpers/entitlement_test_helpers.dart';
 /// Repository yang jawabannya dikendalikan test lewat antrean completer,
 /// sehingga urutan respons bisa dibalik.
 class _ControllableRepository extends FakeEntitlementRepository {
-  final List<Completer<Entitlement>> _pending = [];
+  final List<Completer<EntitlementSnapshot>> _pending = [];
 
   int get pendingCount => _pending.length;
 
   void completeNext(Entitlement entitlement) {
-    _pending.removeAt(0).complete(entitlement);
+    _pending
+        .removeAt(0)
+        .complete(EntitlementSnapshot(entitlement: entitlement));
   }
 
   void completeAt(int index, Entitlement entitlement) {
-    _pending.removeAt(index).complete(entitlement);
+    _pending
+        .removeAt(index)
+        .complete(EntitlementSnapshot(entitlement: entitlement));
   }
 
   @override
-  Future<Entitlement> getEntitlements() {
+  Future<EntitlementSnapshot> getEntitlements() {
     getEntitlementsCalls++;
-    final completer = Completer<Entitlement>();
+    final completer = Completer<EntitlementSnapshot>();
     _pending.add(completer);
     return completer.future;
   }

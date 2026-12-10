@@ -92,9 +92,13 @@ class ResolveEntitlementUseCase
     CachedEntitlement? cached,
   ) async {
     try {
-      final entitlement = await _repository.getEntitlements();
+      final snapshot = await _repository.getEntitlements();
+      final entitlement = snapshot.entitlement;
       await _cache(userId, entitlement);
-      return EntitlementOutcome(entitlement: entitlement);
+      return EntitlementOutcome(
+        entitlement: entitlement,
+        newlyUnlocked: snapshot.newlyUnlocked,
+      );
     } catch (error) {
       final message = _messageOf(error);
       final code = _codeOf(error);
@@ -180,6 +184,9 @@ class ResolveEntitlementParams extends Equatable {
 class EntitlementOutcome extends Equatable {
   final Entitlement? entitlement;
 
+  /// Lencana baru dari response server; kosong pada hasil cache/kegagalan.
+  final List<String> newlyUnlocked;
+
   /// `true` bila [entitlement] berasal dari cache lama karena server gagal
   /// dihubungi.
   final bool isStale;
@@ -192,6 +199,7 @@ class EntitlementOutcome extends Equatable {
 
   const EntitlementOutcome({
     required this.entitlement,
+    this.newlyUnlocked = const [],
     this.isStale = false,
     this.message,
     this.code,
@@ -200,8 +208,15 @@ class EntitlementOutcome extends Equatable {
   /// Tidak ada data yang bisa ditampilkan.
   const EntitlementOutcome.failure(String this.message, {this.code})
     : entitlement = null,
+      newlyUnlocked = const [],
       isStale = false;
 
   @override
-  List<Object?> get props => [entitlement, isStale, message, code];
+  List<Object?> get props => [
+    entitlement,
+    newlyUnlocked,
+    isStale,
+    message,
+    code,
+  ];
 }

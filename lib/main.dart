@@ -52,6 +52,7 @@ import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.da
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/widgets/entitlement_push_listener.dart';
+import 'package:qurafy_app/features/subscription/presentation/widgets/entitlement_trophy_listener.dart';
 import 'package:qurafy_app/features/subscription/presentation/widgets/purchase_reconciler_listener.dart';
 
 Future<void> main() async {
@@ -346,12 +347,14 @@ class _MyAppState extends State<MyApp> {
                           }
                         },
                         behavior: HitTestBehavior.translucent,
-                        child: PurchaseReconcilerListener(
-                          child: EntitlementPushListener(
-                            child: HabitReminderListener(
-                              child: FocusLockStatusRefresh(
-                                child: FocusLockFailureListener(
-                                  child: child ?? const SizedBox.shrink(),
+                        child: EntitlementTrophyListener(
+                          child: PurchaseReconcilerListener(
+                            child: EntitlementPushListener(
+                              child: HabitReminderListener(
+                                child: FocusLockStatusRefresh(
+                                  child: FocusLockFailureListener(
+                                    child: child ?? const SizedBox.shrink(),
+                                  ),
                                 ),
                               ),
                             ),

@@ -64,6 +64,23 @@ void main() {
         isNull,
       );
     });
+
+    test('never persists newlyUnlocked in the cache', () {
+      final original = CachedEntitlements(
+        entitlements: EntitlementsModel(
+          tier: SubscriptionTier.pro,
+          status: SubscriptionStatus.active,
+          newlyUnlocked: const ['first_pro_member'],
+        ),
+        cachedAt: now,
+      );
+
+      final json = original.toJson();
+      expect((json['entitlement'] as Map).containsKey('newlyUnlocked'), false);
+
+      final restored = CachedEntitlements.tryFromJson(json)!;
+      expect(restored.entitlements.newlyUnlocked, isEmpty);
+    });
   });
 
   group('CachedEntitlements.expiresAtTime', () {

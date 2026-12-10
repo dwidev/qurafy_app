@@ -528,6 +528,8 @@ import '../../features/subscription/data/repositories/subscription_repository_im
     as _i331;
 import '../../features/subscription/domain/repositories/subscription_repository.dart'
     as _i185;
+import '../../features/subscription/domain/usecases/acknowledge_entitlement_trophies_use_case.dart'
+    as _i649;
 import '../../features/subscription/domain/usecases/get_subscription_plans_use_case.dart'
     as _i623;
 import '../../features/subscription/domain/usecases/resolve_entitlement_use_case.dart'
@@ -1345,6 +1347,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i481.WatchPrayerDoneChangedUseCase>(
       () => _i481.WatchPrayerDoneChangedUseCase(gh<_i579.HabitRepository>()),
+    );
+    gh.factory<_i649.AcknowledgeEntitlementTrophiesUseCase>(
+      () => _i649.AcknowledgeEntitlementTrophiesUseCase(
+        gh<_i185.SubscriptionRepository>(),
+      ),
     );
     gh.factory<_i623.GetSubscriptionPlansUseCase>(
       () =>

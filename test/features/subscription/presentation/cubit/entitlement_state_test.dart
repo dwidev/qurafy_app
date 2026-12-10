@@ -113,5 +113,31 @@ void main() {
         isTrue,
       );
     });
+    test('newlyUnlockedOrEmpty only exposes codes from a live response', () {
+      expect(
+        const EntitlementLoaded(
+          proEntitlement,
+          newlyUnlocked: ['first_pro_member'],
+        ).newlyUnlockedOrEmpty,
+        ['first_pro_member'],
+      );
+      expect(
+        const EntitlementLoaded(proEntitlement).newlyUnlockedOrEmpty,
+        isEmpty,
+      );
+      expect(const EntitlementInitial().newlyUnlockedOrEmpty, isEmpty);
+      expect(const EntitlementError('err').newlyUnlockedOrEmpty, isEmpty);
+      expect(
+        EntitlementFromCache(
+          proEntitlement,
+          freshUntil: freshUntil,
+        ).newlyUnlockedOrEmpty,
+        isEmpty,
+      );
+      expect(
+        const EntitlementStale(proEntitlement, 'offline').newlyUnlockedOrEmpty,
+        isEmpty,
+      );
+    });
   });
 }

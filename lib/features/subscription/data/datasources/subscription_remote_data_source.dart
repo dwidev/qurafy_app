@@ -9,6 +9,9 @@ import '../models/subscription_plan_model.dart';
 abstract class SubscriptionRemoteDataSource {
   Future<EntitlementsModel> getEntitlements();
 
+  /// Mengosongkan antrean lencana yang belum di-acknowledge (§9.1.1).
+  Future<void> acknowledgeEntitlementTrophies(List<String> codes);
+
   Future<List<SubscriptionPlanModel>> getPlans();
 
   /// Memverifikasi bukti pembelian Play Store (§9.1.4) dan mengembalikan
@@ -32,6 +35,14 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
     final raw = response.data as Map<String, dynamic>;
     final data = raw['data'] as Map<String, dynamic>? ?? raw;
     return EntitlementsModel.fromJson(data);
+  }
+
+  @override
+  Future<void> acknowledgeEntitlementTrophies(List<String> codes) async {
+    await _client.post(
+      ApiEndpoints.entitlementsAcknowledge,
+      data: {'codes': codes},
+    );
   }
 
   /// Mengambil katalog paket dari server.

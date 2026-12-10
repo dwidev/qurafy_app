@@ -25,4 +25,23 @@ void main() {
     // Restore tidak mengirim newlyUnlocked; gerbang tetap menolak daftar kosong.
     expect(ProTrophyPresenter.claim(const []), isFalse);
   });
+
+  test('jalur verify lalu jalur entitlement hanya tampil sekali per sesi', () {
+    // Verify mengklaim lebih dulu...
+    expect(ProTrophyPresenter.claim(['first_pro_member']), isTrue);
+    // ...lalu fetch entitlement membawa kode yang sama; gerbang menolaknya.
+    expect(ProTrophyPresenter.claim(['first_pro_member']), isFalse);
+  });
+
+  test('overlay yang sedang tampil dilewati tanpa mengklaim', () {
+    ProTrophyPresenter.debugSetShowing(true);
+
+    expect(ProTrophyPresenter.tryBegin(['first_pro_member']), isFalse);
+    expect(ProTrophyPresenter.isShowing, isTrue);
+
+    // Kode belum diklaim: setelah overlay selesai, kode yang sama masih bisa
+    // ditampilkan (mis. pada fetch berikutnya).
+    ProTrophyPresenter.debugSetShowing(false);
+    expect(ProTrophyPresenter.tryBegin(['first_pro_member']), isTrue);
+  });
 }

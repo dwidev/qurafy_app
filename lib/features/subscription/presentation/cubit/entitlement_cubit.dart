@@ -297,7 +297,7 @@ class EntitlementCubit extends Cubit<EntitlementState> {
       return EntitlementStale(entitlement, message);
     }
 
-    return EntitlementLoaded(entitlement);
+    return EntitlementLoaded(entitlement, newlyUnlocked: outcome.newlyUnlocked);
   }
 
   /// Pesan API yang sudah terlokalisasi dipakai apa adanya; kegagalan klien
