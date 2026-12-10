@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
-import '../../../../core/localization/locale_cubit.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../cubit/entitlement_cubit.dart';
@@ -72,9 +71,14 @@ class _PurchaseReconcilerListenerState extends State<PurchaseReconcilerListener>
     final effective = context ?? this.context;
     unawaited(
       getIt<PurchaseReconciler>().start(
-        refreshEntitlement: () => effective.read<EntitlementCubit>().refreshNow(
-          language: getIt<LocaleCubit>().state.code,
-        ),
+        // Hasil verify sudah membawa entitlement terbaru; GET ulang hanya
+        // menambah request tanpa informasi baru.
+        applyEntitlement: (entitlement) async {
+          if (!effective.mounted) return;
+          await effective.read<EntitlementCubit>().applyVerifiedEntitlement(
+            entitlement,
+          );
+        },
         onNewlyUnlocked: (codes) {
           if (!effective.mounted) return;
           effective.read<EntitlementCubit>().publishNewlyUnlocked(codes);

@@ -120,17 +120,20 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
     _purchaseCubit.buy(productId);
   }
 
-  /// Snackbar hasil pembelian. Penyegaran entitlement dilakukan di sini karena
-  /// cubit pembelian tidak boleh bergantung pada cubit lain.
+  /// Snackbar hasil pembelian. Entitlement dari response verify diterapkan
+  /// di sini karena cubit pembelian tidak boleh bergantung pada cubit lain.
   void _onPurchaseState(BuildContext context, PurchaseState state) {
     final l10n = context.l10n;
     switch (state.status) {
       case PurchaseStatus.success:
-        unawaited(
-          context.read<EntitlementCubit>().refreshNow(
-            language: context.read<LocaleCubit>().state.code,
-          ),
-        );
+        final entitlement = state.entitlement;
+        if (entitlement != null) {
+          unawaited(
+            context.read<EntitlementCubit>().applyVerifiedEntitlement(
+              entitlement,
+            ),
+          );
+        }
         QfSnackBar.success(context, l10n.subSyncSuccess);
         // Lencana ditampilkan (dan di-ack) oleh `EntitlementTrophyListener` di
         // akar aplikasi; halaman hanya menitipkan kodenya ke state.

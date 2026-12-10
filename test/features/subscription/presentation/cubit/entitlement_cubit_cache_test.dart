@@ -761,4 +761,61 @@ void main() {
       await cubit.close();
     });
   });
+
+  group('EntitlementCubit.applyVerifiedEntitlement', () {
+    test('lantai Pro akun lama tidak terbawa ke akun lain', () async {
+      final session = _FakeAuthRepository(_user('user-a'));
+      final repository = _FakeRepository(entitlement: _proEntitlement);
+      final cubit = _buildCubit(repository, session);
+
+      await cubit.applyVerifiedEntitlement(_proEntitlement);
+      expect(cubit.state.isPro, isTrue);
+
+      // Akun berganti tanpa logout/clear (mis. sesi diganti paksa).
+      session.user = _user('user-b');
+      await cubit.applyVerifiedEntitlement(Entitlement.free);
+
+      expect(cubit.state.isPro, isFalse);
+      expect(cubit.current.isPro, isFalse);
+      await cubit.close();
+    });
+
+    test('a verify response becomes Loaded without another GET', () async {
+      final repository = _FakeRepository();
+      final cubit = _buildCubit(
+        repository,
+        _FakeAuthRepository(_user('user-1')),
+      );
+
+      await cubit.applyVerifiedEntitlement(_proEntitlement);
+
+      expect(cubit.state, EntitlementLoaded(_proEntitlement));
+      expect(cubit.current, _proEntitlement);
+      expect(
+        repository.getEntitlementsCalls,
+        0,
+        reason: 'response verify sudah membawa entitlement terbaru',
+      );
+
+      await cubit.close();
+    });
+
+    test('the verified entitlement is the floor for later refreshes', () async {
+      final repository = _FakeRepository();
+      final cubit = _buildCubit(
+        repository,
+        _FakeAuthRepository(_user('user-1')),
+      );
+
+      await cubit.applyVerifiedEntitlement(_proEntitlement);
+      // Server lalu gagal dihubungi: Pro tidak boleh turun ke Gratis.
+      repository.serverDown = true;
+      await cubit.refreshNow(language: 'id');
+
+      expect(cubit.current, _proEntitlement);
+      expect(cubit.state, isA<EntitlementStale>());
+
+      await cubit.close();
+    });
+  });
 }

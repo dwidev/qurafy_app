@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../domain/entities/entitlement.dart';
+
 /// Tahapan alur pembelian yang terlihat oleh UI.
 ///
 /// `pending` dan `canceled` tidak ada di daftar inti tetapi dibutuhkan layar
@@ -28,10 +30,15 @@ class PurchaseState extends Equatable {
   /// Kosong bila tidak ada; overlay hanya ditampilkan bila berisi.
   final List<String> newlyUnlocked;
 
+  /// Entitlement terbaru dari server pada verifikasi ini, bila ada.
+  /// Halaman memakainya langsung alih-alih memicu GET susulan.
+  final Entitlement? entitlement;
+
   const PurchaseState({
     this.status = PurchaseStatus.idle,
     this.message = '',
     this.newlyUnlocked = const [],
+    this.entitlement,
   });
 
   /// Benar selama alur berjalan — dipakai untuk menonaktifkan CTA.

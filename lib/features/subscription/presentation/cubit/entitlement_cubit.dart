@@ -140,6 +140,25 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   Future<void> refreshNow({required String language}) =>
       _refresh(language: language, force: true);
 
+  /// Menerapkan entitlement dari jawaban `POST /verify`.
+  ///
+  /// Response verify adalah pernyataan server yang baru, jadi aman menjadi
+  /// [EntitlementLoaded] tanpa GET susulan. Jeda resume tidak disentuh: GET
+  /// saat app kembali ke depan tetap sumber kebenaran perubahan di luar app.
+  Future<void> applyVerifiedEntitlement(Entitlement entitlement) async {
+    final userId = await _currentUserId();
+    if (isClosed) return;
+
+    // Ganti akun tanpa clear(): lantai Pro akun lama tidak boleh terbawa.
+    if (userId != null && _lastUserId != null && _lastUserId != userId) {
+      _lastConfirmed = null;
+    }
+    _lastUserId = userId ?? _lastUserId;
+
+    _lastConfirmed = entitlement;
+    emit(EntitlementLoaded(entitlement));
+  }
+
   /// Menitipkan kode lencana yang baru terbuka ke satu jalur tampil di akar
   /// aplikasi (`EntitlementTrophyListener`), yang menampilkan lalu meng-ack
   /// setelah carousel ditutup.

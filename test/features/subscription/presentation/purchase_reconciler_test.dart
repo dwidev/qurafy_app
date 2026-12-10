@@ -2,13 +2,20 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/network/error/exceptions.dart';
+import 'package:qurafy_app/core/storage/qurafy_preference_store.dart';
+import 'package:qurafy_app/features/auth/domain/usecases/get_current_user_use_case.dart';
+import 'package:qurafy_app/features/subscription/data/datasources/verified_purchase_token_store.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/billing_purchase.dart';
-import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/entitlement_snapshot.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
 import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/verify_purchase_use_case.dart';
 import 'package:qurafy_app/features/subscription/presentation/purchase_reconciler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/entitlement_test_helpers.dart';
 import '../helpers/fake_billing_service.dart';
 
 class MockSubscriptionRepository extends Mock
@@ -34,8 +41,29 @@ BillingPurchase _purchase({
 void main() {
   late FakeBillingService billing;
   late MockSubscriptionRepository repository;
-  late PurchaseReconciler reconciler;
-  late int refreshes;
+  late SharedPreferences prefs;
+  late VerifiedPurchaseTokenStore tokenStore;
+  late FakeAuthRepository session;
+  late List<PurchaseReconciler> reconcilers;
+  late int applied;
+  late int gets;
+
+  PurchaseReconciler newReconciler() {
+    final reconciler = PurchaseReconciler(
+      billing,
+      VerifyPurchaseUseCase(repository),
+      tokenStore,
+      GetCurrentUserUseCase(session),
+    );
+    reconcilers.add(reconciler);
+    return reconciler;
+  }
+
+  Future<void> start(PurchaseReconciler reconciler) => reconciler.start(
+    applyEntitlement: (entitlement) async {
+      applied++;
+    },
+  );
 
   void stubVerifySuccess() {
     when(
@@ -49,27 +77,34 @@ void main() {
     );
   }
 
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
     billing = FakeBillingService();
     repository = MockSubscriptionRepository();
-    reconciler = PurchaseReconciler(billing, VerifyPurchaseUseCase(repository));
-    refreshes = 0;
+    session = FakeAuthRepository(user: testUser('user-1'));
+    tokenStore = VerifiedPurchaseTokenStore(QurafyPreferenceStore(prefs));
+    reconcilers = [];
+    applied = 0;
+    gets = 0;
+
+    when(() => repository.getEntitlements()).thenAnswer((_) async {
+      gets++;
+      return const EntitlementSnapshot(entitlement: _proEntitlement);
+    });
   });
 
   tearDown(() async {
-    await reconciler.stop();
+    for (final reconciler in reconcilers) {
+      await reconciler.stop();
+    }
     await billing.dispose();
   });
 
-  Future<void> start() => reconciler.start(
-    refreshEntitlement: () async {
-      refreshes++;
-    },
-  );
-
   test('a purchased event verifies without any paywall cubit open', () async {
     stubVerifySuccess();
-    await start();
+    final reconciler = newReconciler();
+    await start(reconciler);
 
     billing.emit(_purchase());
     await pumpEventQueue();
@@ -81,11 +116,24 @@ void main() {
         transactionId: 'order-1',
       ),
     ).called(1);
-    expect(refreshes, 1);
+  });
+
+  test('verify success applies the server entitlement, no extra GET', () async {
+    stubVerifySuccess();
+    final reconciler = newReconciler();
+    await start(reconciler);
+
+    billing.emit(_purchase());
+    await pumpEventQueue();
+
+    expect(applied, 1);
+    expect(gets, 0);
+    verifyNever(() => repository.getEntitlements());
   });
 
   test('start and resume both reconcile owned purchases', () async {
-    await start();
+    final reconciler = newReconciler();
+    await start(reconciler);
 
     expect(billing.startCalled, isTrue);
     expect(billing.restoreCalls, 1);
@@ -100,7 +148,7 @@ void main() {
       _purchase(status: BillingPurchaseStatus.restored),
     ];
 
-    await start();
+    await start(newReconciler());
     await pumpEventQueue();
 
     verify(
@@ -110,7 +158,7 @@ void main() {
         transactionId: 'order-1',
       ),
     ).called(1);
-    expect(refreshes, 1);
+    expect(applied, 1);
   });
 
   test('a token is not verified twice concurrently', () async {
@@ -123,7 +171,7 @@ void main() {
       ),
     ).thenAnswer((_) => pending.future);
 
-    await start();
+    await start(newReconciler());
     billing.emit(_purchase());
     billing.emit(_purchase());
     await pumpEventQueue();
@@ -138,12 +186,13 @@ void main() {
 
     pending.complete(const VerifyPurchaseResult(entitlement: _proEntitlement));
     await pumpEventQueue();
-    expect(refreshes, 1);
+    expect(applied, 1);
   });
 
   test('after stop no purchase is verified until the next login', () async {
     stubVerifySuccess();
-    await start();
+    final reconciler = newReconciler();
+    await start(reconciler);
     await reconciler.stop();
 
     billing.emit(_purchase());
@@ -159,8 +208,152 @@ void main() {
   });
 
   test('resume before start is a no-op', () async {
-    await reconciler.onResume();
+    await newReconciler().onResume();
 
     expect(billing.restoreCalls, 0);
+  });
+
+  group('token persistence', () {
+    test(
+      'a verified token survives a restart and is not re-verified',
+      () async {
+        stubVerifySuccess();
+        final first = newReconciler();
+        await start(first);
+
+        billing.emit(_purchase());
+        await pumpEventQueue();
+        expect(prefs.getStringList('verified_purchase_tokens_user-1'), [
+          'token-1',
+        ]);
+
+        await first.stop();
+        clearInteractions(repository);
+
+        // "Restart": instance baru, sesi sama, toko masih memulihkan token yang
+        // sama. Verifikasi dilewati sepenuhnya; tidak ada POST.
+        billing.restoredPurchases = [
+          _purchase(status: BillingPurchaseStatus.restored),
+        ];
+        await start(newReconciler());
+        await pumpEventQueue();
+
+        verifyNever(
+          () => repository.verifyPurchase(
+            productId: any(named: 'productId'),
+            purchaseToken: any(named: 'purchaseToken'),
+            transactionId: any(named: 'transactionId'),
+          ),
+        );
+        expect(gets, 0);
+      },
+    );
+
+    test(
+      'a new token verifies once, then identical restore is skipped',
+      () async {
+        stubVerifySuccess();
+        final reconciler = newReconciler();
+        await start(reconciler);
+
+        billing.emit(_purchase(token: 'token-2'));
+        await pumpEventQueue();
+        billing.emit(_purchase(token: 'token-2'));
+        await pumpEventQueue();
+
+        verify(
+          () => repository.verifyPurchase(
+            productId: _productId,
+            purchaseToken: 'token-2',
+            transactionId: 'order-1',
+          ),
+        ).called(1);
+
+        await reconciler.stop();
+        clearInteractions(repository);
+        billing.restoredPurchases = [
+          _purchase(status: BillingPurchaseStatus.restored, token: 'token-2'),
+        ];
+        await start(newReconciler());
+        await pumpEventQueue();
+
+        verifyNever(
+          () => repository.verifyPurchase(
+            productId: any(named: 'productId'),
+            purchaseToken: any(named: 'purchaseToken'),
+            transactionId: any(named: 'transactionId'),
+          ),
+        );
+      },
+    );
+
+    test('failed verify does not persist the token', () async {
+      when(
+        () => repository.verifyPurchase(
+          productId: any(named: 'productId'),
+          purchaseToken: any(named: 'purchaseToken'),
+          transactionId: any(named: 'transactionId'),
+        ),
+      ).thenThrow(
+        const ServerException(
+          message: 'Receipt tidak valid',
+          code: 'PURCHASE_RECEIPT_INVALID',
+          statusCode: 422,
+        ),
+      );
+
+      final reconciler = newReconciler();
+      await start(reconciler);
+      billing.emit(_purchase());
+      await pumpEventQueue();
+
+      expect(prefs.getStringList('verified_purchase_tokens_user-1'), isNull);
+      expect(applied, 0);
+
+      // Sesi berikutnya harus mencoba lagi, bukan melewati verifikasi.
+      await reconciler.stop();
+      clearInteractions(repository);
+      stubVerifySuccess();
+      billing.restoredPurchases = [
+        _purchase(status: BillingPurchaseStatus.restored),
+      ];
+      await start(newReconciler());
+      await pumpEventQueue();
+
+      verify(
+        () => repository.verifyPurchase(
+          productId: any(named: 'productId'),
+          purchaseToken: 'token-1',
+          transactionId: 'order-1',
+        ),
+      ).called(1);
+    });
+
+    test('another user does not reuse the previous user tokens', () async {
+      stubVerifySuccess();
+      final reconciler = newReconciler();
+      await start(reconciler);
+      billing.emit(_purchase());
+      await pumpEventQueue();
+      await reconciler.stop();
+      clearInteractions(repository);
+
+      // Ganti akun tanpa logout penuh: reconciler harus memuat daftar akun
+      // yang sedang login, bukan token akun sebelumnya.
+      session.user = testUser('user-2');
+      billing.restoredPurchases = [
+        _purchase(status: BillingPurchaseStatus.restored),
+      ];
+      await start(newReconciler());
+      await pumpEventQueue();
+
+      verify(
+        () => repository.verifyPurchase(
+          productId: _productId,
+          purchaseToken: 'token-1',
+          transactionId: 'order-1',
+        ),
+      ).called(1);
+    });
   });
 }

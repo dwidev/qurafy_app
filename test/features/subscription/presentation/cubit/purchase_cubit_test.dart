@@ -103,6 +103,7 @@ void main() {
     ).called(1);
     expect(cubit.state.status, PurchaseStatus.success);
     expect(cubit.state.newlyUnlocked, ['first_pro_member']);
+    expect(cubit.state.entitlement, _proEntitlement);
   });
 
   test('verify failure surfaces the server message as an error', () async {
