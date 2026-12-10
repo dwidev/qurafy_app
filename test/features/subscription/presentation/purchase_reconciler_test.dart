@@ -31,11 +31,14 @@ const _proEntitlement = Entitlement(
 BillingPurchase _purchase({
   BillingPurchaseStatus status = BillingPurchaseStatus.purchased,
   String token = 'token-1',
+  String? transactionDate,
+  String productId = _productId,
 }) => BillingPurchase(
-  productId: _productId,
+  productId: productId,
   status: status,
   purchaseToken: token,
   purchaseId: 'order-1',
+  transactionDate: transactionDate,
 );
 
 void main() {
@@ -47,6 +50,7 @@ void main() {
   late List<PurchaseReconciler> reconcilers;
   late int applied;
   late int gets;
+  late DateTime now;
 
   PurchaseReconciler newReconciler() {
     final reconciler = PurchaseReconciler(
@@ -54,6 +58,8 @@ void main() {
       VerifyPurchaseUseCase(repository),
       tokenStore,
       GetCurrentUserUseCase(session),
+      coalesceWindow: Duration.zero,
+      clock: () => now,
     );
     reconcilers.add(reconciler);
     return reconciler;
@@ -87,6 +93,7 @@ void main() {
     reconcilers = [];
     applied = 0;
     gets = 0;
+    now = DateTime(2026, 1, 1);
 
     when(() => repository.getEntitlements()).thenAnswer((_) async {
       gets++;
@@ -131,7 +138,7 @@ void main() {
     verifyNever(() => repository.getEntitlements());
   });
 
-  test('start and resume both reconcile owned purchases', () async {
+  test('resume right after start does not restore twice', () async {
     final reconciler = newReconciler();
     await start(reconciler);
 
@@ -139,7 +146,18 @@ void main() {
     expect(billing.restoreCalls, 1);
 
     await reconciler.onResume();
+    expect(billing.restoreCalls, 1, reason: 'throttle 30 detik');
+
+    now = now.add(PurchaseReconciler.resumeRefreshInterval);
+    await reconciler.onResume();
     expect(billing.restoreCalls, 2);
+  });
+
+  test('two concurrent starts reconcile once', () async {
+    final reconciler = newReconciler();
+    await Future.wait([start(reconciler), start(reconciler)]);
+
+    expect(billing.restoreCalls, 1);
   });
 
   test('restored purchases from reconciliation are verified', () async {
@@ -351,6 +369,124 @@ void main() {
         () => repository.verifyPurchase(
           productId: _productId,
           purchaseToken: 'token-1',
+          transactionId: 'order-1',
+        ),
+      ).called(1);
+    });
+  });
+  group('pemilihan pembelian aktif terbaru', () {
+    test('old and new token in one batch verify only the newest', () async {
+      stubVerifySuccess();
+      final reconciler = newReconciler();
+      await start(reconciler);
+      clearInteractions(repository);
+
+      billing.emit(_purchase(token: 'token-old', transactionDate: '1000'));
+      billing.emit(_purchase(token: 'token-new', transactionDate: '2000'));
+      await pumpEventQueue();
+
+      verify(
+        () => repository.verifyPurchase(
+          productId: _productId,
+          purchaseToken: 'token-new',
+          transactionId: 'order-1',
+        ),
+      ).called(1);
+      verifyNever(
+        () => repository.verifyPurchase(
+          productId: _productId,
+          purchaseToken: 'token-old',
+          transactionId: 'order-1',
+        ),
+      );
+    });
+
+    test('a token older than the processed one is not verified', () async {
+      stubVerifySuccess();
+      final reconciler = newReconciler();
+      await start(reconciler);
+      clearInteractions(repository);
+
+      billing.emit(_purchase(token: 'token-new', transactionDate: '2000'));
+      await pumpEventQueue();
+      billing.emit(_purchase(token: 'token-old', transactionDate: '1000'));
+      await pumpEventQueue();
+
+      verify(
+        () => repository.verifyPurchase(
+          productId: _productId,
+          purchaseToken: 'token-new',
+          transactionId: 'order-1',
+        ),
+      ).called(1);
+      verifyNever(
+        () => repository.verifyPurchase(
+          productId: _productId,
+          purchaseToken: 'token-old',
+          transactionId: 'order-1',
+        ),
+      );
+    });
+
+    test('restore replay does not add another verify', () async {
+      stubVerifySuccess();
+      final reconciler = newReconciler();
+      await start(reconciler);
+
+      billing.restoredPurchases = [
+        _purchase(status: BillingPurchaseStatus.restored, token: 'token-1'),
+      ];
+      await reconciler.onResume();
+      await pumpEventQueue();
+      expect(billing.restoreCalls, 1);
+
+      now = now.add(PurchaseReconciler.resumeRefreshInterval);
+      await reconciler.onResume();
+      await pumpEventQueue();
+
+      expect(billing.restoreCalls, 2);
+      verify(
+        () => repository.verifyPurchase(
+          productId: _productId,
+          purchaseToken: 'token-1',
+          transactionId: 'order-1',
+        ),
+      ).called(1);
+    });
+
+    test('products are selected independently', () async {
+      stubVerifySuccess();
+      final reconciler = newReconciler();
+      await start(reconciler);
+      clearInteractions(repository);
+
+      billing.emit(
+        _purchase(
+          productId: 'qurafy_pro_monthly',
+          token: 'token-monthly',
+          transactionDate: '1000',
+        ),
+      );
+      billing.emit(
+        _purchase(
+          productId: 'qurafy_pro_yearly',
+          token: 'token-yearly',
+          transactionDate: '500',
+        ),
+      );
+      await pumpEventQueue();
+
+      verify(
+        () => repository.verifyPurchase(
+          productId: 'qurafy_pro_monthly',
+          purchaseToken: 'token-monthly',
+          transactionId: 'order-1',
+        ),
+      ).called(1);
+      verify(
+        () => repository.verifyPurchase(
+          productId: 'qurafy_pro_yearly',
+          purchaseToken: 'token-yearly',
           transactionId: 'order-1',
         ),
       ).called(1);

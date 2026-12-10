@@ -6,33 +6,37 @@ import 'package:injectable/injectable.dart';
 import '../../data/datasources/billing_service.dart';
 import '../../domain/entities/billing_product.dart';
 import '../../domain/entities/billing_purchase.dart';
-import '../../domain/usecases/verify_purchase_use_case.dart';
+import '../purchase_reconciler.dart';
 import 'purchase_state.dart';
 
-/// Satu-satunya pemilik alur pembelian Play Store.
+/// Tampilan alur pembelian Play Store untuk halaman paket/kelola.
 ///
-/// Cubit berlangganan [BillingService.purchaseStream] sejak dibuat, jadi
-/// pembelian yang tertunda dari sesi sebelumnya tetap diproses. Setelah bukti
-/// diterima, server yang memverifikasi dan meng-acknowledge; klien hanya
-/// menampilkan hasilnya.
+/// Cubit **tidak** memverifikasi sendiri: verifikasi milik
+/// [PurchaseReconciler] agar satu event toko tidak menjadi dua POST. Cubit
+/// berlangganan stream toko untuk status antara (pending/canceled/error) dan
+/// stream hasil reconciler untuk success/error.
 @injectable
 class PurchaseCubit extends Cubit<PurchaseState> {
   final BillingService _billing;
-  final VerifyPurchaseUseCase _verifyPurchase;
+  final PurchaseReconciler _reconciler;
 
   final Map<String, BillingProduct> _products = {};
   StreamSubscription<BillingPurchase>? _updates;
+  StreamSubscription<PurchaseVerificationEvent>? _results;
 
   /// Berapa pembelian `restored` yang diterima selama [restore] berjalan.
   int _restoredSeen = 0;
 
-  /// Verifikasi terakhir yang sedang berjalan; [restore] menunggunya supaya
-  /// pemanggil bisa menyegarkan entitlement setelah server selesai menulis.
-  Future<void>? _pendingVerify;
+  /// Token yang event-nya sudah terlihat dan masih menunggu hasil reconciler.
+  final Set<String> _awaiting = {};
 
-  PurchaseCubit(this._billing, this._verifyPurchase)
+  /// Diselesaikan saat semua [_awaiting] mendapat hasil.
+  Completer<void>? _pendingVerify;
+
+  PurchaseCubit(this._billing, this._reconciler)
     : super(const PurchaseState()) {
     _updates = _billing.purchaseStream.listen(_onPurchase);
+    _results = _reconciler.verificationResults.listen(_onVerification);
   }
 
   Map<String, BillingProduct> get products => Map.unmodifiable(_products);
@@ -88,12 +92,13 @@ class PurchaseCubit extends Cubit<PurchaseState> {
     }
   }
 
-  /// Memulihkan pembelian lama. Pembelian `restored` datang lewat stream dan
-  /// diverifikasi di [._onPurchase].
+  /// Memulihkan pembelian lama. Event `restored` sampai lewat stream dan
+  /// diverifikasi oleh [PurchaseReconciler]; cubit hanya menunggu hasilnya.
   Future<void> restore() async {
     if (state.isBusy) return;
 
     _restoredSeen = 0;
+    _awaiting.clear();
     _pendingVerify = null;
     emit(const PurchaseState(status: PurchaseStatus.loading));
     try {
@@ -112,10 +117,10 @@ class PurchaseCubit extends Cubit<PurchaseState> {
       return;
     }
 
-    // Tunggu verifikasi agar pemanggil tidak menyegarkan entitlement sebelum
-    // server selesai menulis.
+    // Tunggu hasil reconciler supaya pemanggil tidak melihat state setengah
+    // jadi saat server masih memverifikasi.
     final verification = _pendingVerify;
-    if (verification != null) await verification;
+    if (verification != null) await verification.future;
 
     // Event `restored` dikirim ke stream sebelum restore selesai, sehingga
     // hitungan ini sudah terisi saat baris ini tercapai.
@@ -142,48 +147,57 @@ class PurchaseCubit extends Cubit<PurchaseState> {
       case BillingPurchaseStatus.purchased:
       case BillingPurchaseStatus.restored:
         if (purchase.status == BillingPurchaseStatus.restored) _restoredSeen++;
-        final verification = _verify(purchase);
-        _pendingVerify = verification;
-        unawaited(verification);
+        if (purchase.purchaseToken.isEmpty) {
+          emit(const PurchaseState(status: PurchaseStatus.error));
+          return;
+        }
+        _awaiting.add(purchase.purchaseToken);
+        _pendingVerify ??= Completer<void>();
+        emit(const PurchaseState(status: PurchaseStatus.verifying));
     }
   }
 
-  Future<void> _verify(BillingPurchase purchase) async {
-    if (purchase.purchaseToken.isEmpty) {
-      if (!isClosed) {
-        emit(const PurchaseState(status: PurchaseStatus.error));
-      }
-      return;
-    }
-
-    emit(const PurchaseState(status: PurchaseStatus.verifying));
-    final result = await _verifyPurchase(
-      VerifyPurchaseParams(
-        productId: purchase.productId,
-        purchaseToken: purchase.purchaseToken,
-        transactionId: purchase.purchaseId,
-      ),
-    );
+  void _onVerification(PurchaseVerificationEvent event) {
     if (isClosed) return;
+    // Hasil untuk pembelian yang bukan bagian dari alur layar ini (mis.
+    // rekonsiliasi saat halaman baru dibuka) tidak mengubah state.
+    if (!_awaiting.remove(event.purchaseToken)) return;
 
-    result.fold(
-      (failure) => emit(
-        PurchaseState(status: PurchaseStatus.error, message: failure.message),
-      ),
-      (verified) => emit(
+    if (event.isFailed) {
+      emit(
+        PurchaseState(
+          status: PurchaseStatus.error,
+          message: event.errorMessage ?? '',
+        ),
+      );
+    } else {
+      emit(
         PurchaseState(
           status: PurchaseStatus.success,
-          newlyUnlocked: verified.newlyUnlocked,
-          entitlement: verified.entitlement,
+          entitlement: event.entitlement,
+          newlyUnlocked: event.newlyUnlocked,
         ),
-      ),
-    );
+      );
+    }
+    _completePending();
+  }
+
+  void _completePending() {
+    if (_awaiting.isNotEmpty) return;
+    final pending = _pendingVerify;
+    _pendingVerify = null;
+    if (pending != null && !pending.isCompleted) pending.complete();
   }
 
   @override
   Future<void> close() async {
     await _updates?.cancel();
     _updates = null;
+    await _results?.cancel();
+    _results = null;
+    final pending = _pendingVerify;
+    _pendingVerify = null;
+    if (pending != null && !pending.isCompleted) pending.complete();
     return super.close();
   }
 }
