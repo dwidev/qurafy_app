@@ -8,6 +8,7 @@ import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase
 import 'package:qurafy_app/features/subscription/data/models/cached_entitlements.dart';
 import 'package:qurafy_app/features/subscription/data/models/entitlements_model.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/entitlement_snapshot.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/subscription_plan.dart';
 import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/resolve_entitlement_use_case.dart';
@@ -109,18 +110,31 @@ class FakeEntitlementRepository implements SubscriptionRepository {
 
   Entitlement entitlement;
 
+  /// Lencana yang dikirim server pada fetch berikutnya.
+  List<String> newlyUnlocked = const [];
+
   /// Bila `true`, panggilan server melempar, mensimulasikan offline.
   bool serverDown = false;
 
   int getEntitlementsCalls = 0;
 
+  final List<List<String>> acknowledgedCodes = [];
+
   final Map<String, CachedEntitlement> cache = {};
 
   @override
-  Future<Entitlement> getEntitlements() async {
+  Future<EntitlementSnapshot> getEntitlements() async {
     getEntitlementsCalls++;
     if (serverDown) throw const NetworkException(message: 'offline');
-    return entitlement;
+    return EntitlementSnapshot(
+      entitlement: entitlement,
+      newlyUnlocked: newlyUnlocked,
+    );
+  }
+
+  @override
+  Future<void> acknowledgeEntitlementTrophies(List<String> codes) async {
+    acknowledgedCodes.add(codes);
   }
 
   @override

@@ -122,6 +122,66 @@ void main() {
     });
   });
 
+  group('getEntitlements', () {
+    test('parses newlyUnlocked from the live response', () async {
+      when(() => mockClient.get(ApiEndpoints.entitlements)).thenAnswer(
+        (_) async => jsonResponse({
+          'code': '200',
+          'data': {
+            'tier': 'pro',
+            'status': 'active',
+            'newlyUnlocked': ['first_pro_member'],
+          },
+        }),
+      );
+
+      final model = await dataSource.getEntitlements();
+
+      expect(model.tier, SubscriptionTier.pro);
+      expect(model.newlyUnlocked, ['first_pro_member']);
+    });
+
+    test('newlyUnlocked defaults to empty', () async {
+      when(() => mockClient.get(ApiEndpoints.entitlements)).thenAnswer(
+        (_) async => jsonResponse({
+          'data': {'tier': 'free', 'status': 'none'},
+        }),
+      );
+
+      final model = await dataSource.getEntitlements();
+
+      expect(model.newlyUnlocked, isEmpty);
+    });
+  });
+
+  group('acknowledgeEntitlementTrophies', () {
+    test('posts every received code, including unknown ones', () async {
+      when(
+        () => mockClient.post(
+          ApiEndpoints.entitlementsAcknowledge,
+          data: any(named: 'data'),
+        ),
+      ).thenAnswer((_) async => jsonResponse({'code': '200'}));
+
+      await dataSource.acknowledgeEntitlementTrophies([
+        'first_pro_member',
+        'mystery_code',
+      ]);
+
+      final body =
+          verify(
+                () => mockClient.post(
+                  ApiEndpoints.entitlementsAcknowledge,
+                  data: captureAny(named: 'data'),
+                ),
+              ).captured.single
+              as Map<String, dynamic>;
+      expect(body, {
+        'codes': ['first_pro_member', 'mystery_code'],
+      });
+    });
+  });
+
   group('verifyPurchase', () {
     test('posts the Play Store receipt and maps the entitlement', () async {
       when(

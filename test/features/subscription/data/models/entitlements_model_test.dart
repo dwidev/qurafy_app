@@ -76,6 +76,30 @@ void main() {
       expect(model.expiresAt, isNull);
     });
 
+    test('parses newlyUnlocked list from the entitlement response', () {
+      final model = EntitlementsModel.fromJson({
+        'tier': 'pro',
+        'status': 'active',
+        'newlyUnlocked': ['first_pro_member', 'mystery_code'],
+      });
+
+      expect(model.newlyUnlocked, ['first_pro_member', 'mystery_code']);
+    });
+
+    test('missing or malformed newlyUnlocked falls back to empty', () {
+      expect(EntitlementsModel.fromJson(const {}).newlyUnlocked, isEmpty);
+      expect(
+        EntitlementsModel.fromJson({
+          'newlyUnlocked': ['first_pro_member', 42, null],
+        }).newlyUnlocked,
+        ['first_pro_member'],
+      );
+      expect(
+        EntitlementsModel.fromJson({'newlyUnlocked': 'oops'}).newlyUnlocked,
+        isEmpty,
+      );
+    });
+
     test('freeDefault constant is free with no features', () {
       expect(EntitlementsModel.freeDefault.tier, SubscriptionTier.free);
       expect(EntitlementsModel.freeDefault.status, SubscriptionStatus.none);

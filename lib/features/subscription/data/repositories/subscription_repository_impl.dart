@@ -1,6 +1,7 @@
 import 'package:injectable/injectable.dart';
 
 import '../../domain/entities/entitlement.dart';
+import '../../domain/entities/entitlement_snapshot.dart';
 import '../../domain/entities/verify_purchase_result.dart';
 import '../../domain/entities/subscription_plan.dart';
 import '../../domain/repositories/subscription_repository.dart';
@@ -19,8 +20,17 @@ class SubscriptionRepositoryImpl implements SubscriptionRepository {
   );
 
   @override
-  Future<Entitlement> getEntitlements() {
-    return _remoteDataSource.getEntitlements();
+  Future<EntitlementSnapshot> getEntitlements() async {
+    final model = await _remoteDataSource.getEntitlements();
+    return EntitlementSnapshot(
+      entitlement: model,
+      newlyUnlocked: model.newlyUnlocked,
+    );
+  }
+
+  @override
+  Future<void> acknowledgeEntitlementTrophies(List<String> codes) {
+    return _remoteDataSource.acknowledgeEntitlementTrophies(codes);
   }
 
   @override

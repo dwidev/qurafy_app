@@ -1,10 +1,15 @@
 import '../entities/entitlement.dart';
+import '../entities/entitlement_snapshot.dart';
 import '../entities/verify_purchase_result.dart';
 import '../entities/subscription_plan.dart';
 
 abstract class SubscriptionRepository {
-  /// Snapshot entitlement kanonis dari server (§9.1.1).
-  Future<Entitlement> getEntitlements();
+  /// Snapshot entitlement kanonis dari server (§9.1.1), termasuk lencana yang
+  /// masih menunggu di-acknowledge.
+  Future<EntitlementSnapshot> getEntitlements();
+
+  /// Menandai [codes] sudah ditampilkan agar server tidak mengirimnya lagi.
+  Future<void> acknowledgeEntitlementTrophies(List<String> codes);
 
   /// Katalog paket dari `GET /api/v1/subscriptions/plans` (§9.1.3), sudah
   /// terurut naik menurut `sortOrder`.

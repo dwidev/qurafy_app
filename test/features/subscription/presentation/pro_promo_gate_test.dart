@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
-import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/entitlement_snapshot.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_state.dart';
 import 'package:qurafy_app/features/subscription/presentation/pro_promo_gate.dart';
 
@@ -15,7 +15,7 @@ class _GatedRepository extends FakeEntitlementRepository {
   final Completer<void> gate = Completer<void>();
 
   @override
-  Future<Entitlement> getEntitlements() async {
+  Future<EntitlementSnapshot> getEntitlements() async {
     await gate.future;
     return super.getEntitlements();
   }

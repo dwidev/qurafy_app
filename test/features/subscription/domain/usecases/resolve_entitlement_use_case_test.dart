@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/entitlement_snapshot.dart';
 import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/resolve_entitlement_use_case.dart';
 
@@ -54,7 +55,8 @@ void main() {
         .thenAnswer((_) async => <String>[]);
     when(() => repository.readCachedEntitlements(any()))
         .thenAnswer((_) async => null);
-    when(() => repository.getEntitlements()).thenAnswer((_) async => _pro);
+    when(() => repository.getEntitlements())
+        .thenAnswer((_) async => const EntitlementSnapshot(entitlement: _pro));
     when(() => repository.cacheEntitlements(any(), any()))
         .thenAnswer((_) async {});
     when(() => repository.clearCachedEntitlements(any()))
@@ -70,6 +72,7 @@ void main() {
 
       expect(outcome.entitlement, _pro);
       expect(outcome.isStale, false);
+      expect(outcome.newlyUnlocked, isEmpty);
       verifyNever(() => repository.getEntitlements());
     });
   });
@@ -159,6 +162,33 @@ void main() {
       expect(outcome.entitlement, isNull);
       expect(outcome.message, contains('Server error'));
       verifyNever(() => repository.cacheEntitlements(any(), any()));
+    });
+  });
+
+  group('lencana dari server', () {
+    test('newlyUnlocked ikut pada hasil fetch live', () async {
+      when(() => repository.getEntitlements()).thenAnswer(
+        (_) async => const EntitlementSnapshot(
+          entitlement: _pro,
+          newlyUnlocked: ['first_pro_member', 'mystery_code'],
+        ),
+      );
+
+      final outcome = await resolve(force: true);
+
+      expect(outcome.newlyUnlocked, ['first_pro_member', 'mystery_code']);
+    });
+
+    test('hasil cache basi tidak membawa newlyUnlocked', () async {
+      when(() => repository.readCachedEntitlements('user-1'))
+          .thenAnswer((_) async => _cache(_pro, age: const Duration(days: 9)));
+      when(() => repository.getEntitlements())
+          .thenThrow(const NetworkException(message: 'offline'));
+
+      final outcome = await resolve();
+
+      expect(outcome.isStale, true);
+      expect(outcome.newlyUnlocked, isEmpty);
     });
   });
 

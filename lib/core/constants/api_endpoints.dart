@@ -12,6 +12,8 @@ class ApiEndpoints {
 
   // Entitlement & Subscription
   static const String entitlements = '/api/v1/me/entitlements';
+  static const String entitlementsAcknowledge =
+      '/api/v1/me/entitlements/acknowledge';
   static const String subscriptionPlans = '/api/v1/subscriptions/plans';
   static const String subscriptionVerify = '/api/v1/subscriptions/verify';
 

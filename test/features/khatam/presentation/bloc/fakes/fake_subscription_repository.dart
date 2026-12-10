@@ -1,4 +1,5 @@
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/entitlement_snapshot.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/subscription_plan.dart';
 import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
@@ -21,7 +22,11 @@ class FakeSubscriptionRepository implements SubscriptionRepository {
   final Map<String, CachedEntitlement> cache = {};
 
   @override
-  Future<Entitlement> getEntitlements() async => entitlement;
+  Future<EntitlementSnapshot> getEntitlements() async =>
+      EntitlementSnapshot(entitlement: entitlement);
+
+  @override
+  Future<void> acknowledgeEntitlementTrophies(List<String> codes) async {}
 
   @override
   Future<List<SubscriptionPlan>> getPlans() async => plans;

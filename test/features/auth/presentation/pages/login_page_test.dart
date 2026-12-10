@@ -16,6 +16,7 @@ import 'package:qurafy_app/features/auth/domain/entities/user.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:qurafy_app/features/auth/presentation/pages/login_page.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/entitlement_snapshot.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 
 import '../../../../helpers/test_locale_cubit.dart';
@@ -29,7 +30,7 @@ class _HangingEntitlementRepository extends FakeEntitlementRepository {
   final Completer<void> _never = Completer<void>();
 
   @override
-  Future<Entitlement> getEntitlements() async {
+  Future<EntitlementSnapshot> getEntitlements() async {
     await _never.future;
     return super.getEntitlements();
   }

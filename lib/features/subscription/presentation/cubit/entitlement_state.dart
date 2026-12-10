@@ -38,10 +38,13 @@ class EntitlementFromCache extends EntitlementState {
 class EntitlementLoaded extends EntitlementState {
   final Entitlement entitlement;
 
-  const EntitlementLoaded(this.entitlement);
+  /// Lencana baru dari response server; kosong bila tidak ada.
+  final List<String> newlyUnlocked;
+
+  const EntitlementLoaded(this.entitlement, {this.newlyUnlocked = const []});
 
   @override
-  List<Object?> get props => [entitlement];
+  List<Object?> get props => [entitlement, newlyUnlocked];
 }
 
 /// Server gagal dihubungi, tetapi snapshot lama masih layak dipakai.
@@ -99,4 +102,13 @@ extension EntitlementStateEx on EntitlementState {
 
   /// `true` bila server belum/tidak mengonfirmasi nilai yang sedang tampil.
   bool get isUnconfirmed => isFromCache;
+
+  /// Kode lencana dari response server terbaru.
+  ///
+  /// Cache dan state basi sengaja mengembalikan kosong: lencana hanya boleh
+  /// tampil dari fetch live, bukan dari paint cache.
+  List<String> get newlyUnlockedOrEmpty => switch (this) {
+    EntitlementLoaded(:final newlyUnlocked) => newlyUnlocked,
+    _ => const [],
+  };
 }

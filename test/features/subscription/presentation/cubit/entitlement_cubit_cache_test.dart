@@ -7,6 +7,7 @@ import 'package:qurafy_app/features/auth/domain/usecases/get_current_user_use_ca
 import 'package:qurafy_app/features/subscription/data/models/entitlements_model.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/entitlement_snapshot.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/subscription_plan.dart';
 import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/resolve_entitlement_use_case.dart';
@@ -19,6 +20,9 @@ class _FakeRepository implements SubscriptionRepository {
 
   Entitlement entitlement;
 
+  /// Lencana yang dikirim server pada fetch berikutnya.
+  List<String> newlyUnlocked = const [];
+
   /// Bila `true`, panggilan server melempar, mensimulasikan offline.
   bool serverDown = false;
 
@@ -27,11 +31,17 @@ class _FakeRepository implements SubscriptionRepository {
   final Map<String, CachedEntitlement> cache = {};
 
   @override
-  Future<Entitlement> getEntitlements() async {
+  Future<EntitlementSnapshot> getEntitlements() async {
     getEntitlementsCalls++;
     if (serverDown) throw const NetworkException(message: 'offline');
-    return entitlement;
+    return EntitlementSnapshot(
+      entitlement: entitlement,
+      newlyUnlocked: newlyUnlocked,
+    );
   }
+
+  @override
+  Future<void> acknowledgeEntitlementTrophies(List<String> codes) async {}
 
   @override
   Future<List<SubscriptionPlan>> getPlans() async => const [];
@@ -723,6 +733,31 @@ void main() {
       expect(cubit.current.isPro, false);
       expect(repository.cache.containsKey('user-pro'), false);
       expect(repository.cache.containsKey('user-free'), true);
+      await cubit.close();
+    });
+
+    test('fetch live membawa newlyUnlocked ke state, cache tidak', () async {
+      final repository = _FakeRepository(entitlement: _proEntitlement)
+        ..newlyUnlocked = ['first_pro_member', 'mystery_code'];
+      final cubit = _buildCubit(
+        repository,
+        _FakeAuthRepository(_user('user-1')),
+      );
+      final seen = <EntitlementState>[];
+      final sub = cubit.stream.listen(seen.add);
+
+      await cubit.start(language: 'id');
+
+      expect(cubit.state, isA<EntitlementLoaded>());
+      expect(cubit.state.newlyUnlockedOrEmpty, [
+        'first_pro_member',
+        'mystery_code',
+      ]);
+      for (final state in seen.whereType<EntitlementFromCache>()) {
+        expect(state.newlyUnlockedOrEmpty, isEmpty);
+      }
+
+      await sub.cancel();
       await cubit.close();
     });
   });
