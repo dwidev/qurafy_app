@@ -10,6 +10,8 @@ import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_cubit.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_state.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/subscription_plans_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/subscription_plans_state.dart';
 import 'package:qurafy_app/features/subscription/presentation/pages/pro_promotion_page.dart';
@@ -22,11 +24,14 @@ import '../../support/localized_test_app.dart';
 class MockSubscriptionPlansCubit extends Mock
     implements SubscriptionPlansCubit {}
 
+class MockPurchaseCubit extends Mock implements PurchaseCubit {}
+
 const _startPath = '/mulai';
 
 void main() {
   late MockSubscriptionPlansCubit plansCubit;
   late StreamController<SubscriptionPlansState> plansStream;
+  late MockPurchaseCubit purchaseCubit;
 
   setUp(() {
     plansCubit = MockSubscriptionPlansCubit();
@@ -36,6 +41,17 @@ void main() {
     when(() => plansCubit.state).thenReturn(const SubscriptionPlansLoaded([]));
     when(() => plansCubit.stream).thenAnswer((_) => plansStream.stream);
     getIt.registerFactory<SubscriptionPlansCubit>(() => plansCubit);
+
+    // Halaman promo membuat PurchaseCubit dari DI; rute ini tidak menguji
+    // pembelian, jadi cukup stub yang tidak menyentuh toko.
+    purchaseCubit = MockPurchaseCubit();
+    when(() => purchaseCubit.state).thenReturn(const PurchaseState());
+    when(() => purchaseCubit.stream)
+        .thenAnswer((_) => const Stream<PurchaseState>.empty());
+    when(() => purchaseCubit.close()).thenAnswer((_) async {});
+    when(() => purchaseCubit.loadProducts(any())).thenAnswer((_) async {});
+    when(() => purchaseCubit.productFor(any())).thenReturn(null);
+    getIt.registerFactory<PurchaseCubit>(() => purchaseCubit);
     // DI tetap mendaftarkan factory yang membuat instance **baru** tiap
     // dipanggil, seperti produksi. Halaman harus memakai cubit akar, bukan ini.
     getIt.registerFactory<EntitlementCubit>(
@@ -50,6 +66,9 @@ void main() {
     }
     if (getIt.isRegistered<EntitlementCubit>()) {
       getIt.unregister<EntitlementCubit>();
+    }
+    if (getIt.isRegistered<PurchaseCubit>()) {
+      getIt.unregister<PurchaseCubit>();
     }
   });
 
