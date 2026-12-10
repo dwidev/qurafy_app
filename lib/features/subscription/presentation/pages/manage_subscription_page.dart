@@ -151,8 +151,8 @@ class _ManageSubscriptionPageState extends State<ManageSubscriptionPage> {
     final submittedCode = await _RedeemCodeBottomSheet.show(context);
     if (!mounted || submittedCode == null) return;
 
-    await _handleRestorePurchases();
-    if (!mounted) return;
+    // Penukaran kode belum diimplementasi server, jadi tidak ada kerja lain
+    // yang boleh dipicu: bukan restore, bukan refresh entitlement.
     QfSnackBar.show(context, context.l10n.subRedeemComingSoon(submittedCode));
   }
 

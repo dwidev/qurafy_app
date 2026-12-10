@@ -1245,7 +1245,7 @@
   "subPurchaseCanceled": "Pembelian dibatalkan.",
   "subPurchasePending": "Pembayaran sedang diproses. Pro aktif setelah Google Play menyelesaikannya.",
   "subStoreUnavailable": "Toko sedang tidak tersedia. Coba lagi nanti.",
-  "subRedeemComingSoon": "Penukaran kode \"{code}\" di aplikasi segera hadir. Status akun diperiksa ulang.",
+  "subRedeemComingSoon": "Penukaran kode \"{code}\" di aplikasi segera hadir.",
   "subRedeemEnterCodeError": "Masukkan kode akses terlebih dahulu.",
   "subRedeemInputHint": "Kode akses",
   "subRedeemSheetBody": "Masukkan kode voucher atau akses khusus Qurafy Pro.",
