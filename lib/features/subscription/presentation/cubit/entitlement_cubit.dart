@@ -127,6 +127,20 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   Future<void> refreshNow({required String language}) =>
       _refresh(language: language, force: true);
 
+  /// Menitipkan kode lencana yang baru terbuka ke satu jalur tampil di akar
+  /// aplikasi (`EntitlementTrophyListener`), yang menampilkan lalu meng-ack
+  /// setelah carousel ditutup.
+  ///
+  /// Verifikasi pembelian dan reconciler tidak boleh menampilkan overlay
+  /// sendiri: bila mereka melakukannya, listener akar tidak pernah mengirim ack
+  /// dan lencana muncul lagi pada sesi berikutnya. Entitlement yang dibawa
+  /// adalah nilai yang sudah dikonfirmasi ([current]), bukan Pro karangan;
+  /// status sebenarnya tetap menunggu jawaban server.
+  void publishNewlyUnlocked(List<String> codes) {
+    if (codes.isEmpty || isClosed) return;
+    emit(EntitlementLoaded(current, newlyUnlocked: codes));
+  }
+
   /// Satu pipeline untuk semua refresh.
   ///
   /// Non-force menumpang future yang sedang berjalan (satu request cukup).
