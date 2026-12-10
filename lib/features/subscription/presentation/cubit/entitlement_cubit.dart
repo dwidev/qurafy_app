@@ -75,6 +75,8 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   final StreamController<List<String>> _newlyUnlockedController =
       StreamController<List<String>>.broadcast();
 
+  Completer<void>? _trophyPresentation;
+
   Stream<List<String>> get newlyUnlockedCodes =>
       _newlyUnlockedController.stream;
 
@@ -173,8 +175,43 @@ class EntitlementCubit extends Cubit<EntitlementState> {
     _newlyUnlockedController.add(codes);
   }
 
+  /// Seperti [publishNewlyUnlocked], tetapi selesai setelah
+  /// `EntitlementTrophyListener` menampilkan overlay lalu meng-ack.
+  ///
+  /// Dipakai alur pembelian yang ingin menunggu overlay Pro sebelum
+  /// berpindah halaman. [timeout] mencegah pembelian menggantung bila listener
+  /// tidak terpasang (mis. test atau akar app belum siap).
+  Future<void> publishNewlyUnlockedAndWait(
+    List<String> codes, {
+    Duration timeout = trophyPresentationTimeout,
+  }) {
+    if (codes.isEmpty || isClosed) return Future.value();
+
+    final completer = Completer<void>();
+    _trophyPresentation = completer;
+    _newlyUnlockedController.add(codes);
+    return completer.future
+        .timeout(timeout, onTimeout: () {})
+        .whenComplete(() {
+          if (identical(_trophyPresentation, completer)) {
+            _trophyPresentation = null;
+          }
+        });
+  }
+
+  /// Dipanggil listener akar setelah overlay tampil dan ack terkirim.
+  void completeNewlyUnlockedPresentation() {
+    final completer = _trophyPresentation;
+    if (completer != null && !completer.isCompleted) completer.complete();
+  }
+
+  static const trophyPresentationTimeout = Duration(seconds: 6);
+
   @override
   Future<void> close() {
+    final completer = _trophyPresentation;
+    if (completer != null && !completer.isCompleted) completer.complete();
+    _trophyPresentation = null;
     _newlyUnlockedController.close();
     return super.close();
   }

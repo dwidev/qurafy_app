@@ -92,6 +92,7 @@ class CachedEntitlements {
       cancelAtPeriodEnd: entitlement.cancelAtPeriodEnd,
       features: const [],
       limits: EntitlementLimits.free,
+      trialEligible: entitlement.trialEligible,
     );
   }
 

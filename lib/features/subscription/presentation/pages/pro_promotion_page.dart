@@ -12,12 +12,17 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../../../core/widgets/qf_pro_badge.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../legal/presentation/pages/legal_page.dart';
+import '../../domain/entities/billing_product.dart';
 import '../../domain/entities/subscription_plan.dart';
 import '../cubit/entitlement_cubit.dart';
 import '../cubit/entitlement_state.dart';
+import '../cubit/purchase_cubit.dart';
+import '../cubit/purchase_state.dart';
 import '../cubit/subscription_plans_cubit.dart';
 import '../cubit/subscription_plans_state.dart';
+import '../purchase_state_effects.dart';
 import '../widgets/plan_price_placeholder.dart';
 
 /// Data satu kartu ulasan pembaca Qurafy.
@@ -144,7 +149,7 @@ List<_ProGridFeature> _localizedProNineFeatures(BuildContext context) {
 /// - Tema `QurafyTheme.dark` netral: kanvas hitam `paper` menyatu alami dengan
 ///   bagian bawah foto `group-arab-mobile.jpg`; aksen hijau (`accent`) dibatasi
 ///   hanya pada lencana wordmark `PRO`, kartu paket yang sedang aktif dipilih
-///   pengguna (`selected`), dan tombol utama `Mulai Gratis`.
+///   pengguna (`selected`), dan tombol utama pembelian (`Berlangganan Pro` atau CTA trial) yang membuka alur Play.
 /// - `CustomScrollView` penuh dengan `SliverAppBar(pinned: true)` ber-efek
 ///   parallax (`MOTION 3`): foto di puncak memendek halus menjadi bar tipis
 ///   (`Qurafy PRO` + tombol tutup `X`), sementara judul, deskripsi, kisi 3x3,
@@ -206,10 +211,27 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
     });
   }
 
-  /// Membuka katalog langganan. Pembelian tetap milik `SubscriptionPlansPage`
-  /// supaya hanya ada satu tempat yang memulai alur Play.
-  void _onStartTrialTap() {
-    context.push(AppRouter.subscriptionPlansPath);
+  /// Memulai pembelian dari plan aktif. Sama seperti halaman paket: produk
+  /// harus sudah dimuat dari toko, dan hanya cubit pembelian yang memulai alur.
+  void _onStartTrialTap(BuildContext innerContext, SubscriptionPlan? plan) {
+    final productId = plan?.playStoreProductId;
+    final purchaseCubit = innerContext.read<PurchaseCubit>();
+    if (productId == null || purchaseCubit.productFor(productId) == null) {
+      QfSnackBar.error(innerContext, innerContext.l10n.subStoreUnavailable);
+      return;
+    }
+    purchaseCubit.buy(productId);
+  }
+
+  /// Efek pembelian dipakai bersama halaman paket; setelah entitlement dan
+  /// overlay lencana selesai, promo menutup diri ke beranda.
+  Future<void> _onPurchaseState(
+    BuildContext listenerContext,
+    PurchaseState state,
+  ) async {
+    await handlePurchaseStateEffects(listenerContext, state);
+    if (state.status != PurchaseStatus.success || !mounted) return;
+    context.go(AppRouter.dashboardPath);
   }
 
   SubscriptionPlan? _resolveActivePlan(SubscriptionPlansState state) {
@@ -242,112 +264,175 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
       return const SizedBox.shrink();
     }
 
-    return Theme(
-      data: QurafyTheme.dark,
-      child: Builder(
-        builder: (darkContext) {
-          final colors = darkContext.colors;
+    return BlocProvider<PurchaseCubit>(
+      create: (_) => getIt<PurchaseCubit>(),
+      child: BlocListener<PurchaseCubit, PurchaseState>(
+        listenWhen: (previous, current) => previous.status != current.status,
+        listener: _onPurchaseState,
+        child: Theme(
+          data: QurafyTheme.dark,
+          child: Builder(
+            builder: (darkContext) {
+              final colors = darkContext.colors;
 
-          return BlocProvider<SubscriptionPlansCubit>.value(
-            value: _plansCubit,
-            child: BlocBuilder<SubscriptionPlansCubit, SubscriptionPlansState>(
-              builder: (blocContext, plansState) {
-                final activePlan = _resolveActivePlan(plansState);
+              return BlocProvider<SubscriptionPlansCubit>.value(
+                value: _plansCubit,
+                child: BlocListener<SubscriptionPlansCubit, SubscriptionPlansState>(
+                  listenWhen: (previous, current) =>
+                      current is SubscriptionPlansLoaded,
+                  listener: (listenerContext, state) {
+                    if (state is SubscriptionPlansLoaded) {
+                      listenerContext.read<PurchaseCubit>().loadProducts(
+                        state.plans.map((plan) => plan.playStoreProductId),
+                      );
+                    }
+                  },
+                  child: BlocBuilder<SubscriptionPlansCubit, SubscriptionPlansState>(
+                    builder: (blocContext, plansState) {
+                      final activePlan = _resolveActivePlan(plansState);
 
-                return Scaffold(
-                  backgroundColor: colors.paper,
-                  body: Column(
-                    children: [
-                      Expanded(
-                        child: CustomScrollView(
-                          physics: const BouncingScrollPhysics(
-                            parent: AlwaysScrollableScrollPhysics(),
-                          ),
-                          slivers: [
-                            _FullParallaxSliverAppBar(onClose: _finish),
-                            SliverToBoxAdapter(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      QurafySpacing.space5,
-                                      QurafySpacing.space4,
-                                      QurafySpacing.space5,
-                                      0.0,
+                      return BlocBuilder<PurchaseCubit, PurchaseState>(
+                        builder: (purchaseContext, purchaseState) {
+                          final activeProduct = purchaseContext
+                              .read<PurchaseCubit>()
+                              .productFor(activePlan?.playStoreProductId);
+                          final trialEligible =
+                              purchaseContext
+                                  .read<EntitlementCubit?>()
+                                  ?.current
+                                  .trialEligible ??
+                              true;
+                          final hasTrial =
+                              (activeProduct?.hasFreeTrial ?? false) &&
+                              trialEligible;
+                          final l10n = purchaseContext.l10n;
+
+                          return Scaffold(
+                            backgroundColor: colors.paper,
+                            body: Column(
+                              children: [
+                                Expanded(
+                                  child: CustomScrollView(
+                                    physics: const BouncingScrollPhysics(
+                                      parent: AlwaysScrollableScrollPhysics(),
                                     ),
-                                    child: Center(
-                                      child: ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                          maxWidth: 480.0,
-                                        ),
-                                        child: const _ProNineGridSection(),
+                                    slivers: [
+                                      _FullParallaxSliverAppBar(
+                                        onClose: _finish,
                                       ),
-                                    ),
-                                  ),
-                                  if (widget.reviews.isNotEmpty) ...[
-                                    const SizedBox(
-                                      height: QurafySpacing.space8,
-                                    ),
-                                    _ReaderReviewsSection(
-                                      reviews:
-                                          identical(
-                                            widget.reviews,
-                                            kPlaceholderAppReviews,
-                                          )
-                                          ? _localizedPlaceholderReviews(
-                                              darkContext,
-                                            )
-                                          : widget.reviews,
-                                    ),
-                                  ],
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      QurafySpacing.space5,
-                                      QurafySpacing.space8,
-                                      QurafySpacing.space5,
-                                      QurafySpacing.space6,
-                                    ),
-                                    child: Center(
-                                      child: ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                          maxWidth: 480.0,
-                                        ),
+                                      SliverToBoxAdapter(
                                         child: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.stretch,
                                           children: [
-                                            const _SupportMissionCard(),
-                                            const SizedBox(
-                                              height: QurafySpacing.space8,
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                    QurafySpacing.space5,
+                                                    QurafySpacing.space4,
+                                                    QurafySpacing.space5,
+                                                    0.0,
+                                                  ),
+                                              child: Center(
+                                                child: ConstrainedBox(
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                        maxWidth: 480.0,
+                                                      ),
+                                                  child:
+                                                      const _ProNineGridSection(),
+                                                ),
+                                              ),
                                             ),
-                                            _CleanPlanPickerSection(
-                                              state: plansState,
-                                              selectedPlanId: activePlan?.id,
-                                              onSelectPlan: _selectPlan,
+                                            if (widget.reviews.isNotEmpty) ...[
+                                              const SizedBox(
+                                                height: QurafySpacing.space8,
+                                              ),
+                                              _ReaderReviewsSection(
+                                                reviews:
+                                                    identical(
+                                                      widget.reviews,
+                                                      kPlaceholderAppReviews,
+                                                    )
+                                                    ? _localizedPlaceholderReviews(
+                                                        darkContext,
+                                                      )
+                                                    : widget.reviews,
+                                              ),
+                                            ],
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                    QurafySpacing.space5,
+                                                    QurafySpacing.space8,
+                                                    QurafySpacing.space5,
+                                                    QurafySpacing.space6,
+                                                  ),
+                                              child: Center(
+                                                child: ConstrainedBox(
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                        maxWidth: 480.0,
+                                                      ),
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .stretch,
+                                                    children: [
+                                                      const _SupportMissionCard(),
+                                                      const SizedBox(
+                                                        height: QurafySpacing
+                                                            .space8,
+                                                      ),
+                                                      _CleanPlanPickerSection(
+                                                        state: plansState,
+                                                        selectedPlanId:
+                                                            activePlan?.id,
+                                                        onSelectPlan:
+                                                            _selectPlan,
+                                                        productFor:
+                                                            purchaseContext
+                                                                .read<
+                                                                  PurchaseCubit
+                                                                >()
+                                                                .productFor,
+                                                        trialEligible:
+                                                            trialEligible,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
                                             ),
                                           ],
                                         ),
                                       ),
-                                    ),
+                                    ],
                                   ),
-                                ],
-                              ),
+                                ),
+                                _BottomActionDock(
+                                  label: hasTrial
+                                      ? l10n.subPromoTrialCta
+                                      : l10n.subPromoSubscribeCta,
+                                  isBusy: purchaseState.isBusy,
+                                  onPrimaryTap: () => _onStartTrialTap(
+                                    purchaseContext,
+                                    activePlan,
+                                  ),
+                                  onSkipTap: _finish,
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
-                      _BottomActionDock(
-                        onPrimaryTap: _onStartTrialTap,
-                        onSkipTap: _finish,
-                      ),
-                    ],
+                          );
+                        },
+                      );
+                    },
                   ),
-                );
-              },
-            ),
-          );
-        },
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -1040,11 +1125,15 @@ class _CleanPlanPickerSection extends StatelessWidget {
   final SubscriptionPlansState state;
   final String? selectedPlanId;
   final ValueChanged<String> onSelectPlan;
+  final BillingProduct? Function(String? productId) productFor;
+  final bool trialEligible;
 
   const _CleanPlanPickerSection({
     required this.state,
     required this.selectedPlanId,
     required this.onSelectPlan,
+    required this.productFor,
+    required this.trialEligible,
   });
 
   @override
@@ -1141,6 +1230,8 @@ class _CleanPlanPickerSection extends StatelessWidget {
                   plan: paid[i],
                   selected: paid[i].id == selectedPlanId,
                   onTap: () => onSelectPlan(paid[i].id),
+                  storeProduct: productFor(paid[i].playStoreProductId),
+                  trialEligible: trialEligible,
                 ),
                 if (i < paid.length - 1) const SizedBox(height: gap),
               ],
@@ -1161,6 +1252,8 @@ class _CleanPlanPickerSection extends StatelessWidget {
                       plan: paid[i],
                       selected: paid[i].id == selectedPlanId,
                       onTap: () => onSelectPlan(paid[i].id),
+                      storeProduct: productFor(paid[i].playStoreProductId),
+                      trialEligible: trialEligible,
                     ),
                   ),
                   if (hasSecond) ...[
@@ -1170,6 +1263,10 @@ class _CleanPlanPickerSection extends StatelessWidget {
                         plan: paid[i + 1],
                         selected: paid[i + 1].id == selectedPlanId,
                         onTap: () => onSelectPlan(paid[i + 1].id),
+                        storeProduct: productFor(
+                          paid[i + 1].playStoreProductId,
+                        ),
+                        trialEligible: trialEligible,
                       ),
                     ),
                   ],
@@ -1199,11 +1296,15 @@ class _ModernPlanOptionCard extends StatelessWidget {
   final SubscriptionPlan plan;
   final bool selected;
   final VoidCallback onTap;
+  final BillingProduct? storeProduct;
+  final bool trialEligible;
 
   const _ModernPlanOptionCard({
     required this.plan,
     required this.selected,
     required this.onTap,
+    this.storeProduct,
+    this.trialEligible = true,
   });
 
   String _shortTitle(BuildContext context, SubscriptionPlan plan) {
@@ -1229,7 +1330,9 @@ class _ModernPlanOptionCard extends StatelessWidget {
 
     final isBestValue = plan.highlighted || plan.isYearly;
     final shortTitle = _shortTitle(context, plan);
-    final price = planPricePlaceholder(plan) ?? '-';
+    // Harga resmi dari toko bila sudah dimuat; placeholder hanya pengaman.
+    final price = storeProduct?.price ?? planPricePlaceholder(plan) ?? '-';
+    final hasFreeTrial = (storeProduct?.hasFreeTrial ?? false) && trialEligible;
     final strikePrice = planStrikePricePlaceholder(plan);
     final period = localizedPlanPeriodLabel(context, plan);
     final cadence = _cadenceCaption(context, plan);
@@ -1336,6 +1439,15 @@ class _ModernPlanOptionCard extends StatelessWidget {
                               runSpacing: 2.0,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
+                                if (hasFreeTrial)
+                                  Text(
+                                    l10n.subFreeTrialBadge,
+                                    style: typo.caption.copyWith(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: colors.ink,
+                                    ),
+                                  ),
                                 if (strikePrice != null)
                                   Text(
                                     strikePrice,
@@ -1642,13 +1754,18 @@ class _CatalogStatusBox extends StatelessWidget {
   }
 }
 
-/// Bilah aksi bawah dengan satu-satunya tombol utama beraksen hijau (`Mulai Gratis`),
+/// Bilah aksi bawah dengan satu-satunya tombol utama beraksen hijau (label
+/// pembelian atau trial dari l10n),
 /// tombol lewati berarea sentuh >= 48dp, dan catatan jaminan akses gratis (MR-21).
 class _BottomActionDock extends StatelessWidget {
+  final String label;
+  final bool isBusy;
   final VoidCallback onPrimaryTap;
   final VoidCallback onSkipTap;
 
   const _BottomActionDock({
+    required this.label,
+    required this.isBusy,
     required this.onPrimaryTap,
     required this.onSkipTap,
   });
@@ -1680,8 +1797,8 @@ class _BottomActionDock extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 QfButton(
-                  label: l10n.subStartFreeCta,
-                  onPressed: onPrimaryTap,
+                  label: label,
+                  onPressed: isBusy ? null : onPrimaryTap,
                   variant: QfButtonVariant.light,
                   size: QfButtonSize.lg,
                   expand: true,

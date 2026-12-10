@@ -2651,6 +2651,8 @@
   "subPromoLoadingPlans": "Loading plans...",
   "subPromoNoPaidSubtitle": "The subscription catalog is being updated on the server. You can still go to Home and read as usual.",
   "subPromoNoPaidTitle": "No paid plans available yet",
+  "subPromoSubscribeCta": "Subscribe to Pro",
+  "subPromoTrialCta": "Start 7-day free trial",
   "subPromoPickerSubtitle": "Stop anytime through the app store.",
   "subPromoPickerTitle": "Choose a Pro plan",
   "subPromoPlansLoadFailed": "Couldn't load plans",
@@ -2712,7 +2714,6 @@
     }
   },
   "subShowingPrefix": "Showing",
-  "subStartFreeCta": "Start free",
   "subStartMonthlyCta": "Start monthly",
   "subStartPlanCta": "Start {plan}",
   "@subStartPlanCta": {

@@ -82,12 +82,16 @@ class _EntitlementTrophyListenerState extends State<EntitlementTrophyListener> {
 
   Future<void> _presentCodes(List<String> codes) async {
     if (!mounted) return;
+    final cubit = context.read<EntitlementCubit>();
     await handleEntitlementTrophyCodes(
       isAuthenticated: context.read<AuthBloc>().state is Authenticated,
       codes: codes,
       present: _presentWithOverlay,
       acknowledge: _acknowledge,
     );
+    // Pembelian yang menunggu (`publishNewlyUnlockedAndWait`) baru boleh
+    // lanjut setelah overlay selesai; ack sudah dikirim di dalam handler.
+    cubit.completeNewlyUnlockedPresentation();
   }
 
   Future<bool> _presentWithOverlay(List<String> codes) async {

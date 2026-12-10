@@ -14,15 +14,26 @@ import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_plan_surface.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 import 'package:qurafy_app/features/legal/presentation/pages/legal_page.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/billing_product.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/subscription_plan.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_cubit.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_state.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/subscription_plans_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/subscription_plans_state.dart';
 import 'package:qurafy_app/features/subscription/presentation/pages/pro_promotion_page.dart';
 
 import '../../../../helpers/test_locale_cubit.dart';
+import '../../helpers/entitlement_test_helpers.dart';
 
 class MockSubscriptionPlansCubit extends Mock
     implements SubscriptionPlansCubit {}
+
+class MockPurchaseCubit extends Mock implements PurchaseCubit {}
+
+const _yearlyProductId = 'pro_yearly_play';
+const _monthlyProductId = 'pro_monthly_play';
 
 const _samplePlans = <SubscriptionPlan>[
   SubscriptionPlan(
@@ -30,7 +41,11 @@ const _samplePlans = <SubscriptionPlan>[
     tier: 'pro',
     displayName: 'Qurafy Pro Tahunan',
     billingPeriod: BillingPeriod.yearly,
-    productIds: {'ios': 'pro_yearly_ios', 'android': 'pro_yearly_android'},
+    productIds: {
+      'play_store': _yearlyProductId,
+      'ios': 'pro_yearly_ios',
+      'android': 'pro_yearly_android',
+    },
     features: ['unlimited_pause', 'group_khatam_host', 'analytics_history'],
     featureItems: [
       PlanFeatureItem(
@@ -54,7 +69,7 @@ const _samplePlans = <SubscriptionPlan>[
     tier: 'pro',
     displayName: 'Qurafy Pro Bulanan',
     billingPeriod: BillingPeriod.monthly,
-    productIds: {'ios': 'pro_monthly_ios'},
+    productIds: {'play_store': _monthlyProductId, 'ios': 'pro_monthly_ios'},
     features: ['unlimited_pause'],
     featureItems: [PlanFeatureItem(title: 'Jeda jadwal khatam')],
     sortOrder: 2,
@@ -64,12 +79,41 @@ const _samplePlans = <SubscriptionPlan>[
 void main() {
   late MockSubscriptionPlansCubit mockPlansCubit;
   late StreamController<SubscriptionPlansState> stateController;
+  late MockPurchaseCubit mockPurchaseCubit;
+  late StreamController<PurchaseState> purchaseStateController;
+  late EntitlementCubit entitlementCubit;
+  late Map<String, BillingProduct> storeProducts;
 
   setUpAll(() {
     registerFallbackValue(const SubscriptionPlansInitial());
   });
 
   setUp(() {
+    storeProducts = {
+      _yearlyProductId: const BillingProduct(
+        productId: _yearlyProductId,
+        price: 'Rp199.000',
+      ),
+      _monthlyProductId: const BillingProduct(
+        productId: _monthlyProductId,
+        price: 'Rp29.000',
+      ),
+    };
+    entitlementCubit = buildEntitlementCubit(FakeEntitlementRepository());
+
+    mockPurchaseCubit = MockPurchaseCubit();
+    purchaseStateController = StreamController<PurchaseState>.broadcast();
+    when(() => mockPurchaseCubit.state).thenReturn(const PurchaseState());
+    when(() => mockPurchaseCubit.stream)
+        .thenAnswer((_) => purchaseStateController.stream);
+    when(() => mockPurchaseCubit.close()).thenAnswer((_) async {});
+    when(() => mockPurchaseCubit.buy(any())).thenAnswer((_) async {});
+    when(() => mockPurchaseCubit.loadProducts(any())).thenAnswer((_) async {});
+    when(() => mockPurchaseCubit.productFor(any())).thenAnswer((invocation) {
+      final id = invocation.positionalArguments.first as String?;
+      return storeProducts[id];
+    });
+
     mockPlansCubit = MockSubscriptionPlansCubit();
     stateController = StreamController<SubscriptionPlansState>.broadcast();
 
@@ -83,12 +127,22 @@ void main() {
       getIt.unregister<SubscriptionPlansCubit>();
     }
     getIt.registerFactory<SubscriptionPlansCubit>(() => mockPlansCubit);
+
+    if (getIt.isRegistered<PurchaseCubit>()) {
+      getIt.unregister<PurchaseCubit>();
+    }
+    getIt.registerFactory<PurchaseCubit>(() => mockPurchaseCubit);
   });
 
   tearDown(() async {
     await stateController.close();
+    await purchaseStateController.close();
+    await entitlementCubit.close();
     if (getIt.isRegistered<SubscriptionPlansCubit>()) {
       getIt.unregister<SubscriptionPlansCubit>();
+    }
+    if (getIt.isRegistered<PurchaseCubit>()) {
+      getIt.unregister<PurchaseCubit>();
     }
   });
 
@@ -126,8 +180,11 @@ void main() {
       ],
     );
 
-    return BlocProvider<LocaleCubit>.value(
-      value: buildTestLocaleCubit(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<LocaleCubit>.value(value: buildTestLocaleCubit()),
+        BlocProvider<EntitlementCubit>.value(value: entitlementCubit),
+      ],
       child: MaterialApp.router(
         locale: const Locale('id'),
 
@@ -165,7 +222,7 @@ void main() {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.byType(QfPlanSurface), findsOneWidget);
-      expect(find.widgetWithText(QfButton, 'Mulai Gratis'), findsOneWidget);
+      expect(find.widgetWithText(QfButton, 'Berlangganan Pro'), findsOneWidget);
       expect(
         find.text('Teks mushaf, terjemahan, dan audio qari tetap gratis'),
         findsOneWidget,
@@ -196,16 +253,202 @@ void main() {
     },
   );
 
-  testWidgets('CTA utama membuka halaman paket langganan', (tester) async {
+  testWidgets('CTA utama memulai pembelian tanpa membuka halaman paket', (
+    tester,
+  ) async {
     await tester.pumpWidget(buildTestWidget());
     await tester.pump();
 
-    await tester.tap(find.text('Mulai Gratis'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Berlangganan Pro'));
+    await tester.pump();
 
-    expect(find.text('HALAMAN_PAKET_PRO'), findsOneWidget);
+    verify(() => mockPurchaseCubit.buy(_yearlyProductId)).called(1);
+    expect(find.text('HALAMAN_PAKET_PRO'), findsNothing);
     expect(find.textContaining('akan segera tersedia'), findsNothing);
   });
+
+  testWidgets('CTA nonaktif selama pembelian berjalan', (tester) async {
+    when(() => mockPurchaseCubit.state)
+        .thenReturn(const PurchaseState(status: PurchaseStatus.purchasing));
+
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    final button = tester.widget<QfButton>(
+      find.widgetWithText(QfButton, 'Berlangganan Pro'),
+    );
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('CTA menampilkan subStoreUnavailable bila produk belum dimuat', (
+    tester,
+  ) async {
+    storeProducts = {};
+
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    await tester.tap(find.text('Berlangganan Pro'));
+    await tester.pump();
+
+    verifyNever(() => mockPurchaseCubit.buy(any()));
+    expect(
+      find.text('Toko sedang tidak tersedia. Coba lagi nanti.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('harga kartu memakai harga dari Play bila tersedia', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    expect(find.text('Rp199.000'), findsOneWidget);
+    expect(find.text('Rp29.000'), findsOneWidget);
+  });
+
+  testWidgets('badge trial hanya untuk produk trial dan akun yang eligible', (
+    tester,
+  ) async {
+    storeProducts = {
+      _yearlyProductId: const BillingProduct(
+        productId: _yearlyProductId,
+        price: 'Rp199.000',
+        hasFreeTrial: true,
+      ),
+      _monthlyProductId: const BillingProduct(
+        productId: _monthlyProductId,
+        price: 'Rp29.000',
+        hasFreeTrial: true,
+      ),
+    };
+
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    expect(find.text('Uji coba gratis'), findsNWidgets(2));
+    expect(find.text('Coba gratis 7 hari'), findsOneWidget);
+  });
+
+  testWidgets('label netral saat akun tidak lagi eligible untuk trial', (
+    tester,
+  ) async {
+    storeProducts = {
+      _yearlyProductId: const BillingProduct(
+        productId: _yearlyProductId,
+        price: 'Rp199.000',
+        hasFreeTrial: true,
+      ),
+      _monthlyProductId: const BillingProduct(
+        productId: _monthlyProductId,
+        price: 'Rp29.000',
+        hasFreeTrial: true,
+      ),
+    };
+    entitlementCubit = buildEntitlementCubit(
+      FakeEntitlementRepository(
+        entitlement: const Entitlement(trialEligible: false),
+      ),
+    );
+    await entitlementCubit.start(language: 'id');
+
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    expect(find.text('Coba gratis 7 hari'), findsNothing);
+    expect(find.text('Berlangganan Pro'), findsOneWidget);
+    expect(find.text('Uji coba gratis'), findsNothing);
+  });
+
+  testWidgets('tanpa offer trial, label dan badge tetap netral', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    expect(find.text('Coba gratis 7 hari'), findsNothing);
+    expect(find.text('Berlangganan Pro'), findsOneWidget);
+    expect(find.text('Uji coba gratis'), findsNothing);
+  });
+
+  testWidgets('purchase menandai produk dimuat saat katalog siap', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    stateController.add(const SubscriptionPlansLoaded(_samplePlans));
+    await tester.pump();
+
+    verify(
+      () => mockPurchaseCubit.loadProducts(
+        any(that: containsAll([_yearlyProductId, _monthlyProductId])),
+      ),
+    ).called(greaterThanOrEqualTo(1));
+  });
+
+  testWidgets('sukses tanpa lencana langsung menuju beranda', (tester) async {
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    purchaseStateController.add(
+      const PurchaseState(
+        status: PurchaseStatus.success,
+        entitlement: Entitlement.free,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('HALAMAN_BERANDA'), findsOneWidget);
+  });
+
+  testWidgets('sukses dengan lencana menunggu sinyal overlay lalu beranda', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    purchaseStateController.add(
+      const PurchaseState(
+        status: PurchaseStatus.success,
+        entitlement: Entitlement.free,
+        newlyUnlocked: ['first_pro_member'],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('HALAMAN_BERANDA'), findsNothing);
+
+    entitlementCubit.completeNewlyUnlockedPresentation();
+    await tester.pumpAndSettle();
+
+    expect(find.text('HALAMAN_BERANDA'), findsOneWidget);
+  });
+
+  testWidgets(
+    'overlay tidak pernah muncul tetap menuju beranda setelah timeout',
+    (tester) async {
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pump();
+
+      purchaseStateController.add(
+        const PurchaseState(
+          status: PurchaseStatus.success,
+          entitlement: Entitlement.free,
+          newlyUnlocked: ['first_pro_member'],
+        ),
+      );
+      await tester.pump();
+      expect(find.text('HALAMAN_BERANDA'), findsNothing);
+
+      await tester.pump(EntitlementCubit.trophyPresentationTimeout);
+      await tester.pumpAndSettle();
+
+      expect(find.text('HALAMAN_BERANDA'), findsOneWidget);
+    },
+  );
 
   testWidgets('tombol Masuk ke Beranda menjalankan onDismiss', (tester) async {
     var dismissed = false;
