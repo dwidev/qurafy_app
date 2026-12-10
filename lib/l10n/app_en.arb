@@ -2781,14 +2781,6 @@
   "subSyncNoPro": "Status refreshed. No active Pro subscription on this account.",
   "subSyncSuccess": "Qurafy Pro subscription synced.",
   "subTermsLink": "Terms & Conditions",
-  "subTrialSoon": "The {plan} trial is coming soon. Subscription status refreshed.",
-  "@subTrialSoon": {
-    "placeholders": {
-      "plan": {
-        "type": "String"
-      }
-    }
-  },
   "subUnlockCta": "Unlock Qurafy Pro",
   "subUnlockSubtitle": "Unlimited plan pauses, Group Khatam, full analytics, and background audio.",
   "subUnlockTitle": "A flexible khatam rhythm, alone or with a group",

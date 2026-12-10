@@ -12,7 +12,6 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../../../core/widgets/qf_pro_badge.dart';
-import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../legal/presentation/pages/legal_page.dart';
 import '../../domain/entities/subscription_plan.dart';
 import '../cubit/entitlement_cubit.dart';
@@ -207,22 +206,9 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
     });
   }
 
-  /// Menjalankan aksi utama tombol "Mulai Gratis": menyegarkan status langganan
-  /// bila `EntitlementCubit` tersedia di pohon widget, atau membuka katalog
-  /// langganan penuh bila belum tersedia.
-  void _onStartTrialTap(BuildContext innerContext, SubscriptionPlan? plan) {
-    final entitlementCubit = innerContext.read<EntitlementCubit?>();
-    if (entitlementCubit != null) {
-      entitlementCubit.refreshNow(
-        language: innerContext.read<LocaleCubit>().state.code,
-      );
-      final planLabel = plan?.displayName ?? 'Qurafy Pro';
-      QfSnackBar.success(
-        innerContext,
-        innerContext.l10n.subTrialSoon(planLabel),
-      );
-      return;
-    }
+  /// Membuka katalog langganan. Pembelian tetap milik `SubscriptionPlansPage`
+  /// supaya hanya ada satu tempat yang memulai alur Play.
+  void _onStartTrialTap() {
     context.push(AppRouter.subscriptionPlansPath);
   }
 
@@ -352,8 +338,7 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
                         ),
                       ),
                       _BottomActionDock(
-                        onPrimaryTap: () =>
-                            _onStartTrialTap(blocContext, activePlan),
+                        onPrimaryTap: _onStartTrialTap,
                         onSkipTap: _finish,
                       ),
                     ],

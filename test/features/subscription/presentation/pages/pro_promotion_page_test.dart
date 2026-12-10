@@ -204,6 +204,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('HALAMAN_PAKET_PRO'), findsOneWidget);
+    expect(find.textContaining('akan segera tersedia'), findsNothing);
   });
 
   testWidgets('tombol Masuk ke Beranda menjalankan onDismiss', (tester) async {
