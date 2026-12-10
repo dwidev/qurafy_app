@@ -196,4 +196,28 @@ void main() {
       expect(entitlement.hasFeature('weekly_recap'), false);
     });
   });
+
+  group('Entitlement.trialEligible', () {
+    test('defaults to true when the server omits the field', () {
+      final model = EntitlementsModel.fromJson({'tier': 'pro'});
+      expect(model.trialEligible, isTrue);
+    });
+
+    test('parses an explicit false', () {
+      final model = EntitlementsModel.fromJson({
+        'tier': 'pro',
+        'trialEligible': false,
+      });
+      expect(model.trialEligible, isFalse);
+    });
+
+    test('survives the cache round trip', () {
+      final model = EntitlementsModel.fromJson({
+        'tier': 'free',
+        'trialEligible': false,
+      });
+      final restored = EntitlementsModel.fromJson(model.toJson());
+      expect(restored.trialEligible, isFalse);
+    });
+  });
 }

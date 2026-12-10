@@ -55,6 +55,13 @@ class Entitlement extends Equatable {
   final List<String> features;
   final EntitlementLimits limits;
 
+  /// Bila `true`, pengguna masih boleh menerima offer uji coba dari toko.
+  ///
+  /// Server yang memutuskan (mis. akun yang pernah trial menjadi tidak layak).
+  /// Default `true` menjaga kompatibilitas dengan backend lama yang belum
+  /// mengirim field ini.
+  final bool trialEligible;
+
   const Entitlement({
     this.tier = SubscriptionTier.free,
     this.status = SubscriptionStatus.none,
@@ -62,6 +69,7 @@ class Entitlement extends Equatable {
     this.cancelAtPeriodEnd = false,
     this.features = const [],
     this.limits = EntitlementLimits.free,
+    this.trialEligible = true,
   });
 
   static const free = Entitlement();
@@ -104,5 +112,6 @@ class Entitlement extends Equatable {
     cancelAtPeriodEnd,
     features,
     limits,
+    trialEligible,
   ];
 }

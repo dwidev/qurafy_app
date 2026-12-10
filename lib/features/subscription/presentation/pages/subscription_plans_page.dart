@@ -28,6 +28,7 @@ import '../cubit/entitlement_cubit.dart';
 import '../cubit/entitlement_state.dart';
 import '../cubit/purchase_cubit.dart';
 import '../cubit/purchase_state.dart';
+import '../purchase_state_effects.dart';
 import '../cubit/subscription_plans_cubit.dart';
 import '../cubit/subscription_plans_state.dart';
 import '../widgets/plan_feature_icons.dart';
@@ -120,42 +121,9 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
     _purchaseCubit.buy(productId);
   }
 
-  /// Snackbar hasil pembelian. Entitlement dari response verify diterapkan
-  /// di sini karena cubit pembelian tidak boleh bergantung pada cubit lain.
+  /// Hasil pembelian ditangani helper bersama dengan halaman promo.
   void _onPurchaseState(BuildContext context, PurchaseState state) {
-    final l10n = context.l10n;
-    switch (state.status) {
-      case PurchaseStatus.success:
-        final entitlement = state.entitlement;
-        if (entitlement != null) {
-          unawaited(
-            context.read<EntitlementCubit>().applyVerifiedEntitlement(
-              entitlement,
-            ),
-          );
-        }
-        QfSnackBar.success(context, l10n.subSyncSuccess);
-        // Lencana ditampilkan (dan di-ack) oleh `EntitlementTrophyListener` di
-        // akar aplikasi; halaman hanya menitipkan kodenya ke state.
-        context.read<EntitlementCubit>().publishNewlyUnlocked(
-          state.newlyUnlocked,
-        );
-      case PurchaseStatus.pending:
-        QfSnackBar.show(context, l10n.subPurchasePending);
-      case PurchaseStatus.canceled:
-        QfSnackBar.show(context, l10n.subPurchaseCanceled);
-      case PurchaseStatus.error:
-        QfSnackBar.error(
-          context,
-          state.message.isEmpty ? l10n.errorGeneric : state.message,
-        );
-      case PurchaseStatus.idle:
-      case PurchaseStatus.loading:
-      case PurchaseStatus.purchasing:
-      case PurchaseStatus.verifying:
-      case PurchaseStatus.restoredNothing:
-        break;
-    }
+    unawaited(handlePurchaseStateEffects(context, state));
   }
 
   @override
