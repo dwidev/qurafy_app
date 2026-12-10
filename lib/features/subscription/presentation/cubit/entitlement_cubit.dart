@@ -11,18 +11,17 @@ import 'entitlement_state.dart';
 
 /// Sumber kebenaran status Pro/Free selama aplikasi berjalan.
 ///
-/// Model kerjanya **cache-first**: jawaban server disimpan per pengguna dengan
-/// TTL, lalu cache dipakai sebagai sumber utama sampai kedaluwarsa. Server
-/// tidak dipanggil pada setiap layar dibuka.
+/// Model kerjanya **stale-while-revalidate**: cache dipakai untuk menampilkan
+/// sesuatu seketika dan sebagai fallback offline, tetapi tidak pernah menjadi
+/// jawaban final saat aplikasi di depan. Status langganan bisa berubah tanpa
+/// aksi pengguna (perpanjangan otomatis, refund), jadi server tetap ditanya.
 ///
-/// Kapan server dipanggil (dan kapan tidak):
-/// - [start] — login / cold start. Cache segar dipakai apa adanya; bila belum
-///   ada atau sudah basi, server dipanggil.
-/// - [refreshIfStale] — dipanggil saat app kembali ke depan. Hanya menembak
-///   server bila cache sudah lewat TTL atau sudah lebih dari
-///   [resumeRefreshInterval] sejak pengecekan terakhir.
-/// - [refreshNow] — sinkronisasi paksa, mengabaikan TTL. Dipakai saat server
-///   menolak aksi Pro (`422`) atau pengguna meminta penyegaran eksplisit.
+/// Kapan server dipanggil:
+/// - [start] — login / cold start: cache ditampilkan dulu, lalu server ditanya.
+/// - [refreshIfStale] — app kembali ke depan: server ditanya paling sering
+///   sekali per [resumeRefreshInterval].
+/// - [refreshNow] — sinkronisasi paksa, dipakai saat server menolak aksi Pro
+///   (`422`) atau pengguna meminta penyegaran eksplisit.
 /// - [clear] — logout: hapus cache pengguna lalu kembali ke `Initial`.
 ///
 /// Identitas pengguna **tidak** disimpan sebagai field cubit. Cubit bisa
@@ -37,10 +36,10 @@ class EntitlementCubit extends Cubit<EntitlementState> {
 
   /// Jeda minimum antar-refresh saat app kembali ke depan.
   ///
-  /// `resumed` bisa terjadi puluhan kali sehari (pindah aplikasi, buka
-  /// notifikasi). Tanpa jeda ini, "cache-first" tidak ada artinya karena
-  /// setiap perpindahan memicu request.
-  static const Duration resumeRefreshInterval = Duration(minutes: 15);
+  /// Cukup pendek supaya perpanjangan otomatis atau refund terlihat pada
+  /// resume berikutnya, cukup panjang untuk menahan `resumed` beruntun (pindah
+  /// aplikasi, buka notifikasi) agar tidak menjadi badai request.
+  static const Duration resumeRefreshInterval = Duration(seconds: 30);
 
   /// Kapan terakhir kali server **dicoba** dihubungi pada sesi cubit ini.
   ///
@@ -49,15 +48,17 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// supaya `resumed` tidak menjadi badai request.
   DateTime? _lastFetchAttemptAt;
 
+  /// Permintaan refresh yang sedang berjalan (start/refreshIfStale/refreshNow
+  /// berbagi satu pipeline).
+  Future<void>? _inFlight;
+
   /// Panggilan [start] yang masih berjalan.
   ///
   /// Splash, listener login, dan gerbang promo bisa memulainya hampir
   /// bersamaan. Satu request sudah cukup: panggilan berikutnya menumpang pada
   /// future yang sama, lalu field ini dikosongkan supaya `start` berikutnya
   /// (mis. setelah ganti akun) tetap memuat ulang.
-  /// Permintaan refresh yang sedang berjalan (start/refreshIfStale/refreshNow
-  /// berbagi satu pipeline).
-  Future<void>? _inFlight;
+  Future<void>? _startInFlight;
 
   /// Nomor urut permintaan. Hasil dengan nomor lebih lama dibuang, sehingga
   /// respons lambat (mis. berisi Free sebelum pembelian) tidak bisa menimpa
@@ -81,22 +82,40 @@ class EntitlementCubit extends Cubit<EntitlementState> {
 
   /// Menyiapkan status pengguna yang sedang login (login / cold start).
   ///
-  /// Seluruh aturan cache-versus-server ada di [ResolveEntitlementUseCase]:
-  /// cache akun lain dibuang, cache segar dipakai apa adanya tanpa memanggil
-  /// server, dan cache basi atau kosong memicu permintaan ke server. Cubit
-  /// hanya menampilkan hasilnya.
+  /// Cache pengguna ditampilkan lebih dulu supaya layar tidak berkedip Gratis,
+  /// lalu server selalu ditanya: status Pro bisa berubah tanpa aksi pengguna.
   Future<void> start({required String language}) =>
-      _refresh(language: language);
+      _startInFlight ??= _start(language: language)
+          .whenComplete(() => _startInFlight = null);
+
+  Future<void> _start({required String language}) async {
+    final userId = await _currentUserId();
+    if (userId == null) return;
+
+    if (state.entitlementOrNull == null && _lastConfirmed == null) {
+      final cached = await _resolveEntitlement.readCached(userId);
+      if (!isClosed && cached != null) {
+        emit(
+          EntitlementFromCache(
+            cached.entitlement,
+            freshUntil: cached.freshUntil,
+          ),
+        );
+      }
+    }
+
+    await _refresh(language: language, force: true);
+  }
 
   /// Menyegarkan status saat app kembali ke depan.
   ///
   /// Bila server baru saja ditanya dalam [resumeRefreshInterval], tidak ada yang
   /// dikerjakan — perpindahan aplikasi tidak boleh menjadi request berulang.
-  /// Selain itu penyelesaian cache-versus-server diserahkan ke use case, yang
-  /// menjawab dari cache selama TTL-nya masih berlaku.
+  /// Selain itu server selalu ditanya (`force`): cache yang masih "segar" tidak
+  /// boleh menahan status Pro dari perpanjangan otomatis atau refund.
   Future<void> refreshIfStale({required String language}) async {
     if (!_resumeCheckDue()) return;
-    await _refresh(language: language);
+    await _refresh(language: language, force: true);
   }
 
   /// Sinkronisasi paksa, mengabaikan TTL cache.

@@ -108,7 +108,7 @@ EntitlementCubit _buildCubit(_FakeRepository repository, AuthRepository auth) {
 
 void main() {
   group('EntitlementCubit.start', () {
-    test('a fresh cache is the final answer, no server call', () async {
+    test('a fresh cache is painted first, then the server confirms', () async {
       final repository = _FakeRepository(entitlement: _proEntitlement);
       await repository.cacheEntitlements('user-1', _proEntitlement);
 
@@ -116,15 +116,21 @@ void main() {
         repository,
         _FakeAuthRepository(_user('user-1')),
       );
+      final seen = <EntitlementState>[];
+      final sub = cubit.stream.listen(seen.add);
+
       await cubit.start(language: 'id');
 
       expect(cubit.state, isA<EntitlementLoaded>());
       expect(cubit.current.isPro, true);
       expect(
         repository.getEntitlementsCalls,
-        0,
-        reason: 'selama cache masih dalam TTL, server tidak dipanggil',
+        1,
+        reason: 'cache hanya untuk paint pertama, server tetap dikonfirmasi',
       );
+      expect(seen.whereType<EntitlementFromCache>(), isNotEmpty);
+
+      await sub.cancel();
       await cubit.close();
     });
 
@@ -156,12 +162,10 @@ void main() {
 
       await cubit.start(language: 'id');
 
-      // Cache basi tidak lagi ditampilkan lebih dulu: use case langsung
-      // menanyakan server, sehingga UI tidak sempat berkedip nilai lama.
       expect(cubit.state, isA<EntitlementLoaded>());
       expect(cubit.current.isPro, false, reason: 'server tetap menang');
       expect(repository.getEntitlementsCalls, callsBefore + 1);
-      expect(seen.whereType<EntitlementFromCache>(), isEmpty);
+      expect(seen.whereType<EntitlementFromCache>(), isNotEmpty);
 
       await sub.cancel();
       await cubit.close();
@@ -249,8 +253,8 @@ void main() {
       expect(second.state, isA<EntitlementLoaded>());
       expect(
         repository.getEntitlementsCalls,
-        callsAfterFirst,
-        reason: 'cache masih segar, server tidak boleh dipanggil',
+        callsAfterFirst + 1,
+        reason: 'cubit baru tetap mengonfirmasi ke server setelah paint cache',
       );
       await second.close();
     });
@@ -314,7 +318,7 @@ void main() {
     });
 
     test(
-      'never calls the server while the cache is fresh, even after reset',
+      'a resume always reaches the server once the throttle is reset',
       () async {
         final repository = _FakeRepository(entitlement: _proEntitlement);
         final cubit = _buildCubit(
@@ -325,12 +329,12 @@ void main() {
         await cubit.start(language: 'id');
         final calls = repository.getEntitlementsCalls;
 
-        // Cache masih dalam TTL: jeda antar-refresh tidak relevan, karena
-        // cache segar memang jawaban final sampai kedaluwarsa.
+        // Cache segar tidak lagi menjadi jawaban final: resume mustahil
+        // melewatkan perpanjangan otomatis atau refund.
         cubit.resetFetchThrottle();
         await cubit.refreshIfStale(language: 'id');
 
-        expect(repository.getEntitlementsCalls, calls);
+        expect(repository.getEntitlementsCalls, calls + 1);
         await cubit.close();
       },
     );
@@ -525,7 +529,7 @@ void main() {
   });
 
   group('jaminan inti cache', () {
-    test('TTL: cache segar tidak memanggil server sama sekali', () async {
+    test('TTL tidak lagi menahan konfirmasi server saat resume', () async {
       final repository = _FakeRepository(entitlement: _proEntitlement);
       final cubit = _buildCubit(
         repository,
@@ -536,7 +540,7 @@ void main() {
       final calls = repository.getEntitlementsCalls;
 
       // Buka-tutup app berkali-kali. Jeda throttle dilupakan setiap kali supaya
-      // yang benar-benar diuji adalah TTL cache, bukan jeda 15 menit.
+      // hasilnya hanya ditentukan oleh jalur refresh, bukan jeda 30 detik.
       for (var i = 0; i < 5; i++) {
         cubit.resetFetchThrottle();
         await cubit.refreshIfStale(language: 'id');
@@ -544,8 +548,8 @@ void main() {
 
       expect(
         repository.getEntitlementsCalls,
-        calls,
-        reason: 'cache masih dalam TTL, jadi server tidak boleh ditanya',
+        calls + 5,
+        reason: 'setiap resume harus mengonfirmasi status ke server',
       );
       expect(cubit.current.isPro, true);
       expect(cubit.state, isA<EntitlementLoaded>());
