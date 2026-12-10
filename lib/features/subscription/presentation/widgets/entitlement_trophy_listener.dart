@@ -31,11 +31,33 @@ class EntitlementTrophyListener extends StatefulWidget {
 
 class _EntitlementTrophyListenerState extends State<EntitlementTrophyListener> {
   late final AcknowledgeEntitlementTrophiesUseCase _acknowledgeUseCase;
+  StreamSubscription<List<String>>? _codesSubscription;
+  Object? _watchedCubit;
 
   @override
   void initState() {
     super.initState();
     _acknowledgeUseCase = getIt<AcknowledgeEntitlementTrophiesUseCase>();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final cubit = context.read<EntitlementCubit>();
+    if (identical(_watchedCubit, cubit)) return;
+    _watchedCubit = cubit;
+    _codesSubscription?.cancel();
+    // Kode dari jalur verify dikirim lewat stream ini, di luar state
+    // entitlement, supaya cache/stale tidak naik derajat menjadi Loaded.
+    _codesSubscription = cubit.newlyUnlockedCodes.listen(
+      (codes) => unawaited(_presentCodes(codes)),
+    );
+  }
+
+  @override
+  void dispose() {
+    _codesSubscription?.cancel();
+    super.dispose();
   }
 
   @override
@@ -50,18 +72,30 @@ class _EntitlementTrophyListenerState extends State<EntitlementTrophyListener> {
 
   Future<void> _present(EntitlementState state) async {
     if (!mounted) return;
-
-    // Context di akar aplikasi berada di atas Navigator, jadi overlay harus
-    // dipasang lewat context milik Navigator itu sendiri.
-    final overlayContext = navigatorKey.currentState?.overlay?.context;
-    if (overlayContext == null) return;
-
     await handleEntitlementTrophyState(
       isAuthenticated: context.read<AuthBloc>().state is Authenticated,
       state: state,
-      present: (codes) => ProTrophyPresenter.present(overlayContext, codes),
+      present: _presentWithOverlay,
       acknowledge: _acknowledge,
     );
+  }
+
+  Future<void> _presentCodes(List<String> codes) async {
+    if (!mounted) return;
+    await handleEntitlementTrophyCodes(
+      isAuthenticated: context.read<AuthBloc>().state is Authenticated,
+      codes: codes,
+      present: _presentWithOverlay,
+      acknowledge: _acknowledge,
+    );
+  }
+
+  Future<bool> _presentWithOverlay(List<String> codes) async {
+    // Context di akar aplikasi berada di atas Navigator, jadi overlay harus
+    // dipasang lewat context milik Navigator itu sendiri.
+    final overlayContext = navigatorKey.currentState?.overlay?.context;
+    if (overlayContext == null) return false;
+    return ProTrophyPresenter.present(overlayContext, codes);
   }
 
   /// Ack bersifat fire-and-forget: kegagalan cukup dicatat, kode tetap
@@ -106,9 +140,23 @@ Future<void> handleEntitlementTrophyState({
   required Future<bool> Function(List<String> codes) present,
   required Future<void> Function(List<String> codes) acknowledge,
 }) async {
-  if (!isAuthenticated) return;
+  await handleEntitlementTrophyCodes(
+    isAuthenticated: isAuthenticated,
+    codes: state.newlyUnlockedOrEmpty,
+    present: present,
+    acknowledge: acknowledge,
+  );
+}
 
-  final codes = state.newlyUnlockedOrEmpty;
+/// Varian berbasis daftar kode, dipakai jalur verify (stream cubit).
+@visibleForTesting
+Future<void> handleEntitlementTrophyCodes({
+  required bool isAuthenticated,
+  required List<String> codes,
+  required Future<bool> Function(List<String> codes) present,
+  required Future<void> Function(List<String> codes) acknowledge,
+}) async {
+  if (!isAuthenticated) return;
   if (codes.isEmpty) return;
 
   final shown = await present(codes);

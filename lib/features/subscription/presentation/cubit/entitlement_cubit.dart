@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
@@ -65,6 +67,17 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// hasil terbaru (Pro sesudah verifikasi).
   int _requestSeq = 0;
 
+  /// Kode lencana baru yang perlu ditampilkan, di luar state entitlement.
+  ///
+  /// Sengaja bukan field state: menambahkan kode tidak boleh menaikkan derajat
+  /// state (cache/stale tetap cache/stale) karena cache hanya untuk paint dan
+  /// server tetap penentu konfirmasi.
+  final StreamController<List<String>> _newlyUnlockedController =
+      StreamController<List<String>>.broadcast();
+
+  Stream<List<String>> get newlyUnlockedCodes =>
+      _newlyUnlockedController.stream;
+
   /// Entitlement terakhir yang dikonfirmasi. Dipakai sebagai lantai: tier Pro
   /// tidak diturunkan oleh kegagalan request atau respons lama; hanya
   /// revoked/expired eksplisit dari server yang boleh menurunkannya.
@@ -126,6 +139,26 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// pernah berbicara langsung ke repository.
   Future<void> refreshNow({required String language}) =>
       _refresh(language: language, force: true);
+
+  /// Menitipkan kode lencana yang baru terbuka ke satu jalur tampil di akar
+  /// aplikasi (`EntitlementTrophyListener`), yang menampilkan lalu meng-ack
+  /// setelah carousel ditutup.
+  ///
+  /// Verifikasi pembelian dan reconciler tidak boleh menampilkan overlay
+  /// sendiri: bila mereka melakukannya, listener akar tidak pernah mengirim ack
+  /// dan lencana muncul lagi pada sesi berikutnya. Entitlement yang dibawa
+  /// adalah nilai yang sudah dikonfirmasi ([current]), bukan Pro karangan;
+  /// status sebenarnya tetap menunggu jawaban server.
+  void publishNewlyUnlocked(List<String> codes) {
+    if (codes.isEmpty || isClosed) return;
+    _newlyUnlockedController.add(codes);
+  }
+
+  @override
+  Future<void> close() {
+    _newlyUnlockedController.close();
+    return super.close();
+  }
 
   /// Satu pipeline untuk semua refresh.
   ///
