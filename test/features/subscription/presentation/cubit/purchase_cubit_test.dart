@@ -1,16 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
+import 'package:qurafy_app/core/storage/qurafy_preference_store.dart';
+import 'package:qurafy_app/features/auth/domain/usecases/get_current_user_use_case.dart';
 import 'package:qurafy_app/features/subscription/data/datasources/billing_service.dart';
-import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
+import 'package:qurafy_app/features/subscription/data/datasources/verified_purchase_token_store.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/billing_product.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/billing_purchase.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
 import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/verify_purchase_use_case.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_state.dart';
+import 'package:qurafy_app/features/subscription/presentation/purchase_reconciler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/entitlement_test_helpers.dart';
 import '../../helpers/fake_billing_service.dart';
 
 class MockSubscriptionRepository extends Mock
@@ -28,16 +34,19 @@ BillingPurchase _purchase(
   BillingPurchaseStatus status, {
   String token = 'token-1',
   String? purchaseId = 'order-1',
+  String? transactionDate,
 }) => BillingPurchase(
   productId: _productId,
   status: status,
   purchaseToken: token,
   purchaseId: purchaseId,
+  transactionDate: transactionDate,
 );
 
 void main() {
   late FakeBillingService billing;
   late MockSubscriptionRepository repository;
+  late PurchaseReconciler reconciler;
   late PurchaseCubit cubit;
 
   void stubVerifySuccess() {
@@ -56,14 +65,25 @@ void main() {
   }
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
     billing = FakeBillingService()..products = const [_product];
     repository = MockSubscriptionRepository();
-    cubit = PurchaseCubit(billing, VerifyPurchaseUseCase(repository));
+    reconciler = PurchaseReconciler(
+      billing,
+      VerifyPurchaseUseCase(repository),
+      VerifiedPurchaseTokenStore(QurafyPreferenceStore(prefs)),
+      GetCurrentUserUseCase(FakeAuthRepository(user: testUser('user-1'))),
+      coalesceWindow: Duration.zero,
+    );
+    await reconciler.start(applyEntitlement: (_) async {});
+    cubit = PurchaseCubit(billing, reconciler);
     await cubit.loadProducts(const [_productId]);
   });
 
   tearDown(() async {
     await cubit.close();
+    await reconciler.dispose();
     await billing.dispose();
   });
 
@@ -88,12 +108,14 @@ void main() {
     );
   });
 
-  test('verifies a purchased event with token and order id', () async {
+  test('verifies a purchased event once even with the page open', () async {
     stubVerifySuccess();
 
     billing.emit(_purchase(BillingPurchaseStatus.purchased));
     await pumpEventQueue();
 
+    // Reconciler dan cubit sama-sama mendengar stream; hanya reconciler
+    // yang boleh menembak verify.
     verify(
       () => repository.verifyPurchase(
         productId: _productId,
@@ -132,10 +154,10 @@ void main() {
     stubVerifySuccess();
     billing.restoredPurchases = [_purchase(BillingPurchaseStatus.restored)];
 
+    final restoreCallsBefore = billing.restoreCalls;
     await cubit.restore();
-    await pumpEventQueue();
 
-    expect(billing.restoreCalls, 1);
+    expect(billing.restoreCalls, restoreCallsBefore + 1);
     verify(
       () => repository.verifyPurchase(
         productId: _productId,
@@ -204,5 +226,40 @@ void main() {
     await pumpEventQueue();
 
     expect(cubit.state.status, PurchaseStatus.error);
+  });
+
+  test('page open does not add a verify for an old and new token', () async {
+    stubVerifySuccess();
+
+    billing.emit(
+      _purchase(
+        BillingPurchaseStatus.restored,
+        token: 'token-old',
+        transactionDate: '1000',
+      ),
+    );
+    billing.emit(
+      _purchase(
+        BillingPurchaseStatus.purchased,
+        token: 'token-new',
+        transactionDate: '2000',
+      ),
+    );
+    await pumpEventQueue();
+
+    verify(
+      () => repository.verifyPurchase(
+        productId: _productId,
+        purchaseToken: 'token-new',
+        transactionId: 'order-1',
+      ),
+    ).called(1);
+    verifyNever(
+      () => repository.verifyPurchase(
+        productId: _productId,
+        purchaseToken: 'token-old',
+        transactionId: 'order-1',
+      ),
+    );
   });
 }

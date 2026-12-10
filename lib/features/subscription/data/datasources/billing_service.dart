@@ -184,6 +184,7 @@ class PlayBillingService implements BillingService {
       },
       purchaseToken: details.verificationData.serverVerificationData,
       purchaseId: details.purchaseID,
+      transactionDate: details.transactionDate,
       errorMessage: details.error?.message,
     );
   }

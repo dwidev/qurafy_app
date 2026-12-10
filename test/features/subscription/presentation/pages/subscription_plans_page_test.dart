@@ -4,6 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/storage/qurafy_preference_store.dart';
+import 'package:qurafy_app/features/auth/domain/usecases/get_current_user_use_case.dart';
+import 'package:qurafy_app/features/subscription/data/datasources/verified_purchase_token_store.dart';
+import 'package:qurafy_app/features/subscription/presentation/purchase_reconciler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
@@ -133,14 +138,23 @@ Future<_FakeRepository> _pump(
   );
   final entitlementCubit = buildEntitlementCubit(repository)
     ..start(language: 'id');
-  final purchaseCubit = PurchaseCubit(
-    billing ?? FakeBillingService(),
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final storeBilling = billing ?? FakeBillingService();
+  final reconciler = PurchaseReconciler(
+    storeBilling,
     VerifyPurchaseUseCase(repository),
+    VerifiedPurchaseTokenStore(QurafyPreferenceStore(prefs)),
+    GetCurrentUserUseCase(FakeAuthRepository(user: testUser('user-1'))),
+    coalesceWindow: Duration.zero,
   );
+  await reconciler.start(applyEntitlement: (_) async {});
+  final purchaseCubit = PurchaseCubit(storeBilling, reconciler);
 
   getIt.registerFactory<SubscriptionPlansCubit>(() => plansCubit);
   getIt.registerFactory<EntitlementCubit>(() => entitlementCubit);
   getIt.registerFactory<PurchaseCubit>(() => purchaseCubit);
+  addTearDown(reconciler.dispose);
   addTearDown(() {
     if (getIt.isRegistered<SubscriptionPlansCubit>()) {
       getIt.unregister<SubscriptionPlansCubit>();

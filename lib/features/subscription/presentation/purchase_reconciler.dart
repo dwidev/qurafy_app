@@ -1,9 +1,9 @@
-import 'package:flutter/foundation.dart';
-
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../core/network/error/exceptions.dart';
 import '../../../core/usecase/usecase.dart';
 import '../../auth/domain/usecases/get_current_user_use_case.dart';
 import '../data/datasources/billing_service.dart';
@@ -15,7 +15,38 @@ import '../domain/usecases/verify_purchase_use_case.dart';
 /// Menerapkan entitlement hasil verifikasi pembelian tanpa GET tambahan.
 typedef ApplyEntitlement = Future<void> Function(Entitlement entitlement);
 
+/// Sumber waktu, bisa diganti test.
+typedef NowProvider = DateTime Function();
+
+/// Hasil satu pembelian yang diproses [PurchaseReconciler], untuk UI.
+///
+/// `skipped` berarti token sudah pernah terverifikasi (atau sudah tidak aktif),
+/// jadi tidak ada request; UI cukup menutup alur tanpa menerapkan apa pun.
+class PurchaseVerificationEvent {
+  final String productId;
+  final String purchaseToken;
+  final Entitlement? entitlement;
+  final List<String> newlyUnlocked;
+  final String? errorMessage;
+
+  const PurchaseVerificationEvent({
+    required this.productId,
+    required this.purchaseToken,
+    this.entitlement,
+    this.newlyUnlocked = const [],
+    this.errorMessage,
+  });
+
+  bool get isVerified => entitlement != null;
+  bool get isFailed => errorMessage != null;
+  bool get isSkipped => entitlement == null && errorMessage == null;
+}
+
 /// Penjaga pembelian di level aplikasi, hidup selama sesi login.
+///
+/// Ini **satu-satunya** pemilik verifikasi: `PurchaseCubit` hanya menampilkan
+/// status dan hasil dari [verificationResults]. Tanpa satu pemilik, event toko
+/// yang sama bisa diverifikasi oleh beberapa listener (stream-nya broadcast).
 ///
 /// `PurchaseCubit` hanya ada selama halaman paket/kelola terbuka. Tanpa
 /// penjaga ini, pembelian yang selesai setelah halaman ditutup tidak pernah
@@ -32,6 +63,11 @@ class PurchaseReconciler {
   final VerifiedPurchaseTokenStore _tokenStore;
   final GetCurrentUserUseCase _getCurrentUser;
 
+  /// Jendela pengumpulan event sebelum memilih pembelian terbaru per produk.
+  /// Toko bisa mengirim beberapa entri (token lama + baru) dalam satu batch.
+  final Duration coalesceWindow;
+  final NowProvider clock;
+
   StreamSubscription<BillingPurchase>? _updates;
   ApplyEntitlement? _applyEntitlement;
 
@@ -39,38 +75,71 @@ class PurchaseReconciler {
   /// pemakaian yang tidak ingin menampilkan overlay (mis. test).
   ValueChanged<List<String>>? onNewlyUnlocked;
 
+  final StreamController<PurchaseVerificationEvent> _results =
+      StreamController<PurchaseVerificationEvent>.broadcast();
+
+  /// Hasil tiap pembelian yang diproses. Satu-satunya sumber untuk UI.
+  Stream<PurchaseVerificationEvent> get verificationResults => _results.stream;
+
   /// Token yang verifikasinya masih berjalan. Event ganda (stream + restore)
   /// untuk token yang sama tidak boleh menembak server dua kali.
   final Set<String> _inFlight = {};
 
   /// Token yang sudah diverifikasi pada sesi ini (dan, bila ada, yang tersimpan
   /// dari sesi sebelumnya untuk pengguna yang sama).
-  final Set<String> _verified = {};
+  final Set<String> _verifiedTokens = {};
+
+  /// Kunci `productId|token|transactionDate` yang sudah diverifikasi.
+  final Set<String> _verifiedKeys = {};
+
+  /// Pembelian terbaru yang menunggu jendela pengumpulan per produk.
+  final Map<String, BillingPurchase> _staged = {};
+
+  /// Waktu transaksi terbaru yang sudah diproses per produk. Entri yang lebih
+  /// lama dari ini tidak diverifikasi (mis. langganan uji yang sudah renewal).
+  final Map<String, int> _latestStamp = {};
+
   final Set<Future<void>> _pending = {};
 
-  /// Pemilik isi [_verified]; ganti akun memuat daftar pengguna baru.
+  /// Pemilik isi [_verifiedTokens]; ganti akun memuat daftar pengguna baru.
   String? _userId;
 
   bool _started = false;
   bool _reconciling = false;
+  Future<void>? _starting;
+  Timer? _flushTimer;
+  DateTime? _lastReconcileAt;
+
+  /// Jarak minimal antar rekonsiliasi saat app kembali ke depan. Start dan
+  /// resume yang beruntun tidak boleh memicu restore dua kali.
+  static const resumeRefreshInterval = Duration(seconds: 30);
 
   PurchaseReconciler(
     this._billing,
     this._verifyPurchase,
     this._tokenStore,
-    this._getCurrentUser,
-  );
+    this._getCurrentUser, {
+    @ignoreParam this.coalesceWindow = const Duration(milliseconds: 300),
+    @ignoreParam NowProvider? clock,
+  }) : clock = clock ?? DateTime.now;
 
   bool get isStarted => _started;
 
   /// Mulai mendengarkan toko dan langsung rekonsiliasi pembelian tertunda.
+  ///
+  /// Aman dipanggil berkali-kali: pemanggil berikutnya menunggu proses start
+  /// yang sedang berjalan, bukan memulai rekonsiliasi baru.
   Future<void> start({
     required ApplyEntitlement applyEntitlement,
     ValueChanged<List<String>>? onNewlyUnlocked,
-  }) async {
+  }) {
     _applyEntitlement = applyEntitlement;
     this.onNewlyUnlocked = onNewlyUnlocked;
+    if (_started) return Future.value();
+    return _starting ??= _startOnce().whenComplete(() => _starting = null);
+  }
 
+  Future<void> _startOnce() async {
     await _loadVerifiedTokens();
     if (_started) return;
 
@@ -87,8 +156,15 @@ class PurchaseReconciler {
   }
 
   /// App kembali ke depan: cocokkan lagi pembelian yang belum terverifikasi.
+  ///
+  /// Dibatasi [resumeRefreshInterval] supaya start yang langsung disusul
+  /// resume tidak memicu restore kedua.
   Future<void> onResume() async {
     if (!_started) return;
+    final last = _lastReconcileAt;
+    if (last != null && clock().difference(last) < resumeRefreshInterval) {
+      return;
+    }
     await _reconcile();
   }
 
@@ -97,13 +173,26 @@ class PurchaseReconciler {
     _started = false;
     _applyEntitlement = null;
     onNewlyUnlocked = null;
-    _verified.clear();
+    _flushTimer?.cancel();
+    _flushTimer = null;
+    _staged.clear();
+    _latestStamp.clear();
+    _verifiedTokens.clear();
+    _verifiedKeys.clear();
     _userId = null;
+    _lastReconcileAt = null;
     await _updates?.cancel();
     _updates = null;
   }
 
-  /// Isi [_verified] dari penyimpanan milik pengguna yang sedang login.
+  /// Menutup stream hasil. Hanya dipakai test; singleton hidup selama app.
+  @visibleForTesting
+  Future<void> dispose() async {
+    await stop();
+    await _results.close();
+  }
+
+  /// Isi [_verifiedTokens] dari penyimpanan milik pengguna yang sedang login.
   ///
   /// Pengguna berbeda memuat daftarnya sendiri, jadi token akun lama tidak
   /// pernah dipakai untuk melewati verifikasi akun baru.
@@ -113,7 +202,7 @@ class PurchaseReconciler {
     if (userId == null || userId.isEmpty) return;
 
     if (userId == _userId) return;
-    _verified
+    _verifiedTokens
       ..clear()
       ..addAll(_tokenStore.read(userId));
     _userId = userId;
@@ -122,11 +211,12 @@ class PurchaseReconciler {
   Future<void> _reconcile() async {
     if (_reconciling) return;
     _reconciling = true;
+    _lastReconcileAt = clock();
     try {
       await _billing.start();
       await _billing.restorePurchases();
-      // Event `restored` bisa masih berjalan; tunggu agar pemanggil tahu
-      // verifikasi sudah selesai.
+      // Event `restored` sudah terkumpul; jangan tunggu jendela pengumpulan.
+      _flushStaged();
       await Future.wait(_pending.toList());
     } on BillingException {
       // Offline / toko belum siap: ulangi pada resume berikutnya.
@@ -140,14 +230,88 @@ class PurchaseReconciler {
         purchase.status != BillingPurchaseStatus.restored) {
       return;
     }
-    final verification = _verify(purchase);
-    _pending.add(verification);
-    unawaited(verification.whenComplete(() => _pending.remove(verification)));
+
+    final token = purchase.purchaseToken;
+    if (token.isEmpty) {
+      _emit(
+        PurchaseVerificationEvent(
+          productId: purchase.productId,
+          purchaseToken: token,
+          errorMessage: '',
+        ),
+      );
+      return;
+    }
+
+    if (_verifiedTokens.contains(token) ||
+        _verifiedKeys.contains(_keyOf(purchase))) {
+      _emit(
+        PurchaseVerificationEvent(
+          productId: purchase.productId,
+          purchaseToken: token,
+        ),
+      );
+      return;
+    }
+
+    final stamp = _stampOf(purchase);
+    final latest = _latestStamp[purchase.productId];
+    if (latest != null && stamp < latest) {
+      // Lebih lama dari pembelian yang sudah diproses: bukan yang aktif.
+      _emit(
+        PurchaseVerificationEvent(
+          productId: purchase.productId,
+          purchaseToken: token,
+        ),
+      );
+      return;
+    }
+    _latestStamp[purchase.productId] = stamp;
+
+    final staged = _staged[purchase.productId];
+    if (staged != null && _stampOf(staged) > stamp) return;
+    if (staged != null) {
+      // Digantikan yang lebih baru: beri tahu UI supaya tidak menunggu.
+      _emit(
+        PurchaseVerificationEvent(
+          productId: staged.productId,
+          purchaseToken: staged.purchaseToken,
+        ),
+      );
+    }
+    _staged[purchase.productId] = purchase;
+    _scheduleFlush();
+  }
+
+  void _scheduleFlush() {
+    _flushTimer ??= Timer(coalesceWindow, _flushStaged);
+  }
+
+  void _flushStaged() {
+    _flushTimer?.cancel();
+    _flushTimer = null;
+    final purchases = _staged.values.toList();
+    _staged.clear();
+    for (final purchase in purchases) {
+      final verification = _verify(purchase);
+      _pending.add(verification);
+      unawaited(verification.whenComplete(() => _pending.remove(verification)));
+    }
   }
 
   Future<void> _verify(BillingPurchase purchase) async {
     final token = purchase.purchaseToken;
-    if (token.isEmpty || _verified.contains(token)) return;
+    final key = _keyOf(purchase);
+
+    if (_verifiedTokens.contains(token) || _verifiedKeys.contains(key)) {
+      _emit(
+        PurchaseVerificationEvent(
+          productId: purchase.productId,
+          purchaseToken: token,
+        ),
+      );
+      return;
+    }
     if (!_inFlight.add(token)) return;
 
     try {
@@ -159,17 +323,57 @@ class PurchaseReconciler {
         ),
       );
       final verified = result.fold((_) => null, (value) => value);
-      if (verified == null) return;
+      if (verified == null) {
+        _emit(
+          PurchaseVerificationEvent(
+            productId: purchase.productId,
+            purchaseToken: token,
+            errorMessage: result.fold((failure) => failure.message, (_) => ''),
+          ),
+        );
+        return;
+      }
 
-      _verified.add(token);
+      _verifiedTokens.add(token);
+      _verifiedKeys.add(key);
       final userId = _userId;
       if (userId != null) await _tokenStore.add(userId, token);
-      if (verified.newlyUnlocked.isNotEmpty) {
-        onNewlyUnlocked?.call(verified.newlyUnlocked);
+      final codes = verified.newlyUnlocked;
+      if (codes.isNotEmpty) {
+        onNewlyUnlocked?.call(codes);
       }
       await _applyEntitlement?.call(verified.entitlement);
+      _emit(
+        PurchaseVerificationEvent(
+          productId: purchase.productId,
+          purchaseToken: token,
+          entitlement: verified.entitlement,
+          newlyUnlocked: codes,
+        ),
+      );
+    } catch (error) {
+      // Jaringan/ServerException: token tidak ditandai, fetch berikutnya coba lagi.
+      _emit(
+        PurchaseVerificationEvent(
+          productId: purchase.productId,
+          purchaseToken: token,
+          errorMessage: error is ServerException ? error.message : null,
+        ),
+      );
     } finally {
       _inFlight.remove(token);
     }
   }
+
+  void _emit(PurchaseVerificationEvent event) {
+    if (_results.isClosed) return;
+    _results.add(event);
+  }
+
+  String _keyOf(BillingPurchase purchase) =>
+      '${purchase.productId}|${purchase.purchaseToken}|'
+      '${purchase.transactionDate ?? ''}';
+
+  int _stampOf(BillingPurchase purchase) =>
+      int.tryParse(purchase.transactionDate ?? '') ?? 0;
 }

@@ -1742,12 +1742,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i796.RejectGroupInvitationUseCase>(),
       ),
     );
-    gh.factory<_i833.PurchaseCubit>(
-      () => _i833.PurchaseCubit(
-        gh<_i9.BillingService>(),
-        gh<_i278.VerifyPurchaseUseCase>(),
-      ),
-    );
     gh.factory<_i17.MushafPageCubit>(
       () => _i17.MushafPageCubit(
         gh<_i951.GetMushafPageUseCase>(),
@@ -1830,6 +1824,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i74.GetCalendarDayUseCase>(
       () => _i74.GetCalendarDayUseCase(gh<_i740.CalendarRepository>()),
+    );
+    gh.factory<_i833.PurchaseCubit>(
+      () => _i833.PurchaseCubit(
+        gh<_i9.BillingService>(),
+        gh<_i533.PurchaseReconciler>(),
+      ),
     );
     gh.factory<_i202.HomeBloc>(
       () => _i202.HomeBloc(

@@ -19,6 +19,11 @@ class BillingPurchase extends Equatable {
   /// `PurchaseDetails.purchaseID` — order id Play (opsional untuk server).
   final String? purchaseId;
 
+  /// `PurchaseDetails.transactionDate` — waktu transaksi dalam milidetik
+  /// (string dari plugin, bisa null). Dipakai untuk memilih pembelian terbaru
+  /// per produk; tidak dikirim ke server.
+  final String? transactionDate;
+
   final String? errorMessage;
 
   const BillingPurchase({
@@ -26,6 +31,7 @@ class BillingPurchase extends Equatable {
     required this.status,
     required this.purchaseToken,
     this.purchaseId,
+    this.transactionDate,
     this.errorMessage,
   });
 
@@ -35,6 +41,7 @@ class BillingPurchase extends Equatable {
     status,
     purchaseToken,
     purchaseId,
+    transactionDate,
     errorMessage,
   ];
 }
