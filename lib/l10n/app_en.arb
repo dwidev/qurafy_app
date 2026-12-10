@@ -2668,7 +2668,7 @@
   "@subStoreUnavailable": {
     "description": "Shown when the plan has no store SKU or store products could not be loaded."
   },
-  "subRedeemComingSoon": "Code \"{code}\" redemption in the app is coming soon. Account status will be rechecked.",
+  "subRedeemComingSoon": "Code \"{code}\" redemption in the app is coming soon.",
   "@subRedeemComingSoon": {
     "placeholders": {
       "code": {
