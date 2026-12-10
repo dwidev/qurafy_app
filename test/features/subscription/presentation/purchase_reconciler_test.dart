@@ -214,72 +214,78 @@ void main() {
   });
 
   group('token persistence', () {
-    test('a verified token survives a restart and is not re-verified', () async {
-      stubVerifySuccess();
-      final first = newReconciler();
-      await start(first);
+    test(
+      'a verified token survives a restart and is not re-verified',
+      () async {
+        stubVerifySuccess();
+        final first = newReconciler();
+        await start(first);
 
-      billing.emit(_purchase());
-      await pumpEventQueue();
-      expect(prefs.getStringList('verified_purchase_tokens_user-1'), [
-        'token-1',
-      ]);
+        billing.emit(_purchase());
+        await pumpEventQueue();
+        expect(prefs.getStringList('verified_purchase_tokens_user-1'), [
+          'token-1',
+        ]);
 
-      await first.stop();
-      clearInteractions(repository);
+        await first.stop();
+        clearInteractions(repository);
 
-      // "Restart": instance baru, sesi sama, toko masih memulihkan token yang
-      // sama. Verifikasi dilewati sepenuhnya; tidak ada POST.
-      billing.restoredPurchases = [
-        _purchase(status: BillingPurchaseStatus.restored),
-      ];
-      await start(newReconciler());
-      await pumpEventQueue();
+        // "Restart": instance baru, sesi sama, toko masih memulihkan token yang
+        // sama. Verifikasi dilewati sepenuhnya; tidak ada POST.
+        billing.restoredPurchases = [
+          _purchase(status: BillingPurchaseStatus.restored),
+        ];
+        await start(newReconciler());
+        await pumpEventQueue();
 
-      verifyNever(
-        () => repository.verifyPurchase(
-          productId: any(named: 'productId'),
-          purchaseToken: any(named: 'purchaseToken'),
-          transactionId: any(named: 'transactionId'),
-        ),
-      );
-      expect(gets, 0);
-    });
+        verifyNever(
+          () => repository.verifyPurchase(
+            productId: any(named: 'productId'),
+            purchaseToken: any(named: 'purchaseToken'),
+            transactionId: any(named: 'transactionId'),
+          ),
+        );
+        expect(gets, 0);
+      },
+    );
 
-    test('a new token verifies once, then identical restore is skipped', () async {
-      stubVerifySuccess();
-      final reconciler = newReconciler();
-      await start(reconciler);
+    test(
+      'a new token verifies once, then identical restore is skipped',
+      () async {
+        stubVerifySuccess();
+        final reconciler = newReconciler();
+        await start(reconciler);
 
-      billing.emit(_purchase(token: 'token-2'));
-      await pumpEventQueue();
-      billing.emit(_purchase(token: 'token-2'));
-      await pumpEventQueue();
+        billing.emit(_purchase(token: 'token-2'));
+        await pumpEventQueue();
+        billing.emit(_purchase(token: 'token-2'));
+        await pumpEventQueue();
 
-      verify(
-        () => repository.verifyPurchase(
-          productId: _productId,
-          purchaseToken: 'token-2',
-          transactionId: 'order-1',
-        ),
-      ).called(1);
+        verify(
+          () => repository.verifyPurchase(
+            productId: _productId,
+            purchaseToken: 'token-2',
+            transactionId: 'order-1',
+          ),
+        ).called(1);
 
-      await reconciler.stop();
-      clearInteractions(repository);
-      billing.restoredPurchases = [
-        _purchase(status: BillingPurchaseStatus.restored, token: 'token-2'),
-      ];
-      await start(newReconciler());
-      await pumpEventQueue();
+        await reconciler.stop();
+        clearInteractions(repository);
+        billing.restoredPurchases = [
+          _purchase(status: BillingPurchaseStatus.restored, token: 'token-2'),
+        ];
+        await start(newReconciler());
+        await pumpEventQueue();
 
-      verifyNever(
-        () => repository.verifyPurchase(
-          productId: any(named: 'productId'),
-          purchaseToken: any(named: 'purchaseToken'),
-          transactionId: any(named: 'transactionId'),
-        ),
-      );
-    });
+        verifyNever(
+          () => repository.verifyPurchase(
+            productId: any(named: 'productId'),
+            purchaseToken: any(named: 'purchaseToken'),
+            transactionId: any(named: 'transactionId'),
+          ),
+        );
+      },
+    );
 
     test('failed verify does not persist the token', () async {
       when(

@@ -145,8 +145,16 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// Response verify adalah pernyataan server yang baru, jadi aman menjadi
   /// [EntitlementLoaded] tanpa GET susulan. Jeda resume tidak disentuh: GET
   /// saat app kembali ke depan tetap sumber kebenaran perubahan di luar app.
-  void applyVerifiedEntitlement(Entitlement entitlement) {
+  Future<void> applyVerifiedEntitlement(Entitlement entitlement) async {
+    final userId = await _currentUserId();
     if (isClosed) return;
+
+    // Ganti akun tanpa clear(): lantai Pro akun lama tidak boleh terbawa.
+    if (userId != null && _lastUserId != null && _lastUserId != userId) {
+      _lastConfirmed = null;
+    }
+    _lastUserId = userId ?? _lastUserId;
+
     _lastConfirmed = entitlement;
     emit(EntitlementLoaded(entitlement));
   }

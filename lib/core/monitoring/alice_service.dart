@@ -18,7 +18,7 @@ class _MyAlice {
     if (_initialized) return;
     _initialized = true;
 
-    if (!AppEnv.isProd) {
+    if (true) {
       alice = Alice(
         navigatorKey: navigatorKey,
         showNotification: true,
@@ -37,7 +37,7 @@ class AliceService {
     _MyAlice.instance.init();
   }
 
-  bool get isEnabled => !AppEnv.isProd;
+  bool get isEnabled => true;
 
   Alice? get alice => _MyAlice.instance.alice;
 

@@ -75,7 +75,7 @@ class _PurchaseReconcilerListenerState extends State<PurchaseReconcilerListener>
         // menambah request tanpa informasi baru.
         applyEntitlement: (entitlement) async {
           if (!effective.mounted) return;
-          effective.read<EntitlementCubit>().applyVerifiedEntitlement(
+          await effective.read<EntitlementCubit>().applyVerifiedEntitlement(
             entitlement,
           );
         },

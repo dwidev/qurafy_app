@@ -128,7 +128,11 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
       case PurchaseStatus.success:
         final entitlement = state.entitlement;
         if (entitlement != null) {
-          context.read<EntitlementCubit>().applyVerifiedEntitlement(entitlement);
+          unawaited(
+            context.read<EntitlementCubit>().applyVerifiedEntitlement(
+              entitlement,
+            ),
+          );
         }
         QfSnackBar.success(context, l10n.subSyncSuccess);
         // Lencana ditampilkan (dan di-ack) oleh `EntitlementTrophyListener` di

@@ -763,6 +763,23 @@ void main() {
   });
 
   group('EntitlementCubit.applyVerifiedEntitlement', () {
+    test('lantai Pro akun lama tidak terbawa ke akun lain', () async {
+      final session = _FakeAuthRepository(_user('user-a'));
+      final repository = _FakeRepository(entitlement: _proEntitlement);
+      final cubit = _buildCubit(repository, session);
+
+      await cubit.applyVerifiedEntitlement(_proEntitlement);
+      expect(cubit.state.isPro, isTrue);
+
+      // Akun berganti tanpa logout/clear (mis. sesi diganti paksa).
+      session.user = _user('user-b');
+      await cubit.applyVerifiedEntitlement(Entitlement.free);
+
+      expect(cubit.state.isPro, isFalse);
+      expect(cubit.current.isPro, isFalse);
+      await cubit.close();
+    });
+
     test('a verify response becomes Loaded without another GET', () async {
       final repository = _FakeRepository();
       final cubit = _buildCubit(
@@ -770,7 +787,7 @@ void main() {
         _FakeAuthRepository(_user('user-1')),
       );
 
-      cubit.applyVerifiedEntitlement(_proEntitlement);
+      await cubit.applyVerifiedEntitlement(_proEntitlement);
 
       expect(cubit.state, EntitlementLoaded(_proEntitlement));
       expect(cubit.current, _proEntitlement);
@@ -790,7 +807,7 @@ void main() {
         _FakeAuthRepository(_user('user-1')),
       );
 
-      cubit.applyVerifiedEntitlement(_proEntitlement);
+      await cubit.applyVerifiedEntitlement(_proEntitlement);
       // Server lalu gagal dihubungi: Pro tidak boleh turun ke Gratis.
       repository.serverDown = true;
       await cubit.refreshNow(language: 'id');
