@@ -7,6 +7,7 @@ import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/monitoring/alice_service.dart'
     show navigatorKey;
+import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/pages/manage_subscription_page.dart';
@@ -34,7 +35,14 @@ void main() {
     });
   });
 
-  Future<void> pumpPage(WidgetTester tester) async {
+  Future<void> pumpPage(WidgetTester tester, {Entitlement? entitlement}) async {
+    if (entitlement != null) {
+      entitlementCubit = buildEntitlementCubit(
+        FakeEntitlementRepository(entitlement: entitlement),
+      );
+      await entitlementCubit.start(language: 'id');
+    }
+
     tester.view.physicalSize = const Size(800.0, 1600.0);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -67,6 +75,38 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
   }
+
+  testWidgets('lifetime without expiry shows permanent status, no auto-renew', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      entitlement: const Entitlement(
+        tier: SubscriptionTier.pro,
+        status: SubscriptionStatus.active,
+      ),
+    );
+
+    expect(find.text('Aktif permanen'), findsOneWidget);
+    expect(find.textContaining('Diperpanjang otomatis'), findsNothing);
+    expect(find.textContaining('Berakhir pada'), findsNothing);
+  });
+
+  testWidgets('a time-limited subscription still shows its renewal date', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      entitlement: Entitlement(
+        tier: SubscriptionTier.pro,
+        status: SubscriptionStatus.active,
+        expiresAt: DateTime.utc(2027, 1, 1),
+      ),
+    );
+
+    expect(find.textContaining('Diperpanjang otomatis'), findsOneWidget);
+    expect(find.text('Aktif permanen'), findsNothing);
+  });
 
   testWidgets('submitting a code does not trigger a purchase restore', (
     tester,

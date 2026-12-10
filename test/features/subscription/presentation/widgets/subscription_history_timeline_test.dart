@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
-import 'package:qurafy_app/core/monitoring/alice_service.dart'
-    show navigatorKey;
 import 'package:qurafy_app/features/subscription/domain/entities/subscription_history_entry.dart';
 import 'package:qurafy_app/features/subscription/presentation/widgets/subscription_history_timeline.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
@@ -21,10 +19,8 @@ SubscriptionHistoryEntry _entry({
 
 Widget _wrap(
   AsyncSnapshot<List<SubscriptionHistoryEntry>> snapshot, {
-  Future<bool> Function(Uri)? launch,
   Locale locale = const Locale('en'),
 }) => MaterialApp(
-  navigatorKey: navigatorKey,
   locale: locale,
   supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -33,10 +29,7 @@ Widget _wrap(
     body: SingleChildScrollView(
       child: SizedBox(
         width: 480,
-        child: SubscriptionHistoryTimeline(
-          snapshot: snapshot,
-          launch: launch ?? (_) async => true,
-        ),
+        child: SubscriptionHistoryTimeline(snapshot: snapshot),
       ),
     ),
   ),
@@ -140,43 +133,38 @@ void main() {
     expect(find.textContaining('Rp'), findsNothing);
   });
 
-  testWidgets('play button opens the subscriptions page for this package', (
-    tester,
-  ) async {
-    Uri? opened;
+  testWidgets('maps each known product to its period label', (tester) async {
     await tester.pumpWidget(
       _wrap(
-        AsyncSnapshot.withData(ConnectionState.done, const []),
-        launch: (uri) async {
-          opened = uri;
-          return true;
-        },
+        AsyncSnapshot.withData(ConnectionState.done, [
+          _entry(productId: 'qurafy_pro_monthly'),
+          _entry(productId: 'qurafy_pro_yearly'),
+          _entry(productId: 'qurafy_pro_lifetime'),
+        ]),
       ),
     );
 
-    await tester.tap(find.text('View payment history in Google Play'));
-    await tester.pump();
-
-    expect(opened, isNotNull);
-    expect(opened!.host, 'play.google.com');
-    expect(opened!.path, '/store/account/subscriptions');
-    expect(opened!.queryParameters['package'], 'app.qurafy.quran');
+    expect(find.textContaining('Qurafy Pro · Monthly'), findsOneWidget);
+    expect(find.textContaining('Qurafy Pro · Yearly'), findsOneWidget);
+    expect(find.textContaining('Qurafy Pro · Lifetime'), findsOneWidget);
   });
 
-  testWidgets('a failed launch reports it instead of failing silently', (
+  testWidgets('does not guess a period for empty or unknown products', (
     tester,
   ) async {
     await tester.pumpWidget(
       _wrap(
-        AsyncSnapshot.withData(ConnectionState.done, const []),
-        launch: (_) async => false,
+        AsyncSnapshot.withData(ConnectionState.done, [
+          _entry(productId: ''),
+          _entry(productId: 'qurafy_pro_trial'),
+        ]),
       ),
     );
 
-    await tester.tap(find.text('View payment history in Google Play'));
-    await tester.pump();
-
-    expect(find.text('Something went wrong. Try again.'), findsOneWidget);
+    expect(find.textContaining('Qurafy Pro'), findsNWidgets(2));
+    expect(find.textContaining('Monthly'), findsNothing);
+    expect(find.textContaining('Yearly'), findsNothing);
+    expect(find.textContaining('Lifetime'), findsNothing);
   });
 
   testWidgets('uses the active locale for labels and dates', (tester) async {

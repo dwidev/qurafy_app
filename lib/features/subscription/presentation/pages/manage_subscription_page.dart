@@ -430,7 +430,8 @@ class _ActiveProStatusSurface extends StatelessWidget {
 
     final String cycleText;
     if (expiry == null) {
-      cycleText = l10n.subFoundingMemberForever;
+      // Pembelian lifetime: tidak ada tanggal perpanjangan atau auto-renew.
+      cycleText = l10n.subStatusLifetime;
     } else {
       final dateStr = _EditorialStatusSection._formatLocalizedDate(
         context,
