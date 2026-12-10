@@ -16,8 +16,9 @@ class GetSubscriptionHistoryParams extends Equatable {
 
 /// Riwayat langganan untuk layar Kelola Langganan.
 ///
-/// Server sudah mengirim terbaru lebih dulu; urutan diulang di sini supaya
-/// tampilan tidak bergantung pada satu detail kontrak.
+/// Urutan server dipertahankan: `current` lebih dulu, lalu peristiwa terbaru.
+/// Tidak ada sort tanggal di klien karena `current` memakai tanggal mulai
+/// langganan, sehingga sort akan mendorongnya ke bawah.
 @injectable
 class GetSubscriptionHistoryUseCase
     extends
@@ -31,6 +32,11 @@ class GetSubscriptionHistoryUseCase
     GetSubscriptionHistoryParams params,
   ) async {
     final entries = await _repository.getHistory(limit: params.limit);
-    return [...entries]..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+    // Pengaman bila server mengirim `current` di tengah: pin ke depan tanpa
+    // mengubah urutan relatif entri lain.
+    return [
+      ...entries.where((e) => e.type == SubscriptionHistoryType.current),
+      ...entries.where((e) => e.type != SubscriptionHistoryType.current),
+    ];
   }
 }
