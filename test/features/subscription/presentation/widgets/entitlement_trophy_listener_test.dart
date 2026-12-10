@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
+import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/acknowledge_entitlement_trophies_use_case.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_state.dart';
 import 'package:qurafy_app/features/subscription/presentation/pro_trophy_presenter.dart';
@@ -25,6 +30,27 @@ const _live = EntitlementLoaded(
 /// Menjalankan jalur yang sama dengan [EntitlementTrophyListener] di akar
 /// aplikasi: tampil lewat gerbang presenter asli, lalu ack ke server.
 Future<void> _runRootListener(
+  FakeEntitlementRepository repository,
+  List<String> codes, {
+  ValueChanged<List<String>>? onPresent,
+}) {
+  return handleEntitlementTrophyCodes(
+    isAuthenticated: true,
+    codes: codes,
+    present: (codes) async {
+      if (!ProTrophyPresenter.tryBegin(codes)) return false;
+      onPresent?.call(codes);
+      ProTrophyPresenter.debugSetShowing(false);
+      return true;
+    },
+    acknowledge: (codes) => acknowledgeTrophiesSafely(
+      AcknowledgeEntitlementTrophiesUseCase(repository),
+      codes,
+    ),
+  );
+}
+
+Future<void> _runRootListenerState(
   FakeEntitlementRepository repository,
   EntitlementState state, {
   ValueChanged<List<String>>? onPresent,
@@ -141,7 +167,7 @@ void main() {
 
   group('jalur verifikasi sukses -> listener akar', () {
     test(
-      'kode dipublikasikan ke state lalu di-ack setelah carousel ditutup',
+      'kode dipublikasikan lewat stream lalu di-ack setelah carousel ditutup',
       () async {
         final repository = FakeEntitlementRepository(
           entitlement: proEntitlement,
@@ -150,18 +176,16 @@ void main() {
         addTearDown(cubit.close);
 
         await cubit.start(language: 'id');
+        final firstCodes = cubit.newlyUnlockedCodes.first;
         cubit.publishNewlyUnlocked(['first_pro_member']);
+        final codes = await firstCodes;
+        expect(codes, ['first_pro_member']);
 
+        // State tidak dinaikkan derajatnya hanya karena ada badge.
         expect(cubit.state, isA<EntitlementLoaded>());
-        expect(cubit.state.newlyUnlockedOrEmpty, ['first_pro_member']);
-        expect(cubit.state.isPro, isTrue);
 
         final presented = <List<String>>[];
-        await _runRootListener(
-          repository,
-          cubit.state,
-          onPresent: presented.add,
-        );
+        await _runRootListener(repository, codes, onPresent: presented.add);
 
         expect(presented, [
           ['first_pro_member'],
@@ -180,14 +204,16 @@ void main() {
         addTearDown(cubit.close);
 
         await cubit.start(language: 'id');
+        final emitted = cubit.newlyUnlockedCodes.first;
         cubit.publishNewlyUnlocked(['first_pro_member']);
+        await emitted;
 
         expect(cubit.state.entitlementOrNull, freeEntitlement);
         expect(cubit.state.isPro, isFalse);
       },
     );
 
-    test('daftar kosong tidak mengubah state', () async {
+    test('daftar kosong tidak mengirim stream', () async {
       final repository = FakeEntitlementRepository();
       final cubit = buildEntitlementCubit(repository);
       addTearDown(cubit.close);
@@ -197,6 +223,12 @@ void main() {
       cubit.publishNewlyUnlocked(const []);
 
       expect(identical(cubit.state, before), isTrue);
+      await expectLater(
+        cubit.newlyUnlockedCodes.first.timeout(
+          const Duration(milliseconds: 50),
+        ),
+        throwsA(isA<TimeoutException>()),
+      );
     });
 
     test(
@@ -209,22 +241,18 @@ void main() {
         addTearDown(cubit.close);
 
         await cubit.start(language: 'id');
-        cubit.publishNewlyUnlocked(['first_pro_member']);
         var presented = 0;
-        await _runRootListener(
-          repository,
-          cubit.state,
-          onPresent: (_) => presented++,
-        );
+        await _runRootListener(repository, const [
+          'first_pro_member',
+        ], onPresent: (_) => presented++);
         expect(presented, 1);
         expect(repository.acknowledgedCodes.length, 1);
 
         // Fetch berikutnya masih membawa kode yang sama (ack belum sampai).
         repository.newlyUnlocked = ['first_pro_member'];
         await cubit.refreshNow(language: 'id');
-        expect(cubit.state.newlyUnlockedOrEmpty, ['first_pro_member']);
 
-        await _runRootListener(
+        await _runRootListenerState(
           repository,
           cubit.state,
           onPresent: (_) => presented++,
@@ -245,22 +273,18 @@ void main() {
         addTearDown(cubit.close);
 
         await cubit.start(language: 'id');
-        cubit.publishNewlyUnlocked(['first_pro_member']);
         var presented = 0;
-        await _runRootListener(
-          repository,
-          cubit.state,
-          onPresent: (_) => presented++,
-        );
+        await _runRootListener(repository, const [
+          'first_pro_member',
+        ], onPresent: (_) => presented++);
         expect(repository.acknowledgedCodes.length, 1);
 
-        // Sesi berikutnya: gate presenter dan state lama sudah tidak berlaku.
         ProTrophyPresenter.reset();
         repository.newlyUnlocked = const [];
         await cubit.refreshNow(language: 'id');
 
         expect(cubit.state.newlyUnlockedOrEmpty, isEmpty);
-        await _runRootListener(
+        await _runRootListenerState(
           repository,
           cubit.state,
           onPresent: (_) => presented++,
@@ -268,6 +292,33 @@ void main() {
 
         expect(presented, 1);
         expect(repository.acknowledgedCodes.length, 1);
+      },
+    );
+  });
+
+  group('cache tidak naik derajat karena badge', () {
+    test(
+      'cache Pro + server Free tetap menampilkan promo setelah publish',
+      () async {
+        final now = DateTime.now().toUtc();
+        final repository =
+            FakeEntitlementRepository(entitlement: freeEntitlement)
+              ..cache['user-1'] = CachedEntitlement(
+                entitlement: proEntitlement,
+                cachedAt: now,
+                freshUntil: now.add(const Duration(days: 1)),
+              );
+        final cubit = buildEntitlementCubit(repository);
+        addTearDown(cubit.close);
+
+        await cubit.start(language: 'id');
+        cubit.publishNewlyUnlocked(['first_pro_member']);
+
+        expect(cubit.state.entitlementOrNull?.isPro, isFalse);
+        expect(
+          AppRouter.destinationAfterAuth(cubit.state),
+          AppRouter.proPromotionPath,
+        );
       },
     );
   });
