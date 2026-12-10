@@ -1875,6 +1875,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i75.GetCurrentUserUseCase>(),
         gh<_i1014.SignInWithGoogleUseCase>(),
         gh<_i711.LogoutUseCase>(),
+        gh<_i427.QurafyInMemoryCacheManager>(),
       ),
     );
     return this;

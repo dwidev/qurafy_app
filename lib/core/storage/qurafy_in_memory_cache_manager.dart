@@ -18,6 +18,11 @@ class QurafyInMemoryCacheManager {
   final Map<String, _CacheEntry> _entries = {};
   final Map<String, Future<Object?>> _inFlight = {};
 
+  /// Naik setiap [clear]. Load yang mulai sebelum clear tidak boleh menulis
+  /// hasilnya sesudahnya: data milik sesi lama tidak boleh masuk kembali ke
+  /// cache yang baru dikosongkan (mis. setelah logout lalu ganti akun).
+  int _generation = 0;
+
   /// TTL untuk entry tanpa `ttl` eksplisit. `null` berarti tidak pernah basi
   /// selama app berjalan.
   @protected
@@ -72,11 +77,14 @@ class QurafyInMemoryCacheManager {
     final inFlight = _inFlight[key];
     if (inFlight != null) return await inFlight as T;
 
+    final generation = _generation;
     final future = load();
     _inFlight[key] = future;
     try {
       final value = await future;
-      put<T>(key, value, ttl: ttl, now: now);
+      if (generation == _generation) {
+        put<T>(key, value, ttl: ttl, now: now);
+      }
       return value;
     } finally {
       _inFlight.remove(key);
@@ -95,6 +103,7 @@ class QurafyInMemoryCacheManager {
   }
 
   void clear() {
+    _generation++;
     _entries.clear();
     _inFlight.clear();
   }

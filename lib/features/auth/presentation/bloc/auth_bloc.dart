@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/storage/qurafy_in_memory_cache_manager.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/usecases/check_auth_status_use_case.dart';
 import '../../domain/usecases/get_current_user_use_case.dart';
@@ -18,12 +19,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final GetCurrentUserUseCase _getCurrentUser;
   final SignInWithGoogleUseCase _signInWithGoogle;
   final LogoutUseCase _logout;
+  final QurafyInMemoryCacheManager _cache;
 
   AuthBloc(
     this._checkAuthStatus,
     this._getCurrentUser,
     this._signInWithGoogle,
     this._logout,
+    this._cache,
   ) : super(const AuthInitial()) {
     on<AuthCheckRequested>(_onAuthCheckRequested);
     on<AuthGoogleSignInRequested>(_onAuthGoogleSignInRequested);
@@ -37,20 +40,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoading());
     final isAuthResult = await _checkAuthStatus(const NoParams());
 
-    await isAuthResult.fold((failure) async => emit(const Unauthenticated()), (
+    await isAuthResult.fold((failure) async => _endSession(emit), (
       isAuth,
     ) async {
       if (!isAuth) {
-        emit(const Unauthenticated());
+        _endSession(emit);
         return;
       }
 
       final userResult = await _getCurrentUser(const NoParams());
-      userResult.fold((failure) => emit(const Unauthenticated()), (user) {
+      userResult.fold((failure) => _endSession(emit), (user) {
         if (user != null) {
           emit(Authenticated(user: user));
         } else {
-          emit(const Unauthenticated());
+          _endSession(emit);
         }
       });
     });
@@ -75,6 +78,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(const AuthLoading());
     await _logout(const NoParams());
+    _endSession(emit);
+  }
+
+  /// Ends a session and drops every in-memory cache entry.
+  ///
+  /// Cache keys are not scoped per user, so leaving them behind lets the next
+  /// account on the same device read the previous account's analytics, saved
+  /// verses, and calendar responses until the TTL expires.
+  void _endSession(Emitter<AuthState> emit) {
+    _cache.clear();
     emit(const Unauthenticated());
   }
 }
