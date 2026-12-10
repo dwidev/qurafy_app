@@ -589,6 +589,7 @@ import '../services/audio/chapter_audio_player_service.dart' as _i253;
 import '../services/audio/quran_audio_player_service.dart' as _i715;
 import '../services/audio/quran_word_audio_player_service.dart' as _i418;
 import '../services/base_push_notification_service.dart' as _i845;
+import '../services/entitlement_notification_presenter.dart' as _i486;
 import '../services/focus_lock_service.dart' as _i900;
 import '../services/live_activity_service.dart' as _i1053;
 import '../services/location_service.dart' as _i669;
@@ -654,6 +655,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i845.BasePushNotificationService>(
       () => _i845.BasePushNotificationService(),
+    );
+    gh.lazySingleton<_i486.EntitlementNotificationPresenter>(
+      () => _i486.EntitlementNotificationPresenter(),
     );
     gh.lazySingleton<_i900.FocusLockService>(() => _i900.FocusLockService());
     gh.lazySingleton<_i1053.LiveActivityService>(

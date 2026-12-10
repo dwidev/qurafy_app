@@ -7,6 +7,7 @@ import 'package:overlay_support/overlay_support.dart';
 import 'dart:ui';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,6 +27,8 @@ import 'package:qurafy_app/core/session/session_expiry_notifier.dart';
 import 'package:qurafy_app/core/startup/deferred_startup.dart';
 import 'package:qurafy_app/core/services/reminder_notification_presenter.dart';
 import 'package:qurafy_app/core/services/reminder_push_notification_service.dart';
+import 'package:qurafy_app/core/services/entitlement_background_handler.dart';
+import 'package:qurafy_app/core/services/entitlement_notification_presenter.dart';
 import 'package:qurafy_app/core/services/system_notification_presenter.dart';
 import 'package:qurafy_app/core/services/system_push_notification_service.dart';
 import 'package:qurafy_app/core/time/timezone_change_handler.dart';
@@ -48,6 +51,7 @@ import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dar
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
+import 'package:qurafy_app/features/subscription/presentation/widgets/entitlement_push_listener.dart';
 import 'package:qurafy_app/features/subscription/presentation/widgets/purchase_reconciler_listener.dart';
 
 Future<void> main() async {
@@ -56,6 +60,7 @@ Future<void> main() async {
   // 1. Initialize Firebase & Crashlytics
   try {
     await Firebase.initializeApp();
+    FirebaseMessaging.onBackgroundMessage(entitlementBackgroundHandler);
     FlutterError.onError = CrashlyticsReporter.reportFlutterError;
     PlatformDispatcher.instance.onError = (error, stack) {
       CrashlyticsReporter.reportException(error, stack, fatal: true);
@@ -100,6 +105,9 @@ Future<void> main() async {
     language: startupLanguage,
   );
   await getIt<SystemNotificationPresenter>().initialize(
+    language: startupLanguage,
+  );
+  await getIt<EntitlementNotificationPresenter>().initialize(
     language: startupLanguage,
   );
 
@@ -300,6 +308,9 @@ class _MyAppState extends State<MyApp> {
                   getIt<SystemNotificationPresenter>().initialize(
                     language: language.code,
                   );
+                  getIt<EntitlementNotificationPresenter>().initialize(
+                    language: language.code,
+                  );
                   context.read<AdhanBloc>().add(
                     AdhanLoadRequested(language: language.code),
                   );
@@ -336,10 +347,12 @@ class _MyAppState extends State<MyApp> {
                         },
                         behavior: HitTestBehavior.translucent,
                         child: PurchaseReconcilerListener(
-                          child: HabitReminderListener(
-                            child: FocusLockStatusRefresh(
-                              child: FocusLockFailureListener(
-                                child: child ?? const SizedBox.shrink(),
+                          child: EntitlementPushListener(
+                            child: HabitReminderListener(
+                              child: FocusLockStatusRefresh(
+                                child: FocusLockFailureListener(
+                                  child: child ?? const SizedBox.shrink(),
+                                ),
                               ),
                             ),
                           ),

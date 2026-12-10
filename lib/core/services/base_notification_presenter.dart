@@ -19,6 +19,12 @@ String _systemChannelName(AppLocalizations l10n) => l10n.notifChannelSystemName;
 String _systemChannelDescription(AppLocalizations l10n) =>
     l10n.notifChannelSystemDescription;
 
+String _subscriptionChannelName(AppLocalizations l10n) =>
+    l10n.notifChannelSubscriptionName;
+
+String _subscriptionChannelDescription(AppLocalizations l10n) =>
+    l10n.notifChannelSubscriptionDescription;
+
 /// Konfigurasi kanal notifikasi Android.
 ///
 /// Nama dan deskripsi berupa fungsi salinan supaya kanal selalu mengikuti
@@ -44,6 +50,12 @@ class PushChannelConfig {
     id: 'qurafy_notifications',
     name: _systemChannelName,
     description: _systemChannelDescription,
+  );
+
+  static const subscription = PushChannelConfig(
+    id: 'qurafy_subscription',
+    name: _subscriptionChannelName,
+    description: _subscriptionChannelDescription,
   );
 }
 

@@ -20,7 +20,7 @@ class ReminderPushNotificationService extends BasePushNotificationService {
   Future<ReminderPushPayload?> getInitialReminderMessage() {
     return getInitialPayload(
       (data) => ReminderPushPayload.fromData(data),
-      accept: (data) => !isSystemNotification(data),
+      accept: (data) => !isSystemNotification(data) && !isEntitlement(data),
     );
   }
 }
