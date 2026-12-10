@@ -4,12 +4,16 @@ import 'dart:async';
 
 import 'package:injectable/injectable.dart';
 
+import '../../../core/usecase/usecase.dart';
+import '../../auth/domain/usecases/get_current_user_use_case.dart';
 import '../data/datasources/billing_service.dart';
+import '../data/datasources/verified_purchase_token_store.dart';
 import '../domain/entities/billing_purchase.dart';
+import '../domain/entities/entitlement.dart';
 import '../domain/usecases/verify_purchase_use_case.dart';
 
-/// Menyegarkan status Pro setelah server menerima bukti pembelian.
-typedef RefreshEntitlement = Future<void> Function();
+/// Menerapkan entitlement hasil verifikasi pembelian tanpa GET tambahan.
+typedef ApplyEntitlement = Future<void> Function(Entitlement entitlement);
 
 /// Penjaga pembelian di level aplikasi, hidup selama sesi login.
 ///
@@ -18,16 +22,18 @@ typedef RefreshEntitlement = Future<void> Function();
 /// dikirim ke server, tidak di-acknowledge, lalu di-refund Play setelah 3 hari.
 /// Karena itu [start] dipanggil saat autentikasi (bukan saat paywall dibuka):
 /// ia berlangganan `purchaseStream`, memulihkan pembelian yang belum
-/// terverifikasi, dan menyegarkan entitlement setelah server menjawab.
+/// terverifikasi, dan menerapkan entitlement dari jawaban verify.
 ///
 /// Klien tetap **tidak** memanggil `completePurchase`; ack milik server.
 @lazySingleton
 class PurchaseReconciler {
   final BillingService _billing;
   final VerifyPurchaseUseCase _verifyPurchase;
+  final VerifiedPurchaseTokenStore _tokenStore;
+  final GetCurrentUserUseCase _getCurrentUser;
 
   StreamSubscription<BillingPurchase>? _updates;
-  RefreshEntitlement? _refreshEntitlement;
+  ApplyEntitlement? _applyEntitlement;
 
   /// Dipanggil dengan kode lencana baru setelah verify sukses. Null pada
   /// pemakaian yang tidak ingin menampilkan overlay (mis. test).
@@ -37,25 +43,35 @@ class PurchaseReconciler {
   /// untuk token yang sama tidak boleh menembak server dua kali.
   final Set<String> _inFlight = {};
 
-  /// Token yang sudah diverifikasi pada sesi ini, supaya resume berulang tidak
-  /// mengirim bukti yang sama terus-menerus (server tetap idempoten).
+  /// Token yang sudah diverifikasi pada sesi ini (dan, bila ada, yang tersimpan
+  /// dari sesi sebelumnya untuk pengguna yang sama).
   final Set<String> _verified = {};
   final Set<Future<void>> _pending = {};
+
+  /// Pemilik isi [_verified]; ganti akun memuat daftar pengguna baru.
+  String? _userId;
 
   bool _started = false;
   bool _reconciling = false;
 
-  PurchaseReconciler(this._billing, this._verifyPurchase);
+  PurchaseReconciler(
+    this._billing,
+    this._verifyPurchase,
+    this._tokenStore,
+    this._getCurrentUser,
+  );
 
   bool get isStarted => _started;
 
   /// Mulai mendengarkan toko dan langsung rekonsiliasi pembelian tertunda.
   Future<void> start({
-    required RefreshEntitlement refreshEntitlement,
+    required ApplyEntitlement applyEntitlement,
     ValueChanged<List<String>>? onNewlyUnlocked,
   }) async {
-    _refreshEntitlement = refreshEntitlement;
+    _applyEntitlement = applyEntitlement;
     this.onNewlyUnlocked = onNewlyUnlocked;
+
+    await _loadVerifiedTokens();
     if (_started) return;
 
     _started = true;
@@ -79,11 +95,28 @@ class PurchaseReconciler {
   /// Logout: berhenti mendengarkan sampai sesi berikutnya login.
   Future<void> stop() async {
     _started = false;
-    _refreshEntitlement = null;
+    _applyEntitlement = null;
     onNewlyUnlocked = null;
     _verified.clear();
+    _userId = null;
     await _updates?.cancel();
     _updates = null;
+  }
+
+  /// Isi [_verified] dari penyimpanan milik pengguna yang sedang login.
+  ///
+  /// Pengguna berbeda memuat daftarnya sendiri, jadi token akun lama tidak
+  /// pernah dipakai untuk melewati verifikasi akun baru.
+  Future<void> _loadVerifiedTokens() async {
+    final result = await _getCurrentUser(const NoParams());
+    final userId = result.getOrElse((_) => null)?.id;
+    if (userId == null || userId.isEmpty) return;
+
+    if (userId == _userId) return;
+    _verified
+      ..clear()
+      ..addAll(_tokenStore.read(userId));
+    _userId = userId;
   }
 
   Future<void> _reconcile() async {
@@ -125,15 +158,16 @@ class PurchaseReconciler {
           transactionId: purchase.purchaseId,
         ),
       );
-      final verified = result.fold((_) => false, (_) => true);
-      if (!verified) return;
+      final verified = result.fold((_) => null, (value) => value);
+      if (verified == null) return;
+
       _verified.add(token);
-      result.fold((_) {}, (value) {
-        if (value.newlyUnlocked.isNotEmpty) {
-          onNewlyUnlocked?.call(value.newlyUnlocked);
-        }
-      });
-      await _refreshEntitlement?.call();
+      final userId = _userId;
+      if (userId != null) await _tokenStore.add(userId, token);
+      if (verified.newlyUnlocked.isNotEmpty) {
+        onNewlyUnlocked?.call(verified.newlyUnlocked);
+      }
+      await _applyEntitlement?.call(verified.entitlement);
     } finally {
       _inFlight.remove(token);
     }

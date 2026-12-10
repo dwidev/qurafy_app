@@ -8,11 +8,13 @@ import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement_snapshot.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/billing_purchase.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/subscription_plan.dart';
 import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/get_subscription_plans_use_case.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_state.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/subscription_plans_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/pages/subscription_plans_page.dart';
@@ -30,8 +32,10 @@ class _FakeRepository implements SubscriptionRepository {
   List<SubscriptionPlan> plans;
   Object? plansError;
   final Entitlement? entitlement;
+  VerifyPurchaseResult? verifyResult;
 
   int getPlansCalls = 0;
+  int getEntitlementsCalls = 0;
 
   @override
   Future<List<SubscriptionPlan>> getPlans() async {
@@ -42,8 +46,10 @@ class _FakeRepository implements SubscriptionRepository {
   }
 
   @override
-  Future<EntitlementSnapshot> getEntitlements() async =>
-      EntitlementSnapshot(entitlement: entitlement ?? Entitlement.free);
+  Future<EntitlementSnapshot> getEntitlements() async {
+    getEntitlementsCalls++;
+    return EntitlementSnapshot(entitlement: entitlement ?? Entitlement.free);
+  }
 
   @override
   Future<void> acknowledgeEntitlementTrophies(List<String> codes) async {}
@@ -53,7 +59,8 @@ class _FakeRepository implements SubscriptionRepository {
     required String productId,
     required String purchaseToken,
     String? transactionId,
-  }) async => throw UnimplementedError('tidak dipakai di test ini');
+  }) async =>
+      verifyResult ?? (throw UnimplementedError('tidak dipakai di test ini'));
 
   @override
   Future<CachedEntitlement?> readCachedEntitlements(String userId) async =>
@@ -113,6 +120,7 @@ Future<_FakeRepository> _pump(
   List<SubscriptionPlan> plans = const [],
   Object? plansError,
   Entitlement? entitlement,
+  FakeBillingService? billing,
 }) async {
   final repository = _FakeRepository(
     plans: plans,
@@ -126,7 +134,7 @@ Future<_FakeRepository> _pump(
   final entitlementCubit = buildEntitlementCubit(repository)
     ..start(language: 'id');
   final purchaseCubit = PurchaseCubit(
-    FakeBillingService(),
+    billing ?? FakeBillingService(),
     VerifyPurchaseUseCase(repository),
   );
 
@@ -335,5 +343,41 @@ void main() {
       expect(find.text(l10n.errorServerTitle), findsNothing);
       expect(find.text('Qurafy Pro Bulanan'), findsOneWidget);
     });
+
+    testWidgets(
+      'purchase success applies the verified entitlement without another GET',
+      (tester) async {
+        final billing = FakeBillingService();
+        addTearDown(billing.dispose);
+        final repository = await _pump(
+          tester,
+          plans: [_freePlan(), _monthlyPlan()],
+          billing: billing,
+        );
+        repository.verifyResult = const VerifyPurchaseResult(
+          entitlement: proEntitlement,
+        );
+        final entitlementCubit = getIt<EntitlementCubit>();
+        expect(repository.getEntitlementsCalls, 1);
+
+        billing.emit(
+          const BillingPurchase(
+            productId: 'qurafy_pro_monthly',
+            status: BillingPurchaseStatus.purchased,
+            purchaseToken: 'token-1',
+            purchaseId: 'order-1',
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(entitlementCubit.state, isA<EntitlementLoaded>());
+        expect(entitlementCubit.current.isPro, isTrue);
+        expect(
+          repository.getEntitlementsCalls,
+          1,
+          reason: 'entitlement dari verify dipakai, bukan GET ulang',
+        );
+      },
+    );
   });
 }

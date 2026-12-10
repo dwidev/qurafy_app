@@ -524,6 +524,8 @@ import '../../features/subscription/data/datasources/entitlement_local_data_sour
     as _i289;
 import '../../features/subscription/data/datasources/subscription_remote_data_source.dart'
     as _i663;
+import '../../features/subscription/data/datasources/verified_purchase_token_store.dart'
+    as _i982;
 import '../../features/subscription/data/repositories/subscription_repository_impl.dart'
     as _i331;
 import '../../features/subscription/domain/repositories/subscription_repository.dart'
@@ -782,6 +784,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i363.SyncHabitRemindersUseCase>(
       () => _i363.SyncHabitRemindersUseCase(gh<_i427.HabitReminderScheduler>()),
+    );
+    gh.lazySingleton<_i982.VerifiedPurchaseTokenStore>(
+      () => _i982.VerifiedPurchaseTokenStore(gh<_i670.QurafyPreferenceStore>()),
     );
     gh.lazySingleton<_i103.ReadingSessionDraftRepository>(
       () => _i670.ReadingSessionDraftRepositoryImpl(
@@ -1743,12 +1748,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i278.VerifyPurchaseUseCase>(),
       ),
     );
-    gh.lazySingleton<_i533.PurchaseReconciler>(
-      () => _i533.PurchaseReconciler(
-        gh<_i9.BillingService>(),
-        gh<_i278.VerifyPurchaseUseCase>(),
-      ),
-    );
     gh.factory<_i17.MushafPageCubit>(
       () => _i17.MushafPageCubit(
         gh<_i951.GetMushafPageUseCase>(),
@@ -1774,6 +1773,16 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i556.UpdateUserTimezoneUseCase>(),
       ),
     );
+    gh.factory<_i711.LogoutUseCase>(
+      () => _i711.LogoutUseCase(
+        gh<_i787.AuthRepository>(),
+        gh<_i652.KhatamRepository>(),
+        gh<_i185.SubscriptionRepository>(),
+        gh<_i787.KhatamWidgetDataService>(),
+        gh<_i189.KhatamGroupWidgetDataService>(),
+        gh<_i982.VerifiedPurchaseTokenStore>(),
+      ),
+    );
     gh.factory<_i930.SurahListBloc>(
       () => _i930.SurahListBloc(
         gh<_i658.GetChaptersUseCase>(),
@@ -1794,6 +1803,14 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i406.MediaCatalogCubit(
         gh<_i703.GetRecitationsUseCase>(),
         gh<_i494.GetReciterChapterTracksUseCase>(),
+      ),
+    );
+    gh.lazySingleton<_i533.PurchaseReconciler>(
+      () => _i533.PurchaseReconciler(
+        gh<_i9.BillingService>(),
+        gh<_i278.VerifyPurchaseUseCase>(),
+        gh<_i982.VerifiedPurchaseTokenStore>(),
+        gh<_i75.GetCurrentUserUseCase>(),
       ),
     );
     gh.factoryParam<_i695.GroupRotationBoardBloc, String, dynamic>(
@@ -1843,19 +1860,19 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i96.WeeklyRecapRepository>(),
       ),
     );
+    gh.singleton<_i797.AuthBloc>(
+      () => _i797.AuthBloc(
+        gh<_i489.CheckAuthStatusUseCase>(),
+        gh<_i75.GetCurrentUserUseCase>(),
+        gh<_i1014.SignInWithGoogleUseCase>(),
+        gh<_i711.LogoutUseCase>(),
+        gh<_i427.QurafyInMemoryCacheManager>(),
+      ),
+    );
     gh.factory<_i157.EntitlementCubit>(
       () => _i157.EntitlementCubit(
         gh<_i251.ResolveEntitlementUseCase>(),
         gh<_i75.GetCurrentUserUseCase>(),
-      ),
-    );
-    gh.factory<_i711.LogoutUseCase>(
-      () => _i711.LogoutUseCase(
-        gh<_i787.AuthRepository>(),
-        gh<_i652.KhatamRepository>(),
-        gh<_i185.SubscriptionRepository>(),
-        gh<_i787.KhatamWidgetDataService>(),
-        gh<_i189.KhatamGroupWidgetDataService>(),
       ),
     );
     gh.factory<_i11.CalendarBloc>(
@@ -1878,15 +1895,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i927.GetTodayScheduleUseCase>(),
         gh<_i476.CompleteScheduleUseCase>(),
         gh<_i448.CreateReadingSessionUseCase>(),
-      ),
-    );
-    gh.singleton<_i797.AuthBloc>(
-      () => _i797.AuthBloc(
-        gh<_i489.CheckAuthStatusUseCase>(),
-        gh<_i75.GetCurrentUserUseCase>(),
-        gh<_i1014.SignInWithGoogleUseCase>(),
-        gh<_i711.LogoutUseCase>(),
-        gh<_i427.QurafyInMemoryCacheManager>(),
       ),
     );
     return this;

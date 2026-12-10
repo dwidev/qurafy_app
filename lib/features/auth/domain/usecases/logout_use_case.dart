@@ -4,6 +4,7 @@ import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository
 import '../../../../core/usecase/usecase.dart';
 import '../../../khatam/domain/services/khatam_widget_data_service.dart';
 import '../../../khatam_group/domain/services/khatam_group_widget_data_service.dart';
+import '../../../subscription/data/datasources/verified_purchase_token_store.dart';
 import '../../../subscription/domain/repositories/subscription_repository.dart';
 import '../repositories/auth_repository.dart';
 
@@ -21,6 +22,7 @@ class LogoutUseCase extends UseCase<void, NoParams> {
   final SubscriptionRepository _subscriptionRepository;
   final KhatamWidgetDataService _khatamWidgetData;
   final KhatamGroupWidgetDataService _khatamGroupWidgetData;
+  final VerifiedPurchaseTokenStore _verifiedTokens;
 
   const LogoutUseCase(
     this._repository,
@@ -28,6 +30,7 @@ class LogoutUseCase extends UseCase<void, NoParams> {
     this._subscriptionRepository,
     this._khatamWidgetData,
     this._khatamGroupWidgetData,
+    this._verifiedTokens,
   );
 
   @override
@@ -39,6 +42,9 @@ class LogoutUseCase extends UseCase<void, NoParams> {
     final user = await _repository.getCurrentUser();
     if (user != null) {
       await _subscriptionRepository.clearCachedEntitlements(user.id);
+      // Akun berikutnya di perangkat ini tidak boleh melewati verifikasi
+      // pembelian dengan token milik akun yang keluar.
+      await _verifiedTokens.clear(user.id);
     }
 
     return _repository.logout();

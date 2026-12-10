@@ -174,6 +174,7 @@ class PurchaseCubit extends Cubit<PurchaseState> {
         PurchaseState(
           status: PurchaseStatus.success,
           newlyUnlocked: verified.newlyUnlocked,
+          entitlement: verified.entitlement,
         ),
       ),
     );
