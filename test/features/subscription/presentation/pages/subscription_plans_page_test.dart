@@ -1,3 +1,4 @@
+import 'package:qurafy_app/features/subscription/domain/entities/subscription_history_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +33,10 @@ import '../../../../helpers/test_locale_cubit.dart';
 
 /// Repository palsu untuk menguji katalog dan entitlement tanpa jaringan.
 class _FakeRepository implements SubscriptionRepository {
+  @override
+  Future<List<SubscriptionHistoryEntry>> getHistory({int limit = 20}) async =>
+      const [];
+
   _FakeRepository({this.plans = const [], this.plansError, this.entitlement});
 
   List<SubscriptionPlan> plans;

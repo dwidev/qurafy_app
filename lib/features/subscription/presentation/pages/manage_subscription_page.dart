@@ -21,29 +21,13 @@ import '../../../../core/widgets/qf_pro_badge.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../legal/presentation/pages/legal_page.dart';
 import '../../domain/entities/entitlement.dart';
+import '../../domain/entities/subscription_history_entry.dart';
+import '../../domain/usecases/get_subscription_history_use_case.dart';
 import '../cubit/entitlement_cubit.dart';
 import '../cubit/entitlement_state.dart';
 import '../cubit/purchase_cubit.dart';
 import '../cubit/purchase_state.dart';
-
-/// Satu entri riwayat transaksi atau perubahan masa aktif langganan.
-class SubscriptionHistoryEntry {
-  final String title;
-  final String dateLabel;
-  final String sourceLabel;
-  final String statusLabel;
-  final String? amountLabel;
-  final bool isActive;
-
-  const SubscriptionHistoryEntry({
-    required this.title,
-    required this.dateLabel,
-    required this.sourceLabel,
-    required this.statusLabel,
-    this.amountLabel,
-    this.isActive = false,
-  });
-}
+import '../widgets/subscription_history_timeline.dart';
 
 /// Layar "Kelola Langganan" bergaya editorial minimalis yang tenang.
 ///
@@ -64,9 +48,7 @@ class SubscriptionHistoryEntry {
 ///   satu paragraf tenang tanpa ilustrasi/lingkaran ikon kosong saat belum ada
 ///   transaksi (R-27).
 class ManageSubscriptionPage extends StatefulWidget {
-  final List<SubscriptionHistoryEntry>? historyEntries;
-
-  const ManageSubscriptionPage({super.key, this.historyEntries});
+  const ManageSubscriptionPage({super.key});
 
   @override
   State<ManageSubscriptionPage> createState() => _ManageSubscriptionPageState();
@@ -75,11 +57,22 @@ class ManageSubscriptionPage extends StatefulWidget {
 class _ManageSubscriptionPageState extends State<ManageSubscriptionPage> {
   bool _isRestoring = false;
   late final PurchaseCubit _purchaseCubit;
+  late final Future<List<SubscriptionHistoryEntry>> _historyFuture;
 
   @override
   void initState() {
     super.initState();
     _purchaseCubit = getIt<PurchaseCubit>();
+    _historyFuture = _loadHistory();
+  }
+
+  /// Riwayat dimuat terpisah dari status langganan: kegagalannya tidak boleh
+  /// memblokir bagian lain halaman.
+  Future<List<SubscriptionHistoryEntry>> _loadHistory() async {
+    final result = await getIt<GetSubscriptionHistoryUseCase>()(
+      const GetSubscriptionHistoryParams(),
+    );
+    return result.getOrElse((failure) => throw failure);
   }
 
   @override
@@ -230,9 +223,10 @@ class _ManageSubscriptionPageState extends State<ManageSubscriptionPage> {
                         const SizedBox(height: QurafySpacing.space6 + 4.0),
                         QfSectionLabel(l10n.subSectionHistory),
                         const SizedBox(height: QurafySpacing.space2),
-                        _EditorialHistorySection(
-                          entries: widget.historyEntries,
-                          entitlement: state.entitlementOrNull,
+                        FutureBuilder<List<SubscriptionHistoryEntry>>(
+                          future: _historyFuture,
+                          builder: (context, snapshot) =>
+                              SubscriptionHistoryTimeline(snapshot: snapshot),
                         ),
                         const SizedBox(height: QurafySpacing.space6),
                         const _MinimalLegalFooter(),
@@ -781,218 +775,6 @@ class _IconActionRow extends StatelessWidget {
 
 /// Bagian riwayat langganan bergaya daftar bersih tanpa kotak ikon di setiap
 /// baris dan tanpa empty-state bergaya template ilustrasi.
-class _EditorialHistorySection extends StatelessWidget {
-  final List<SubscriptionHistoryEntry>? entries;
-  final Entitlement? entitlement;
-
-  const _EditorialHistorySection({
-    required this.entries,
-    required this.entitlement,
-  });
-
-  List<SubscriptionHistoryEntry> _sampleEntries(BuildContext context) {
-    final l10n = context.l10n;
-    final locale = Localizations.localeOf(context).toString();
-    return [
-      SubscriptionHistoryEntry(
-        title: l10n.subSampleYearlyTitle,
-        dateLabel: DateFormat.yMMMd(locale).format(DateTime(2026, 12, 1)),
-        sourceLabel: 'Google Play',
-        statusLabel: l10n.subStatusActive,
-        amountLabel: 'Rp199.000',
-        isActive: true,
-      ),
-      SubscriptionHistoryEntry(
-        title: l10n.subSampleMonthlyTitle,
-        dateLabel: DateFormat.yMMMd(locale).format(DateTime(2026, 11, 1)),
-        sourceLabel: 'Google Play',
-        statusLabel: l10n.subStatusCompleted,
-        amountLabel: 'Rp29.000',
-      ),
-      SubscriptionHistoryEntry(
-        title: l10n.subSampleMonthlyTitle,
-        dateLabel: DateFormat.yMMMd(locale).format(DateTime(2026, 10, 1)),
-        sourceLabel: 'Google Play',
-        statusLabel: l10n.subStatusCompleted,
-        amountLabel: 'Rp29.000',
-      ),
-      SubscriptionHistoryEntry(
-        title: l10n.subSampleVoucherTitle,
-        dateLabel: DateFormat.yMMMd(locale).format(DateTime(2026, 3, 10)),
-        sourceLabel: l10n.subSampleAccessCode,
-        statusLabel: l10n.subStatusCompleted,
-        amountLabel: 'Rp0',
-      ),
-    ];
-  }
-
-  List<SubscriptionHistoryEntry> _resolvedEntries(BuildContext context) {
-    if (entries == null) return _sampleEntries(context);
-    if (entries!.isNotEmpty) return entries!;
-
-    final l10n = context.l10n;
-    final current = entitlement;
-    if (current != null && current.tier == SubscriptionTier.pro) {
-      final isActive = current.isPro;
-      final expiry = current.expiresAt;
-      final dateLabel = expiry != null
-          ? l10n.subHistoryUntil(
-              _EditorialStatusSection._formatLocalizedDate(
-                context,
-                expiry.toLocal(),
-              ),
-            )
-          : l10n.subHistoryNoExpiry;
-      return [
-        SubscriptionHistoryEntry(
-          title: 'Qurafy Pro',
-          dateLabel: dateLabel,
-          sourceLabel: expiry != null
-              ? l10n.subHistoryAccountSub
-              : l10n.subHistoryFoundingMember,
-          statusLabel: isActive ? l10n.subStatusActive : l10n.subStatusExpired,
-          isActive: isActive,
-        ),
-      ];
-    }
-
-    return const [];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typo = context.typography;
-    final l10n = context.l10n;
-    final items = _resolvedEntries(context);
-
-    if (items.isEmpty) {
-      return QfSurfaceCard(
-        padding: const EdgeInsets.symmetric(
-          horizontal: _EditorialActionsCard._kHorizontalPadding,
-          vertical: 20.0,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.subHistoryEmptyTitle,
-              style: typo.body.copyWith(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w500,
-                color: colors.ink,
-              ),
-            ),
-            const SizedBox(height: 4.0),
-            Text(
-              l10n.subHistoryEmptyBody,
-              style: typo.caption.copyWith(
-                fontSize: 12.5,
-                color: colors.muted,
-                height: 1.45,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return QfSurfaceCard(
-      child: Column(
-        children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0)
-              Divider(
-                height: 1.0,
-                thickness: 1.0,
-                indent: _EditorialActionsCard._kHorizontalPadding,
-                endIndent: _EditorialActionsCard._kHorizontalPadding,
-                color: colors.edgeSoft,
-              ),
-            _EditorialHistoryRow(entry: items[i]),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Satu baris riwayat transaksi tipografis tanpa ornamen kotak ikon.
-class _EditorialHistoryRow extends StatelessWidget {
-  final SubscriptionHistoryEntry entry;
-
-  const _EditorialHistoryRow({required this.entry});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typo = context.typography;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: _EditorialActionsCard._kHorizontalPadding,
-        vertical: 15.0,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: QurafySpacing.space2,
-            runSpacing: 4.0,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                entry.title,
-                style: typo.body.copyWith(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
-                  color: colors.ink,
-                ),
-              ),
-              if (entry.amountLabel != null)
-                Text(
-                  entry.amountLabel!,
-                  style: typo.body.copyWith(
-                    fontSize: 14.0,
-                    fontWeight: FontWeight.w600,
-                    color: colors.ink,
-                  ),
-                )
-              else
-                _MinimalStatusDot(
-                  label: entry.statusLabel,
-                  isAccent: entry.isActive,
-                ),
-            ],
-          ),
-          const SizedBox(height: 4.0),
-          Wrap(
-            spacing: QurafySpacing.space2,
-            runSpacing: 2.0,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                '${entry.sourceLabel} · ${entry.dateLabel}',
-                style: typo.caption.copyWith(
-                  fontSize: 12.5,
-                  color: colors.muted,
-                ),
-              ),
-              if (entry.amountLabel != null)
-                _MinimalStatusDot(
-                  label: entry.statusLabel,
-                  isAccent: entry.isActive,
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Bottom sheet input "Tukarkan kode" yang bersih dan responsif terhadap keyboard.
 class _RedeemCodeBottomSheet extends StatefulWidget {
   const _RedeemCodeBottomSheet();

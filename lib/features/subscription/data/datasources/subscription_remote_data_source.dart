@@ -4,6 +4,7 @@ import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/entitlements_model.dart';
 import '../models/verify_purchase_response.dart';
+import '../models/subscription_history_entry_model.dart';
 import '../models/subscription_plan_model.dart';
 
 abstract class SubscriptionRemoteDataSource {
@@ -13,6 +14,9 @@ abstract class SubscriptionRemoteDataSource {
   Future<void> acknowledgeEntitlementTrophies(List<String> codes);
 
   Future<List<SubscriptionPlanModel>> getPlans();
+
+  /// Riwayat langganan pengguna dari `GET /api/v1/me/subscriptions/history`.
+  Future<List<SubscriptionHistoryEntryModel>> getHistory({int limit = 20});
 
   /// Memverifikasi bukti pembelian Play Store (§9.1.4) dan mengembalikan
   /// entitlement terbaru.
@@ -65,6 +69,25 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
     return plans
         .whereType<Map<String, dynamic>>()
         .map(SubscriptionPlanModel.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<List<SubscriptionHistoryEntryModel>> getHistory({
+    int limit = 20,
+  }) async {
+    final response = await _client.get(
+      ApiEndpoints.subscriptionHistory,
+      queryParameters: {'limit': limit},
+    );
+    final raw = response.data as Map<String, dynamic>;
+    final data = raw['data'] as Map<String, dynamic>? ?? raw;
+    final entries = data['entries'] as List<dynamic>? ?? const [];
+
+    return entries
+        .whereType<Map<String, dynamic>>()
+        .map(SubscriptionHistoryEntryModel.tryFromJson)
+        .whereType<SubscriptionHistoryEntryModel>()
         .toList();
   }
 

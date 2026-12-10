@@ -1,3 +1,4 @@
+import 'package:qurafy_app/features/subscription/domain/entities/subscription_history_entry.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/auth/domain/entities/auth_token.dart';
@@ -16,6 +17,10 @@ import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_
 
 /// Repository palsu dengan cache di memori dan server yang bisa disetel gagal.
 class _FakeRepository implements SubscriptionRepository {
+  @override
+  Future<List<SubscriptionHistoryEntry>> getHistory({int limit = 20}) async =>
+      const [];
+
   _FakeRepository({this.entitlement = Entitlement.free});
 
   Entitlement entitlement;

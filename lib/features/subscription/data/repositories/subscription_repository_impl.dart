@@ -2,6 +2,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../domain/entities/entitlement.dart';
 import '../../domain/entities/entitlement_snapshot.dart';
+import '../../domain/entities/subscription_history_entry.dart';
 import '../../domain/entities/verify_purchase_result.dart';
 import '../../domain/entities/subscription_plan.dart';
 import '../../domain/repositories/subscription_repository.dart';
@@ -36,6 +37,11 @@ class SubscriptionRepositoryImpl implements SubscriptionRepository {
   @override
   Future<List<SubscriptionPlan>> getPlans() {
     return _remoteDataSource.getPlans();
+  }
+
+  @override
+  Future<List<SubscriptionHistoryEntry>> getHistory({int limit = 20}) {
+    return _remoteDataSource.getHistory(limit: limit);
   }
 
   @override

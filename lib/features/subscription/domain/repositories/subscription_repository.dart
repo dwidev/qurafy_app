@@ -1,6 +1,7 @@
 import '../entities/entitlement.dart';
 import '../entities/entitlement_snapshot.dart';
 import '../entities/verify_purchase_result.dart';
+import '../entities/subscription_history_entry.dart';
 import '../entities/subscription_plan.dart';
 
 abstract class SubscriptionRepository {
@@ -14,6 +15,9 @@ abstract class SubscriptionRepository {
   /// Katalog paket dari `GET /api/v1/subscriptions/plans` (§9.1.3), sudah
   /// terurut naik menurut `sortOrder`.
   Future<List<SubscriptionPlan>> getPlans();
+
+  /// Riwayat langganan pengguna, terbaru lebih dulu.
+  Future<List<SubscriptionHistoryEntry>> getHistory({int limit = 20});
 
   /// Memverifikasi pembelian toko ke `POST /api/v1/subscriptions/verify`
   /// (§9.1.4) dan mengembalikan entitlement terbaru.
