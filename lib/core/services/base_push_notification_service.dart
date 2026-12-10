@@ -82,7 +82,11 @@ class BasePushNotificationService {
 
   /// Pembeda jalur payload: hanya notifikasi sistem yang membawa `category`.
   bool isSystemNotification(Map<String, dynamic> data) =>
-      data['category'] != null;
+      data['category'] != null && !isEntitlement(data);
+
+  /// Peristiwa entitlement langganan punya jalurnya sendiri.
+  bool isEntitlement(Map<String, dynamic> data) =>
+      data['type'] == 'entitlement';
 
   /// Helper untuk membaca initial message dari platform sesuai kondisi filter.
   ///

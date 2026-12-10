@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/constants/app_identity.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
@@ -83,6 +86,21 @@ class _ManageSubscriptionPageState extends State<ManageSubscriptionPage> {
   void dispose() {
     _purchaseCubit.close();
     super.dispose();
+  }
+
+  /// Membuka halaman langganan Google Play. Ini satu-satunya tombol yang
+  /// boleh meninggalkan aplikasi; ketukan notifikasi tetap ke layar ini.
+  Future<void> _openPlaySubscriptionManagement() async {
+    final uri = Uri.parse(
+      'https://play.google.com/store/account/subscriptions'
+      '?package=${AppIdentity.bundleId}',
+    );
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {
+      // Jatuh ke pesan di bawah.
+    }
+    if (mounted) QfSnackBar.error(context, context.l10n.errorGeneric);
   }
 
   Future<void> _handleRestorePurchases() async {
@@ -204,6 +222,10 @@ class _ManageSubscriptionPageState extends State<ManageSubscriptionPage> {
                           isRestoring: _isRestoring,
                           onRedeemCodeTap: _openRedeemCodeSheet,
                           onRestorePurchasesTap: _handleRestorePurchases,
+                          onManageInPlayTap:
+                              defaultTargetPlatform == TargetPlatform.android
+                              ? _openPlaySubscriptionManagement
+                              : null,
                         ),
                         const SizedBox(height: QurafySpacing.space6 + 4.0),
                         QfSectionLabel(l10n.subSectionHistory),
@@ -604,11 +626,13 @@ class _EditorialActionsCard extends StatelessWidget {
   final bool isRestoring;
   final VoidCallback onRedeemCodeTap;
   final VoidCallback onRestorePurchasesTap;
+  final VoidCallback? onManageInPlayTap;
 
   const _EditorialActionsCard({
     required this.isRestoring,
     required this.onRedeemCodeTap,
     required this.onRestorePurchasesTap,
+    this.onManageInPlayTap,
   });
 
   @override
@@ -659,6 +683,26 @@ class _EditorialActionsCard extends StatelessWidget {
                   ),
             onTap: isRestoring ? null : onRestorePurchasesTap,
           ),
+          if (onManageInPlayTap != null) ...[
+            Divider(
+              height: 1.0,
+              thickness: 1.0,
+              indent: _kHorizontalPadding + 30.0,
+              endIndent: _kHorizontalPadding,
+              color: colors.edgeSoft,
+            ),
+            _IconActionRow(
+              icon: LucideIcons.externalLink,
+              title: l10n.subManageInPlayTitle,
+              subtitle: l10n.subManageInPlaySubtitle,
+              trailing: Icon(
+                LucideIcons.chevronRight,
+                size: 17.0,
+                color: colors.faint,
+              ),
+              onTap: onManageInPlayTap,
+            ),
+          ],
         ],
       ),
     );

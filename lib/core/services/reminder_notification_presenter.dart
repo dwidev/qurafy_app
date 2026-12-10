@@ -67,8 +67,10 @@ class ReminderNotificationPresenter extends BaseNotificationPresenter {
 
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      // Hanya tangani notifikasi pengingat (bukan pemberitahuan sistem)
+      // Hanya tangani notifikasi pengingat (bukan pemberitahuan sistem atau
+      // kabar langganan).
       if (decoded.containsKey('category')) return;
+      if (decoded['type'] == 'entitlement') return;
 
       final kind = ReminderKind.tryParse(decoded['kind'] as String?);
       final reminderLogId = decoded['reminderLogId'] as String?;

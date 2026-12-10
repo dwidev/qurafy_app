@@ -134,6 +134,7 @@ class NotificationPushBloc
   /// yang mengundang dijaga di satu tempat (`BR-NOTIF-3`), dan menyalinnya
   /// ulang di aplikasi akan menyimpang begitu kalimatnya berubah.
   Future<void> _onForegroundMessage(RemoteMessage message) async {
+    if (message.isEntitlement) return;
     if (!message.isSystemNotification) return;
 
     // Pesan yang tiba saat aplikasi tidak di depan sudah ditampilkan sistem

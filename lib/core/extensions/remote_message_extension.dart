@@ -14,8 +14,20 @@ extension RemoteMessageX on RemoteMessage {
   bool get isSystemNotification =>
       data['category'] != null && data['category'].toString().trim().isNotEmpty;
 
+  /// Apakah pesan ini adalah peristiwa entitlement langganan.
+  ///
+  /// Data-only, tanpa `category` maupun `kind`: jalurnya sama sekali terpisah
+  /// dari pengingat dan pemberitahuan sistem.
+  bool get isEntitlement => data['type'] == 'entitlement';
+
+  /// Alasan perubahan entitlement (`purchase`, `renewal`, `grace`, ...).
+  String? get entitlementReason => data['reason'] as String?;
+
+  /// ID peristiwa entitlement untuk dedupe dan penelusuran.
+  String? get entitlementEventId => data['eventId'] as String?;
+
   /// Apakah pesan ini adalah pengingat rencana khatam.
-  bool get isReminder => !isSystemNotification;
+  bool get isReminder => !isSystemNotification && !isEntitlement;
 
   /// Kategori pemberitahuan sistem (`hikmah`, `pencapaian`, `reminder`), bila ada.
   NotificationCategory? get systemCategory =>
