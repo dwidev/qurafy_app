@@ -162,4 +162,22 @@ void main() {
       isNull,
     );
   });
+
+  group('clear during an in-flight load', () {
+    test('hasil load yang dimulai sebelum clear tidak disimpan', () async {
+      final manager = QurafyInMemoryCacheManager();
+      final completer = Completer<String>();
+
+      final pending = manager.getOrLoad<String>(
+        'analytics:monthly:1:2026',
+        () => completer.future,
+      );
+
+      manager.clear();
+      completer.complete('data-user-lama');
+
+      await pending;
+      expect(manager.get<String>('analytics:monthly:1:2026'), isNull);
+    });
+  });
 }
