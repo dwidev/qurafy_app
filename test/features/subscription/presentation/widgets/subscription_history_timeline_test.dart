@@ -133,6 +133,40 @@ void main() {
     expect(find.textContaining('Rp'), findsNothing);
   });
 
+  testWidgets('maps each known product to its period label', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        AsyncSnapshot.withData(ConnectionState.done, [
+          _entry(productId: 'qurafy_pro_monthly'),
+          _entry(productId: 'qurafy_pro_yearly'),
+          _entry(productId: 'qurafy_pro_lifetime'),
+        ]),
+      ),
+    );
+
+    expect(find.textContaining('Qurafy Pro · Monthly'), findsOneWidget);
+    expect(find.textContaining('Qurafy Pro · Yearly'), findsOneWidget);
+    expect(find.textContaining('Qurafy Pro · Lifetime'), findsOneWidget);
+  });
+
+  testWidgets('does not guess a period for empty or unknown products', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        AsyncSnapshot.withData(ConnectionState.done, [
+          _entry(productId: ''),
+          _entry(productId: 'qurafy_pro_trial'),
+        ]),
+      ),
+    );
+
+    expect(find.textContaining('Qurafy Pro'), findsNWidgets(2));
+    expect(find.textContaining('Monthly'), findsNothing);
+    expect(find.textContaining('Yearly'), findsNothing);
+    expect(find.textContaining('Lifetime'), findsNothing);
+  });
+
   testWidgets('uses the active locale for labels and dates', (tester) async {
     await tester.pumpWidget(
       _wrap(

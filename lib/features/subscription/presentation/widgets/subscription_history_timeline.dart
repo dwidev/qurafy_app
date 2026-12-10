@@ -146,15 +146,18 @@ class _HistoryRow extends StatelessWidget {
     };
   }
 
-  /// Paket diturunkan dari productId karena endpoint tidak mengirim nama
-  /// tampilan. Produk tanpa penanda tahunan dianggap bulanan, sama seperti
-  /// katalog Play saat ini.
+  /// Paket dipetakan eksplisit dari productId karena endpoint tidak mengirim
+  /// nama tampilan. ProductId tak dikenal hanya menampilkan nama produk, bukan
+  /// menebak periode dari potongan namanya.
   String _planLabel(BuildContext context) {
     final l10n = context.l10n;
-    final period = entry.productId.toLowerCase().contains('year')
-        ? l10n.subCycleYearly
-        : l10n.subCycleMonthly;
-    return 'Qurafy Pro · $period';
+    final period = switch (entry.productId) {
+      'qurafy_pro_monthly' => l10n.subCycleMonthly,
+      'qurafy_pro_yearly' => l10n.subCycleYearly,
+      'qurafy_pro_lifetime' => l10n.subCycleLifetime,
+      _ => null,
+    };
+    return period == null ? 'Qurafy Pro' : 'Qurafy Pro · $period';
   }
 
   @override
