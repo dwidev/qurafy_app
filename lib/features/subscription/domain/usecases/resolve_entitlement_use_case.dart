@@ -62,6 +62,15 @@ class ResolveEntitlementUseCase
     return _fetchFromServer(userId, cached);
   }
 
+  /// Membaca snapshot cache milik [userId] tanpa memanggil server.
+  ///
+  /// Dipakai pemanggil yang ingin menampilkan sesuatu segera (cold start),
+  /// lalu tetap meminta kepastian ke server. `null` berarti belum ada cache.
+  Future<CachedEntitlement?> readCached(String userId) async {
+    await _dropForeignCaches(userId);
+    return _readCache(userId);
+  }
+
   /// Menghapus cache milik [userId], dipakai saat logout.
   ///
   /// Kegagalan sengaja tidak dilaporkan: logout tidak boleh terhalang hanya

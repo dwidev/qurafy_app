@@ -131,7 +131,13 @@ void main() {
             ? now.add(const Duration(days: 1))
             : now.subtract(const Duration(days: 1)),
       );
-    if (!fresh) repository.serverDown = true;
+    if (!fresh) {
+      repository.serverDown = true;
+    } else {
+      // Cache hanya untuk paint; server tetap penentu. Untuk menguji Pro
+      // terkonfirmasi, server juga menjawab Pro.
+      repository.entitlement = proEntitlement;
+    }
     return resolvedCubit(repository);
   }
 
@@ -190,6 +196,28 @@ void main() {
       await rootCubit.close();
     }
   });
+
+  testWidgets(
+    'cache Pro yang segar tidak menang bila server menyatakan Gratis',
+    (tester) async {
+      final now = DateTime.now().toUtc();
+      final repository = FakeEntitlementRepository(entitlement: freeEntitlement)
+        ..cache['user-1'] = CachedEntitlement(
+          entitlement: proEntitlement,
+          cachedAt: now,
+          freshUntil: now.add(const Duration(days: 1)),
+        );
+      final rootCubit = await resolvedCubit(repository);
+
+      await tester.pumpWidget(appWithRouter(rootCubit: rootCubit));
+      await settle(tester);
+
+      // Server adalah penentu: pengguna Gratis melihat promo, bukan beranda.
+      expect(find.byType(ProPromotionPage), findsOneWidget);
+      expect(find.text('HALAMAN_BERANDA'), findsNothing);
+      await rootCubit.close();
+    },
+  );
 
   testWidgets(
     'deep link promo saat status gagal dimuat: halaman promo tampil',
