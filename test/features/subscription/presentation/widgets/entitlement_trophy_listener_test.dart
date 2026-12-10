@@ -1,9 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/acknowledge_entitlement_trophies_use_case.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_state.dart';
+import 'package:qurafy_app/features/subscription/presentation/pro_trophy_presenter.dart';
 import 'package:qurafy_app/features/subscription/presentation/widgets/entitlement_trophy_listener.dart';
+
+import '../../helpers/entitlement_test_helpers.dart';
 
 class _MockAckUseCase extends Mock
     implements AcknowledgeEntitlementTrophiesUseCase {}
@@ -18,10 +22,37 @@ const _live = EntitlementLoaded(
   newlyUnlocked: ['first_pro_member', 'mystery_code'],
 );
 
+/// Menjalankan jalur yang sama dengan [EntitlementTrophyListener] di akar
+/// aplikasi: tampil lewat gerbang presenter asli, lalu ack ke server.
+Future<void> _runRootListener(
+  FakeEntitlementRepository repository,
+  EntitlementState state, {
+  ValueChanged<List<String>>? onPresent,
+}) {
+  return handleEntitlementTrophyState(
+    isAuthenticated: true,
+    state: state,
+    present: (codes) async {
+      if (!ProTrophyPresenter.tryBegin(codes)) return false;
+      onPresent?.call(codes);
+      // Carousel ditutup: overlay tidak lagi tampil.
+      ProTrophyPresenter.debugSetShowing(false);
+      return true;
+    },
+    acknowledge: (codes) => acknowledgeTrophiesSafely(
+      AcknowledgeEntitlementTrophiesUseCase(repository),
+      codes,
+    ),
+  );
+}
+
 void main() {
   setUpAll(() {
     registerFallbackValue(const AcknowledgeEntitlementTrophiesParams([]));
   });
+
+  setUp(ProTrophyPresenter.reset);
+  tearDown(ProTrophyPresenter.reset);
 
   group('handleEntitlementTrophyState', () {
     test('tidak menampilkan overlay saat belum login', () async {
@@ -106,5 +137,138 @@ void main() {
         completes,
       );
     });
+  });
+
+  group('jalur verifikasi sukses -> listener akar', () {
+    test(
+      'kode dipublikasikan ke state lalu di-ack setelah carousel ditutup',
+      () async {
+        final repository = FakeEntitlementRepository(
+          entitlement: proEntitlement,
+        );
+        final cubit = buildEntitlementCubit(repository);
+        addTearDown(cubit.close);
+
+        await cubit.start(language: 'id');
+        cubit.publishNewlyUnlocked(['first_pro_member']);
+
+        expect(cubit.state, isA<EntitlementLoaded>());
+        expect(cubit.state.newlyUnlockedOrEmpty, ['first_pro_member']);
+        expect(cubit.state.isPro, isTrue);
+
+        final presented = <List<String>>[];
+        await _runRootListener(
+          repository,
+          cubit.state,
+          onPresent: presented.add,
+        );
+
+        expect(presented, [
+          ['first_pro_member'],
+        ]);
+        expect(repository.acknowledgedCodes, [
+          ['first_pro_member'],
+        ]);
+      },
+    );
+
+    test(
+      'kode tidak mengarang Pro saat entitlement belum terkonfirmasi',
+      () async {
+        final repository = FakeEntitlementRepository();
+        final cubit = buildEntitlementCubit(repository);
+        addTearDown(cubit.close);
+
+        await cubit.start(language: 'id');
+        cubit.publishNewlyUnlocked(['first_pro_member']);
+
+        expect(cubit.state.entitlementOrNull, freeEntitlement);
+        expect(cubit.state.isPro, isFalse);
+      },
+    );
+
+    test('daftar kosong tidak mengubah state', () async {
+      final repository = FakeEntitlementRepository();
+      final cubit = buildEntitlementCubit(repository);
+      addTearDown(cubit.close);
+
+      await cubit.start(language: 'id');
+      final before = cubit.state;
+      cubit.publishNewlyUnlocked(const []);
+
+      expect(identical(cubit.state, before), isTrue);
+    });
+
+    test(
+      'kode yang datang lagi tidak tampil dua kali dan tidak di-ack dua kali',
+      () async {
+        final repository = FakeEntitlementRepository(
+          entitlement: proEntitlement,
+        );
+        final cubit = buildEntitlementCubit(repository);
+        addTearDown(cubit.close);
+
+        await cubit.start(language: 'id');
+        cubit.publishNewlyUnlocked(['first_pro_member']);
+        var presented = 0;
+        await _runRootListener(
+          repository,
+          cubit.state,
+          onPresent: (_) => presented++,
+        );
+        expect(presented, 1);
+        expect(repository.acknowledgedCodes.length, 1);
+
+        // Fetch berikutnya masih membawa kode yang sama (ack belum sampai).
+        repository.newlyUnlocked = ['first_pro_member'];
+        await cubit.refreshNow(language: 'id');
+        expect(cubit.state.newlyUnlockedOrEmpty, ['first_pro_member']);
+
+        await _runRootListener(
+          repository,
+          cubit.state,
+          onPresent: (_) => presented++,
+        );
+
+        expect(presented, 1);
+        expect(repository.acknowledgedCodes.length, 1);
+      },
+    );
+
+    test(
+      'sesi baru tidak menampilkan lagi saat server tidak mengirim kode',
+      () async {
+        final repository = FakeEntitlementRepository(
+          entitlement: proEntitlement,
+        );
+        final cubit = buildEntitlementCubit(repository);
+        addTearDown(cubit.close);
+
+        await cubit.start(language: 'id');
+        cubit.publishNewlyUnlocked(['first_pro_member']);
+        var presented = 0;
+        await _runRootListener(
+          repository,
+          cubit.state,
+          onPresent: (_) => presented++,
+        );
+        expect(repository.acknowledgedCodes.length, 1);
+
+        // Sesi berikutnya: gate presenter dan state lama sudah tidak berlaku.
+        ProTrophyPresenter.reset();
+        repository.newlyUnlocked = const [];
+        await cubit.refreshNow(language: 'id');
+
+        expect(cubit.state.newlyUnlockedOrEmpty, isEmpty);
+        await _runRootListener(
+          repository,
+          cubit.state,
+          onPresent: (_) => presented++,
+        );
+
+        expect(presented, 1);
+        expect(repository.acknowledgedCodes.length, 1);
+      },
+    );
   });
 }
