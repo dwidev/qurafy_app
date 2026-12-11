@@ -151,20 +151,24 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
                         ? _orderedPaidPlans(plansState.plans)
                         : const <SubscriptionPlan>[];
                     final selectedPlan = _resolveSelectedPlan(paidPlans);
-                    final trialAvailable = isTrialAvailable(
-                      plans: paidPlans,
-                      productFor: (productId) =>
-                          _purchaseCubit.products[productId],
-                      trialEligible:
-                          entitlementState.entitlementOrNull?.trialEligible ??
-                          true,
-                    );
 
                     return BlocBuilder<PurchaseCubit, PurchaseState>(
                       bloc: _purchaseCubit,
                       builder: (context, purchaseState) {
                         final selectedProduct = _purchaseCubit.productFor(
                           selectedPlan?.playStoreProductId,
+                        );
+                        // Dihitung di dalam builder ini supaya ikut rebuild saat
+                        // produk Play selesai dimuat. Di builder luar nilainya
+                        // ter-capture false sampai ada setState lain.
+                        final trialAvailable = isTrialAvailable(
+                          plans: paidPlans,
+                          productFor: _purchaseCubit.productFor,
+                          trialEligible:
+                              entitlementState
+                                  .entitlementOrNull
+                                  ?.trialEligible ??
+                              true,
                         );
 
                         return Scaffold(
