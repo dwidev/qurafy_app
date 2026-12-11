@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:qurafy_app/features/subscription/domain/entities/subscription_history_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -32,6 +34,15 @@ import 'package:qurafy_app/features/subscription/domain/usecases/verify_purchase
 import '../../helpers/entitlement_test_helpers.dart';
 import '../../helpers/fake_billing_service.dart';
 import '../../../../helpers/test_locale_cubit.dart';
+
+/// Billing yang menahan hasil katalog produk sampai test melepaskannya.
+class _DelayedBillingService extends FakeBillingService {
+  final pending = Completer<List<BillingProduct>>();
+
+  @override
+  Future<List<BillingProduct>> queryProducts(Set<String> productIds) =>
+      pending.future;
+}
 
 /// Repository palsu untuk menguji katalog dan entitlement tanpa jaringan.
 class _FakeRepository implements SubscriptionRepository {
@@ -477,6 +488,30 @@ void main() {
 
       expect(find.text('Uji coba gratis'), findsNothing);
       expect(find.text('Coba gratis 7 hari'), findsNothing);
+    });
+
+    testWidgets('trial muncul setelah produk dimuat tanpa memilih paket lain', (
+      tester,
+    ) async {
+      final billing = _DelayedBillingService();
+
+      await _pump(
+        tester,
+        plans: [_freePlan(), _monthlyPlan(), _yearlyPlan()],
+        billing: billing,
+      );
+
+      expect(find.text('Uji coba gratis'), findsNothing);
+      expect(find.textContaining('Gratis 7 hari, lalu'), findsNothing);
+
+      billing.pending.complete(trialProducts());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Uji coba gratis'), findsNWidgets(2));
+      expect(
+        find.text('Qurafy Pro Tahunan · Gratis 7 hari, lalu Rp199.000/tahun'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('produk belum termuat: tidak ada trial', (tester) async {
