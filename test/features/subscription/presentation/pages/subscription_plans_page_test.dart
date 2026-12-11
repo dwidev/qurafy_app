@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/storage/qurafy_preference_store.dart';
@@ -427,6 +428,39 @@ void main() {
 
       expect(find.text('Uji coba gratis'), findsNWidgets(2));
       expect(find.text('Coba gratis 7 hari'), findsOneWidget);
+      expect(
+        find.text('Qurafy Pro Tahunan · Gratis 7 hari, lalu Rp199.000/tahun'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Rp349.000'), findsNothing);
+      expect(find.textContaining('Rp59.000'), findsNothing);
+      for (final badge in tester.widgetList<Text>(
+        find.text('Uji coba gratis'),
+      )) {
+        expect(badge.style?.color, QurafyColors.dark.accent);
+      }
+    });
+
+    testWidgets('tanpa trial: caption tagihan tampil dan harga coret kembali', (
+      tester,
+    ) async {
+      final billing = FakeBillingService()
+        ..products = trialProducts(monthlyTrial: false);
+
+      await _pump(
+        tester,
+        plans: [_freePlan(), _monthlyPlan(), _yearlyPlan()],
+        billing: billing,
+      );
+
+      expect(
+        find.text(
+          'Qurafy Pro Tahunan · Ditagih Rp199.000/tahun mulai hari ini',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Rp349.000'), findsOneWidget);
+      expect(find.text('Rp59.000'), findsOneWidget);
     });
 
     testWidgets('satu paket tanpa trial: tidak ada badge atau CTA trial', (

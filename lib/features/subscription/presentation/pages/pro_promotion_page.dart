@@ -1362,7 +1362,10 @@ class _ModernPlanOptionCard extends StatelessWidget {
     final price = storeProduct?.price ?? planPricePlaceholder(plan) ?? '-';
     final hasFreeTrial =
         trialAvailable && (storeProduct?.hasFreeTrial ?? false);
-    final strikePrice = planStrikePricePlaceholder(plan);
+    // Tanpa harga pembanding saat trial agar tidak menyesatkan.
+    final strikePrice = trialAvailable
+        ? null
+        : planStrikePricePlaceholder(plan);
     final period = localizedPlanPeriodLabel(context, plan);
     final cadence = _cadenceCaption(context, plan);
 
@@ -1474,7 +1477,7 @@ class _ModernPlanOptionCard extends StatelessWidget {
                                     style: typo.caption.copyWith(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
-                                      color: colors.ink,
+                                      color: colors.accent,
                                     ),
                                   ),
                                 if (strikePrice != null)

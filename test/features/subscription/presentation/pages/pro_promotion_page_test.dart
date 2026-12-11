@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/localization/locale_cubit.dart';
@@ -329,6 +330,12 @@ void main() {
 
     expect(find.text('Uji coba gratis'), findsNWidgets(2));
     expect(find.text('Coba gratis 7 hari'), findsOneWidget);
+    for (final badge in tester.widgetList<Text>(find.text('Uji coba gratis'))) {
+      expect(badge.style?.color, QurafyColors.dark.accent);
+    }
+    // Harga pembanding placeholder tidak boleh tampil saat trial.
+    expect(find.textContaining('Rp349.000'), findsNothing);
+    expect(find.textContaining('Rp59.000'), findsNothing);
   });
 
   testWidgets('satu produk tanpa trial mematikan badge dan CTA trial', (
