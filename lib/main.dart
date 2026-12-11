@@ -128,6 +128,7 @@ Future<void> main() async {
           () => AudioService.init(
             builder: () => getIt<ChapterAudioHandler>(),
             config: AudioServiceConfig(
+              androidNotificationIcon: 'drawable/ic_notification',
               androidNotificationChannelId: AppIdentity.notificationChannelId,
               androidNotificationChannelName: copy.playerChannelName,
               androidNotificationOngoing: true,

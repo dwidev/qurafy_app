@@ -48,6 +48,10 @@ class _SplashPageViewState extends State<_SplashPageView> {
   bool _hasNavigated = false;
   Timer? _minDisplayTimer;
 
+  /// Jaring pengaman terakhir bila [SplashBloc] tidak pernah mengirim state
+  /// (mis. platform channel macet). Tanpa ini splash bisa diam selamanya.
+  Timer? _maxWaitTimer;
+
   @override
   void initState() {
     super.initState();
@@ -64,11 +68,20 @@ class _SplashPageViewState extends State<_SplashPageView> {
         _navigate(_pendingState!);
       }
     });
+    _maxWaitTimer = Timer(
+      SplashBloc.defaultStartupTimeout + const Duration(seconds: 1),
+      () {
+        if (mounted && _pendingState == null) {
+          _navigate(const SplashUnauthenticated());
+        }
+      },
+    );
   }
 
   @override
   void dispose() {
     _minDisplayTimer?.cancel();
+    _maxWaitTimer?.cancel();
     super.dispose();
   }
 
