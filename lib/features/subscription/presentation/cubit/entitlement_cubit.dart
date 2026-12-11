@@ -80,6 +80,13 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   Stream<List<String>> get newlyUnlockedCodes =>
       _newlyUnlockedController.stream;
 
+  /// Batch kode lencana terakhir yang dipublikasikan pada sesi ini.
+  ///
+  /// Hanya di memori dan tidak pernah dipersist; [clear] mengosongkannya saat
+  /// sesi berakhir, sama seperti stream di atas.
+  List<String> get lastUnlockedCodes => List.unmodifiable(_lastUnlockedCodes);
+  List<String> _lastUnlockedCodes = const [];
+
   /// Entitlement terakhir yang dikonfirmasi. Dipakai sebagai lantai: tier Pro
   /// tidak diturunkan oleh kegagalan request atau respons lama; hanya
   /// revoked/expired eksplisit dari server yang boleh menurunkannya.
@@ -172,6 +179,7 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// status sebenarnya tetap menunggu jawaban server.
   void publishNewlyUnlocked(List<String> codes) {
     if (codes.isEmpty || isClosed) return;
+    _lastUnlockedCodes = List.unmodifiable(codes);
     _newlyUnlockedController.add(codes);
   }
 
@@ -189,14 +197,13 @@ class EntitlementCubit extends Cubit<EntitlementState> {
 
     final completer = Completer<void>();
     _trophyPresentation = completer;
+    _lastUnlockedCodes = List.unmodifiable(codes);
     _newlyUnlockedController.add(codes);
-    return completer.future
-        .timeout(timeout, onTimeout: () {})
-        .whenComplete(() {
-          if (identical(_trophyPresentation, completer)) {
-            _trophyPresentation = null;
-          }
-        });
+    return completer.future.timeout(timeout, onTimeout: () {}).whenComplete(() {
+      if (identical(_trophyPresentation, completer)) {
+        _trophyPresentation = null;
+      }
+    });
   }
 
   /// Dipanggil listener akar setelah overlay tampil dan ack terkirim.
@@ -323,6 +330,7 @@ class EntitlementCubit extends Cubit<EntitlementState> {
     final userId = await _currentUserId();
     _lastConfirmed = null;
     _lastUserId = null;
+    _lastUnlockedCodes = const [];
     emit(const EntitlementInitial());
     _lastFetchAttemptAt = null;
     if (userId != null) await _resolveEntitlement.clearCache(userId);
