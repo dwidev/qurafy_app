@@ -2654,6 +2654,34 @@
   "subPromoSubscribeCta": "Subscribe to Pro",
   "subPromoTrialCta": "Start 7-day free trial",
   "subPromoPickerSubtitle": "Stop anytime through the app store.",
+  "subPromoSummaryChargeNow": "{plan} · Billed {price}/{period} starting today",
+  "subPromoSummaryTrial": "{plan} · Free for 7 days, then {price}/{period}",
+  "@subPromoSummaryChargeNow": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "@subPromoSummaryTrial": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
   "subPromoPickerTitle": "Choose a Pro plan",
   "subPromoPlansLoadFailed": "Couldn't load plans",
   "subPromoReviewsHeading": "Stories from Qurafy readers",

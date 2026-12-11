@@ -1250,6 +1250,8 @@
   "subPromoSubscribeCta": "Berlangganan Pro",
   "subPromoTrialCta": "Coba gratis 7 hari",
   "subPromoPickerSubtitle": "Bebas berhenti kapan saja lewat toko aplikasi.",
+  "subPromoSummaryChargeNow": "{plan} · Ditagih {price}/{period} mulai hari ini",
+  "subPromoSummaryTrial": "{plan} · Gratis 7 hari, lalu {price}/{period}",
   "subPromoPickerTitle": "Pilih paket Pro",
   "subPromoPlansLoadFailed": "Paket belum dapat dimuat",
   "subPromoReviewsHeading": "Cerita pembaca Qurafy",
