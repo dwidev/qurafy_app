@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/localization/locale_cubit.dart';
@@ -329,6 +330,12 @@ void main() {
 
     expect(find.text('Uji coba gratis'), findsNWidgets(2));
     expect(find.text('Coba gratis 7 hari'), findsOneWidget);
+    for (final badge in tester.widgetList<Text>(find.text('Uji coba gratis'))) {
+      expect(badge.style?.color, QurafyColors.dark.accent);
+    }
+    // Harga pembanding placeholder tidak boleh tampil saat trial.
+    expect(find.textContaining('Rp349.000'), findsNothing);
+    expect(find.textContaining('Rp59.000'), findsNothing);
   });
 
   testWidgets('satu produk tanpa trial mematikan badge dan CTA trial', (
@@ -363,6 +370,66 @@ void main() {
     expect(find.text('Uji coba gratis'), findsNothing);
     expect(find.text('Coba gratis 7 hari'), findsNothing);
     expect(find.text('Berlangganan Pro'), findsOneWidget);
+  });
+
+  testWidgets('ringkasan trial memakai harga Play dan periode paket terpilih', (
+    tester,
+  ) async {
+    storeProducts = {
+      _yearlyProductId: const BillingProduct(
+        productId: _yearlyProductId,
+        price: 'Rp199.000',
+        hasFreeTrial: true,
+      ),
+      _monthlyProductId: const BillingProduct(
+        productId: _monthlyProductId,
+        price: 'Rp29.000',
+        hasFreeTrial: true,
+      ),
+    };
+
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    expect(
+      find.text('Qurafy Pro Tahunan · Gratis 7 hari, lalu Rp199.000/tahun'),
+      findsOneWidget,
+    );
+
+    final monthly = find.text('Bulanan');
+    await tester.ensureVisible(monthly);
+    await tester.pump();
+    await tester.tap(monthly);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Qurafy Pro Bulanan · Gratis 7 hari, lalu Rp29.000/bulan'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('ringkasan non-trial menyebut tagihan mulai hari ini', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    expect(
+      find.text('Qurafy Pro Tahunan · Ditagih Rp199.000/tahun mulai hari ini'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('ringkasan tidak tampil bila produk belum termuat', (
+    tester,
+  ) async {
+    storeProducts = {};
+
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    expect(find.textContaining('Ditagih'), findsNothing);
+    expect(find.textContaining('Gratis 7 hari, lalu'), findsNothing);
   });
 
   testWidgets('label netral saat akun tidak lagi eligible untuk trial', (

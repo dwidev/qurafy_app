@@ -294,6 +294,9 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
 
                       return BlocBuilder<PurchaseCubit, PurchaseState>(
                         builder: (purchaseContext, purchaseState) {
+                          final activeProduct = purchaseContext
+                              .read<PurchaseCubit>()
+                              .productFor(activePlan?.playStoreProductId);
                           final trialEligible =
                               purchaseContext
                                   .read<EntitlementCubit?>()
@@ -310,6 +313,26 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
                             trialEligible: trialEligible,
                           );
                           final l10n = purchaseContext.l10n;
+                          // Harga wajib dari toko; tanpa produk, ringkasan
+                          // disembunyikan alih-alih memakai placeholder.
+                          String? planSummary;
+                          if (activePlan != null && activeProduct != null) {
+                            final period = localizedPlanPeriodLabel(
+                              purchaseContext,
+                              activePlan,
+                            );
+                            planSummary = trialAvailable
+                                ? l10n.subPromoSummaryTrial(
+                                    activePlan.displayName,
+                                    activeProduct.price,
+                                    period,
+                                  )
+                                : l10n.subPromoSummaryChargeNow(
+                                    activePlan.displayName,
+                                    activeProduct.price,
+                                    period,
+                                  );
+                          }
 
                           return Scaffold(
                             backgroundColor: colors.paper,
@@ -418,6 +441,7 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
                                   label: trialAvailable
                                       ? l10n.subPromoTrialCta
                                       : l10n.subPromoSubscribeCta,
+                                  summary: planSummary,
                                   isBusy: purchaseState.isBusy,
                                   onPrimaryTap: () => _onStartTrialTap(
                                     purchaseContext,
@@ -1338,7 +1362,10 @@ class _ModernPlanOptionCard extends StatelessWidget {
     final price = storeProduct?.price ?? planPricePlaceholder(plan) ?? '-';
     final hasFreeTrial =
         trialAvailable && (storeProduct?.hasFreeTrial ?? false);
-    final strikePrice = planStrikePricePlaceholder(plan);
+    // Tanpa harga pembanding saat trial agar tidak menyesatkan.
+    final strikePrice = trialAvailable
+        ? null
+        : planStrikePricePlaceholder(plan);
     final period = localizedPlanPeriodLabel(context, plan);
     final cadence = _cadenceCaption(context, plan);
 
@@ -1450,7 +1477,7 @@ class _ModernPlanOptionCard extends StatelessWidget {
                                     style: typo.caption.copyWith(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
-                                      color: colors.ink,
+                                      color: colors.accent,
                                     ),
                                   ),
                                 if (strikePrice != null)
@@ -1764,6 +1791,7 @@ class _CatalogStatusBox extends StatelessWidget {
 /// tombol lewati berarea sentuh >= 48dp, dan catatan jaminan akses gratis (MR-21).
 class _BottomActionDock extends StatelessWidget {
   final String label;
+  final String? summary;
   final bool isBusy;
   final VoidCallback onPrimaryTap;
   final VoidCallback onSkipTap;
@@ -1773,6 +1801,7 @@ class _BottomActionDock extends StatelessWidget {
     required this.isBusy,
     required this.onPrimaryTap,
     required this.onSkipTap,
+    this.summary,
   });
 
   @override
@@ -1801,6 +1830,18 @@ class _BottomActionDock extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (summary != null) ...[
+                  Text(
+                    summary!,
+                    textAlign: TextAlign.center,
+                    style: typo.caption.copyWith(
+                      fontSize: 12.0,
+                      color: colors.muted,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: QurafySpacing.space2),
+                ],
                 QfButton(
                   label: label,
                   onPressed: isBusy ? null : onPrimaryTap,

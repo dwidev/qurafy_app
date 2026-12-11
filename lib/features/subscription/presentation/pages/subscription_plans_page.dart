@@ -1165,7 +1165,11 @@ class _PlanChoiceTile extends StatelessWidget {
     final price = storeProduct?.price ?? planPricePlaceholder(plan) ?? '-';
     final hasFreeTrial =
         trialAvailable && (storeProduct?.hasFreeTrial ?? false);
-    final strikePrice = planStrikePricePlaceholder(plan);
+    // Harga pembanding disembunyikan saat trial: angka placeholder bisa
+    // menyesatkan di samping offer gratis.
+    final strikePrice = trialAvailable
+        ? null
+        : planStrikePricePlaceholder(plan);
     final period = localizedPlanPeriodLabel(context, plan);
     final bgColor = selected
         ? Color.alphaBlend(Colors.white.withValues(alpha: 0.04), colors.surface)
@@ -1274,7 +1278,7 @@ class _PlanChoiceTile extends StatelessWidget {
                                     style: typo.caption.copyWith(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
-                                      color: colors.ink,
+                                      color: colors.accent,
                                     ),
                                   ),
                                 if (strikePrice != null)
@@ -1546,10 +1550,31 @@ class _StickyPlanCheckoutBar extends StatelessWidget {
     return l10n.subStartPlanCta(selectedPlan.displayName);
   }
 
+  /// Ringkasan paket dan tagihan berikutnya. Harga hanya dari toko; tanpa
+  /// produk, baris ini tidak ditampilkan sama sekali.
+  String? _summary(BuildContext context) {
+    final product = storeProduct;
+    if (product == null) return null;
+    final l10n = context.l10n;
+    final period = localizedPlanPeriodLabel(context, selectedPlan);
+    return showTrial
+        ? l10n.subPromoSummaryTrial(
+            selectedPlan.displayName,
+            product.price,
+            period,
+          )
+        : l10n.subPromoSummaryChargeNow(
+            selectedPlan.displayName,
+            product.price,
+            period,
+          );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
+    final summary = _summary(context);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(
@@ -1571,6 +1596,18 @@ class _StickyPlanCheckoutBar extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (summary != null) ...[
+                  Text(
+                    summary,
+                    textAlign: TextAlign.center,
+                    style: typo.caption.copyWith(
+                      fontSize: 12.0,
+                      color: colors.muted,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: QurafySpacing.space2),
+                ],
                 QfButton(
                   label: _ctaLabel(context),
                   onPressed: isProcessing ? null : onSubscribeTap,
