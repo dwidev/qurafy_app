@@ -331,6 +331,40 @@ void main() {
     expect(find.text('Coba gratis 7 hari'), findsOneWidget);
   });
 
+  testWidgets('satu produk tanpa trial mematikan badge dan CTA trial', (
+    tester,
+  ) async {
+    storeProducts = {
+      _yearlyProductId: const BillingProduct(
+        productId: _yearlyProductId,
+        price: 'Rp199.000',
+        hasFreeTrial: true,
+      ),
+      _monthlyProductId: const BillingProduct(
+        productId: _monthlyProductId,
+        price: 'Rp29.000',
+      ),
+    };
+
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    expect(find.text('Uji coba gratis'), findsNothing);
+    expect(find.text('Coba gratis 7 hari'), findsNothing);
+    expect(find.text('Berlangganan Pro'), findsOneWidget);
+  });
+
+  testWidgets('produk belum termuat mematikan trial', (tester) async {
+    storeProducts = {};
+
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    expect(find.text('Uji coba gratis'), findsNothing);
+    expect(find.text('Coba gratis 7 hari'), findsNothing);
+    expect(find.text('Berlangganan Pro'), findsOneWidget);
+  });
+
   testWidgets('label netral saat akun tidak lagi eligible untuk trial', (
     tester,
   ) async {
