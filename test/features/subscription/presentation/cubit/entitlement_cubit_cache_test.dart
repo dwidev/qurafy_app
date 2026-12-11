@@ -312,6 +312,19 @@ void main() {
     });
   });
 
+  test('lastUnlockedCodes kosong lagi setelah sesi berakhir', () async {
+    final repository = _FakeRepository();
+    final cubit = _buildCubit(repository, _FakeAuthRepository(_user('user-1')));
+
+    cubit.publishNewlyUnlocked(['first_pro_member']);
+    expect(cubit.lastUnlockedCodes, ['first_pro_member']);
+
+    await cubit.clear();
+
+    expect(cubit.lastUnlockedCodes, isEmpty);
+    await cubit.close();
+  });
+
   group('EntitlementCubit.refreshIfStale', () {
     test('does not call the server while the cache is fresh', () async {
       final repository = _FakeRepository(entitlement: _proEntitlement);
