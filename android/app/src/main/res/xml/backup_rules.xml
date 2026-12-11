@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Onboarding harus tampil di setiap pemasangan baru. SharedPreferences Flutter
+  menyimpan flag seperti `onboarding_intro_seen`; bila ikut dipulihkan Auto
+  Backup, reinstal dari Play tidak menampilkan onboarding lagi.
+  Hanya sharedpref yang dikecualikan: database dan file lain (progres bacaan,
+  rencana khatam) tetap dibackup.
+-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="FlutterSharedPreferences.xml"/>
+</full-backup-content>

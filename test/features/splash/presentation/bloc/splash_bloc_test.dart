@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
+import 'package:qurafy_app/core/storage/secure_storage_service.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/auth/domain/entities/user.dart';
 import 'package:qurafy_app/features/auth/domain/usecases/check_auth_status_use_case.dart';
@@ -21,16 +24,21 @@ class MockCheckAuthStatusUseCase extends Mock
 
 class MockGetCurrentUserUseCase extends Mock implements GetCurrentUserUseCase {}
 
+class MockSecureStorageService extends Mock implements SecureStorageService {}
+
 void main() {
   late MockGetQuranMetadataUseCase mockGetQuranMetadata;
   late MockCheckAuthStatusUseCase mockCheckAuthStatus;
   late MockGetCurrentUserUseCase mockGetCurrentUser;
+  late MockSecureStorageService mockSecureStorage;
   late SplashBloc splashBloc;
 
   setUp(() {
     mockGetQuranMetadata = MockGetQuranMetadataUseCase();
     mockCheckAuthStatus = MockCheckAuthStatusUseCase();
     mockGetCurrentUser = MockGetCurrentUserUseCase();
+    mockSecureStorage = MockSecureStorageService();
+    when(() => mockSecureStorage.clearTokens()).thenAnswer((_) async {});
 
     when(() => mockGetQuranMetadata(const NoParams())).thenAnswer(
       (_) async => const Right(
@@ -49,6 +57,7 @@ void main() {
       mockGetQuranMetadata,
       mockCheckAuthStatus,
       mockGetCurrentUser,
+      mockSecureStorage,
     );
   });
 
@@ -107,4 +116,92 @@ void main() {
       expect: () => [const SplashLoading(), const SplashUnauthenticated()],
     );
   });
+  test(
+    'kegagalan secure storage membersihkan sesi lalu menuju login',
+    () async {
+      when(() => mockCheckAuthStatus(const NoParams()))
+          .thenThrow(Exception('secure storage rusak'));
+
+      final states = <SplashState>[];
+      final done = splashBloc.stream
+          .take(2)
+          .toList()
+          .then((value) => states.addAll(value));
+      splashBloc.add(const SplashAppStarted());
+      await done;
+
+      expect(states.last, const SplashUnauthenticated());
+      verify(() => mockSecureStorage.clearTokens()).called(1);
+    },
+  );
+
+  test('profil lokal gagal dibaca tetap berakhir di login', () async {
+    when(() => mockCheckAuthStatus(const NoParams()))
+        .thenAnswer((_) async => const Right(true));
+    when(() => mockGetCurrentUser(const NoParams()))
+        .thenThrow(Exception('prefs rusak'));
+
+    final states = <SplashState>[];
+    final done = splashBloc.stream
+        .take(2)
+        .toList()
+        .then((value) => states.addAll(value));
+    splashBloc.add(const SplashAppStarted());
+    await done;
+
+    expect(states.last, const SplashUnauthenticated());
+  });
+
+  test(
+    'jaringan mati dengan token tersimpan tetap selesai memakai data lokal',
+    () async {
+      when(() => mockCheckAuthStatus(const NoParams()))
+          .thenAnswer((_) async => const Right(true));
+      when(() => mockGetCurrentUser(const NoParams()))
+          .thenAnswer((_) async => const Right(testUser));
+      // Metadata Quran gagal karena offline; tidak boleh menahan splash.
+      when(
+        () => mockGetQuranMetadata(const NoParams()),
+      ).thenAnswer((_) async => const Left(NetworkFailure(message: 'offline')));
+
+      final states = <SplashState>[];
+      final done = splashBloc.stream
+          .take(2)
+          .toList()
+          .then((value) => states.addAll(value));
+      splashBloc.add(const SplashAppStarted());
+      await done;
+
+      expect(states.last, const SplashAuthenticated(testUser));
+    },
+  );
+
+  test(
+    'pemeriksaan sesi yang menggantung berakhir di login karena timeout',
+    () async {
+      final hanging = Completer<Either<Failure, bool>>();
+      when(() => mockCheckAuthStatus(const NoParams()))
+          .thenAnswer((_) => hanging.future);
+
+      final timedBloc = SplashBloc(
+        mockGetQuranMetadata,
+        mockCheckAuthStatus,
+        mockGetCurrentUser,
+        mockSecureStorage,
+        startupTimeout: const Duration(milliseconds: 30),
+      );
+      addTearDown(timedBloc.close);
+
+      final states = <SplashState>[];
+      final done = timedBloc.stream
+          .take(2)
+          .toList()
+          .then((value) => states.addAll(value));
+      timedBloc.add(const SplashAppStarted());
+      await done;
+
+      expect(states, [const SplashLoading(), const SplashUnauthenticated()]);
+      verifyNever(() => mockSecureStorage.clearTokens());
+    },
+  );
 }

@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Resource yang dirujuk lewat nama dari Dart tidak terlihat oleh resource
-  shrinker, jadi harus ditandai di sini.
+  Resource yang dirujuk lewat nama dari Dart atau getIdentifier() tidak
+  terlihat oleh resource shrinker, jadi harus ditandai di sini.
 
   - `@raw/adhan_full`: `RawResourceAndroidNotificationSound` (adzan). Tanpa ini
     plugin melaporkan `invalid_sound` dan adzan jatuh ke notifikasi senyap.
   - `@drawable/ic_notification`: ikon kecil notifikasi yang dipilih lewat
     `AndroidInitializationSettings`/`notificationIcon` di Dart.
+  - `@drawable/audio_service_*`: ikon kontrol notifikasi pemutar dari
+    audio_service. Tanpa ini Android melempar IllegalArgumentException
+    ("You must specify an icon resource id to build a CustomAction").
 -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/adhan_full,@drawable/ic_notification" />
+    tools:keep="@raw/adhan_full,@drawable/ic_notification,@drawable/audio_service_*" />

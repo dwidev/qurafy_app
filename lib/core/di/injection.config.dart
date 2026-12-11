@@ -1758,13 +1758,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i120.UserSearchBloc>(
       () => _i120.UserSearchBloc(gh<_i605.SearchGroupUsersUseCase>()),
     );
-    gh.factory<_i442.SplashBloc>(
-      () => _i442.SplashBloc(
-        gh<_i126.GetQuranMetadataUseCase>(),
-        gh<_i489.CheckAuthStatusUseCase>(),
-        gh<_i75.GetCurrentUserUseCase>(),
-      ),
-    );
     gh.factory<_i1067.ReadingSessionsCubit>(
       () => _i1067.ReadingSessionsCubit(gh<_i1004.GetReadingSessionsUseCase>()),
     );
@@ -1865,6 +1858,14 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i639.WeeklyRecapCubit(
         gh<_i397.GetWeeklyRecapUseCase>(),
         gh<_i96.WeeklyRecapRepository>(),
+      ),
+    );
+    gh.factory<_i442.SplashBloc>(
+      () => _i442.SplashBloc(
+        gh<_i126.GetQuranMetadataUseCase>(),
+        gh<_i489.CheckAuthStatusUseCase>(),
+        gh<_i75.GetCurrentUserUseCase>(),
+        gh<_i666.SecureStorageService>(),
       ),
     );
     gh.singleton<_i797.AuthBloc>(
