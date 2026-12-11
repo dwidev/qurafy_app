@@ -14,6 +14,7 @@ import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement_snapshot.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/billing_product.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/billing_purchase.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/subscription_plan.dart';
@@ -396,6 +397,75 @@ void main() {
           1,
           reason: 'entitlement dari verify dipakai, bukan GET ulang',
         );
+      },
+    );
+  });
+  group('gate trial tingkat halaman', () {
+    List<BillingProduct> trialProducts({bool monthlyTrial = true}) => [
+      BillingProduct(
+        productId: 'qurafy_pro_monthly',
+        price: 'Rp29.000',
+        hasFreeTrial: monthlyTrial,
+      ),
+      const BillingProduct(
+        productId: 'qurafy_pro_yearly',
+        price: 'Rp199.000',
+        hasFreeTrial: true,
+      ),
+    ];
+
+    testWidgets('semua paket punya trial: badge di kedua kartu dan CTA trial', (
+      tester,
+    ) async {
+      final billing = FakeBillingService()..products = trialProducts();
+
+      await _pump(
+        tester,
+        plans: [_freePlan(), _monthlyPlan(), _yearlyPlan()],
+        billing: billing,
+      );
+
+      expect(find.text('Uji coba gratis'), findsNWidgets(2));
+      expect(find.text('Coba gratis 7 hari'), findsOneWidget);
+    });
+
+    testWidgets('satu paket tanpa trial: tidak ada badge atau CTA trial', (
+      tester,
+    ) async {
+      final billing = FakeBillingService()
+        ..products = trialProducts(monthlyTrial: false);
+
+      await _pump(
+        tester,
+        plans: [_freePlan(), _monthlyPlan(), _yearlyPlan()],
+        billing: billing,
+      );
+
+      expect(find.text('Uji coba gratis'), findsNothing);
+      expect(find.text('Coba gratis 7 hari'), findsNothing);
+    });
+
+    testWidgets('produk belum termuat: tidak ada trial', (tester) async {
+      await _pump(tester, plans: [_freePlan(), _monthlyPlan(), _yearlyPlan()]);
+
+      expect(find.text('Uji coba gratis'), findsNothing);
+      expect(find.text('Coba gratis 7 hari'), findsNothing);
+    });
+
+    testWidgets(
+      'akun tidak eligible: tidak ada trial walau semua punya offer',
+      (tester) async {
+        final billing = FakeBillingService()..products = trialProducts();
+
+        await _pump(
+          tester,
+          plans: [_freePlan(), _monthlyPlan(), _yearlyPlan()],
+          billing: billing,
+          entitlement: const Entitlement(trialEligible: false),
+        );
+
+        expect(find.text('Uji coba gratis'), findsNothing);
+        expect(find.text('Coba gratis 7 hari'), findsNothing);
       },
     );
   });

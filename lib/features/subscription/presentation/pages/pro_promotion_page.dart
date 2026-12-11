@@ -23,6 +23,7 @@ import '../cubit/purchase_state.dart';
 import '../cubit/subscription_plans_cubit.dart';
 import '../cubit/subscription_plans_state.dart';
 import '../purchase_state_effects.dart';
+import '../trial_availability.dart';
 import '../widgets/plan_price_placeholder.dart';
 
 /// Data satu kartu ulasan pembaca Qurafy.
@@ -293,18 +294,21 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
 
                       return BlocBuilder<PurchaseCubit, PurchaseState>(
                         builder: (purchaseContext, purchaseState) {
-                          final activeProduct = purchaseContext
-                              .read<PurchaseCubit>()
-                              .productFor(activePlan?.playStoreProductId);
                           final trialEligible =
                               purchaseContext
                                   .read<EntitlementCubit?>()
                                   ?.current
                                   .trialEligible ??
                               true;
-                          final hasTrial =
-                              (activeProduct?.hasFreeTrial ?? false) &&
-                              trialEligible;
+                          final trialAvailable = isTrialAvailable(
+                            plans: plansState is SubscriptionPlansLoaded
+                                ? plansState.plans
+                                : const <SubscriptionPlan>[],
+                            productFor: purchaseContext
+                                .read<PurchaseCubit>()
+                                .productFor,
+                            trialEligible: trialEligible,
+                          );
                           final l10n = purchaseContext.l10n;
 
                           return Scaffold(
@@ -396,8 +400,8 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
                                                                   PurchaseCubit
                                                                 >()
                                                                 .productFor,
-                                                        trialEligible:
-                                                            trialEligible,
+                                                        trialAvailable:
+                                                            trialAvailable,
                                                       ),
                                                     ],
                                                   ),
@@ -411,7 +415,7 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
                                   ),
                                 ),
                                 _BottomActionDock(
-                                  label: hasTrial
+                                  label: trialAvailable
                                       ? l10n.subPromoTrialCta
                                       : l10n.subPromoSubscribeCta,
                                   isBusy: purchaseState.isBusy,
@@ -1126,14 +1130,14 @@ class _CleanPlanPickerSection extends StatelessWidget {
   final String? selectedPlanId;
   final ValueChanged<String> onSelectPlan;
   final BillingProduct? Function(String? productId) productFor;
-  final bool trialEligible;
+  final bool trialAvailable;
 
   const _CleanPlanPickerSection({
     required this.state,
     required this.selectedPlanId,
     required this.onSelectPlan,
     required this.productFor,
-    required this.trialEligible,
+    required this.trialAvailable,
   });
 
   @override
@@ -1231,7 +1235,7 @@ class _CleanPlanPickerSection extends StatelessWidget {
                   selected: paid[i].id == selectedPlanId,
                   onTap: () => onSelectPlan(paid[i].id),
                   storeProduct: productFor(paid[i].playStoreProductId),
-                  trialEligible: trialEligible,
+                  trialAvailable: trialAvailable,
                 ),
                 if (i < paid.length - 1) const SizedBox(height: gap),
               ],
@@ -1253,7 +1257,7 @@ class _CleanPlanPickerSection extends StatelessWidget {
                       selected: paid[i].id == selectedPlanId,
                       onTap: () => onSelectPlan(paid[i].id),
                       storeProduct: productFor(paid[i].playStoreProductId),
-                      trialEligible: trialEligible,
+                      trialAvailable: trialAvailable,
                     ),
                   ),
                   if (hasSecond) ...[
@@ -1266,7 +1270,7 @@ class _CleanPlanPickerSection extends StatelessWidget {
                         storeProduct: productFor(
                           paid[i + 1].playStoreProductId,
                         ),
-                        trialEligible: trialEligible,
+                        trialAvailable: trialAvailable,
                       ),
                     ),
                   ],
@@ -1297,14 +1301,14 @@ class _ModernPlanOptionCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final BillingProduct? storeProduct;
-  final bool trialEligible;
+  final bool trialAvailable;
 
   const _ModernPlanOptionCard({
     required this.plan,
     required this.selected,
     required this.onTap,
     this.storeProduct,
-    this.trialEligible = true,
+    this.trialAvailable = false,
   });
 
   String _shortTitle(BuildContext context, SubscriptionPlan plan) {
@@ -1332,7 +1336,8 @@ class _ModernPlanOptionCard extends StatelessWidget {
     final shortTitle = _shortTitle(context, plan);
     // Harga resmi dari toko bila sudah dimuat; placeholder hanya pengaman.
     final price = storeProduct?.price ?? planPricePlaceholder(plan) ?? '-';
-    final hasFreeTrial = (storeProduct?.hasFreeTrial ?? false) && trialEligible;
+    final hasFreeTrial =
+        trialAvailable && (storeProduct?.hasFreeTrial ?? false);
     final strikePrice = planStrikePricePlaceholder(plan);
     final period = localizedPlanPeriodLabel(context, plan);
     final cadence = _cadenceCaption(context, plan);

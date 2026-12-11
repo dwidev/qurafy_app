@@ -29,6 +29,7 @@ import '../cubit/entitlement_state.dart';
 import '../cubit/purchase_cubit.dart';
 import '../cubit/purchase_state.dart';
 import '../purchase_state_effects.dart';
+import '../trial_availability.dart';
 import '../cubit/subscription_plans_cubit.dart';
 import '../cubit/subscription_plans_state.dart';
 import '../widgets/plan_feature_icons.dart';
@@ -150,6 +151,14 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
                         ? _orderedPaidPlans(plansState.plans)
                         : const <SubscriptionPlan>[];
                     final selectedPlan = _resolveSelectedPlan(paidPlans);
+                    final trialAvailable = isTrialAvailable(
+                      plans: paidPlans,
+                      productFor: (productId) =>
+                          _purchaseCubit.products[productId],
+                      trialEligible:
+                          entitlementState.entitlementOrNull?.trialEligible ??
+                          true,
+                    );
 
                     return BlocBuilder<PurchaseCubit, PurchaseState>(
                       bloc: _purchaseCubit,
@@ -203,6 +212,8 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
                                                     selectedPlan: selectedPlan,
                                                     storeProducts:
                                                         _purchaseCubit.products,
+                                                    trialAvailable:
+                                                        trialAvailable,
                                                     onSelectPlan: _selectPlan,
                                                     onRetry: () =>
                                                         _plansCubit.load(
@@ -228,6 +239,7 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
                                       _StickyPlanCheckoutBar(
                                         selectedPlan: selectedPlan,
                                         storeProduct: selectedProduct,
+                                        showTrial: trialAvailable,
                                         isProcessing: purchaseState.isBusy,
                                         onSubscribeTap: () => _onSubscribeTap(
                                           scaffoldContext,
@@ -564,6 +576,7 @@ class _PlansBodySwitch extends StatelessWidget {
   final List<SubscriptionPlan> paidPlans;
   final SubscriptionPlan? selectedPlan;
   final Map<String, BillingProduct> storeProducts;
+  final bool trialAvailable;
   final ValueChanged<String> onSelectPlan;
   final VoidCallback onRetry;
 
@@ -572,6 +585,7 @@ class _PlansBodySwitch extends StatelessWidget {
     required this.paidPlans,
     required this.selectedPlan,
     required this.storeProducts,
+    required this.trialAvailable,
     required this.onSelectPlan,
     required this.onRetry,
   });
@@ -586,6 +600,7 @@ class _PlansBodySwitch extends StatelessWidget {
           paidPlans: paidPlans,
           selectedPlan: selectedPlan!,
           storeProducts: storeProducts,
+          trialAvailable: trialAvailable,
           onSelectPlan: onSelectPlan,
         ),
       SubscriptionPlansLoaded() => Padding(
@@ -674,6 +689,7 @@ class _UnifiedPlansContent extends StatelessWidget {
   final List<SubscriptionPlan> paidPlans;
   final SubscriptionPlan selectedPlan;
   final Map<String, BillingProduct> storeProducts;
+  final bool trialAvailable;
   final ValueChanged<String> onSelectPlan;
 
   const _UnifiedPlansContent({
@@ -681,6 +697,7 @@ class _UnifiedPlansContent extends StatelessWidget {
     required this.paidPlans,
     required this.selectedPlan,
     required this.storeProducts,
+    required this.trialAvailable,
     required this.onSelectPlan,
   });
 
@@ -712,6 +729,7 @@ class _UnifiedPlansContent extends StatelessWidget {
             paidPlans: paidPlans,
             selectedPlanId: selectedPlan.id,
             storeProducts: storeProducts,
+            trialAvailable: trialAvailable,
             onSelectPlan: onSelectPlan,
           ),
           if (featureSource.featureItems.isNotEmpty) ...[
@@ -1032,12 +1050,14 @@ class _SideBySidePlanSelector extends StatelessWidget {
   final List<SubscriptionPlan> paidPlans;
   final String selectedPlanId;
   final Map<String, BillingProduct> storeProducts;
+  final bool trialAvailable;
   final ValueChanged<String> onSelectPlan;
 
   const _SideBySidePlanSelector({
     required this.paidPlans,
     required this.selectedPlanId,
     required this.storeProducts,
+    required this.trialAvailable,
     required this.onSelectPlan,
   });
 
@@ -1062,6 +1082,7 @@ class _SideBySidePlanSelector extends StatelessWidget {
                 _PlanChoiceTile(
                   plan: paidPlans[i],
                   storeProduct: storeProducts[paidPlans[i].playStoreProductId],
+                  trialAvailable: trialAvailable,
                   selected: paidPlans[i].id == selectedPlanId,
                   onTap: () => onSelectPlan(paidPlans[i].id),
                 ),
@@ -1084,6 +1105,7 @@ class _SideBySidePlanSelector extends StatelessWidget {
                     child: _PlanChoiceTile(
                       plan: first,
                       storeProduct: storeProducts[first.playStoreProductId],
+                      trialAvailable: trialAvailable,
                       selected: first.id == selectedPlanId,
                       onTap: () => onSelectPlan(first.id),
                     ),
@@ -1094,6 +1116,7 @@ class _SideBySidePlanSelector extends StatelessWidget {
                       child: _PlanChoiceTile(
                         plan: second,
                         storeProduct: storeProducts[second.playStoreProductId],
+                        trialAvailable: trialAvailable,
                         selected: second.id == selectedPlanId,
                         onTap: () => onSelectPlan(second.id),
                       ),
@@ -1119,6 +1142,7 @@ class _SideBySidePlanSelector extends StatelessWidget {
 class _PlanChoiceTile extends StatelessWidget {
   final SubscriptionPlan plan;
   final BillingProduct? storeProduct;
+  final bool trialAvailable;
   final bool selected;
   final VoidCallback onTap;
 
@@ -1127,6 +1151,7 @@ class _PlanChoiceTile extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.storeProduct,
+    this.trialAvailable = false,
   });
 
   @override
@@ -1138,7 +1163,8 @@ class _PlanChoiceTile extends StatelessWidget {
     final isBestValue = plan.highlighted || plan.isYearly;
     // Harga dari toko bila sudah dimuat; placeholder hanya jaring pengaman.
     final price = storeProduct?.price ?? planPricePlaceholder(plan) ?? '-';
-    final hasFreeTrial = storeProduct?.hasFreeTrial ?? false;
+    final hasFreeTrial =
+        trialAvailable && (storeProduct?.hasFreeTrial ?? false);
     final strikePrice = planStrikePricePlaceholder(plan);
     final period = localizedPlanPeriodLabel(context, plan);
     final bgColor = selected
@@ -1495,6 +1521,7 @@ class _FooterLegalButton extends StatelessWidget {
 class _StickyPlanCheckoutBar extends StatelessWidget {
   final SubscriptionPlan selectedPlan;
   final BillingProduct? storeProduct;
+  final bool showTrial;
   final bool isProcessing;
   final VoidCallback onSubscribeTap;
 
@@ -1502,11 +1529,13 @@ class _StickyPlanCheckoutBar extends StatelessWidget {
     required this.selectedPlan,
     required this.onSubscribeTap,
     this.storeProduct,
+    this.showTrial = false,
     this.isProcessing = false,
   });
 
   String _ctaLabel(BuildContext context) {
     final l10n = context.l10n;
+    if (showTrial) return l10n.subPromoTrialCta;
     final price = storeProduct?.price ?? planPricePlaceholder(selectedPlan);
     final cycle = selectedPlan.isYearly
         ? l10n.subCycleYearly
