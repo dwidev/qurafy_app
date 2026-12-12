@@ -7,6 +7,7 @@ import '../../../../core/di/injection.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../cubit/entitlement_cubit.dart';
+import '../cubit/entitlement_state.dart';
 import '../purchase_reconciler.dart';
 import 'entitlement_listener.dart';
 
@@ -84,6 +85,17 @@ class _PurchaseReconcilerListenerState extends State<PurchaseReconcilerListener>
           await effective.read<EntitlementCubit>().publishNewlyUnlockedAndWait(
             codes,
           );
+        },
+        // Restore hanya bila server menyatakan akun punya riwayat pembelian.
+        // Entitlement yang belum termuat -> jangan restore (aman); pemicu
+        // berikutnya (resume) akan mencoba lagi setelah status tersedia.
+        shouldRestorePurchases: () {
+          if (!effective.mounted) return false;
+          final entitlement = effective
+              .read<EntitlementCubit>()
+              .state
+              .entitlementOrNull;
+          return entitlement?.hasPurchases ?? false;
         },
       ),
     );

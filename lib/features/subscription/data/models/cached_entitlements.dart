@@ -93,6 +93,7 @@ class CachedEntitlements {
       features: const [],
       limits: EntitlementLimits.free,
       trialEligible: entitlement.trialEligible,
+      hasPurchases: entitlement.hasPurchases,
     );
   }
 
