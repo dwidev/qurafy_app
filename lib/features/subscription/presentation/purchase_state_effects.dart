@@ -9,9 +9,9 @@ import 'cubit/purchase_state.dart';
 /// Efek UI satu [PurchaseState] untuk halaman yang memulai pembelian.
 ///
 /// Dipakai bersama oleh halaman paket dan halaman promo supaya hasil
-/// pembelian (snackbar, entitlement, lencana) tidak punya dua salinan aturan.
-/// Overlay lencana tetap milik `EntitlementTrophyListener` di akar aplikasi;
-/// helper ini hanya menitipkan kode lalu menunggu overlay selesai.
+/// pembelian (snackbar, entitlement) tidak punya dua salinan aturan.
+/// Presentasi lencana milik `PurchaseReconciler` (lewat listener akar), jadi
+/// helper ini tidak pernah mem-publish kode dari [PurchaseState] lagi.
 Future<void> handlePurchaseStateEffects(
   BuildContext context,
   PurchaseState state,
@@ -25,9 +25,6 @@ Future<void> handlePurchaseStateEffects(
         await entitlementCubit.applyVerifiedEntitlement(entitlement);
       }
       if (context.mounted) QfSnackBar.success(context, l10n.subSyncSuccess);
-      await entitlementCubit.publishNewlyUnlockedAndWait(
-        state.newlyUnlocked,
-      );
     case PurchaseStatus.pending:
       QfSnackBar.show(context, l10n.subPurchasePending);
     case PurchaseStatus.canceled:

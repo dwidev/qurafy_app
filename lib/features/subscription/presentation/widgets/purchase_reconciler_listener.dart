@@ -79,9 +79,11 @@ class _PurchaseReconcilerListenerState extends State<PurchaseReconcilerListener>
             entitlement,
           );
         },
-        onNewlyUnlocked: (codes) {
+        onNewlyUnlocked: (codes) async {
           if (!effective.mounted) return;
-          effective.read<EntitlementCubit>().publishNewlyUnlocked(codes);
+          await effective.read<EntitlementCubit>().publishNewlyUnlockedAndWait(
+            codes,
+          );
         },
       ),
     );

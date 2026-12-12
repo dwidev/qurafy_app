@@ -71,7 +71,7 @@ void main() {
     },
   );
 
-  void stubVerifySuccess() {
+  void stubVerifySuccess({List<String> newlyUnlocked = const []}) {
     when(
       () => repository.verifyPurchase(
         productId: any(named: 'productId'),
@@ -79,7 +79,10 @@ void main() {
         transactionId: any(named: 'transactionId'),
       ),
     ).thenAnswer(
-      (_) async => const VerifyPurchaseResult(entitlement: _proEntitlement),
+      (_) async => VerifyPurchaseResult(
+        entitlement: _proEntitlement,
+        newlyUnlocked: newlyUnlocked,
+      ),
     );
   }
 
@@ -106,6 +109,85 @@ void main() {
       await reconciler.stop();
     }
     await billing.dispose();
+  });
+
+  test('event sukses menunggu overlay lencana selesai', () async {
+    stubVerifySuccess(newlyUnlocked: ['first_pro_member']);
+    final reconciler = newReconciler();
+    final presentation = Completer<void>();
+    var publishes = 0;
+    final events = <PurchaseVerificationEvent>[];
+    final subscription = reconciler.verificationResults.listen(events.add);
+
+    await reconciler.start(
+      applyEntitlement: (_) async {
+        applied++;
+      },
+      onNewlyUnlocked: (codes) {
+        publishes++;
+        return presentation.future;
+      },
+    );
+    billing.emit(_purchase());
+    await pumpEventQueue();
+
+    expect(publishes, 1);
+    expect(events.where((event) => event.isVerified), isEmpty);
+
+    presentation.complete();
+    await pumpEventQueue();
+
+    expect(events.where((event) => event.isVerified), hasLength(1));
+    expect(publishes, 1, reason: 'satu publish per pembelian');
+    await subscription.cancel();
+  });
+
+  test('tanpa lencana, event sukses tidak menunggu presentasi', () async {
+    stubVerifySuccess();
+    final reconciler = newReconciler();
+    final events = <PurchaseVerificationEvent>[];
+    final subscription = reconciler.verificationResults.listen(events.add);
+
+    await reconciler.start(
+      applyEntitlement: (_) async {
+        applied++;
+      },
+      onNewlyUnlocked: (_) => Completer<void>().future,
+    );
+    billing.emit(_purchase());
+    await pumpEventQueue();
+
+    expect(events.where((event) => event.isVerified), hasLength(1));
+    await subscription.cancel();
+  });
+
+  test('restore dengan lencana menunggu presentasi sekali', () async {
+    stubVerifySuccess(newlyUnlocked: ['first_pro_member']);
+    billing.restoredPurchases = [
+      _purchase(status: BillingPurchaseStatus.restored),
+    ];
+    var publishes = 0;
+    final reconciler = newReconciler();
+    final presentation = Completer<void>();
+    final subscription = reconciler.verificationResults.listen((_) {});
+
+    final starting = reconciler.start(
+      applyEntitlement: (_) async {
+        applied++;
+      },
+      onNewlyUnlocked: (_) {
+        publishes++;
+        return presentation.future;
+      },
+    );
+    await pumpEventQueue();
+    expect(publishes, 1);
+
+    presentation.complete();
+    await starting;
+    await pumpEventQueue();
+    expect(publishes, 1);
+    await subscription.cancel();
   });
 
   test('a purchased event verifies without any paywall cubit open', () async {

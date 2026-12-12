@@ -361,6 +361,23 @@ void main() {
     await cubit.close();
   });
 
+  test('publishAndWait tidak menggantung bila presenter tidak ada', () async {
+    final cubit = _buildCubit(
+      _FakeRepository(),
+      _FakeAuthRepository(_user('user-1')),
+    );
+
+    final stopwatch = Stopwatch()..start();
+    await cubit.publishNewlyUnlockedAndWait([
+      'first_pro_member',
+    ], timeout: const Duration(milliseconds: 20));
+    stopwatch.stop();
+
+    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 1)));
+    expect(cubit.lastUnlockedCodes, ['first_pro_member']);
+    await cubit.close();
+  });
+
   test('hasil refresh yang selesai setelah clear tidak di-emit', () async {
     final repository = _GatedRepository(entitlement: _proEntitlement);
     final cubit = _buildCubit(repository, _FakeAuthRepository(_user('user-1')));
