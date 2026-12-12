@@ -92,9 +92,37 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// revoked/expired eksplisit dari server yang boleh menurunkannya.
   Entitlement? _lastConfirmed;
 
-  /// Pemilik [_lastConfirmed]; ganti akun mengosongkannya supaya Pro akun lama
-  /// tidak terbawa.
-  String? _lastUserId;
+  /// Pemilik state yang sedang dipancarkan. Null hanya untuk [EntitlementInitial].
+  String? _stateUserId;
+
+  /// Pemilik state saat ini, untuk pemanggil yang perlu memastikan state itu
+  /// milik pengguna aktif (mis. routing setelah login).
+  String? get stateOwnerUserId => _stateUserId;
+
+  /// `true` bila [state] aman dipakai untuk [userId].
+  ///
+  /// [EntitlementInitial] tidak membawa data akun, jadi selalu aman. State lain
+  /// harus berasal dari pengguna yang sama; tanpa itu, state akun lama bisa
+  /// dipakai untuk routing akun baru.
+  bool isStateOwnedBy(String? userId) {
+    if (userId == null) return false;
+    if (state is EntitlementInitial) return true;
+    return _stateUserId == userId;
+  }
+
+  /// Menyamakan pemilik state dengan pengguna aktif. Bila berbeda, seluruh
+  /// turunan akun lama dibuang sebelum request untuk akun baru berjalan.
+  void _syncOwner(String userId) {
+    final previous = _stateUserId;
+    if (previous != null && previous != userId) {
+      _lastConfirmed = null;
+      _lastUnlockedCodes = const [];
+      _stateUserId = userId;
+      if (!isClosed) emit(const EntitlementInitial());
+      return;
+    }
+    _stateUserId = userId;
+  }
 
   EntitlementCubit(this._resolveEntitlement, this._getCurrentUser)
     : super(const EntitlementInitial());
@@ -113,6 +141,8 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   Future<void> _start({required String language}) async {
     final userId = await _currentUserId();
     if (userId == null) return;
+
+    _syncOwner(userId);
 
     if (state.entitlementOrNull == null && _lastConfirmed == null) {
       final cached = await _resolveEntitlement.readCached(userId);
@@ -159,10 +189,9 @@ class EntitlementCubit extends Cubit<EntitlementState> {
     if (isClosed) return;
 
     // Ganti akun tanpa clear(): lantai Pro akun lama tidak boleh terbawa.
-    if (userId != null && _lastUserId != null && _lastUserId != userId) {
-      _lastConfirmed = null;
+    if (userId != null) {
+      _syncOwner(userId);
     }
-    _lastUserId = userId ?? _lastUserId;
 
     _lastConfirmed = entitlement;
     emit(EntitlementLoaded(entitlement));
@@ -253,12 +282,7 @@ class EntitlementCubit extends Cubit<EntitlementState> {
     final userId = await _currentUserId();
     if (userId == null) return;
 
-    if (_lastUserId != null && _lastUserId != userId) {
-      // Akun berganti: jangan bawa Pro akun sebelumnya.
-      _lastConfirmed = null;
-      if (!isClosed) emit(const EntitlementInitial());
-    }
-    _lastUserId = userId;
+    _syncOwner(userId);
 
     _lastFetchAttemptAt = DateTime.now().toUtc();
     final outcome = await _resolve(userId, force: force);
@@ -329,7 +353,7 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   Future<void> clear() async {
     final userId = await _currentUserId();
     _lastConfirmed = null;
-    _lastUserId = null;
+    _stateUserId = null;
     _lastUnlockedCodes = const [];
     emit(const EntitlementInitial());
     _lastFetchAttemptAt = null;

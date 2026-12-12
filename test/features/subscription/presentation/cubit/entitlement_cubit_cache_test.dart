@@ -325,6 +325,26 @@ void main() {
     await cubit.close();
   });
 
+  test('ganti pemilik membuang lantai Pro dan kode lencana', () async {
+    final repository = _FakeRepository(entitlement: _proEntitlement);
+    final auth = _FakeAuthRepository(_user('user-1'));
+    final cubit = _buildCubit(repository, auth);
+
+    await cubit.start(language: 'id');
+    cubit.publishNewlyUnlocked(['first_pro_member']);
+    expect(cubit.current.isPro, true);
+    expect(cubit.lastUnlockedCodes, ['first_pro_member']);
+
+    repository.entitlement = Entitlement.free;
+    auth.user = _user('user-2');
+    await cubit.refreshNow(language: 'id');
+
+    expect(cubit.stateOwnerUserId, 'user-2');
+    expect(cubit.current.isPro, false);
+    expect(cubit.lastUnlockedCodes, isEmpty);
+    await cubit.close();
+  });
+
   group('EntitlementCubit.refreshIfStale', () {
     test('does not call the server while the cache is fresh', () async {
       final repository = _FakeRepository(entitlement: _proEntitlement);

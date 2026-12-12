@@ -145,6 +145,55 @@ void main() {
       await cubit.close();
     });
 
+    test(
+      'state milik akun lama tidak dipakai; refresh untuk akun aktif',
+      () async {
+        final session = FakeAuthRepository(user: testUser('A'));
+        final repository = FakeEntitlementRepository(
+          entitlement: proEntitlement,
+        );
+        final cubit = buildEntitlementCubit(repository, session: session);
+        await cubit.start(language: 'id');
+        expect(cubit.stateOwnerUserId, 'A');
+        final callsAfterA = repository.getEntitlementsCalls;
+
+        // Login akun B yang Gratis tanpa sempat clear() akun A.
+        session.user = testUser('B');
+        repository.entitlement = freeEntitlement;
+
+        final state = await resolvedEntitlementForPromotion(
+          cubit,
+          language: 'id',
+          activeUserId: 'B',
+        );
+
+        expect(
+          AppRouter.destinationAfterAuth(state),
+          AppRouter.proPromotionPath,
+        );
+        expect(cubit.stateOwnerUserId, 'B');
+        expect(repository.getEntitlementsCalls, callsAfterA + 1);
+        await cubit.close();
+      },
+    );
+
+    test('state milik akun yang sama dipakai tanpa request tambahan', () async {
+      final session = FakeAuthRepository(user: testUser('A'));
+      final repository = FakeEntitlementRepository(entitlement: proEntitlement);
+      final cubit = buildEntitlementCubit(repository, session: session);
+      await cubit.start(language: 'id');
+
+      final state = await resolvedEntitlementForPromotion(
+        cubit,
+        language: 'id',
+        activeUserId: 'A',
+      );
+
+      expect(AppRouter.destinationAfterAuth(state), AppRouter.dashboardPath);
+      expect(repository.getEntitlementsCalls, 1);
+      await cubit.close();
+    });
+
     test('status sudah pasti tidak memanggil server lagi', () async {
       final repository = FakeEntitlementRepository(entitlement: proEntitlement);
       final cubit = buildEntitlementCubit(repository);
