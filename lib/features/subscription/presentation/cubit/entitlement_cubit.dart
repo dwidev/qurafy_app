@@ -216,11 +216,14 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// `EntitlementTrophyListener` menampilkan overlay lalu meng-ack.
   ///
   /// Dipakai alur pembelian yang ingin menunggu overlay Pro sebelum
-  /// berpindah halaman. [timeout] mencegah pembelian menggantung bila listener
-  /// tidak terpasang (mis. test atau akar app belum siap).
+  /// berpindah halaman. Overlay boleh terbuka selama pengguna mengedit atau
+  /// membagikan kartu; [watchdog] **bukan** batas waktu interaksi, melainkan
+  /// jaring pengaman terakhir bila dialog macet. Presenter yang menolak tampil
+  /// (mis. tidak ada Navigator) langsung menyelesaikan lewat
+  /// [completeNewlyUnlockedPresentation], bukan menunggu watchdog.
   Future<void> publishNewlyUnlockedAndWait(
     List<String> codes, {
-    Duration timeout = trophyPresentationTimeout,
+    Duration watchdog = trophyPresentationWatchdog,
   }) {
     if (codes.isEmpty || isClosed) return Future.value();
 
@@ -228,11 +231,13 @@ class EntitlementCubit extends Cubit<EntitlementState> {
     _trophyPresentation = completer;
     _lastUnlockedCodes = List.unmodifiable(codes);
     _newlyUnlockedController.add(codes);
-    return completer.future.timeout(timeout, onTimeout: () {}).whenComplete(() {
-      if (identical(_trophyPresentation, completer)) {
-        _trophyPresentation = null;
-      }
-    });
+    return completer.future.timeout(watchdog, onTimeout: () {}).whenComplete(
+      () {
+        if (identical(_trophyPresentation, completer)) {
+          _trophyPresentation = null;
+        }
+      },
+    );
   }
 
   /// Dipanggil listener akar setelah overlay tampil dan ack terkirim.
@@ -241,7 +246,9 @@ class EntitlementCubit extends Cubit<EntitlementState> {
     if (completer != null && !completer.isCompleted) completer.complete();
   }
 
-  static const trophyPresentationTimeout = Duration(seconds: 6);
+  /// Batas pengaman dialog macet — sengaja jauh lebih panjang daripada waktu
+  /// yang wajar untuk mengedit/membagikan kartu trophy.
+  static const trophyPresentationWatchdog = Duration(minutes: 10);
 
   @override
   Future<void> close() {

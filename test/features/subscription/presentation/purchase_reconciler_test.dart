@@ -145,6 +145,26 @@ void main() {
     await subscription.cancel();
   });
 
+  test('presenter menolak tampil: event sukses tidak menggantung', () async {
+    stubVerifySuccess(newlyUnlocked: ['first_pro_member']);
+    final reconciler = newReconciler();
+    final events = <PurchaseVerificationEvent>[];
+    final subscription = reconciler.verificationResults.listen(events.add);
+
+    await reconciler.start(
+      applyEntitlement: (_) async {
+        applied++;
+      },
+      // Presenter false ditandai dengan future yang langsung selesai.
+      onNewlyUnlocked: (_) async {},
+    );
+    billing.emit(_purchase());
+    await pumpEventQueue();
+
+    expect(events.where((event) => event.isVerified), hasLength(1));
+    await subscription.cancel();
+  });
+
   test('tanpa lencana, event sukses tidak menunggu presentasi', () async {
     stubVerifySuccess();
     final reconciler = newReconciler();

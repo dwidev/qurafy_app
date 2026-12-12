@@ -370,11 +370,54 @@ void main() {
     final stopwatch = Stopwatch()..start();
     await cubit.publishNewlyUnlockedAndWait([
       'first_pro_member',
-    ], timeout: const Duration(milliseconds: 20));
+    ], watchdog: const Duration(milliseconds: 20));
     stopwatch.stop();
 
     expect(stopwatch.elapsed, lessThan(const Duration(seconds: 1)));
     expect(cubit.lastUnlockedCodes, ['first_pro_member']);
+    await cubit.close();
+  });
+
+  testWidgets(
+    'overlay boleh terbuka lebih dari 6 detik; tunggu sampai ditutup',
+    (tester) async {
+      final cubit = _buildCubit(
+        _FakeRepository(),
+        _FakeAuthRepository(_user('user-1')),
+      );
+      var completed = false;
+      unawaited(
+        cubit
+            .publishNewlyUnlockedAndWait(['first_pro_member'])
+            .then((_) => completed = true),
+      );
+
+      await tester.pump(const Duration(seconds: 7));
+      expect(completed, isFalse, reason: 'bukan batas waktu interaksi');
+
+      cubit.completeNewlyUnlockedPresentation();
+      await tester.pump();
+      expect(completed, isTrue);
+      await cubit.close();
+    },
+  );
+
+  testWidgets('watchdog menyelesaikan dialog yang macet', (tester) async {
+    final cubit = _buildCubit(
+      _FakeRepository(),
+      _FakeAuthRepository(_user('user-1')),
+    );
+    var completed = false;
+    unawaited(
+      cubit
+          .publishNewlyUnlockedAndWait([
+            'first_pro_member',
+          ], watchdog: const Duration(seconds: 30))
+          .then((_) => completed = true),
+    );
+
+    await tester.pump(const Duration(seconds: 31));
+    expect(completed, isTrue);
     await cubit.close();
   });
 
