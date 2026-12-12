@@ -304,6 +304,62 @@ void main() {
     });
 
     blocTest<KhatamPlanBloc, KhatamPlanState>(
+      'user tanpa plan: KhatamPlanEmpty, bukan error',
+      build: () {
+        when(() => mockGetPlanOverview(null)).thenAnswer(
+          (_) async => const Left(
+            ServerFailure(
+              message: 'No active khatam plan found.',
+              code: 'KHATAM_PLAN_NOT_FOUND',
+            ),
+          ),
+        );
+        return khatamPlanBloc;
+      },
+      act: (bloc) => bloc.add(LoadActivePlanOverviewEvent(language: 'id')),
+      expect: () => [const KhatamPlanLoading(), const KhatamPlanEmpty()],
+    );
+
+    blocTest<KhatamPlanBloc, KhatamPlanState>(
+      'cache plan usang (404) dari LoadPlanOverview juga menjadi empty',
+      build: () {
+        when(() => mockGetPlanOverview('stale-plan')).thenAnswer(
+          (_) async => const Left(
+            ServerFailure(
+              message: 'No active khatam plan found.',
+              code: 'KHATAM_NO_ACTIVE_PLAN',
+            ),
+          ),
+        );
+        return khatamPlanBloc;
+      },
+      act: (bloc) =>
+          bloc.add(LoadPlanOverviewEvent(planId: 'stale-plan', language: 'id')),
+      expect: () => [const KhatamPlanLoading(), const KhatamPlanEmpty()],
+    );
+
+    blocTest<KhatamPlanBloc, KhatamPlanState>(
+      'error 500 tetap KhatamPlanError',
+      build: () {
+        when(() => mockGetPlanOverview(null)).thenAnswer(
+          (_) async => const Left(
+            ServerFailure(message: 'Server rusak', code: 'SERVER_ERROR'),
+          ),
+        );
+        return khatamPlanBloc;
+      },
+      act: (bloc) => bloc.add(LoadActivePlanOverviewEvent(language: 'id')),
+      expect: () => [
+        const KhatamPlanLoading(),
+        isA<KhatamPlanError>().having(
+          (state) => state.code,
+          'code',
+          'SERVER_ERROR',
+        ),
+      ],
+    );
+
+    blocTest<KhatamPlanBloc, KhatamPlanState>(
       'rencana berjalan dibuka dengan filter Hari ini menyala',
       build: () {
         when(() => mockGetPlanOverview(null))

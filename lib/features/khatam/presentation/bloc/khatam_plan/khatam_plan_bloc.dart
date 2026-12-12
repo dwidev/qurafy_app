@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../../core/localization/localized_copy.dart';
+import '../../../../../core/network/error/failures.dart';
 import '../../../../../core/services/system_notification_presenter.dart';
 import '../../../domain/entities/khatam_overview.dart';
 import '../../../domain/entities/khatam_plan.dart';
@@ -113,6 +114,11 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     emit(const KhatamPlanEmpty());
   }
 
+  /// Kode server yang berarti pengguna memang belum/tidak lagi punya plan.
+  bool _isPlanMissing(Failure failure) =>
+      failure.code == 'KHATAM_PLAN_NOT_FOUND' ||
+      failure.code == 'KHATAM_NO_ACTIVE_PLAN';
+
   Future<void> _onLoadActivePlanOverview(
     LoadActivePlanOverviewEvent event,
     Emitter<KhatamPlanState> emit,
@@ -126,12 +132,19 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       final overviewResult = await _getPlanOverview(null);
       final l10n = await localizationsFor(event.language);
       overviewResult.fold(
-        (failure) => emit(
-          KhatamPlanError(
-            localizeKhatamFailure(l10n, failure),
-            code: failure.code,
-          ),
-        ),
+        (failure) {
+          if (_isPlanMissing(failure)) {
+            // "Tidak punya plan" adalah empty state, bukan kegagalan.
+            emit(const KhatamPlanEmpty());
+            return;
+          }
+          emit(
+            KhatamPlanError(
+              localizeKhatamFailure(l10n, failure),
+              code: failure.code,
+            ),
+          );
+        },
         (overview) {
           final plan = overview.plan;
           if (plan == null) {
@@ -173,12 +186,18 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     final l10n = await localizationsFor(event.language);
 
     result.fold(
-      (failure) => emit(
-        KhatamPlanError(
-          localizeKhatamFailure(l10n, failure),
-          code: failure.code,
-        ),
-      ),
+      (failure) {
+        if (_isPlanMissing(failure)) {
+          emit(const KhatamPlanEmpty());
+          return;
+        }
+        emit(
+          KhatamPlanError(
+            localizeKhatamFailure(l10n, failure),
+            code: failure.code,
+          ),
+        );
+      },
       (overview) {
         final plan = overview.plan;
         if (plan == null) {

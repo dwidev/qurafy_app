@@ -131,9 +131,20 @@ class KhatamRepositoryImpl implements KhatamRepository {
     }
 
     _cacheActivePlanId(targetId);
-    final overview = await _remoteDataSource.getPlanOverview(targetId);
-    await _widgetData.sync(overview);
-    return overview;
+    try {
+      final overview = await _remoteDataSource.getPlanOverview(targetId);
+      await _widgetData.sync(overview);
+      return overview;
+    } on ServerException catch (error) {
+      // Plan id bisa usang (mis. dibatalkan di perangkat/perangkat lain).
+      // Bersihkan cache supaya muat ulang berikutnya memakai plan aktif baru,
+      // bukan mengulang 404 dengan id lama.
+      if (error.code == 'KHATAM_PLAN_NOT_FOUND' ||
+          error.code == 'KHATAM_NO_ACTIVE_PLAN') {
+        _cacheActivePlanId(null);
+      }
+      rethrow;
+    }
   }
 
   @override
