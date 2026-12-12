@@ -223,7 +223,10 @@ void main() {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.byType(QfPlanSurface), findsOneWidget);
-      expect(find.widgetWithText(QfButton, 'Berlangganan Pro'), findsOneWidget);
+      expect(
+        find.widgetWithText(QfButton, 'Langganan Tahunan · Rp199.000'),
+        findsOneWidget,
+      );
       expect(
         find.text('Teks mushaf, terjemahan, dan audio qari tetap gratis'),
         findsOneWidget,
@@ -260,7 +263,7 @@ void main() {
     await tester.pumpWidget(buildTestWidget());
     await tester.pump();
 
-    await tester.tap(find.text('Berlangganan Pro'));
+    await tester.tap(find.text('Langganan Tahunan · Rp199.000'));
     await tester.pump();
 
     verify(() => mockPurchaseCubit.buy(_yearlyProductId)).called(1);
@@ -276,7 +279,7 @@ void main() {
     await tester.pump();
 
     final button = tester.widget<QfButton>(
-      find.widgetWithText(QfButton, 'Berlangganan Pro'),
+      find.widgetWithText(QfButton, 'Langganan Tahunan · Rp199.000'),
     );
     expect(button.onPressed, isNull);
   });
@@ -358,7 +361,7 @@ void main() {
 
     expect(find.text('Uji coba gratis'), findsNothing);
     expect(find.text('Coba gratis 7 hari'), findsNothing);
-    expect(find.text('Berlangganan Pro'), findsOneWidget);
+    expect(find.text('Langganan Tahunan · Rp199.000'), findsOneWidget);
   });
 
   testWidgets('produk belum termuat mematikan trial', (tester) async {
@@ -458,8 +461,22 @@ void main() {
     await tester.pump();
 
     expect(find.text('Coba gratis 7 hari'), findsNothing);
-    expect(find.text('Berlangganan Pro'), findsOneWidget);
+    expect(find.text('Langganan Tahunan · Rp199.000'), findsOneWidget);
     expect(find.text('Uji coba gratis'), findsNothing);
+  });
+
+  testWidgets('label CTA tanpa trial mengikuti paket bulanan', (tester) async {
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    final monthly = find.text('Bulanan');
+    await tester.ensureVisible(monthly);
+    await tester.pump();
+    await tester.tap(monthly);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Langganan Bulanan · Rp29.000'), findsOneWidget);
+    expect(find.text('Langganan Tahunan · Rp199.000'), findsNothing);
   });
 
   testWidgets('tanpa offer trial, label dan badge tetap netral', (
@@ -469,7 +486,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Coba gratis 7 hari'), findsNothing);
-    expect(find.text('Berlangganan Pro'), findsOneWidget);
+    expect(find.text('Langganan Tahunan · Rp199.000'), findsOneWidget);
     expect(find.text('Uji coba gratis'), findsNothing);
   });
 
