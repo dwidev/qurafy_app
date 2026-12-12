@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/core/storage/qurafy_preference_store.dart';
+import 'package:qurafy_app/core/utils/obfuscated_account_id.dart';
 import 'package:qurafy_app/features/auth/domain/usecases/get_current_user_use_case.dart';
 import 'package:qurafy_app/features/subscription/data/datasources/verified_purchase_token_store.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/billing_purchase.dart';
@@ -33,12 +34,14 @@ BillingPurchase _purchase({
   String token = 'token-1',
   String? transactionDate,
   String productId = _productId,
+  String? obfuscatedAccountId,
 }) => BillingPurchase(
   productId: productId,
   status: status,
   purchaseToken: token,
   purchaseId: 'order-1',
   transactionDate: transactionDate,
+  obfuscatedAccountId: obfuscatedAccountId,
 );
 
 void main() {
@@ -311,6 +314,105 @@ void main() {
     ).called(1);
     expect(applied, 1);
   });
+
+  test(
+    'restored milik akun lain dengan accountId beda tidak diverifikasi',
+    () async {
+      stubVerifySuccess();
+      final reconciler = newReconciler();
+      final events = <PurchaseVerificationEvent>[];
+      final subscription = reconciler.verificationResults.listen(events.add);
+      billing.restoredPurchases = [
+        _purchase(
+          status: BillingPurchaseStatus.restored,
+          obfuscatedAccountId: obfuscatedAccountIdFor('akun-lain'),
+        ),
+      ];
+
+      await start(reconciler);
+      await pumpEventQueue();
+
+      verifyNever(
+        () => repository.verifyPurchase(
+          productId: any(named: 'productId'),
+          purchaseToken: any(named: 'purchaseToken'),
+          transactionId: any(named: 'transactionId'),
+        ),
+      );
+      expect(events.where((event) => event.isFailed), isEmpty);
+      expect(applied, 0);
+      await subscription.cancel();
+    },
+  );
+
+  test('restored dengan accountId sama tetap diverifikasi', () async {
+    stubVerifySuccess();
+    final reconciler = newReconciler();
+    billing.restoredPurchases = [
+      _purchase(
+        status: BillingPurchaseStatus.restored,
+        obfuscatedAccountId: obfuscatedAccountIdFor('user-1'),
+      ),
+    ];
+
+    await start(reconciler);
+    await pumpEventQueue();
+
+    verify(
+      () => repository.verifyPurchase(
+        productId: _productId,
+        purchaseToken: 'token-1',
+        transactionId: 'order-1',
+      ),
+    ).called(1);
+    expect(applied, 1);
+  });
+
+  test(
+    'restored tanpa accountId tetap diverifikasi (fallback server)',
+    () async {
+      stubVerifySuccess();
+      final reconciler = newReconciler();
+      billing.restoredPurchases = [
+        _purchase(status: BillingPurchaseStatus.restored),
+      ];
+
+      await start(reconciler);
+      await pumpEventQueue();
+
+      verify(
+        () => repository.verifyPurchase(
+          productId: _productId,
+          purchaseToken: 'token-1',
+          transactionId: 'order-1',
+        ),
+      ).called(1);
+    },
+  );
+
+  test(
+    'purchased sesi berjalan tetap diverifikasi walau accountId beda',
+    () async {
+      stubVerifySuccess();
+      final reconciler = newReconciler();
+      await start(reconciler);
+      clearInteractions(repository);
+
+      billing.emit(
+        _purchase(obfuscatedAccountId: obfuscatedAccountIdFor('akun-lain')),
+      );
+      await pumpEventQueue();
+
+      verify(
+        () => repository.verifyPurchase(
+          productId: _productId,
+          purchaseToken: 'token-1',
+          transactionId: 'order-1',
+        ),
+      ).called(1);
+      expect(applied, 1);
+    },
+  );
 
   test('a token is not verified twice concurrently', () async {
     final pending = Completer<VerifyPurchaseResult>();

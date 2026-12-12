@@ -49,6 +49,7 @@ dependencies:
   fpdart: ^1.1.0
 
   # Cryptography & Security
+  crypto: ^3.0.7
   cryptography: ^2.7.0
 
   # Local & Secure Storage

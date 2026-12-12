@@ -44,7 +44,10 @@ abstract class BillingService {
   ///
   /// Offer trial dipilih di lapisan ini (lihat [selectPurchaseDetails]);
   /// pemanggil tidak perlu tahu `offerToken`.
-  Future<bool> buySubscription(String productId);
+  ///
+  /// [applicationUserName] adalah ID akun ter-obfuscate yang diikat Play ke
+  /// pembelian, sehingga restore bisa menyaring milik akun lain.
+  Future<bool> buySubscription(String productId, {String? applicationUserName});
 
   /// Memicu pengiriman pembelian lama ke [purchaseStream] (status `restored`).
   Future<void> restorePurchases();
@@ -134,7 +137,10 @@ class PlayBillingService implements BillingService {
   }
 
   @override
-  Future<bool> buySubscription(String productId) async {
+  Future<bool> buySubscription(
+    String productId, {
+    String? applicationUserName,
+  }) async {
     final details = _purchasable[productId];
     if (details == null) {
       throw const BillingException('Produk toko belum dimuat.');
@@ -144,10 +150,14 @@ class PlayBillingService implements BillingService {
     // Langganan Play wajib membawa `offerToken`; token dipilih sekali saat
     // katalog dimuat dan tidak dihitung ulang di sini.
     final PurchaseParam param = offerToken == null
-        ? PurchaseParam(productDetails: details)
+        ? PurchaseParam(
+            productDetails: details,
+            applicationUserName: applicationUserName,
+          )
         : GooglePlayPurchaseParam(
             productDetails: details,
             offerToken: offerToken,
+            applicationUserName: applicationUserName,
           );
 
     try {
@@ -173,6 +183,7 @@ class PlayBillingService implements BillingService {
   }
 
   BillingPurchase _toPurchase(PurchaseDetails details) {
+    final googleDetails = details is GooglePlayPurchaseDetails ? details : null;
     return BillingPurchase(
       productId: details.productID,
       status: switch (details.status) {
@@ -185,6 +196,8 @@ class PlayBillingService implements BillingService {
       purchaseToken: details.verificationData.serverVerificationData,
       purchaseId: details.purchaseID,
       transactionDate: details.transactionDate,
+      obfuscatedAccountId:
+          googleDetails?.billingClientPurchase.obfuscatedAccountId,
       errorMessage: details.error?.message,
     );
   }

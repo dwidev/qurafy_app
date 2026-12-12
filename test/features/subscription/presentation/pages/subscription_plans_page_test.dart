@@ -167,7 +167,11 @@ Future<_FakeRepository> _pump(
     coalesceWindow: Duration.zero,
   );
   await reconciler.start(applyEntitlement: (_) async {});
-  final purchaseCubit = PurchaseCubit(storeBilling, reconciler);
+  final purchaseCubit = PurchaseCubit(
+    storeBilling,
+    reconciler,
+    GetCurrentUserUseCase(FakeAuthRepository(user: testUser('user-1'))),
+  );
 
   getIt.registerFactory<SubscriptionPlansCubit>(() => plansCubit);
   getIt.registerFactory<EntitlementCubit>(() => entitlementCubit);

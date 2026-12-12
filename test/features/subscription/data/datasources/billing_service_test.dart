@@ -74,11 +74,18 @@ void main() {
       final products = await service.queryProducts({_productId});
       expect(products.single.offerToken, 'trial-7d');
 
-      expect(await service.buySubscription(_productId), isTrue);
+      expect(
+        await service.buySubscription(
+          _productId,
+          applicationUserName: 'hash-akun',
+        ),
+        isTrue,
+      );
 
       final param = launched.single;
       expect(param, isA<GooglePlayPurchaseParam>());
       expect(param.productDetails.id, _productId);
+      expect(param.applicationUserName, 'hash-akun');
       expect((param as GooglePlayPurchaseParam).offerToken, 'trial-7d');
     },
   );
