@@ -315,6 +315,19 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
                           final l10n = purchaseContext.l10n;
                           // Harga wajib dari toko; tanpa produk, ringkasan
                           // disembunyikan alih-alih memakai placeholder.
+                          // Tanpa trial, harga harus terlihat di tombol seperti
+                          // halaman paket. Tanpa produk toko, jangan mengarang
+                          // harga: jatuh ke label netral.
+                          final ctaLabel = trialAvailable
+                              ? l10n.subPromoTrialCta
+                              : activePlan == null || activeProduct == null
+                              ? l10n.subPromoSubscribeCta
+                              : l10n.subSubscribeCtaWithPrice(
+                                  activePlan.isYearly
+                                      ? l10n.subCycleYearly
+                                      : l10n.subCycleMonthly,
+                                  activeProduct.price,
+                                );
                           String? planSummary;
                           if (activePlan != null && activeProduct != null) {
                             final period = localizedPlanPeriodLabel(
@@ -438,9 +451,7 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
                                   ),
                                 ),
                                 _BottomActionDock(
-                                  label: trialAvailable
-                                      ? l10n.subPromoTrialCta
-                                      : l10n.subPromoSubscribeCta,
+                                  label: ctaLabel,
                                   summary: planSummary,
                                   isBusy: purchaseState.isBusy,
                                   onPrimaryTap: () => _onStartTrialTap(
