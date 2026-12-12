@@ -504,7 +504,7 @@ void main() {
     expect(find.text('HALAMAN_BERANDA'), findsOneWidget);
   });
 
-  testWidgets('sukses dengan lencana menunggu sinyal overlay lalu beranda', (
+  testWidgets('sukses dengan lencana tidak mem-publish kode dari halaman', (
     tester,
   ) async {
     await tester.pumpWidget(buildTestWidget());
@@ -517,39 +517,12 @@ void main() {
         newlyUnlocked: ['first_pro_member'],
       ),
     );
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.text('HALAMAN_BERANDA'), findsNothing);
-
-    entitlementCubit.completeNewlyUnlockedPresentation();
     await tester.pumpAndSettle();
 
     expect(find.text('HALAMAN_BERANDA'), findsOneWidget);
+    // Presentasi overlay milik reconciler; halaman tidak boleh publish ulang.
+    expect(entitlementCubit.lastUnlockedCodes, isEmpty);
   });
-
-  testWidgets(
-    'overlay tidak pernah muncul tetap menuju beranda setelah timeout',
-    (tester) async {
-      await tester.pumpWidget(buildTestWidget());
-      await tester.pump();
-
-      purchaseStateController.add(
-        const PurchaseState(
-          status: PurchaseStatus.success,
-          entitlement: Entitlement.free,
-          newlyUnlocked: ['first_pro_member'],
-        ),
-      );
-      await tester.pump();
-      expect(find.text('HALAMAN_BERANDA'), findsNothing);
-
-      await tester.pump(EntitlementCubit.trophyPresentationTimeout);
-      await tester.pumpAndSettle();
-
-      expect(find.text('HALAMAN_BERANDA'), findsOneWidget);
-    },
-  );
 
   testWidgets('tombol Masuk ke Beranda menjalankan onDismiss', (tester) async {
     var dismissed = false;

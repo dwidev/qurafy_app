@@ -71,9 +71,10 @@ class PurchaseReconciler {
   StreamSubscription<BillingPurchase>? _updates;
   ApplyEntitlement? _applyEntitlement;
 
-  /// Dipanggil dengan kode lencana baru setelah verify sukses. Null pada
-  /// pemakaian yang tidak ingin menampilkan overlay (mis. test).
-  ValueChanged<List<String>>? onNewlyUnlocked;
+  /// Dipanggil dengan kode lencana baru setelah verify sukses, dan ditunggu
+  /// sampai overlay ditutup + di-ack (dengan timeout di sisi pemanggil).
+  /// Null pada pemakaian yang tidak ingin menampilkan overlay (mis. test).
+  Future<void> Function(List<String> codes)? onNewlyUnlocked;
 
   final StreamController<PurchaseVerificationEvent> _results =
       StreamController<PurchaseVerificationEvent>.broadcast();
@@ -136,7 +137,7 @@ class PurchaseReconciler {
   /// yang sedang berjalan, bukan memulai rekonsiliasi baru.
   Future<void> start({
     required ApplyEntitlement applyEntitlement,
-    ValueChanged<List<String>>? onNewlyUnlocked,
+    Future<void> Function(List<String> codes)? onNewlyUnlocked,
   }) {
     _applyEntitlement = applyEntitlement;
     this.onNewlyUnlocked = onNewlyUnlocked;
@@ -377,8 +378,10 @@ class PurchaseReconciler {
       final userId = _userId;
       if (userId != null) await _tokenStore.add(userId, token);
       final codes = verified.newlyUnlocked;
+      // Tunggu overlay selesai (present + ack) sebelum melaporkan sukses ke
+      // UI, supaya navigasi setelah pembelian tidak menutup overlay.
       if (codes.isNotEmpty) {
-        onNewlyUnlocked?.call(codes);
+        await onNewlyUnlocked?.call(codes);
       }
       await _applyEntitlement?.call(verified.entitlement);
       _emit(
