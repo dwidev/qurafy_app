@@ -92,6 +92,11 @@ class PurchaseReconciler {
   /// Kunci `productId|token|transactionDate` yang sudah diverifikasi.
   final Set<String> _verifiedKeys = {};
 
+  /// Token milik akun lain yang ditolak server (`PURCHASE_ALREADY_LINKED`).
+  /// Hanya di memori: saat logout daftar dikosongkan supaya pemilik aslinya
+  /// bisa memverifikasinya lagi. Selama sesi ini token tidak dikirim ulang.
+  final Set<String> _foreignTokens = {};
+
   /// Pembelian terbaru yang menunggu jendela pengumpulan per produk.
   final Map<String, BillingPurchase> _staged = {};
 
@@ -179,6 +184,7 @@ class PurchaseReconciler {
     _latestStamp.clear();
     _verifiedTokens.clear();
     _verifiedKeys.clear();
+    _foreignTokens.clear();
     _userId = null;
     _lastReconcileAt = null;
     await _updates?.cancel();
@@ -238,6 +244,17 @@ class PurchaseReconciler {
           productId: purchase.productId,
           purchaseToken: token,
           errorMessage: '',
+        ),
+      );
+      return;
+    }
+
+    if (_foreignTokens.contains(token)) {
+      // Sudah ditolak server sebagai milik akun lain; jangan kirim berulang.
+      _emit(
+        PurchaseVerificationEvent(
+          productId: purchase.productId,
+          purchaseToken: token,
         ),
       );
       return;
@@ -303,7 +320,9 @@ class PurchaseReconciler {
     final token = purchase.purchaseToken;
     final key = _keyOf(purchase);
 
-    if (_verifiedTokens.contains(token) || _verifiedKeys.contains(key)) {
+    if (_foreignTokens.contains(token) ||
+        _verifiedTokens.contains(token) ||
+        _verifiedKeys.contains(key)) {
       _emit(
         PurchaseVerificationEvent(
           productId: purchase.productId,
@@ -322,13 +341,32 @@ class PurchaseReconciler {
           transactionId: purchase.purchaseId,
         ),
       );
-      final verified = result.fold((_) => null, (value) => value);
+      String? failureCode;
+      var failureMessage = '';
+      final verified = result.fold((failure) {
+        failureCode = failure.code;
+        failureMessage = failure.message;
+        return null;
+      }, (value) => value);
       if (verified == null) {
+        if (failureCode == 'PURCHASE_ALREADY_LINKED') {
+          // Token milik akun Google lain di perangkat ini. Bukan kegagalan
+          // pengguna: tanpa error, tanpa entitlement, dan tidak dikirim ulang
+          // pada sesi ini.
+          _foreignTokens.add(token);
+          _emit(
+            PurchaseVerificationEvent(
+              productId: purchase.productId,
+              purchaseToken: token,
+            ),
+          );
+          return;
+        }
         _emit(
           PurchaseVerificationEvent(
             productId: purchase.productId,
             purchaseToken: token,
-            errorMessage: result.fold((failure) => failure.message, (_) => ''),
+            errorMessage: failureMessage,
           ),
         );
         return;
@@ -351,13 +389,34 @@ class PurchaseReconciler {
           newlyUnlocked: codes,
         ),
       );
-    } catch (error) {
-      // Jaringan/ServerException: token tidak ditandai, fetch berikutnya coba lagi.
+    } on ServerException catch (error) {
+      if (error.code == 'PURCHASE_ALREADY_LINKED') {
+        // Token milik akun Google lain di perangkat ini. Bukan kegagalan
+        // pengguna, jadi jangan tampilkan error atau menyentuh entitlement.
+        _foreignTokens.add(token);
+        _emit(
+          PurchaseVerificationEvent(
+            productId: purchase.productId,
+            purchaseToken: token,
+          ),
+        );
+        return;
+      }
+      // Jaringan/ServerException lain: token tidak ditandai, fetch berikutnya
+      // coba lagi.
       _emit(
         PurchaseVerificationEvent(
           productId: purchase.productId,
           purchaseToken: token,
-          errorMessage: error is ServerException ? error.message : null,
+          errorMessage: error.message,
+        ),
+      );
+    } catch (error) {
+      _emit(
+        PurchaseVerificationEvent(
+          productId: purchase.productId,
+          purchaseToken: token,
+          errorMessage: null,
         ),
       );
     } finally {

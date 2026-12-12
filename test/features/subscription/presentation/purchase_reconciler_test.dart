@@ -305,6 +305,107 @@ void main() {
       },
     );
 
+    test(
+      'PURCHASE_ALREADY_LINKED: tanpa error, tanpa entitlement, tidak diulang',
+      () async {
+        when(
+          () => repository.verifyPurchase(
+            productId: any(named: 'productId'),
+            purchaseToken: any(named: 'purchaseToken'),
+            transactionId: any(named: 'transactionId'),
+          ),
+        ).thenThrow(
+          const ServerException(
+            message: 'Token milik akun lain',
+            code: 'PURCHASE_ALREADY_LINKED',
+            statusCode: 409,
+          ),
+        );
+
+        final reconciler = newReconciler();
+        final events = <PurchaseVerificationEvent>[];
+        final subscription = reconciler.verificationResults.listen(events.add);
+        await start(reconciler);
+        clearInteractions(repository);
+
+        billing.emit(_purchase());
+        await pumpEventQueue();
+
+        expect(events.where((event) => event.isFailed), isEmpty);
+        expect(applied, 0);
+        verify(
+          () => repository.verifyPurchase(
+            productId: _productId,
+            purchaseToken: 'token-1',
+            transactionId: 'order-1',
+          ),
+        ).called(1);
+
+        // Restore berikutnya pada sesi yang sama tidak mengirim token itu lagi.
+        clearInteractions(repository);
+        billing.restoredPurchases = [
+          _purchase(status: BillingPurchaseStatus.restored),
+        ];
+        now = now.add(PurchaseReconciler.resumeRefreshInterval);
+        await reconciler.onResume();
+        await pumpEventQueue();
+
+        verifyNever(
+          () => repository.verifyPurchase(
+            productId: any(named: 'productId'),
+            purchaseToken: any(named: 'purchaseToken'),
+            transactionId: any(named: 'transactionId'),
+          ),
+        );
+        expect(prefs.getStringList('verified_purchase_tokens_user-1'), isNull);
+        await subscription.cancel();
+      },
+    );
+
+    test('setelah stop, token asing boleh diverifikasi lagi', () async {
+      when(
+        () => repository.verifyPurchase(
+          productId: any(named: 'productId'),
+          purchaseToken: any(named: 'purchaseToken'),
+          transactionId: any(named: 'transactionId'),
+        ),
+      ).thenThrow(
+        const ServerException(
+          message: 'Token milik akun lain',
+          code: 'PURCHASE_ALREADY_LINKED',
+          statusCode: 409,
+        ),
+      );
+
+      final reconciler = newReconciler();
+      await start(reconciler);
+      billing.emit(_purchase());
+      await pumpEventQueue();
+
+      await reconciler.stop();
+      clearInteractions(repository);
+      stubVerifySuccess();
+      billing.restoredPurchases = const [];
+
+      await reconciler.start(
+        applyEntitlement: (_) async {
+          applied++;
+        },
+      );
+      await pumpEventQueue();
+      billing.emit(_purchase());
+      await pumpEventQueue();
+
+      verify(
+        () => repository.verifyPurchase(
+          productId: _productId,
+          purchaseToken: 'token-1',
+          transactionId: 'order-1',
+        ),
+      ).called(1);
+      expect(applied, 1);
+    });
+
     test('failed verify does not persist the token', () async {
       when(
         () => repository.verifyPurchase(
