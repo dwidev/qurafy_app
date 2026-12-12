@@ -220,6 +220,57 @@ void main() {
     verifyNever(() => repository.getEntitlements());
   });
 
+  test('hasPurchases false: start tidak memanggil restore', () async {
+    var hasPurchases = false;
+    final reconciler = newReconciler();
+    await reconciler.start(
+      applyEntitlement: (_) async {
+        applied++;
+      },
+      shouldRestorePurchases: () => hasPurchases,
+    );
+
+    expect(billing.startCalled, isTrue);
+    expect(billing.restoreCalls, 0);
+
+    hasPurchases = true;
+    now = now.add(PurchaseReconciler.resumeRefreshInterval);
+    await reconciler.onResume();
+    expect(billing.restoreCalls, 1);
+
+    hasPurchases = false;
+    now = now.add(PurchaseReconciler.resumeRefreshInterval);
+    await reconciler.onResume();
+    expect(billing.restoreCalls, 1);
+  });
+
+  test(
+    'pembelian sesi berjalan tetap diverifikasi walau restore digate',
+    () async {
+      stubVerifySuccess();
+      final reconciler = newReconciler();
+      await reconciler.start(
+        applyEntitlement: (_) async {
+          applied++;
+        },
+        shouldRestorePurchases: () => false,
+      );
+      expect(billing.restoreCalls, 0);
+
+      billing.emit(_purchase());
+      await pumpEventQueue();
+
+      verify(
+        () => repository.verifyPurchase(
+          productId: _productId,
+          purchaseToken: 'token-1',
+          transactionId: 'order-1',
+        ),
+      ).called(1);
+      expect(applied, 1);
+    },
+  );
+
   test('resume right after start does not restore twice', () async {
     final reconciler = newReconciler();
     await start(reconciler);

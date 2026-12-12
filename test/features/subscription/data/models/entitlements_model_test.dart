@@ -220,4 +220,27 @@ void main() {
       expect(restored.trialEligible, isFalse);
     });
   });
+  group('Entitlement.hasPurchases', () {
+    test('defaults to true when the server omits the field', () {
+      final model = EntitlementsModel.fromJson({'tier': 'pro'});
+      expect(model.hasPurchases, isTrue);
+    });
+
+    test('parses an explicit false', () {
+      final model = EntitlementsModel.fromJson({
+        'tier': 'free',
+        'hasPurchases': false,
+      });
+      expect(model.hasPurchases, isFalse);
+    });
+
+    test('survives the cache round trip', () {
+      final model = EntitlementsModel.fromJson({
+        'tier': 'free',
+        'hasPurchases': false,
+      });
+      final restored = EntitlementsModel.fromJson(model.toJson());
+      expect(restored.hasPurchases, isFalse);
+    });
+  });
 }

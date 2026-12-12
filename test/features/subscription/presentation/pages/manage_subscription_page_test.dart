@@ -10,6 +10,7 @@ import 'package:qurafy_app/core/monitoring/alice_service.dart'
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_cubit.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_state.dart';
 import 'package:qurafy_app/features/subscription/presentation/pages/manage_subscription_page.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
@@ -25,6 +26,8 @@ void main() {
   setUp(() {
     purchaseCubit = MockPurchaseCubit();
     when(() => purchaseCubit.close()).thenAnswer((_) async {});
+    when(() => purchaseCubit.state).thenReturn(const PurchaseState());
+    when(() => purchaseCubit.restore()).thenAnswer((_) async {});
     entitlementCubit = buildEntitlementCubit(FakeEntitlementRepository());
 
     getIt.registerFactory<PurchaseCubit>(() => purchaseCubit);
@@ -75,6 +78,17 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
   }
+
+  testWidgets('restore manual tetap jalan walau hasPurchases false', (
+    tester,
+  ) async {
+    await pumpPage(tester, entitlement: const Entitlement(hasPurchases: false));
+
+    await tester.tap(find.text('Pulihkan pembelian'));
+    await tester.pump();
+
+    verify(() => purchaseCubit.restore()).called(1);
+  });
 
   testWidgets('lifetime without expiry shows permanent status, no auto-renew', (
     tester,

@@ -62,6 +62,13 @@ class Entitlement extends Equatable {
   /// mengirim field ini.
   final bool trialEligible;
 
+  /// `true` bila akun ini punya riwayat pembelian menurut server.
+  ///
+  /// Dipakai sebagai gate restore otomatis: akun tanpa pembelian tidak perlu
+  /// mengirim token lama ke `/verify`. Default `true` menjaga kompatibilitas
+  /// dengan backend lama yang belum mengirim field ini.
+  final bool hasPurchases;
+
   const Entitlement({
     this.tier = SubscriptionTier.free,
     this.status = SubscriptionStatus.none,
@@ -70,6 +77,7 @@ class Entitlement extends Equatable {
     this.features = const [],
     this.limits = EntitlementLimits.free,
     this.trialEligible = true,
+    this.hasPurchases = true,
   });
 
   static const free = Entitlement();
@@ -113,5 +121,6 @@ class Entitlement extends Equatable {
     features,
     limits,
     trialEligible,
+    hasPurchases,
   ];
 }

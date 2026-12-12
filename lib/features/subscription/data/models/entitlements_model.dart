@@ -15,6 +15,7 @@ class EntitlementsModel extends Entitlement {
     super.features,
     super.limits,
     super.trialEligible,
+    super.hasPurchases,
     this.newlyUnlocked = const [],
   });
 
@@ -35,6 +36,7 @@ class EntitlementsModel extends Entitlement {
           .toList(),
       limits: _parseLimits(json['limits'] as Map<String, dynamic>?),
       trialEligible: json['trialEligible'] as bool? ?? true,
+      hasPurchases: json['hasPurchases'] as bool? ?? true,
       newlyUnlocked: _parseCodes(json['newlyUnlocked']),
     );
   }
@@ -85,6 +87,7 @@ class EntitlementsModel extends Entitlement {
     'expiresAt': expiresAt?.toIso8601String(),
     'cancelAtPeriodEnd': cancelAtPeriodEnd,
     'trialEligible': trialEligible,
+    'hasPurchases': hasPurchases,
     'features': features,
     'limits': {
       'maxDaysPerPause': limits.maxDaysPerPause,

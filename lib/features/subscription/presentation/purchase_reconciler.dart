@@ -76,6 +76,13 @@ class PurchaseReconciler {
   /// Null pada pemakaian yang tidak ingin menampilkan overlay (mis. test).
   Future<void> Function(List<String> codes)? onNewlyUnlocked;
 
+  /// Gate restore otomatis. Null = selalu restore (perilaku lama).
+  ///
+  /// Dievaluasi di setiap rekonsiliasi, bukan hanya saat start: entitlement
+  /// bisa belum termuat saat start, dan restore boleh menyusul pada pemicu
+  /// berikutnya setelah status tersedia.
+  bool Function()? shouldRestorePurchases;
+
   final StreamController<PurchaseVerificationEvent> _results =
       StreamController<PurchaseVerificationEvent>.broadcast();
 
@@ -138,9 +145,11 @@ class PurchaseReconciler {
   Future<void> start({
     required ApplyEntitlement applyEntitlement,
     Future<void> Function(List<String> codes)? onNewlyUnlocked,
+    bool Function()? shouldRestorePurchases,
   }) {
     _applyEntitlement = applyEntitlement;
     this.onNewlyUnlocked = onNewlyUnlocked;
+    this.shouldRestorePurchases = shouldRestorePurchases;
     if (_started) return Future.value();
     return _starting ??= _startOnce().whenComplete(() => _starting = null);
   }
@@ -221,9 +230,15 @@ class PurchaseReconciler {
     _lastReconcileAt = clock();
     try {
       await _billing.start();
-      await _billing.restorePurchases();
-      // Event `restored` sudah terkumpul; jangan tunggu jendela pengumpulan.
-      _flushStaged();
+      // Tanpa riwayat pembelian menurut server, restore hanya menghasilkan
+      // token asing yang ditolak /verify. Bila entitlement belum termuat,
+      // gate mengembalikan false (default aman) dan restore dicoba lagi pada
+      // rekonsiliasi berikutnya setelah status tersedia.
+      if (shouldRestorePurchases?.call() ?? true) {
+        await _billing.restorePurchases();
+        // Event `restored` sudah terkumpul; jangan tunggu jendela pengumpulan.
+        _flushStaged();
+      }
       await Future.wait(_pending.toList());
     } on BillingException {
       // Offline / toko belum siap: ulangi pada resume berikutnya.
