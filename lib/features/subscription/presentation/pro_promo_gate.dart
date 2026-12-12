@@ -38,13 +38,25 @@ bool shouldShowProPromotion(EntitlementState state) => switch (state) {
 Future<EntitlementState> resolvedEntitlementForPromotion(
   EntitlementCubit cubit, {
   required String language,
+  String? activeUserId,
   Duration timeout = proPromotionResolveTimeout,
 }) async {
-  if (!_isUnknown(cubit.state)) return cubit.state;
+  final owned = activeUserId == null || cubit.isStateOwnedBy(activeUserId);
+  if (owned && !_isUnknown(cubit.state)) return cubit.state;
 
-  // Berlangganan sebelum `start` supaya emit pertama tidak terlewat.
-  final resolved = cubit.stream.firstWhere((state) => !_isUnknown(state));
-  unawaited(cubit.start(language: language));
+  // Berlangganan sebelum memulai request supaya emit pertama tidak terlewat.
+  // Saat pemilik state bukan pengguna aktif, refresh dipaksa: state akun lama
+  // tidak boleh dipakai memutuskan tujuan akun baru.
+  final resolved = cubit.stream.firstWhere(
+    (state) =>
+        !_isUnknown(state) &&
+        (activeUserId == null || cubit.isStateOwnedBy(activeUserId)),
+  );
+  if (_isUnknown(cubit.state)) {
+    unawaited(cubit.start(language: language));
+  } else {
+    unawaited(cubit.refreshNow(language: language));
+  }
 
   try {
     return await resolved.timeout(timeout);

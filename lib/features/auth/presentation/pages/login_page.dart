@@ -55,9 +55,11 @@ class _LoginPageState extends State<LoginPage> {
   /// Tujuan setelah login: tunggu entitlement sebentar (maks. timeout) supaya
   /// free melihat promo dan Pro langsung ke dashboard.
   Future<void> _goAfterAuth() async {
+    final authState = context.read<AuthBloc>().state;
     final entitlement = await resolvedEntitlementForPromotion(
       context.read<EntitlementCubit>(),
       language: getIt<LocaleCubit>().state.code,
+      activeUserId: authState is Authenticated ? authState.user.id : null,
     );
     if (!mounted) return;
     context.go(AppRouter.destinationAfterAuth(entitlement));
