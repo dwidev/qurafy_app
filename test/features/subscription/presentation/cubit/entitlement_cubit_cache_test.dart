@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:qurafy_app/features/subscription/domain/entities/subscription_history_entry.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
@@ -82,6 +84,20 @@ class _FakeRepository implements SubscriptionRepository {
 }
 
 /// Sesi palsu; `user == null` berarti belum/tidak lagi login.
+/// Repository yang menahan jawaban server sampai test melepaskannya.
+class _GatedRepository extends _FakeRepository {
+  _GatedRepository({super.entitlement});
+
+  final Completer<void> gate = Completer<void>();
+
+  @override
+  Future<EntitlementSnapshot> getEntitlements() async {
+    getEntitlementsCalls++;
+    await gate.future;
+    return EntitlementSnapshot(entitlement: entitlement);
+  }
+}
+
 class _FakeAuthRepository implements AuthRepository {
   _FakeAuthRepository(this.user);
 
@@ -342,6 +358,22 @@ void main() {
     expect(cubit.stateOwnerUserId, 'user-2');
     expect(cubit.current.isPro, false);
     expect(cubit.lastUnlockedCodes, isEmpty);
+    await cubit.close();
+  });
+
+  test('hasil refresh yang selesai setelah clear tidak di-emit', () async {
+    final repository = _GatedRepository(entitlement: _proEntitlement);
+    final cubit = _buildCubit(repository, _FakeAuthRepository(_user('user-1')));
+
+    final refresh = cubit.refreshNow(language: 'id');
+    await Future<void>.delayed(Duration.zero);
+    await cubit.clear();
+
+    repository.gate.complete();
+    await refresh;
+
+    expect(cubit.state, const EntitlementInitial());
+    expect(cubit.stateOwnerUserId, isNull);
     await cubit.close();
   });
 

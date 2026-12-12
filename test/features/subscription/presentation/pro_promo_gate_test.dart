@@ -8,6 +8,25 @@ import 'package:qurafy_app/features/subscription/presentation/pro_promo_gate.dar
 
 import '../helpers/entitlement_test_helpers.dart';
 
+/// Server yang panggilan pertamanya ditahan, panggilan berikutnya langsung.
+class _HeldFirstRepository extends FakeEntitlementRepository {
+  _HeldFirstRepository({super.entitlement});
+
+  final Completer<void> firstGate = Completer<void>();
+  EntitlementSnapshot? _firstResult;
+
+  @override
+  Future<EntitlementSnapshot> getEntitlements() async {
+    getEntitlementsCalls++;
+    if (getEntitlementsCalls == 1) {
+      _firstResult = EntitlementSnapshot(entitlement: entitlement);
+      await firstGate.future;
+      return _firstResult!;
+    }
+    return EntitlementSnapshot(entitlement: entitlement);
+  }
+}
+
 /// Server yang jawabannya ditahan sampai test membuka [gate].
 class _GatedRepository extends FakeEntitlementRepository {
   _GatedRepository({super.entitlement});
@@ -193,6 +212,72 @@ void main() {
       expect(repository.getEntitlementsCalls, 1);
       await cubit.close();
     });
+
+    test(
+      'login B saat request A menggantung: promo untuk B, bukan state A',
+      () async {
+        final session = FakeAuthRepository(user: testUser('A'));
+        final repository = _HeldFirstRepository(entitlement: proEntitlement);
+        final cubit = buildEntitlementCubit(repository, session: session);
+
+        final requestA = cubit.start(language: 'id'); // call 1 tertahan
+        await Future<void>.delayed(Duration.zero);
+
+        await cubit.clear();
+        session.user = testUser('B');
+        repository.entitlement = freeEntitlement;
+
+        final state = await resolvedEntitlementForPromotion(
+          cubit,
+          language: 'id',
+          activeUserId: 'B',
+        );
+
+        expect(
+          AppRouter.destinationAfterAuth(state),
+          AppRouter.proPromotionPath,
+        );
+        expect(cubit.stateOwnerUserId, 'B');
+
+        // Hasil request A yang telat tidak boleh menimpa state B.
+        repository.firstGate.complete();
+        await requestA;
+        expect(cubit.stateOwnerUserId, 'B');
+        expect(cubit.current.isPro, false);
+        await cubit.close();
+      },
+    );
+
+    test(
+      'login A saat request B menggantung: hasil B dibuang, A Pro',
+      () async {
+        final session = FakeAuthRepository(user: testUser('B'));
+        final repository = _HeldFirstRepository(entitlement: freeEntitlement);
+        final cubit = buildEntitlementCubit(repository, session: session);
+
+        final requestB = cubit.start(language: 'id'); // call 1 tertahan
+        await Future<void>.delayed(Duration.zero);
+
+        await cubit.clear();
+        session.user = testUser('A');
+        repository.entitlement = proEntitlement;
+
+        final state = await resolvedEntitlementForPromotion(
+          cubit,
+          language: 'id',
+          activeUserId: 'A',
+        );
+
+        expect(AppRouter.destinationAfterAuth(state), AppRouter.dashboardPath);
+        expect(cubit.stateOwnerUserId, 'A');
+
+        repository.firstGate.complete();
+        await requestB;
+        expect(cubit.stateOwnerUserId, 'A');
+        expect(cubit.current.isPro, true);
+        await cubit.close();
+      },
+    );
 
     test('status sudah pasti tidak memanggil server lagi', () async {
       final repository = FakeEntitlementRepository(entitlement: proEntitlement);

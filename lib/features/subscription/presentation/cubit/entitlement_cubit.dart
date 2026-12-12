@@ -286,12 +286,20 @@ class EntitlementCubit extends Cubit<EntitlementState> {
 
     _lastFetchAttemptAt = DateTime.now().toUtc();
     final outcome = await _resolve(userId, force: force);
-    if (isClosed || seq != _requestSeq) return;
+    if (!await _stillCurrent(seq, userId)) return;
 
     var next = await _stateOf(outcome, language);
     next = _guardDowngrade(next, outcome);
-    if (isClosed || seq != _requestSeq) return;
+    if (!await _stillCurrent(seq, userId)) return;
     emit(next);
+  }
+
+  /// Hasil request hanya boleh dipakai bila belum dibatalkan (mis. `clear()`)
+  /// dan masih milik pengguna yang memulainya. Request A yang selesai setelah
+  /// logout/login B tidak boleh menimpa state B.
+  Future<bool> _stillCurrent(int seq, String userId) async {
+    if (isClosed || seq != _requestSeq) return false;
+    return await _currentUserId() == userId;
   }
 
   /// Menahan penurunan tier Pro kecuali server menyatakan revoked/expired.
@@ -352,6 +360,11 @@ class EntitlementCubit extends Cubit<EntitlementState> {
   /// dibersihkan pada login berikutnya (lihat [start]).
   Future<void> clear() async {
     final userId = await _currentUserId();
+    // Batalkan hasil semua request yang masih berjalan: request akun lama bisa
+    // selesai setelah logout dan menimpa Initial/state akun baru.
+    _requestSeq++;
+    _inFlight = null;
+    _startInFlight = null;
     _lastConfirmed = null;
     _stateUserId = null;
     _lastUnlockedCodes = const [];
