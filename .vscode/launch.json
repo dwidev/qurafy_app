@@ -28,7 +28,12 @@
       "request": "launch",
       "type": "dart",
       "program": "lib/main.dart",
-      "args": ["--flavor", "prod", "--dart-define-from-file=.env.prod-uat"]
+      "args": [
+        "--flavor",
+        "prod",
+        "--dart-define-from-file=.env.prod-uat",
+        "--release"
+      ]
     },
     {
       "name": "Qurafy UAT (Profile)",
