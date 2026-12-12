@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/core/storage/qurafy_preference_store.dart';
+import 'package:qurafy_app/core/utils/obfuscated_account_id.dart';
 import 'package:qurafy_app/features/auth/domain/usecases/get_current_user_use_case.dart';
 import 'package:qurafy_app/features/subscription/data/datasources/billing_service.dart';
 import 'package:qurafy_app/features/subscription/data/datasources/verified_purchase_token_store.dart';
@@ -77,7 +78,11 @@ void main() {
       coalesceWindow: Duration.zero,
     );
     await reconciler.start(applyEntitlement: (_) async {});
-    cubit = PurchaseCubit(billing, reconciler);
+    cubit = PurchaseCubit(
+      billing,
+      reconciler,
+      GetCurrentUserUseCase(FakeAuthRepository(user: testUser('user-1'))),
+    );
     await cubit.loadProducts(const [_productId]);
   });
 
@@ -188,6 +193,11 @@ void main() {
     await cubit.buy(_productId);
 
     expect(billing.buyCalls, [_productId]);
+    expect(
+      billing.buyApplicationUserNames.single,
+      obfuscatedAccountIdFor('user-1'),
+    );
+    expect(billing.buyApplicationUserNames.single, isNot('user-1'));
     expect(cubit.state.status, PurchaseStatus.purchasing);
   });
 

@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/usecase/usecase.dart';
+import '../../../../core/utils/obfuscated_account_id.dart';
+import '../../../auth/domain/usecases/get_current_user_use_case.dart';
 import '../../data/datasources/billing_service.dart';
 import '../../domain/entities/billing_product.dart';
 import '../../domain/entities/billing_purchase.dart';
@@ -19,6 +22,7 @@ import 'purchase_state.dart';
 class PurchaseCubit extends Cubit<PurchaseState> {
   final BillingService _billing;
   final PurchaseReconciler _reconciler;
+  final GetCurrentUserUseCase _getCurrentUser;
 
   final Map<String, BillingProduct> _products = {};
   StreamSubscription<BillingPurchase>? _updates;
@@ -33,7 +37,7 @@ class PurchaseCubit extends Cubit<PurchaseState> {
   /// Diselesaikan saat semua [_awaiting] mendapat hasil.
   Completer<void>? _pendingVerify;
 
-  PurchaseCubit(this._billing, this._reconciler)
+  PurchaseCubit(this._billing, this._reconciler, this._getCurrentUser)
     : super(const PurchaseState()) {
     _updates = _billing.purchaseStream.listen(_onPurchase);
     _results = _reconciler.verificationResults.listen(_onVerification);
@@ -81,7 +85,18 @@ class PurchaseCubit extends Cubit<PurchaseState> {
 
     emit(const PurchaseState(status: PurchaseStatus.purchasing));
     try {
-      final launched = await _billing.buySubscription(productId);
+      // Ikat pembelian ke akun Qurafy lewat hash, bukan user id asli. Server
+      // memakai obfuscatedAccountId ini untuk mengenali pemilik saat restore.
+      final userId = (await _getCurrentUser(const NoParams()))
+          .getOrElse((_) => null)
+          ?.id;
+      final applicationUserName = (userId == null || userId.isEmpty)
+          ? null
+          : obfuscatedAccountIdFor(userId);
+      final launched = await _billing.buySubscription(
+        productId,
+        applicationUserName: applicationUserName,
+      );
       if (!launched && !isClosed) {
         emit(const PurchaseState(status: PurchaseStatus.error));
       }

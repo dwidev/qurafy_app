@@ -1825,12 +1825,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i74.GetCalendarDayUseCase>(
       () => _i74.GetCalendarDayUseCase(gh<_i740.CalendarRepository>()),
     );
-    gh.factory<_i833.PurchaseCubit>(
-      () => _i833.PurchaseCubit(
-        gh<_i9.BillingService>(),
-        gh<_i533.PurchaseReconciler>(),
-      ),
-    );
     gh.factory<_i202.HomeBloc>(
       () => _i202.HomeBloc(
         gh<_i142.GetActiveKhatamPlanUseCase>(),
@@ -1858,6 +1852,13 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i639.WeeklyRecapCubit(
         gh<_i397.GetWeeklyRecapUseCase>(),
         gh<_i96.WeeklyRecapRepository>(),
+      ),
+    );
+    gh.factory<_i833.PurchaseCubit>(
+      () => _i833.PurchaseCubit(
+        gh<_i9.BillingService>(),
+        gh<_i533.PurchaseReconciler>(),
+        gh<_i75.GetCurrentUserUseCase>(),
       ),
     );
     gh.factory<_i442.SplashBloc>(

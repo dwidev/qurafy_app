@@ -24,6 +24,11 @@ class BillingPurchase extends Equatable {
   /// per produk; tidak dikirim ke server.
   final String? transactionDate;
 
+  /// `PurchaseWrapper.obfuscatedAccountId` dari Play Billing: hash akun yang
+  /// memulai pembelian. Null untuk pembelian lama yang dibuat sebelum app
+  /// mengisi `applicationUserName`; server tetap memutuskan kasus itu.
+  final String? obfuscatedAccountId;
+
   final String? errorMessage;
 
   const BillingPurchase({
@@ -32,6 +37,7 @@ class BillingPurchase extends Equatable {
     required this.purchaseToken,
     this.purchaseId,
     this.transactionDate,
+    this.obfuscatedAccountId,
     this.errorMessage,
   });
 
@@ -42,6 +48,7 @@ class BillingPurchase extends Equatable {
     purchaseToken,
     purchaseId,
     transactionDate,
+    obfuscatedAccountId,
     errorMessage,
   ];
 }

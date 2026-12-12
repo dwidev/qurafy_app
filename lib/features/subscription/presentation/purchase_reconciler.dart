@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../core/network/error/exceptions.dart';
+import '../../../core/utils/obfuscated_account_id.dart';
 import '../../../core/usecase/usecase.dart';
 import '../../auth/domain/usecases/get_current_user_use_case.dart';
 import '../data/datasources/billing_service.dart';
@@ -117,6 +118,9 @@ class PurchaseReconciler {
   /// Pemilik isi [_verifiedTokens]; ganti akun memuat daftar pengguna baru.
   String? _userId;
 
+  /// Hash akun aktif, dicocokkan dengan `obfuscatedAccountId` pembelian lama.
+  String? _activeAccountId;
+
   bool _started = false;
   bool _reconciling = false;
   Future<void>? _starting;
@@ -222,6 +226,7 @@ class PurchaseReconciler {
       ..clear()
       ..addAll(_tokenStore.read(userId));
     _userId = userId;
+    _activeAccountId = obfuscatedAccountIdFor(userId);
   }
 
   Future<void> _reconcile() async {
@@ -260,6 +265,27 @@ class PurchaseReconciler {
           productId: purchase.productId,
           purchaseToken: token,
           errorMessage: '',
+        ),
+      );
+      return;
+    }
+
+    // Pembelian `restored` bisa berasal dari akun Google lain di perangkat
+    // yang sama. Bila Play menyertakan obfuscatedAccountId dan tidak cocok
+    // dengan akun aktif, jangan verifikasi sama sekali. Null dibiarkan lewat
+    // karena pembelian lama belum membawa accountId; server tetap penentu
+    // lewat guard 409. `purchased` di sesi berjalan selalu milik akun aktif,
+    // jadi tidak disaring di sini.
+    final purchaseAccountId = purchase.obfuscatedAccountId;
+    if (purchase.status == BillingPurchaseStatus.restored &&
+        purchaseAccountId != null &&
+        _activeAccountId != null &&
+        purchaseAccountId != _activeAccountId) {
+      _foreignTokens.add(token);
+      _emit(
+        PurchaseVerificationEvent(
+          productId: purchase.productId,
+          purchaseToken: token,
         ),
       );
       return;

@@ -13,6 +13,7 @@ class FakeBillingService implements BillingService {
 
   List<BillingProduct> products = const [];
   final List<String> buyCalls = [];
+  final List<String?> buyApplicationUserNames = [];
 
   Object? buyError;
   Object? restoreError;
@@ -41,8 +42,12 @@ class FakeBillingService implements BillingService {
       products.where((p) => productIds.contains(p.productId)).toList();
 
   @override
-  Future<bool> buySubscription(String productId) async {
+  Future<bool> buySubscription(
+    String productId, {
+    String? applicationUserName,
+  }) async {
     buyCalls.add(productId);
+    buyApplicationUserNames.add(applicationUserName);
     final error = buyError;
     if (error != null) throw error;
     return true;
