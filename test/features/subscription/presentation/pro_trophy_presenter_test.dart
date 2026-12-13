@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 import 'package:qurafy_app/features/subscription/presentation/pro_trophy_presenter.dart';
 
 void main() {
@@ -17,6 +18,13 @@ void main() {
   test('kode supporter_qurafy juga diklaim sekali per sesi', () {
     expect(ProTrophyPresenter.claim(['supporter_qurafy']), isTrue);
     expect(ProTrophyPresenter.claim(['supporter_qurafy']), isFalse);
+  });
+
+  test('kode dikenal tanpa entri teks tidak ditampilkan dan tidak diklaim', () {
+    // Ada di katalog trophy, tetapi belum punya teks overlay.
+    expect(milestoneTrophyByCode('ramadan_khatam_2027'), isNotNull);
+
+    expect(ProTrophyPresenter.claim(['ramadan_khatam_2027']), isFalse);
   });
 
   test('trial atau verify tanpa lencana tidak menampilkan overlay', () {

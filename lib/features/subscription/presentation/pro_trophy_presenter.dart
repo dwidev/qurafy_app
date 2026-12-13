@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_reveal_dialog.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 /// Menampilkan overlay lencana Pro sekali per sesi.
 ///
@@ -13,8 +14,30 @@ import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_reveal
 /// reconciler dan fetch entitlement.
 abstract final class ProTrophyPresenter {
   static const String firstProMemberCode = 'first_pro_member';
+  static const String supporterCode = 'supporter_qurafy';
 
   static final Set<String> _shown = {};
+
+  /// Satu sumber teks overlay per kode. Menambah badge baru cukup menambah
+  /// satu entri di peta ini; `present()` dan filter tidak perlu disentuh.
+  static final Map<
+    String,
+    ({String caption, String description}) Function(AppLocalizations l10n)
+  >
+  _copyByCode = {
+    firstProMemberCode: (l10n) => (
+      caption: l10n.proTrophyCaption,
+      description: l10n.proTrophyDescription,
+    ),
+    supporterCode: (l10n) => (
+      caption: l10n.subSupportBadgeTitle,
+      description: l10n.subSupportBadgeDesc,
+    ),
+  };
+
+  /// Kode yang punya teks overlay sekaligus ada di katalog trophy lokal.
+  static bool _isPresentable(String code) =>
+      _copyByCode.containsKey(code) && milestoneTrophyByCode(code) != null;
 
   /// `true` selama overlay sedang tampil, supaya overlay tidak menumpuk.
   static bool _showing = false;
@@ -38,7 +61,7 @@ abstract final class ProTrophyPresenter {
   @visibleForTesting
   static bool claim(List<String> newlyUnlocked) {
     final known = newlyUnlocked
-        .where((code) => milestoneTrophyByCode(code) != null)
+        .where(_isPresentable)
         .where((code) => !_shown.contains(code))
         .toList();
     if (known.isEmpty) return false;
@@ -69,23 +92,19 @@ abstract final class ProTrophyPresenter {
     if (!tryBegin(newlyUnlocked)) return false;
 
     try {
-      final trophies = [
-        for (final code in newlyUnlocked)
-          if (milestoneTrophyByCode(code) != null) milestoneTrophyByCode(code)!,
-      ];
-      if (trophies.isEmpty) return false;
+      final codes = newlyUnlocked.where(_isPresentable).toList();
+      if (codes.isEmpty) return false;
 
-      final isPro = newlyUnlocked.contains(firstProMemberCode);
+      final primary = codes.contains(firstProMemberCode)
+          ? firstProMemberCode
+          : codes.first;
+      final copy = _copyByCode[primary]!(context.l10n);
       await showTrophyCarousel(
         context,
-        trophies: trophies,
+        trophies: [for (final code in codes) milestoneTrophyByCode(code)!],
         achieved: true,
-        caption: isPro
-            ? context.l10n.proTrophyCaption
-            : context.l10n.subSupportBadgeTitle,
-        description: isPro
-            ? context.l10n.proTrophyDescription
-            : context.l10n.subSupportBadgeDesc,
+        caption: copy.caption,
+        description: copy.description,
       );
       return true;
     } finally {
