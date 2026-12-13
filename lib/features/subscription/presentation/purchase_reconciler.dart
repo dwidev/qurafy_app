@@ -178,6 +178,14 @@ class PurchaseReconciler {
   ///
   /// Dibatasi [resumeRefreshInterval] supaya start yang langsung disusul
   /// resume tidak memicu restore kedua.
+  /// Rekonsiliasi segera, dipakai saat Play melaporkan produk sudah dimiliki.
+  /// Restore dipaksa agar pembelian tertinggal tetap diverifikasi (dan
+  /// di-consume) tanpa menunggu resume berikutnya.
+  Future<void> reconcileNow() async {
+    if (!_started) return;
+    await _reconcile(forceRestore: true);
+  }
+
   Future<void> onResume() async {
     if (!_started) return;
     final last = _lastReconcileAt;
@@ -229,7 +237,7 @@ class PurchaseReconciler {
     _activeAccountId = obfuscatedAccountIdFor(userId);
   }
 
-  Future<void> _reconcile() async {
+  Future<void> _reconcile({bool forceRestore = false}) async {
     if (_reconciling) return;
     _reconciling = true;
     _lastReconcileAt = clock();
@@ -239,7 +247,7 @@ class PurchaseReconciler {
       // token asing yang ditolak /verify. Bila entitlement belum termuat,
       // gate mengembalikan false (default aman) dan restore dicoba lagi pada
       // rekonsiliasi berikutnya setelah status tersedia.
-      if (shouldRestorePurchases?.call() ?? true) {
+      if (forceRestore || (shouldRestorePurchases?.call() ?? true)) {
         await _billing.restorePurchases();
         // Event `restored` sudah terkumpul; jangan tunggu jendela pengumpulan.
         _flushStaged();
@@ -416,6 +424,17 @@ class PurchaseReconciler {
 
       _verifiedTokens.add(token);
       _verifiedKeys.add(key);
+      if (purchase.isSupportContribution) {
+        // Verify sudah sukses (server sempat GET produk), baru sekarang
+        // consume di klien supaya dukungan bisa dibeli ulang. Server tetap
+        // consume sebagai fallback; kegagalan consume tidak boleh menggagalkan
+        // verifikasi yang sudah sukses.
+        try {
+          await _billing.consumePurchase(token);
+        } catch (_) {
+          // already consumed / client tidak siap: server menangani.
+        }
+      }
       final userId = _userId;
       if (userId != null) await _tokenStore.add(userId, token);
       final codes = verified.newlyUnlocked;

@@ -254,6 +254,32 @@ void main() {
     expect(cubit.state.status, PurchaseStatus.purchasing);
   });
 
+  test(
+    'consumable ditolak launch -> rekonsiliasi, tanpa error ke user',
+    () async {
+      billing.consumableResult = false;
+      final restoreCallsBefore = billing.restoreCalls;
+
+      await cubit.buyConsumable('qurafy_support_19k');
+
+      expect(billing.consumableCalls, ['qurafy_support_19k']);
+      expect(billing.restoreCalls, greaterThan(restoreCallsBefore));
+      expect(cubit.state.status, PurchaseStatus.idle);
+    },
+  );
+
+  test('ITEM_ALREADY_OWNED memicu rekonsiliasi tanpa error', () async {
+    billing.consumableError = const BillingException(
+      'BillingResponse.itemAlreadyOwned',
+    );
+    final restoreCallsBefore = billing.restoreCalls;
+
+    await cubit.buyConsumable('qurafy_support_19k');
+
+    expect(billing.restoreCalls, greaterThan(restoreCallsBefore));
+    expect(cubit.state.status, PurchaseStatus.idle);
+  });
+
   test('buy failure becomes an error', () async {
     billing.buyError = const BillingException('Store error');
 

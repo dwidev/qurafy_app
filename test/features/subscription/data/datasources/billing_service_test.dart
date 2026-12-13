@@ -171,4 +171,17 @@ void main() {
     expect(await service.buyConsumable(_productId), isTrue);
     expect(launched.single.productDetails.id, _productId);
   });
+
+  test('consumePurchase menelan kegagalan already consumed', () async {
+    var calls = 0;
+    final service = PlayBillingService(
+      consumePurchaseOverride: (token) async {
+        calls++;
+        throw Exception('already consumed');
+      },
+    );
+
+    await expectLater(service.consumePurchase('token-1'), completes);
+    expect(calls, 1);
+  });
 }

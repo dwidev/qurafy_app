@@ -135,11 +135,21 @@ class PurchaseCubit extends Cubit<PurchaseState> {
     emit(const PurchaseState(status: PurchaseStatus.purchasing));
     try {
       final launched = await _billing.buyConsumable(productId);
-      if (!launched && !isClosed) {
-        emit(const PurchaseState(status: PurchaseStatus.error));
+      if (!launched) {
+        // Play menolak launch, umumnya karena produk masih owned (consume
+        // server belum jalan). Rekonsiliasi memverifikasi pembelian owned itu
+        // agar server consume; user bisa mencoba lagi tanpa pesan error.
+        await _reconciler.reconcileNow();
+        if (!isClosed) emit(const PurchaseState());
       }
     } on BillingException catch (e) {
       if (!isClosed) {
+        final alreadyOwned = e.message.toLowerCase().contains('already');
+        if (alreadyOwned) {
+          await _reconciler.reconcileNow();
+          if (!isClosed) emit(const PurchaseState());
+          return;
+        }
         emit(PurchaseState(status: PurchaseStatus.error, message: e.message));
       }
     }

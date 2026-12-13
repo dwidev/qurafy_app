@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
@@ -58,6 +59,12 @@ abstract class BillingService {
   /// Memicu pengiriman pembelian lama ke [purchaseStream] (status `restored`).
   Future<void> restorePurchases();
 
+  /// Consume pembelian support di klien setelah verify sukses.
+  ///
+  /// Server tetap consume sebagai fallback; kegagalan di sini (mis. sudah
+  /// consumed) tidak boleh dianggap error.
+  Future<void> consumePurchase(String purchaseToken);
+
   /// Produk yang dimiliki akun Play aktif saat ini (purchased/pending),
   /// dipakai untuk mencegah dialog mentah "already subscribed" dari Play.
   Future<Set<String>> queryOwnedProductIds();
@@ -84,6 +91,12 @@ class PlayBillingService implements BillingService {
   /// Override peluncuran consumable, bisa diganti di test tanpa plugin.
   final LaunchPurchase? launchConsumable;
 
+  /// Override consume, bisa diganti di test tanpa plugin.
+  final Future<void> Function(String token)? consumePurchaseOverride;
+
+  /// Detail pembelian terakhir per token, dibutuhkan untuk consume Android.
+  final Map<String, PurchaseDetails> _detailsByToken = {};
+
   final _controller = StreamController<BillingPurchase>.broadcast();
 
   /// Detail yang dipakai `launchBillingFlow`, sudah berpasangan dengan offer
@@ -98,6 +111,7 @@ class PlayBillingService implements BillingService {
     @ignoreParam this.queryProductDetails,
     @ignoreParam this.queryOwnedProductIdsOverride,
     @ignoreParam this.launchConsumable,
+    @ignoreParam this.consumePurchaseOverride,
   }) : _inAppPurchase = iap;
 
   @override
@@ -210,6 +224,26 @@ class PlayBillingService implements BillingService {
   }
 
   @override
+  Future<void> consumePurchase(String purchaseToken) async {
+    try {
+      final override = consumePurchaseOverride;
+      if (override != null) {
+        await override(purchaseToken);
+        return;
+      }
+      if (defaultTargetPlatform != TargetPlatform.android) return;
+      final details = _detailsByToken[purchaseToken];
+      if (details == null) return;
+
+      final addition = _iap
+          .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
+      await addition.consumePurchase(details);
+    } catch (_) {
+      // Sudah consumed / billing client tidak siap: server tetap fallback.
+    }
+  }
+
+  @override
   Future<List<BillingProduct>> querySupportProducts(
     Set<String> productIds,
   ) async {
@@ -260,6 +294,8 @@ class PlayBillingService implements BillingService {
 
   BillingPurchase _toPurchase(PurchaseDetails details) {
     final googleDetails = details is GooglePlayPurchaseDetails ? details : null;
+    final token = details.verificationData.serverVerificationData;
+    if (token.isNotEmpty) _detailsByToken[token] = details;
     return BillingPurchase(
       productId: details.productID,
       status: switch (details.status) {
@@ -269,7 +305,7 @@ class PlayBillingService implements BillingService {
         PurchaseStatus.canceled => BillingPurchaseStatus.canceled,
         PurchaseStatus.error => BillingPurchaseStatus.error,
       },
-      purchaseToken: details.verificationData.serverVerificationData,
+      purchaseToken: token,
       purchaseId: details.purchaseID,
       transactionDate: details.transactionDate,
       obfuscatedAccountId:
