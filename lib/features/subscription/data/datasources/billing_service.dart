@@ -295,7 +295,11 @@ class PlayBillingService implements BillingService {
         final token = details.verificationData.serverVerificationData;
         if (token.isNotEmpty) _detailsByToken[token] = details;
         owned.add(
-          OwnedPurchase(productId: details.productID, purchaseToken: token),
+          OwnedPurchase(
+            productId: details.productID,
+            purchaseToken: token,
+            isPending: details.status == PurchaseStatus.pending,
+          ),
         );
       }
       return owned;
