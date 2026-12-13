@@ -204,7 +204,9 @@ class PlayBillingService implements BillingService {
   }
 
   Future<bool> _buyConsumable(PurchaseParam param) {
-    return _iap.buyConsumable(purchaseParam: param);
+    // Jangan consume di klien: server yang memverifikasi lalu meng-consume
+    // (backend #66). autoConsume default plugin true, jadi harus dimatikan.
+    return _iap.buyConsumable(purchaseParam: param, autoConsume: false);
   }
 
   @override

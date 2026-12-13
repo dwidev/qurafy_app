@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/features/subscription/data/datasources/billing_service.dart';
 
 const _productId = 'qurafy_pro_monthly';
@@ -58,7 +59,24 @@ ProductDetailsResponse _catalog() => ProductDetailsResponse(
   error: null,
 );
 
+class MockInAppPurchase extends Mock implements InAppPurchase {}
+
 void main() {
+  setUpAll(() {
+    registerFallbackValue(
+      PurchaseParam(
+        productDetails: ProductDetails(
+          id: 'fallback',
+          title: 'fallback',
+          description: 'fallback',
+          price: 'Rp0',
+          rawPrice: 0,
+          currencyCode: 'IDR',
+        ),
+      ),
+    );
+  });
+
   test(
     'buy launches Play with the trial offerToken picked by the catalog',
     () async {
@@ -113,6 +131,30 @@ void main() {
     );
 
     expect(await service.queryOwnedProductIds(), {'qurafy_pro_monthly'});
+  });
+
+  test('buyConsumable tidak membiarkan plugin consume di klien', () async {
+    final iap = MockInAppPurchase();
+    when(
+      () => iap.buyConsumable(
+        purchaseParam: any(named: 'purchaseParam'),
+        autoConsume: false,
+      ),
+    ).thenAnswer((_) async => true);
+    final service = PlayBillingService(
+      iap: iap,
+      queryProductDetails: (_) async => _catalog(),
+    );
+
+    await service.querySupportProducts({_productId});
+    expect(await service.buyConsumable(_productId), isTrue);
+
+    verify(
+      () => iap.buyConsumable(
+        purchaseParam: any(named: 'purchaseParam'),
+        autoConsume: false,
+      ),
+    ).called(1);
   });
 
   test('buyConsumable meluncurkan pembelian sekali pakai', () async {
