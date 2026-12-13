@@ -1,0 +1,154 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/features/subscription/data/datasources/billing_service.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/billing_product.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_cubit.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_state.dart';
+import 'package:qurafy_app/features/subscription/presentation/pages/support_qurafy_page.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+
+import '../../helpers/fake_billing_service.dart';
+
+class MockPurchaseCubit extends Mock implements PurchaseCubit {}
+
+void main() {
+  late FakeBillingService billing;
+  late MockPurchaseCubit cubit;
+  late StreamController<PurchaseState> states;
+
+  setUp(() {
+    billing = FakeBillingService()
+      ..supportProducts = const [
+        BillingProduct(productId: 'qurafy_support_19k', price: 'Rp19.000'),
+        BillingProduct(productId: 'qurafy_support_39k', price: 'Rp39.000'),
+      ];
+    cubit = MockPurchaseCubit();
+    states = StreamController<PurchaseState>.broadcast();
+    when(() => cubit.state).thenReturn(const PurchaseState());
+    when(() => cubit.stream).thenAnswer((_) => states.stream);
+    when(() => cubit.close()).thenAnswer((_) async {});
+    when(() => cubit.buyConsumable(any())).thenAnswer((_) async {});
+  });
+
+  tearDown(() async {
+    await states.close();
+  });
+
+  Future<void> pumpPage(WidgetTester tester, {bool push = false}) async {
+    final page = SupportQurafyCheckoutPage(
+      billing: billing,
+      purchaseCubit: cubit,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: QurafyTheme.dark,
+        home: push
+            ? Scaffold(
+                body: Builder(
+                  builder: (context) => Center(
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context)
+                          .push(MaterialPageRoute<void>(builder: (_) => page)),
+                      child: const Text('BUKA_DUKUNGAN'),
+                    ),
+                  ),
+                ),
+              )
+            : page,
+      ),
+    );
+    if (push) {
+      await tester.tap(find.text('BUKA_DUKUNGAN'));
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pumpAndSettle();
+    }
+  }
+
+  testWidgets(
+    'tier tampil dengan harga Play; tier tanpa detail disembunyikan',
+    (tester) async {
+      await pumpPage(tester);
+
+      expect(find.text('Apresiasi'), findsOneWidget);
+      expect(find.text('Sahabat'), findsOneWidget);
+      expect(find.text('Rp19.000'), findsOneWidget);
+      expect(find.text('Rp39.000'), findsOneWidget);
+      // Tier ketiga tidak ada di katalog toko -> tidak dirender.
+      expect(find.text('Penopang'), findsNothing);
+    },
+  );
+
+  testWidgets('detail produk gagal dimuat -> semua tier disembunyikan', (
+    tester,
+  ) async {
+    billing.supportProductsError = const BillingException('toko mati');
+
+    await pumpPage(tester);
+
+    expect(find.text('Apresiasi'), findsNothing);
+    expect(find.text('Sahabat'), findsNothing);
+  });
+
+  testWidgets('menekan tier memanggil buyConsumable dengan SKU benar', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+
+    await tester.tap(find.text('Apresiasi'));
+    await tester.pump();
+
+    verify(() => cubit.buyConsumable('qurafy_support_19k')).called(1);
+  });
+
+  testWidgets('sukses menampilkan terima kasih lalu menutup halaman', (
+    tester,
+  ) async {
+    await pumpPage(tester, push: true);
+
+    states.add(const PurchaseState(status: PurchaseStatus.success));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Terima kasih telah mendukung Qurafy.'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih dukungan'), findsNothing);
+  });
+
+  testWidgets('pembatalan Play tidak menampilkan error', (tester) async {
+    await pumpPage(tester);
+
+    states.add(const PurchaseState(status: PurchaseStatus.canceled));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Terjadi kesalahan. Coba lagi.'), findsNothing);
+    expect(find.text('Pilih dukungan'), findsOneWidget);
+  });
+
+  testWidgets('gagal verify menampilkan error dan tetap di halaman', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+
+    states.add(
+      const PurchaseState(
+        status: PurchaseStatus.error,
+        message: 'Verifikasi gagal',
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Verifikasi gagal'), findsOneWidget);
+    expect(find.text('Pilih dukungan'), findsOneWidget);
+  });
+}

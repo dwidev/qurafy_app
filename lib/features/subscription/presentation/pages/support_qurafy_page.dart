@@ -2,17 +2,22 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/theme.dart';
 import '../../../../core/design_system/trophy_palette.dart';
+import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
+import '../../data/datasources/billing_service.dart';
+import '../cubit/purchase_cubit.dart';
+import '../cubit/purchase_state.dart';
 
 /// Satu opsi nominal pembelian dalam aplikasi (IAP) untuk mendukung Qurafy.
 class SupportContributionOption {
@@ -21,14 +26,75 @@ class SupportContributionOption {
   final String digitsLabel;
   final int amountValue;
 
+  /// Harga resmi dari Play; bila null (belum termuat), pakai digit lokal.
+  final String? storePrice;
+
   const SupportContributionOption({
     required this.id,
     required this.title,
     required this.digitsLabel,
     required this.amountValue,
+    this.storePrice,
   });
 
   String get formattedAmount => 'Rp$digitsLabel';
+
+  String get displayAmount => storePrice ?? formattedAmount;
+
+  SupportContributionOption withStorePrice(String price) =>
+      SupportContributionOption(
+        id: id,
+        title: title,
+        digitsLabel: digitsLabel,
+        amountValue: amountValue,
+        storePrice: price,
+      );
+}
+
+/// Daftar tier dukungan dengan label lokal. Harga resmi diisi dari Play oleh
+/// [SupportQurafyCheckoutPage]; digit di sini hanya label fallback.
+List<SupportContributionOption> supportContributionOptions(
+  BuildContext context,
+) {
+  final l10n = context.l10n;
+  return [
+    SupportContributionOption(
+      id: 'qurafy_support_19k',
+      title: l10n.subSupportTier1,
+      digitsLabel: '19.000',
+      amountValue: 19000,
+    ),
+    SupportContributionOption(
+      id: 'qurafy_support_39k',
+      title: l10n.subSupportTier2,
+      digitsLabel: '39.000',
+      amountValue: 39000,
+    ),
+    SupportContributionOption(
+      id: 'qurafy_support_79k',
+      title: l10n.subSupportTier3,
+      digitsLabel: '79.000',
+      amountValue: 79000,
+    ),
+    SupportContributionOption(
+      id: 'qurafy_support_149k',
+      title: l10n.subSupportTier4,
+      digitsLabel: '149.000',
+      amountValue: 149000,
+    ),
+    SupportContributionOption(
+      id: 'qurafy_support_299k',
+      title: l10n.subSupportTier5,
+      digitsLabel: '299.000',
+      amountValue: 299000,
+    ),
+    SupportContributionOption(
+      id: 'qurafy_support_499k',
+      title: l10n.subSupportTier6,
+      digitsLabel: '499.000',
+      amountValue: 499000,
+    ),
+  ];
 }
 
 /// Layar "Dukung Qurafy" dengan hero foto ber-parallax bergaya senada
@@ -47,47 +113,8 @@ class SupportQurafyPage extends StatefulWidget {
 class _SupportQurafyPageState extends State<SupportQurafyPage> {
   String? _purchasingId;
 
-  List<SupportContributionOption> _localizedOptions(BuildContext context) {
-    final l10n = context.l10n;
-    return [
-      SupportContributionOption(
-        id: 'qurafy_support_19k',
-        title: l10n.subSupportTier1,
-        digitsLabel: '19.000',
-        amountValue: 19000,
-      ),
-      SupportContributionOption(
-        id: 'qurafy_support_39k',
-        title: l10n.subSupportTier2,
-        digitsLabel: '39.000',
-        amountValue: 39000,
-      ),
-      SupportContributionOption(
-        id: 'qurafy_support_79k',
-        title: l10n.subSupportTier3,
-        digitsLabel: '79.000',
-        amountValue: 79000,
-      ),
-      SupportContributionOption(
-        id: 'qurafy_support_149k',
-        title: l10n.subSupportTier4,
-        digitsLabel: '149.000',
-        amountValue: 149000,
-      ),
-      SupportContributionOption(
-        id: 'qurafy_support_299k',
-        title: l10n.subSupportTier5,
-        digitsLabel: '299.000',
-        amountValue: 299000,
-      ),
-      SupportContributionOption(
-        id: 'qurafy_support_499k',
-        title: l10n.subSupportTier6,
-        digitsLabel: '499.000',
-        amountValue: 499000,
-      ),
-    ];
-  }
+  List<SupportContributionOption> _localizedOptions(BuildContext context) =>
+      supportContributionOptions(context);
 
   String _storeLabel(BuildContext context) {
     final platform = Theme.of(context).platform;
@@ -915,7 +942,7 @@ class _NominalGridTile extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: '${option.title}, ${option.formattedAmount}',
+      label: '${option.title}, ${option.displayAmount}',
       child: QfSurfaceCard(
         radius: 18.0,
         child: ClipRRect(
@@ -962,41 +989,171 @@ class _NominalGridTile extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 18.0),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        'Rp',
-                        style: typo.caption.copyWith(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          color: colors.muted,
-                        ),
+                  if (option.storePrice != null)
+                    Text(
+                      option.storePrice!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typo.heading.copyWith(
+                        fontSize: 20.5,
+                        fontWeight: FontWeight.w600,
+                        color: colors.ink,
+                        letterSpacing: -0.5,
+                        height: 1.1,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
-                      const SizedBox(width: 2.5),
-                      Flexible(
-                        child: Text(
-                          option.digitsLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: typo.heading.copyWith(
-                            fontSize: 20.5,
-                            fontWeight: FontWeight.w600,
-                            color: colors.ink,
-                            letterSpacing: -0.5,
-                            height: 1.1,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                    )
+                  else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          'Rp',
+                          style: typo.caption.copyWith(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: colors.muted,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 2.5),
+                        Flexible(
+                          child: Text(
+                            option.digitsLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: typo.heading.copyWith(
+                              fontSize: 20.5,
+                              fontWeight: FontWeight.w600,
+                              color: colors.ink,
+                              letterSpacing: -0.5,
+                              height: 1.1,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Route checkout "Dukung Qurafy": memuat harga tier dari Play lalu memakai
+/// `PurchaseCubit` untuk meluncurkan pembelian consumable. Verifikasi tetap
+/// milik `PurchaseReconciler` lewat purchaseStream yang sama.
+class SupportQurafyCheckoutPage extends StatefulWidget {
+  final BillingService? billing;
+  final PurchaseCubit? purchaseCubit;
+
+  const SupportQurafyCheckoutPage({
+    super.key,
+    this.billing,
+    this.purchaseCubit,
+  });
+
+  @override
+  State<SupportQurafyCheckoutPage> createState() =>
+      _SupportQurafyCheckoutPageState();
+}
+
+class _SupportQurafyCheckoutPageState extends State<SupportQurafyCheckoutPage> {
+  late final BillingService _billing;
+  late final PurchaseCubit _cubit;
+  late final bool _ownsCubit;
+  List<SupportContributionOption>? _options;
+  bool _handledSuccess = false;
+  bool _loadStarted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _billing = widget.billing ?? getIt<BillingService>();
+    final provided = widget.purchaseCubit;
+    _ownsCubit = provided == null;
+    _cubit = provided ?? getIt<PurchaseCubit>();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loadStarted) return;
+    _loadStarted = true;
+    _loadOptions();
+  }
+
+  Future<void> _loadOptions() async {
+    final all = supportContributionOptions(context);
+    try {
+      final products = await _billing.querySupportProducts(
+        all.map((option) => option.id).toSet(),
+      );
+      final priceById = {
+        for (final product in products) product.productId: product.price,
+      };
+      if (!mounted) return;
+      setState(() {
+        _options = [
+          for (final option in all)
+            if (priceById[option.id] != null)
+              option.withStorePrice(priceById[option.id]!),
+        ];
+      });
+    } on BillingException {
+      // Detail tidak termuat: sembunyikan tier alih-alih memakai harga palsu.
+      if (!mounted) return;
+      setState(() => _options = const []);
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsCubit) _cubit.close();
+    super.dispose();
+  }
+
+  void _onPurchaseState(BuildContext context, PurchaseState state) {
+    switch (state.status) {
+      case PurchaseStatus.success:
+        if (_handledSuccess) return;
+        _handledSuccess = true;
+        QfSnackBar.success(context, context.l10n.subSupportThanks);
+        Navigator.of(context).maybePop();
+      case PurchaseStatus.canceled:
+        // Pengguna menutup lembar Play: bukan error, cukup diam.
+        break;
+      case PurchaseStatus.error:
+        QfSnackBar.error(
+          context,
+          state.message.isEmpty ? context.l10n.errorGeneric : state.message,
+        );
+      case PurchaseStatus.idle:
+      case PurchaseStatus.loading:
+      case PurchaseStatus.purchasing:
+      case PurchaseStatus.pending:
+      case PurchaseStatus.verifying:
+      case PurchaseStatus.restoredNothing:
+      case PurchaseStatus.alreadyOwned:
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<PurchaseCubit, PurchaseState>(
+      bloc: _cubit,
+      listenWhen: (previous, current) => previous.status != current.status,
+      listener: _onPurchaseState,
+      child: SupportQurafyPage(
+        options: _options ?? const [],
+        onPurchaseTap: (option) => _cubit.buyConsumable(option.id),
       ),
     );
   }

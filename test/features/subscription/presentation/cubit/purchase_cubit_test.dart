@@ -201,6 +201,19 @@ void main() {
     expect(cubit.state.status, PurchaseStatus.purchasing);
   });
 
+  test(
+    'buyConsumable memanggil billing consumable tanpa gate kepemilikan',
+    () async {
+      billing.ownedProductIds = {'qurafy_support_19k'};
+
+      await cubit.buyConsumable('qurafy_support_19k');
+
+      expect(billing.consumableCalls, ['qurafy_support_19k']);
+      expect(billing.buyCalls, isEmpty);
+      expect(cubit.state.status, PurchaseStatus.purchasing);
+    },
+  );
+
   test('produk yang sudah dimiliki tidak meluncurkan billing', () async {
     billing.ownedProductIds = {_productId};
     await cubit.loadProducts(const [_productId]);

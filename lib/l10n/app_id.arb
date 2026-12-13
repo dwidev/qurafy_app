@@ -1294,6 +1294,7 @@
   "subStatusRefunded": "Dikembalikan",
   "subStatusUnknown": "Status langganan tidak diketahui. Muat ulang halaman.",
   "subSubscribeCtaWithPrice": "Langganan {cycle} · {price}",
+  "subSupportThanks": "Terima kasih telah mendukung Qurafy.",
   "subSupportBadgeDesc": "Tanda terima kasih permanen di Koleksi Langka profilmu untuk pilihan berapa pun.",
   "subSupportBadgeTitle": "Pendukung Qurafy",
   "subSupportCloseSemantics": "Tutup halaman Dukung Qurafy",

@@ -128,6 +128,23 @@ class PurchaseCubit extends Cubit<PurchaseState> {
     }
   }
 
+  /// Membeli produk consumable (dukungan Qurafy). Tidak melewati gate
+  /// kepemilikan langganan karena produk ini memang bisa dibeli berulang.
+  Future<void> buyConsumable(String productId) async {
+    if (state.isBusy) return;
+    emit(const PurchaseState(status: PurchaseStatus.purchasing));
+    try {
+      final launched = await _billing.buyConsumable(productId);
+      if (!launched && !isClosed) {
+        emit(const PurchaseState(status: PurchaseStatus.error));
+      }
+    } on BillingException catch (e) {
+      if (!isClosed) {
+        emit(PurchaseState(status: PurchaseStatus.error, message: e.message));
+      }
+    }
+  }
+
   /// Memulihkan pembelian lama. Event `restored` sampai lewat stream dan
   /// diverifikasi oleh [PurchaseReconciler]; cubit hanya menunggu hasilnya.
   Future<void> restore() async {

@@ -49,6 +49,12 @@ abstract class BillingService {
   /// pembelian, sehingga restore bisa menyaring milik akun lain.
   Future<bool> buySubscription(String productId, {String? applicationUserName});
 
+  /// Membeli produk consumable sekali pakai (mis. dukungan Qurafy).
+  Future<bool> buyConsumable(String productId);
+
+  /// Detail produk dukungan (consumable) dari toko, agar harga tampil resmi.
+  Future<List<BillingProduct>> querySupportProducts(Set<String> productIds);
+
   /// Memicu pengiriman pembelian lama ke [purchaseStream] (status `restored`).
   Future<void> restorePurchases();
 
@@ -75,6 +81,9 @@ class PlayBillingService implements BillingService {
   /// Override kueri pembelian lama, bisa diganti di test tanpa plugin.
   final Future<Set<String>> Function()? queryOwnedProductIdsOverride;
 
+  /// Override peluncuran consumable, bisa diganti di test tanpa plugin.
+  final LaunchPurchase? launchConsumable;
+
   final _controller = StreamController<BillingPurchase>.broadcast();
 
   /// Detail yang dipakai `launchBillingFlow`, sudah berpasangan dengan offer
@@ -88,6 +97,7 @@ class PlayBillingService implements BillingService {
     @ignoreParam this.launchPurchase,
     @ignoreParam this.queryProductDetails,
     @ignoreParam this.queryOwnedProductIdsOverride,
+    @ignoreParam this.launchConsumable,
   }) : _inAppPurchase = iap;
 
   @override
@@ -177,6 +187,40 @@ class PlayBillingService implements BillingService {
 
   Future<bool> _buyNonConsumable(PurchaseParam param) {
     return _iap.buyNonConsumable(purchaseParam: param);
+  }
+
+  @override
+  Future<bool> buyConsumable(String productId) async {
+    final details = _purchasable[productId];
+    if (details == null) {
+      throw const BillingException('Produk toko belum dimuat.');
+    }
+    final param = PurchaseParam(productDetails: details);
+    try {
+      return await (launchConsumable ?? _buyConsumable)(param);
+    } on PlatformException catch (e) {
+      throw BillingException(e.message ?? e.code);
+    }
+  }
+
+  Future<bool> _buyConsumable(PurchaseParam param) {
+    return _iap.buyConsumable(purchaseParam: param);
+  }
+
+  @override
+  Future<List<BillingProduct>> querySupportProducts(
+    Set<String> productIds,
+  ) async {
+    try {
+      final response = await (queryProductDetails ?? _iap.queryProductDetails)(
+        productIds,
+      );
+      final catalog = mapBillingCatalog(response);
+      _purchasable.addAll(catalog.purchasable);
+      return catalog.products;
+    } on PlatformException catch (e) {
+      throw BillingException(e.message ?? e.code);
+    }
   }
 
   @override

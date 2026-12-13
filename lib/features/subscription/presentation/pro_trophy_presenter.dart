@@ -33,12 +33,16 @@ abstract final class ProTrophyPresenter {
 
   /// Mengklaim hak menampilkan overlay untuk [newlyUnlocked].
   ///
-  /// `true` hanya sekali per sesi dan hanya bila daftar memuat kode Pro.
+  /// `true` hanya sekali per kode per sesi dan hanya untuk kode yang ada di
+  /// katalog trophy lokal (Pro maupun Pendukung Qurafy).
   @visibleForTesting
   static bool claim(List<String> newlyUnlocked) {
-    if (!newlyUnlocked.contains(firstProMemberCode)) return false;
-    if (_shown.contains(firstProMemberCode)) return false;
-    _shown.add(firstProMemberCode);
+    final known = newlyUnlocked
+        .where((code) => milestoneTrophyByCode(code) != null)
+        .where((code) => !_shown.contains(code))
+        .toList();
+    if (known.isEmpty) return false;
+    _shown.addAll(known);
     return true;
   }
 
@@ -65,15 +69,23 @@ abstract final class ProTrophyPresenter {
     if (!tryBegin(newlyUnlocked)) return false;
 
     try {
-      final trophy = milestoneTrophyByCode(firstProMemberCode);
-      if (trophy == null) return false;
+      final trophies = [
+        for (final code in newlyUnlocked)
+          if (milestoneTrophyByCode(code) != null) milestoneTrophyByCode(code)!,
+      ];
+      if (trophies.isEmpty) return false;
 
+      final isPro = newlyUnlocked.contains(firstProMemberCode);
       await showTrophyCarousel(
         context,
-        trophies: [trophy],
+        trophies: trophies,
         achieved: true,
-        caption: context.l10n.proTrophyCaption,
-        description: context.l10n.proTrophyDescription,
+        caption: isPro
+            ? context.l10n.proTrophyCaption
+            : context.l10n.subSupportBadgeTitle,
+        description: isPro
+            ? context.l10n.proTrophyDescription
+            : context.l10n.subSupportBadgeDesc,
       );
       return true;
     } finally {

@@ -27,6 +27,13 @@ class FakeBillingService implements BillingService {
   Set<String> ownedProductIds = const {};
   Object? ownedQueryError;
 
+  /// Katalog produk dukungan (consumable) dan error kuerinya.
+  List<BillingProduct> supportProducts = const [];
+  Object? supportProductsError;
+
+  final List<String> consumableCalls = [];
+  Object? consumableError;
+
   @override
   Stream<BillingPurchase> get purchaseStream => _controller.stream;
 
@@ -55,6 +62,25 @@ class FakeBillingService implements BillingService {
     final error = buyError;
     if (error != null) throw error;
     return true;
+  }
+
+  @override
+  Future<bool> buyConsumable(String productId) async {
+    consumableCalls.add(productId);
+    final error = consumableError;
+    if (error != null) throw error;
+    return true;
+  }
+
+  @override
+  Future<List<BillingProduct>> querySupportProducts(
+    Set<String> productIds,
+  ) async {
+    final error = supportProductsError;
+    if (error != null) throw error;
+    return supportProducts
+        .where((product) => productIds.contains(product.productId))
+        .toList();
   }
 
   @override

@@ -197,6 +197,32 @@ void main() {
     );
 
     test(
+      'kode supporter_qurafy tampil dan di-ack seperti trophy lain',
+      () async {
+        final repository = FakeEntitlementRepository(
+          entitlement: proEntitlement,
+        );
+        final cubit = buildEntitlementCubit(repository);
+        addTearDown(cubit.close);
+
+        await cubit.start(language: 'id');
+        final firstCodes = cubit.newlyUnlockedCodes.first;
+        cubit.publishNewlyUnlocked(['supporter_qurafy']);
+        final codes = await firstCodes;
+
+        final presented = <List<String>>[];
+        await _runRootListener(repository, codes, onPresent: presented.add);
+
+        expect(presented, [
+          ['supporter_qurafy'],
+        ]);
+        expect(repository.acknowledgedCodes, [
+          ['supporter_qurafy'],
+        ]);
+      },
+    );
+
+    test(
       'kode tidak mengarang Pro saat entitlement belum terkonfirmasi',
       () async {
         final repository = FakeEntitlementRepository();

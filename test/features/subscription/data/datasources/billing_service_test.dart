@@ -114,4 +114,19 @@ void main() {
 
     expect(await service.queryOwnedProductIds(), {'qurafy_pro_monthly'});
   });
+
+  test('buyConsumable meluncurkan pembelian sekali pakai', () async {
+    final launched = <PurchaseParam>[];
+    final service = PlayBillingService(
+      queryProductDetails: (_) async => _catalog(),
+      launchConsumable: (param) async {
+        launched.add(param);
+        return true;
+      },
+    );
+
+    await service.querySupportProducts({_productId});
+    expect(await service.buyConsumable(_productId), isTrue);
+    expect(launched.single.productDetails.id, _productId);
+  });
 }
