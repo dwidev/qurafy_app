@@ -37,6 +37,9 @@ class PurchaseCubit extends Cubit<PurchaseState> {
   /// Diselesaikan saat semua [_awaiting] mendapat hasil.
   Completer<void>? _pendingVerify;
 
+  /// Produk yang dimiliki akun Play aktif pada sesi ini. Null = belum dicek.
+  Set<String>? _ownedProductIds;
+
   PurchaseCubit(this._billing, this._reconciler, this._getCurrentUser)
     : super(const PurchaseState()) {
     _updates = _billing.purchaseStream.listen(_onPurchase);
@@ -68,6 +71,9 @@ class PurchaseCubit extends Cubit<PurchaseState> {
         ..clear()
         ..addEntries(products.map((p) => MapEntry(p.productId, p)));
       if (!isClosed) emit(const PurchaseState());
+      // Segarkan daftar kepemilikan saat halaman dibuka, tanpa menahan render.
+      _ownedProductIds = null;
+      unawaited(_prefetchOwnedProductIds());
     } on BillingException {
       // Placeholder sudah terpasang; biarkan.
     }
@@ -85,6 +91,21 @@ class PurchaseCubit extends Cubit<PurchaseState> {
 
     emit(const PurchaseState(status: PurchaseStatus.purchasing));
     try {
+      if (_isSubscriptionProduct(productId)) {
+        final owned = await _ownedProductIdsOrNull();
+        if (owned?.contains(productId) ?? false) {
+          if (!isClosed) {
+            emit(
+              PurchaseState(
+                status: PurchaseStatus.alreadyOwned,
+                alreadyOwnedProductId: productId,
+              ),
+            );
+          }
+          return;
+        }
+      }
+
       // Ikat pembelian ke akun Qurafy lewat hash, bukan user id asli. Server
       // memakai obfuscatedAccountId ini untuk mengenali pemilik saat restore.
       final userId = (await _getCurrentUser(const NoParams()))
@@ -172,8 +193,35 @@ class PurchaseCubit extends Cubit<PurchaseState> {
     }
   }
 
+  /// Cek hanya relevan untuk langganan; produk lifetime/non-konsumabel tidak
+  /// boleh diblokir oleh daftar pembelian lama Play.
+  bool _isSubscriptionProduct(String productId) =>
+      productId.endsWith('_monthly') || productId.endsWith('_yearly');
+
+  Future<void> _prefetchOwnedProductIds() async {
+    try {
+      _ownedProductIds = await _billing.queryOwnedProductIds();
+    } on BillingException {
+      // Cek gagal bukan alasan memblokir pembelian; biarkan null.
+    }
+  }
+
+  /// Null berarti cek gagal -> pembelian tetap dilanjutkan seperti sebelumnya.
+  Future<Set<String>?> _ownedProductIdsOrNull() async {
+    final cached = _ownedProductIds;
+    if (cached != null) return cached;
+    try {
+      final owned = await _billing.queryOwnedProductIds();
+      _ownedProductIds = owned;
+      return owned;
+    } on BillingException {
+      return null;
+    }
+  }
+
   void _onVerification(PurchaseVerificationEvent event) {
     if (isClosed) return;
+    if (event.isVerified) _ownedProductIds = null;
     // Hasil untuk pembelian yang bukan bagian dari alur layar ini (mis.
     // rekonsiliasi saat halaman baru dibuka) tidak mengubah state.
     if (!_awaiting.remove(event.purchaseToken)) return;

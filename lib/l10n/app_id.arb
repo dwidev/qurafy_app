@@ -1159,6 +1159,7 @@
   "settingsTransliterationTitle": "Transliterasi",
   "settingsUpgradeToPro": "Upgrade ke Pro",
   "subActiveUntil": "Aktif hingga {date}",
+  "subAlreadyOwnedMessage": "Anda sudah berlangganan. Kelola melalui Google Play.",
   "subAutoRenewsOn": "Diperpanjang otomatis pada {date}",
   "subBack": "Kembali",
   "subBestSavingsPill": "Paling hemat",

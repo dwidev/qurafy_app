@@ -541,6 +541,28 @@ void main() {
     expect(entitlementCubit.lastUnlockedCodes, isEmpty);
   });
 
+  testWidgets('alreadyOwned menampilkan pesan dan aksi kelola Play', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    purchaseStateController.add(
+      const PurchaseState(
+        status: PurchaseStatus.alreadyOwned,
+        alreadyOwnedProductId: _yearlyProductId,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Anda sudah berlangganan. Kelola melalui Google Play.'),
+      findsOneWidget,
+    );
+    expect(find.text('Kelola di Google Play'), findsOneWidget);
+    expect(find.text('HALAMAN_BERANDA'), findsNothing);
+  });
+
   testWidgets('tombol Masuk ke Beranda menjalankan onDismiss', (tester) async {
     var dismissed = false;
     await tester.pumpWidget(

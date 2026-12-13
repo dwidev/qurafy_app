@@ -416,6 +416,33 @@ void main() {
       },
     );
   });
+  testWidgets('produk yang sudah dimiliki menampilkan aksi kelola Play', (
+    tester,
+  ) async {
+    final billing = FakeBillingService()
+      ..products = const [
+        BillingProduct(productId: 'qurafy_pro_monthly', price: 'Rp29.000'),
+        BillingProduct(productId: 'qurafy_pro_yearly', price: 'Rp199.000'),
+      ]
+      ..ownedProductIds = const {'qurafy_pro_yearly'};
+
+    await _pump(
+      tester,
+      plans: [_freePlan(), _monthlyPlan(), _yearlyPlan()],
+      billing: billing,
+    );
+
+    await tester.tap(find.text('Langganan Tahunan · Rp199.000'));
+    await tester.pumpAndSettle();
+
+    expect(billing.buyCalls, isEmpty);
+    expect(
+      find.text('Anda sudah berlangganan. Kelola melalui Google Play.'),
+      findsOneWidget,
+    );
+    expect(find.text('Kelola di Google Play'), findsOneWidget);
+  });
+
   group('gate trial tingkat halaman', () {
     List<BillingProduct> trialProducts({bool monthlyTrial = true}) => [
       BillingProduct(

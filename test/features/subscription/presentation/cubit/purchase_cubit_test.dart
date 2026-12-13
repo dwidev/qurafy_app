@@ -201,6 +201,46 @@ void main() {
     expect(cubit.state.status, PurchaseStatus.purchasing);
   });
 
+  test('produk yang sudah dimiliki tidak meluncurkan billing', () async {
+    billing.ownedProductIds = {_productId};
+    await cubit.loadProducts(const [_productId]);
+
+    await cubit.buy(_productId);
+
+    expect(billing.buyCalls, isEmpty);
+    expect(cubit.state.status, PurchaseStatus.alreadyOwned);
+    expect(cubit.state.alreadyOwnedProductId, _productId);
+  });
+
+  test(
+    'produk lain yang dimiliki tidak menghalangi pembelian monthly',
+    () async {
+      const yearly = BillingProduct(
+        productId: 'qurafy_pro_yearly',
+        price: 'Rp199.000',
+      );
+      billing.products = const [_product, yearly];
+      await cubit.loadProducts(const [_productId, 'qurafy_pro_yearly']);
+      billing.ownedProductIds = {'qurafy_pro_yearly'};
+      await cubit.loadProducts(const [_productId, 'qurafy_pro_yearly']);
+
+      await cubit.buy(_productId);
+
+      expect(billing.buyCalls, [_productId]);
+      expect(cubit.state.status, PurchaseStatus.purchasing);
+    },
+  );
+
+  test('cek kepemilikan gagal tidak memblokir pembelian', () async {
+    billing.ownedQueryError = const BillingException('query gagal');
+    await cubit.loadProducts(const [_productId]);
+
+    await cubit.buy(_productId);
+
+    expect(billing.buyCalls, [_productId]);
+    expect(cubit.state.status, PurchaseStatus.purchasing);
+  });
+
   test('buy failure becomes an error', () async {
     billing.buyError = const BillingException('Store error');
 

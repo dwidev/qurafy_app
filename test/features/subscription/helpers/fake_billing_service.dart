@@ -23,6 +23,10 @@ class FakeBillingService implements BillingService {
   /// Pembelian yang dikirim ke stream saat `restorePurchases` dipanggil.
   List<BillingPurchase> restoredPurchases = const [];
 
+  /// Produk yang dianggap dimiliki akun Play aktif.
+  Set<String> ownedProductIds = const {};
+  Object? ownedQueryError;
+
   @override
   Stream<BillingPurchase> get purchaseStream => _controller.stream;
 
@@ -51,6 +55,13 @@ class FakeBillingService implements BillingService {
     final error = buyError;
     if (error != null) throw error;
     return true;
+  }
+
+  @override
+  Future<Set<String>> queryOwnedProductIds() async {
+    final error = ownedQueryError;
+    if (error != null) throw error;
+    return ownedProductIds;
   }
 
   @override

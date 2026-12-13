@@ -51,6 +51,10 @@ abstract class BillingService {
 
   /// Memicu pengiriman pembelian lama ke [purchaseStream] (status `restored`).
   Future<void> restorePurchases();
+
+  /// Produk yang dimiliki akun Play aktif saat ini (purchased/pending),
+  /// dipakai untuk mencegah dialog mentah "already subscribed" dari Play.
+  Future<Set<String>> queryOwnedProductIds();
 }
 
 @LazySingleton(as: BillingService)
@@ -68,6 +72,9 @@ class PlayBillingService implements BillingService {
   /// Batas kueri katalog, bisa diganti di test tanpa plugin.
   final QueryProductDetails? queryProductDetails;
 
+  /// Override kueri pembelian lama, bisa diganti di test tanpa plugin.
+  final Future<Set<String>> Function()? queryOwnedProductIdsOverride;
+
   final _controller = StreamController<BillingPurchase>.broadcast();
 
   /// Detail yang dipakai `launchBillingFlow`, sudah berpasangan dengan offer
@@ -80,6 +87,7 @@ class PlayBillingService implements BillingService {
     @ignoreParam InAppPurchase? iap,
     @ignoreParam this.launchPurchase,
     @ignoreParam this.queryProductDetails,
+    @ignoreParam this.queryOwnedProductIdsOverride,
   }) : _inAppPurchase = iap;
 
   @override
@@ -178,6 +186,28 @@ class PlayBillingService implements BillingService {
     } on PlatformException catch (e) {
       throw BillingException(e.message ?? e.code);
     } on InAppPurchaseException catch (e) {
+      throw BillingException(e.message ?? e.code);
+    }
+  }
+
+  @override
+  Future<Set<String>> queryOwnedProductIds() async {
+    final override = queryOwnedProductIdsOverride;
+    if (override != null) return override();
+
+    try {
+      final addition = _iap
+          .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
+      final result = await addition.queryPastPurchases();
+      final error = result.error;
+      if (error != null) throw BillingException(error.message);
+      return {
+        for (final purchase in result.pastPurchases)
+          if (purchase.status == PurchaseStatus.purchased ||
+              purchase.status == PurchaseStatus.pending)
+            purchase.productID,
+      };
+    } on PlatformException catch (e) {
       throw BillingException(e.message ?? e.code);
     }
   }

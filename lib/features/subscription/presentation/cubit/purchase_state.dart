@@ -17,6 +17,9 @@ enum PurchaseStatus {
 
   /// Restore selesai tanpa satu pun pembelian yang bisa diverifikasi.
   restoredNothing,
+
+  /// Akun Play aktif sudah memiliki produk yang hendak dibeli.
+  alreadyOwned,
   error,
 }
 
@@ -34,11 +37,15 @@ class PurchaseState extends Equatable {
   /// Halaman memakainya langsung alih-alih memicu GET susulan.
   final Entitlement? entitlement;
 
+  /// Produk yang sudah dimiliki saat [status] `alreadyOwned`.
+  final String? alreadyOwnedProductId;
+
   const PurchaseState({
     this.status = PurchaseStatus.idle,
     this.message = '',
     this.newlyUnlocked = const [],
     this.entitlement,
+    this.alreadyOwnedProductId,
   });
 
   /// Benar selama alur berjalan — dipakai untuk menonaktifkan CTA.
@@ -49,5 +56,10 @@ class PurchaseState extends Equatable {
       status == PurchaseStatus.verifying;
 
   @override
-  List<Object?> get props => [status, message, newlyUnlocked];
+  List<Object?> get props => [
+    status,
+    message,
+    newlyUnlocked,
+    alreadyOwnedProductId,
+  ];
 }
