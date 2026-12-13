@@ -106,4 +106,12 @@ void main() {
     );
     expect(launched, isEmpty);
   });
+
+  test('queryOwnedProductIds memakai hasil kueri pembelian lama', () async {
+    final service = PlayBillingService(
+      queryOwnedProductIdsOverride: () async => {'qurafy_pro_monthly'},
+    );
+
+    expect(await service.queryOwnedProductIds(), {'qurafy_pro_monthly'});
+  });
 }

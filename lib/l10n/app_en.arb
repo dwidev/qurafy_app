@@ -2499,6 +2499,7 @@
       }
     }
   },
+  "subAlreadyOwnedMessage": "You are already subscribed. Manage it through Google Play.",
   "subAutoRenewsOn": "Auto-renews on {date}",
   "@subAutoRenewsOn": {
     "placeholders": {

@@ -230,6 +230,13 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
     BuildContext listenerContext,
     PurchaseState state,
   ) async {
+    if (state.status == PurchaseStatus.alreadyOwned) {
+      await showAlreadyOwnedSubscriptionDialog(
+        listenerContext,
+        state.alreadyOwnedProductId,
+      );
+      return;
+    }
     await handlePurchaseStateEffects(listenerContext, state);
     if (state.status != PurchaseStatus.success || !mounted) return;
     context.go(AppRouter.dashboardPath);

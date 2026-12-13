@@ -124,6 +124,15 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
 
   /// Hasil pembelian ditangani helper bersama dengan halaman promo.
   void _onPurchaseState(BuildContext context, PurchaseState state) {
+    if (state.status == PurchaseStatus.alreadyOwned) {
+      unawaited(
+        showAlreadyOwnedSubscriptionDialog(
+          context,
+          state.alreadyOwnedProductId,
+        ),
+      );
+      return;
+    }
     unawaited(handlePurchaseStateEffects(context, state));
   }
 

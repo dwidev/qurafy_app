@@ -1,7 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/constants/app_identity.dart';
 import '../../../core/extensions/context_extension.dart';
+import '../../../core/widgets/qf_native_confirm_dialog.dart';
 import '../../../core/widgets/qf_snack_bar.dart';
 import 'cubit/entitlement_cubit.dart';
 import 'cubit/purchase_state.dart';
@@ -39,6 +42,36 @@ Future<void> handlePurchaseStateEffects(
     case PurchaseStatus.purchasing:
     case PurchaseStatus.verifying:
     case PurchaseStatus.restoredNothing:
+    case PurchaseStatus.alreadyOwned:
       break;
   }
+}
+
+/// Dialog "sudah berlangganan" + aksi membuka pengelolaan di Play.
+///
+/// Dipakai halaman paket dan promo supaya tidak menabrak dialog mentah Play
+/// ("already subscribed") saat akun Play aktif sudah memiliki produk.
+Future<void> showAlreadyOwnedSubscriptionDialog(
+  BuildContext context,
+  String? productId,
+) async {
+  final manage = await QfNativeConfirmDialog.show(
+    context: context,
+    title: context.l10n.subManageTitle,
+    message: context.l10n.subAlreadyOwnedMessage,
+    confirmLabel: context.l10n.subManageInPlayTitle,
+    cancelLabel: context.l10n.commonClose,
+  );
+  if (manage != true || productId == null || !context.mounted) return;
+
+  final uri = Uri.parse(
+    'https://play.google.com/store/account/subscriptions'
+    '?sku=$productId&package=${AppIdentity.bundleId}',
+  );
+  try {
+    if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+  } catch (_) {
+    // Jatuh ke pesan di bawah.
+  }
+  if (context.mounted) QfSnackBar.error(context, context.l10n.errorGeneric);
 }
