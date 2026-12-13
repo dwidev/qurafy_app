@@ -10,6 +10,7 @@ import '../../auth/domain/usecases/get_current_user_use_case.dart';
 import '../data/datasources/billing_service.dart';
 import '../data/datasources/verified_purchase_token_store.dart';
 import '../domain/entities/billing_purchase.dart';
+import '../domain/entities/owned_purchase.dart';
 import '../domain/entities/entitlement.dart';
 import '../domain/usecases/verify_purchase_use_case.dart';
 
@@ -178,13 +179,69 @@ class PurchaseReconciler {
   ///
   /// Dibatasi [resumeRefreshInterval] supaya start yang langsung disusul
   /// resume tidak memicu restore kedua.
-  /// Rekonsiliasi segera, dipakai saat Play melaporkan produk sudah dimiliki.
-  /// Restore dipaksa agar pembelian tertinggal tetap diverifikasi (dan
-  /// di-consume) tanpa menunggu resume berikutnya.
-  Future<void> reconcileNow() async {
+  /// Membersihkan sisa pembelian dukungan yang masih owned di Play.
+  ///
+  /// Berdiri sendiri lewat `queryPastPurchases` (restore Android bisa no-op
+  /// untuk consumable). Verify tetap dijalankan (idempoten) lalu consume
+  /// di klien; consume tidak pernah dilewati cache `_verifiedTokens` karena
+  /// itu aksi toko, bukan bagian verifikasi.
+  Future<void> clearOwnedSupportPurchases() async {
     if (!_started) return;
-    await _reconcile(forceRestore: true);
+    await _loadVerifiedTokens();
+
+    List<OwnedPurchase> owned;
+    try {
+      owned = await _billing.queryOwnedPurchases();
+    } on BillingException {
+      return;
+    }
+
+    for (final item in owned.where((entry) => entry.isSupportContribution)) {
+      final token = item.purchaseToken;
+      if (token.isEmpty) continue;
+      debugPrint('[support] owned ${item.productId} token=${_logToken(token)}');
+
+      var verified = false;
+      try {
+        final result = await _verifyPurchase(
+          VerifyPurchaseParams(productId: item.productId, purchaseToken: token),
+        );
+        verified = result.fold(
+          (failure) {
+            debugPrint(
+              '[support] verify gagal ${failure.code ?? '-'}: ${failure.message}',
+            );
+            return false;
+          },
+          (_) {
+            debugPrint('[support] verify ok ${item.productId}');
+            return true;
+          },
+        );
+      } catch (error) {
+        debugPrint('[support] verify error: $error');
+      }
+      if (!verified) continue;
+
+      final consumed = await _billing.consumePurchase(token);
+      if (!consumed) {
+        debugPrint('[support] consume gagal ${_logToken(token)}');
+        continue;
+      }
+      debugPrint('[support] consumed ${item.productId}');
+      await _forgetVerifiedToken(token);
+    }
   }
+
+  Future<void> _forgetVerifiedToken(String token) async {
+    _verifiedTokens.remove(token);
+    _verifiedKeys.removeWhere((key) => key.contains('|$token|'));
+    final userId = _userId;
+    if (userId != null) await _tokenStore.remove(userId, token);
+  }
+
+  String _logToken(String token) =>
+      token.length <= 8 ? token : token.substring(0, 8);
 
   Future<void> onResume() async {
     if (!_started) return;
@@ -237,7 +294,7 @@ class PurchaseReconciler {
     _activeAccountId = obfuscatedAccountIdFor(userId);
   }
 
-  Future<void> _reconcile({bool forceRestore = false}) async {
+  Future<void> _reconcile() async {
     if (_reconciling) return;
     _reconciling = true;
     _lastReconcileAt = clock();
@@ -247,7 +304,7 @@ class PurchaseReconciler {
       // token asing yang ditolak /verify. Bila entitlement belum termuat,
       // gate mengembalikan false (default aman) dan restore dicoba lagi pada
       // rekonsiliasi berikutnya setelah status tersedia.
-      if (forceRestore || (shouldRestorePurchases?.call() ?? true)) {
+      if (shouldRestorePurchases?.call() ?? true) {
         await _billing.restorePurchases();
         // Event `restored` sudah terkumpul; jangan tunggu jendela pengumpulan.
         _flushStaged();

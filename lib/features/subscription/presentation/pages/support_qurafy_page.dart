@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -18,6 +20,7 @@ import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../data/datasources/billing_service.dart';
 import '../cubit/purchase_cubit.dart';
 import '../cubit/purchase_state.dart';
+import '../purchase_reconciler.dart';
 
 /// Satu opsi nominal pembelian dalam aplikasi (IAP) untuk mendukung Qurafy.
 class SupportContributionOption {
@@ -1052,11 +1055,13 @@ class _NominalGridTile extends StatelessWidget {
 class SupportQurafyCheckoutPage extends StatefulWidget {
   final BillingService? billing;
   final PurchaseCubit? purchaseCubit;
+  final PurchaseReconciler? reconciler;
 
   const SupportQurafyCheckoutPage({
     super.key,
     this.billing,
     this.purchaseCubit,
+    this.reconciler,
   });
 
   @override
@@ -1067,6 +1072,7 @@ class SupportQurafyCheckoutPage extends StatefulWidget {
 class _SupportQurafyCheckoutPageState extends State<SupportQurafyCheckoutPage> {
   late final BillingService _billing;
   late final PurchaseCubit _cubit;
+  late final PurchaseReconciler _reconciler;
   late final bool _ownsCubit;
   List<SupportContributionOption>? _options;
   bool _handledSuccess = false;
@@ -1079,6 +1085,7 @@ class _SupportQurafyCheckoutPageState extends State<SupportQurafyCheckoutPage> {
     final provided = widget.purchaseCubit;
     _ownsCubit = provided == null;
     _cubit = provided ?? getIt<PurchaseCubit>();
+    _reconciler = widget.reconciler ?? getIt<PurchaseReconciler>();
   }
 
   @override
@@ -1087,6 +1094,8 @@ class _SupportQurafyCheckoutPageState extends State<SupportQurafyCheckoutPage> {
     if (_loadStarted) return;
     _loadStarted = true;
     _loadOptions();
+    // Bersihkan sisa owned dari sesi sebelumnya tanpa menahan render.
+    unawaited(_reconciler.clearOwnedSupportPurchases());
   }
 
   Future<void> _loadOptions() async {

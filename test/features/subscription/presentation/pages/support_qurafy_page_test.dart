@@ -9,15 +9,19 @@ import 'package:qurafy_app/features/subscription/domain/entities/billing_product
 import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_state.dart';
 import 'package:qurafy_app/features/subscription/presentation/pages/support_qurafy_page.dart';
+import 'package:qurafy_app/features/subscription/presentation/purchase_reconciler.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import '../../helpers/fake_billing_service.dart';
 
 class MockPurchaseCubit extends Mock implements PurchaseCubit {}
 
+class MockPurchaseReconciler extends Mock implements PurchaseReconciler {}
+
 void main() {
   late FakeBillingService billing;
   late MockPurchaseCubit cubit;
+  late MockPurchaseReconciler reconciler;
   late StreamController<PurchaseState> states;
 
   setUp(() {
@@ -27,6 +31,9 @@ void main() {
         BillingProduct(productId: 'qurafy_support_39k', price: 'Rp39.000'),
       ];
     cubit = MockPurchaseCubit();
+    reconciler = MockPurchaseReconciler();
+    when(() => reconciler.clearOwnedSupportPurchases())
+        .thenAnswer((_) async {});
     states = StreamController<PurchaseState>.broadcast();
     when(() => cubit.state).thenReturn(const PurchaseState());
     when(() => cubit.stream).thenAnswer((_) => states.stream);
@@ -42,6 +49,7 @@ void main() {
     final page = SupportQurafyCheckoutPage(
       billing: billing,
       purchaseCubit: cubit,
+      reconciler: reconciler,
     );
     await tester.pumpWidget(
       MaterialApp(
@@ -71,6 +79,12 @@ void main() {
       await tester.pumpAndSettle();
     }
   }
+
+  testWidgets('halaman membersihkan owned support saat dibuka', (tester) async {
+    await pumpPage(tester);
+
+    verify(() => reconciler.clearOwnedSupportPurchases()).called(1);
+  });
 
   testWidgets(
     'tier tampil dengan harga Play; tier tanpa detail disembunyikan',

@@ -181,7 +181,7 @@ void main() {
       },
     );
 
-    await expectLater(service.consumePurchase('token-1'), completes);
+    expect(await service.consumePurchase('token-1'), isFalse);
     expect(calls, 1);
   });
 }

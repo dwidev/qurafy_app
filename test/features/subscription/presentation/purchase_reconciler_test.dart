@@ -8,6 +8,7 @@ import 'package:qurafy_app/core/utils/obfuscated_account_id.dart';
 import 'package:qurafy_app/features/auth/domain/usecases/get_current_user_use_case.dart';
 import 'package:qurafy_app/features/subscription/data/datasources/verified_purchase_token_store.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/billing_purchase.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/owned_purchase.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement_snapshot.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
@@ -135,6 +136,56 @@ void main() {
       expect(applied, 1);
     },
   );
+
+  test(
+    'clear owned meng-consume walau token sudah verified, lalu hapus cache',
+    () async {
+      stubVerifySuccess();
+      billing.consumeResult = false;
+      final reconciler = newReconciler();
+      await start(reconciler);
+
+      billing.emit(_purchase(productId: 'qurafy_support_19k'));
+      await pumpEventQueue();
+      expect(billing.consumedTokens, ['token-1']);
+      expect(tokenStore.read('user-1'), contains('token-1'));
+
+      billing.consumeResult = true;
+      billing.ownedPurchases = const [
+        OwnedPurchase(
+          productId: 'qurafy_support_19k',
+          purchaseToken: 'token-1',
+        ),
+      ];
+
+      await reconciler.clearOwnedSupportPurchases();
+
+      expect(billing.consumedTokens, ['token-1', 'token-1']);
+      expect(tokenStore.read('user-1'), isNot(contains('token-1')));
+    },
+  );
+
+  test('clear owned melewati produk langganan', () async {
+    billing.ownedPurchases = const [
+      OwnedPurchase(
+        productId: 'qurafy_pro_monthly',
+        purchaseToken: 'sub-token',
+      ),
+    ];
+
+    final reconciler = newReconciler();
+    await start(reconciler);
+    await reconciler.clearOwnedSupportPurchases();
+
+    expect(billing.consumedTokens, isEmpty);
+    verifyNever(
+      () => repository.verifyPurchase(
+        productId: 'qurafy_pro_monthly',
+        purchaseToken: 'sub-token',
+        transactionId: any(named: 'transactionId'),
+      ),
+    );
+  });
 
   test('dukungan support di-consume sekali setelah verify sukses', () async {
     stubVerifySuccess(newlyUnlocked: ['supporter_qurafy']);

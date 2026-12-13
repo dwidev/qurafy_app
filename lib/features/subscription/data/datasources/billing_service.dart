@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../domain/entities/billing_product.dart';
+import '../../domain/entities/owned_purchase.dart';
 import '../../domain/entities/billing_purchase.dart';
 import 'billing_product_mapper.dart';
 
@@ -59,11 +61,14 @@ abstract class BillingService {
   /// Memicu pengiriman pembelian lama ke [purchaseStream] (status `restored`).
   Future<void> restorePurchases();
 
+  /// Pembelian yang masih dimiliki akun Play aktif, beserta tokennya.
+  Future<List<OwnedPurchase>> queryOwnedPurchases();
+
   /// Consume pembelian support di klien setelah verify sukses.
   ///
   /// Server tetap consume sebagai fallback; kegagalan di sini (mis. sudah
   /// consumed) tidak boleh dianggap error.
-  Future<void> consumePurchase(String purchaseToken);
+  Future<bool> consumePurchase(String purchaseToken);
 
   /// Produk yang dimiliki akun Play aktif saat ini (purchased/pending),
   /// dipakai untuk mencegah dialog mentah "already subscribed" dari Play.
@@ -87,12 +92,13 @@ class PlayBillingService implements BillingService {
 
   /// Override kueri pembelian lama, bisa diganti di test tanpa plugin.
   final Future<Set<String>> Function()? queryOwnedProductIdsOverride;
+  final Future<List<OwnedPurchase>> Function()? queryOwnedPurchasesOverride;
 
   /// Override peluncuran consumable, bisa diganti di test tanpa plugin.
   final LaunchPurchase? launchConsumable;
 
   /// Override consume, bisa diganti di test tanpa plugin.
-  final Future<void> Function(String token)? consumePurchaseOverride;
+  final Future<bool> Function(String token)? consumePurchaseOverride;
 
   /// Detail pembelian terakhir per token, dibutuhkan untuk consume Android.
   final Map<String, PurchaseDetails> _detailsByToken = {};
@@ -110,6 +116,7 @@ class PlayBillingService implements BillingService {
     @ignoreParam this.launchPurchase,
     @ignoreParam this.queryProductDetails,
     @ignoreParam this.queryOwnedProductIdsOverride,
+    @ignoreParam this.queryOwnedPurchasesOverride,
     @ignoreParam this.launchConsumable,
     @ignoreParam this.consumePurchaseOverride,
   }) : _inAppPurchase = iap;
@@ -224,22 +231,21 @@ class PlayBillingService implements BillingService {
   }
 
   @override
-  Future<void> consumePurchase(String purchaseToken) async {
+  Future<bool> consumePurchase(String purchaseToken) async {
     try {
       final override = consumePurchaseOverride;
-      if (override != null) {
-        await override(purchaseToken);
-        return;
-      }
-      if (defaultTargetPlatform != TargetPlatform.android) return;
+      if (override != null) return await override(purchaseToken);
+      if (defaultTargetPlatform != TargetPlatform.android) return false;
       final details = _detailsByToken[purchaseToken];
-      if (details == null) return;
+      if (details == null) return false;
 
       final addition = _iap
           .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
-      await addition.consumePurchase(details);
+      final result = await addition.consumePurchase(details);
+      return result.responseCode == BillingResponse.ok;
     } catch (_) {
       // Sudah consumed / billing client tidak siap: server tetap fallback.
+      return false;
     }
   }
 
@@ -271,25 +277,39 @@ class PlayBillingService implements BillingService {
   }
 
   @override
-  Future<Set<String>> queryOwnedProductIds() async {
-    final override = queryOwnedProductIdsOverride;
+  Future<List<OwnedPurchase>> queryOwnedPurchases() async {
+    final override = queryOwnedPurchasesOverride;
     if (override != null) return override();
-
     try {
       final addition = _iap
           .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
       final result = await addition.queryPastPurchases();
       final error = result.error;
       if (error != null) throw BillingException(error.message);
-      return {
-        for (final purchase in result.pastPurchases)
-          if (purchase.status == PurchaseStatus.purchased ||
-              purchase.status == PurchaseStatus.pending)
-            purchase.productID,
-      };
+      final owned = <OwnedPurchase>[];
+      for (final details in result.pastPurchases) {
+        if (details.status != PurchaseStatus.purchased &&
+            details.status != PurchaseStatus.pending) {
+          continue;
+        }
+        final token = details.verificationData.serverVerificationData;
+        if (token.isNotEmpty) _detailsByToken[token] = details;
+        owned.add(
+          OwnedPurchase(productId: details.productID, purchaseToken: token),
+        );
+      }
+      return owned;
     } on PlatformException catch (e) {
       throw BillingException(e.message ?? e.code);
     }
+  }
+
+  @override
+  Future<Set<String>> queryOwnedProductIds() async {
+    final override = queryOwnedProductIdsOverride;
+    if (override != null) return override();
+    final owned = await queryOwnedPurchases();
+    return {for (final purchase in owned) purchase.productId};
   }
 
   BillingPurchase _toPurchase(PurchaseDetails details) {

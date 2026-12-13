@@ -32,6 +32,12 @@ class VerifiedPurchaseTokenStore {
     return _prefs.write(keyFor(userId), tokens);
   }
 
+  /// Hapus satu token yang sudah di-consume (tidak lagi owned di Play).
+  Future<void> remove(String userId, String token) {
+    final tokens = read(userId).where((item) => item != token).toList();
+    return _prefs.write(keyFor(userId), tokens);
+  }
+
   /// Logout: lupakan token milik [userId]. Best-effort, tidak pernah melempar.
   Future<void> clear(String userId) async {
     try {
