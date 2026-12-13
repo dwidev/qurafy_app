@@ -136,6 +136,28 @@ void main() {
     },
   );
 
+  test('dukungan support di-consume sekali setelah verify sukses', () async {
+    stubVerifySuccess(newlyUnlocked: ['supporter_qurafy']);
+    final reconciler = newReconciler();
+    await start(reconciler);
+
+    billing.emit(_purchase(productId: 'qurafy_support_19k'));
+    await pumpEventQueue();
+
+    expect(billing.consumedTokens, ['token-1']);
+  });
+
+  test('langganan tidak di-consume setelah verify', () async {
+    stubVerifySuccess();
+    final reconciler = newReconciler();
+    await start(reconciler);
+
+    billing.emit(_purchase());
+    await pumpEventQueue();
+
+    expect(billing.consumedTokens, isEmpty);
+  });
+
   test('event sukses menunggu overlay lencana selesai', () async {
     stubVerifySuccess(newlyUnlocked: ['first_pro_member']);
     final reconciler = newReconciler();

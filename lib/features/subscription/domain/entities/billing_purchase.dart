@@ -31,6 +31,10 @@ class BillingPurchase extends Equatable {
 
   final String? errorMessage;
 
+  /// Produk dukungan sekali pakai (`qurafy_support_*`) yang harus di-consume
+  /// setelah verify supaya bisa dibeli ulang.
+  bool get isSupportContribution => productId.startsWith('qurafy_support_');
+
   const BillingPurchase({
     required this.productId,
     required this.status,

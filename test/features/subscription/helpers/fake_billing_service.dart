@@ -33,6 +33,10 @@ class FakeBillingService implements BillingService {
 
   final List<String> consumableCalls = [];
   Object? consumableError;
+  bool consumableResult = true;
+
+  final List<String> consumedTokens = [];
+  Object? consumeError;
 
   @override
   Stream<BillingPurchase> get purchaseStream => _controller.stream;
@@ -69,7 +73,14 @@ class FakeBillingService implements BillingService {
     consumableCalls.add(productId);
     final error = consumableError;
     if (error != null) throw error;
-    return true;
+    return consumableResult;
+  }
+
+  @override
+  Future<void> consumePurchase(String purchaseToken) async {
+    consumedTokens.add(purchaseToken);
+    final error = consumeError;
+    if (error != null) throw error;
   }
 
   @override
