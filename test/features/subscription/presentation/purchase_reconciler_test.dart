@@ -114,6 +114,28 @@ void main() {
     await billing.dispose();
   });
 
+  test(
+    'pembelian dukungan consumable diverifikasi lewat jalur yang sama',
+    () async {
+      stubVerifySuccess(newlyUnlocked: ['supporter_qurafy']);
+      final reconciler = newReconciler();
+      await start(reconciler);
+      clearInteractions(repository);
+
+      billing.emit(_purchase(productId: 'qurafy_support_19k'));
+      await pumpEventQueue();
+
+      verify(
+        () => repository.verifyPurchase(
+          productId: 'qurafy_support_19k',
+          purchaseToken: 'token-1',
+          transactionId: 'order-1',
+        ),
+      ).called(1);
+      expect(applied, 1);
+    },
+  );
+
   test('event sukses menunggu overlay lencana selesai', () async {
     stubVerifySuccess(newlyUnlocked: ['first_pro_member']);
     final reconciler = newReconciler();

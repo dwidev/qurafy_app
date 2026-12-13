@@ -771,7 +771,7 @@ class AppRouter {
         parentNavigatorKey: navigatorKey,
         pageBuilder: (context, state) => buildProPromotionPage(
           pageKey: state.pageKey,
-          child: const SupportQurafyPage(),
+          child: const SupportQurafyCheckoutPage(),
         ),
       ),
       GoRoute(

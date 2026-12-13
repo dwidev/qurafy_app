@@ -14,6 +14,11 @@ void main() {
     expect(ProTrophyPresenter.claim(['first_pro_member']), isFalse);
   });
 
+  test('kode supporter_qurafy juga diklaim sekali per sesi', () {
+    expect(ProTrophyPresenter.claim(['supporter_qurafy']), isTrue);
+    expect(ProTrophyPresenter.claim(['supporter_qurafy']), isFalse);
+  });
+
   test('trial atau verify tanpa lencana tidak menampilkan overlay', () {
     expect(ProTrophyPresenter.claim(const []), isFalse);
     expect(ProTrophyPresenter.claim(['other_trophy']), isFalse);
