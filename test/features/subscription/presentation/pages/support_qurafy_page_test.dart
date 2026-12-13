@@ -108,7 +108,7 @@ void main() {
     verify(() => cubit.buyConsumable('qurafy_support_19k')).called(1);
   });
 
-  testWidgets('sukses menampilkan terima kasih lalu menutup halaman', (
+  testWidgets('sukses menampilkan terima kasih tanpa menutup halaman', (
     tester,
   ) async {
     await pumpPage(tester, push: true);
@@ -118,9 +118,26 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Terima kasih telah mendukung Qurafy.'), findsOneWidget);
+    expect(find.text('Pilih dukungan'), findsOneWidget);
+  });
 
-    await tester.pumpAndSettle();
-    expect(find.text('Pilih dukungan'), findsNothing);
+  testWidgets('setelah sukses, tier bisa dibeli lagi di halaman yang sama', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+
+    await tester.tap(find.text('Apresiasi'));
+    await tester.pump();
+    states.add(const PurchaseState(status: PurchaseStatus.success));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Pilih dukungan'), findsOneWidget);
+
+    await tester.tap(find.text('Sahabat'));
+    await tester.pump();
+
+    verify(() => cubit.buyConsumable('qurafy_support_39k')).called(1);
+    expect(find.text('Terima kasih telah mendukung Qurafy.'), findsOneWidget);
   });
 
   testWidgets('pembatalan Play tidak menampilkan error', (tester) async {
