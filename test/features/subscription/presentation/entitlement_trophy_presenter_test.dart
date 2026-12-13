@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 import 'package:qurafy_app/features/subscription/presentation/entitlement_trophy_presenter.dart';
@@ -56,5 +57,26 @@ void main() {
     // ditampilkan (mis. pada fetch berikutnya).
     EntitlementTrophyPresenter.debugSetShowing(false);
     expect(EntitlementTrophyPresenter.tryBegin(['first_pro_member']), isTrue);
+  });
+  testWidgets('context yang sudah tidak terpasang tidak dianggap tampil', (
+    tester,
+  ) async {
+    late BuildContext staleContext;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            staleContext = context;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+
+    final shown = await EntitlementTrophyPresenter.present(staleContext, const [
+      'supporter_qurafy',
+    ]);
+    expect(shown, isFalse);
   });
 }

@@ -437,7 +437,10 @@ class _TrophyRevealState extends State<_TrophyReveal>
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
-        if (_shareCardController.isDismissed) {
+        // Grace period: sisa ketukan dari lembar Play bisa jatuh tepat setelah
+        // overlay muncul. Abaikan tap sampai animasi masuk selesai agar overlay
+        // tidak tertutup seketika. Swipe tidak melewati jalur ini.
+        if (_controller.isCompleted && _shareCardController.isDismissed) {
           Navigator.of(context).maybePop();
         }
       },
