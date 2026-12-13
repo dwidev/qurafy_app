@@ -196,7 +196,11 @@ class PurchaseReconciler {
       return;
     }
 
-    for (final item in owned.where((entry) => entry.isSupportContribution)) {
+    // Pending belum lunas: verify/consume akan ditolak Play dan bisa memberi
+    // badge untuk pembayaran yang belum settle. Tunggu event purchased.
+    for (final item in owned.where(
+      (entry) => entry.isSupportContribution && !entry.isPending,
+    )) {
       final token = item.purchaseToken;
       if (token.isEmpty) continue;
       debugPrint('[support] owned ${item.productId} token=${_logToken(token)}');

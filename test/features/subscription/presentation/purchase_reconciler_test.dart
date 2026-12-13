@@ -165,6 +165,52 @@ void main() {
     },
   );
 
+  test('owned support pending dilewati tanpa verify/consume', () async {
+    billing.ownedPurchases = const [
+      OwnedPurchase(
+        productId: 'qurafy_support_299k',
+        purchaseToken: 'token-pending',
+        isPending: true,
+      ),
+    ];
+
+    final reconciler = newReconciler();
+    await start(reconciler);
+    clearInteractions(repository);
+    await reconciler.clearOwnedSupportPurchases();
+
+    verifyNever(
+      () => repository.verifyPurchase(
+        productId: any(named: 'productId'),
+        purchaseToken: any(named: 'purchaseToken'),
+        transactionId: any(named: 'transactionId'),
+      ),
+    );
+    expect(billing.consumedTokens, isEmpty);
+  });
+
+  test('event pending tidak memicu verify', () async {
+    final reconciler = newReconciler();
+    await start(reconciler);
+    clearInteractions(repository);
+
+    billing.emit(
+      _purchase(
+        status: BillingPurchaseStatus.pending,
+        productId: 'qurafy_support_299k',
+      ),
+    );
+    await pumpEventQueue();
+
+    verifyNever(
+      () => repository.verifyPurchase(
+        productId: any(named: 'productId'),
+        purchaseToken: any(named: 'purchaseToken'),
+        transactionId: any(named: 'transactionId'),
+      ),
+    );
+  });
+
   test('clear owned melewati produk langganan', () async {
     billing.ownedPurchases = const [
       OwnedPurchase(
