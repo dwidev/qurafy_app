@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:qurafy_app/features/subscription/data/datasources/billing_service.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/billing_product.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/billing_purchase.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/owned_purchase.dart';
 
 /// Toko palsu: tidak ada SDK, tidak ada jaringan.
 class FakeBillingService implements BillingService {
@@ -25,6 +26,7 @@ class FakeBillingService implements BillingService {
 
   /// Produk yang dianggap dimiliki akun Play aktif.
   Set<String> ownedProductIds = const {};
+  List<OwnedPurchase> ownedPurchases = const [];
   Object? ownedQueryError;
 
   /// Katalog produk dukungan (consumable) dan error kuerinya.
@@ -34,9 +36,11 @@ class FakeBillingService implements BillingService {
   final List<String> consumableCalls = [];
   Object? consumableError;
   bool consumableResult = true;
+  final List<bool> consumableResultQueue = [];
 
   final List<String> consumedTokens = [];
   Object? consumeError;
+  bool consumeResult = true;
 
   @override
   Stream<BillingPurchase> get purchaseStream => _controller.stream;
@@ -73,14 +77,25 @@ class FakeBillingService implements BillingService {
     consumableCalls.add(productId);
     final error = consumableError;
     if (error != null) throw error;
+    if (consumableResultQueue.isNotEmpty) {
+      return consumableResultQueue.removeAt(0);
+    }
     return consumableResult;
   }
 
   @override
-  Future<void> consumePurchase(String purchaseToken) async {
+  Future<List<OwnedPurchase>> queryOwnedPurchases() async {
+    final error = ownedQueryError;
+    if (error != null) throw error;
+    return ownedPurchases;
+  }
+
+  @override
+  Future<bool> consumePurchase(String purchaseToken) async {
     consumedTokens.add(purchaseToken);
     final error = consumeError;
     if (error != null) throw error;
+    return consumeResult;
   }
 
   @override

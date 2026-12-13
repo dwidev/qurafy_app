@@ -8,6 +8,7 @@ import 'package:qurafy_app/features/subscription/data/datasources/billing_servic
 import 'package:qurafy_app/features/subscription/data/datasources/verified_purchase_token_store.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/billing_product.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/billing_purchase.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/owned_purchase.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/verify_purchase_result.dart';
 import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
@@ -255,29 +256,42 @@ void main() {
   });
 
   test(
-    'consumable ditolak launch -> rekonsiliasi, tanpa error ke user',
+    'launch ditolak sekali -> bersihkan owned lalu retry berhasil',
     () async {
-      billing.consumableResult = false;
-      final restoreCallsBefore = billing.restoreCalls;
+      billing.consumableResultQueue.addAll([false, true]);
 
       await cubit.buyConsumable('qurafy_support_19k');
 
-      expect(billing.consumableCalls, ['qurafy_support_19k']);
-      expect(billing.restoreCalls, greaterThan(restoreCallsBefore));
-      expect(cubit.state.status, PurchaseStatus.idle);
+      expect(billing.consumableCalls, [
+        'qurafy_support_19k',
+        'qurafy_support_19k',
+      ]);
+      expect(cubit.state.status, PurchaseStatus.purchasing);
     },
   );
 
-  test('ITEM_ALREADY_OWNED memicu rekonsiliasi tanpa error', () async {
-    billing.consumableError = const BillingException(
-      'BillingResponse.itemAlreadyOwned',
-    );
-    final restoreCallsBefore = billing.restoreCalls;
+  test('owned support dibersihkan sebelum launch', () async {
+    stubVerifySuccess();
+    billing.ownedPurchases = const [
+      OwnedPurchase(
+        productId: 'qurafy_support_19k',
+        purchaseToken: 'token-lama',
+      ),
+    ];
 
     await cubit.buyConsumable('qurafy_support_19k');
 
-    expect(billing.restoreCalls, greaterThan(restoreCallsBefore));
-    expect(cubit.state.status, PurchaseStatus.idle);
+    expect(billing.consumedTokens, ['token-lama']);
+    expect(billing.consumableCalls, ['qurafy_support_19k']);
+  });
+
+  test('retry tetap gagal -> error ke UI', () async {
+    billing.consumableResult = false;
+
+    await cubit.buyConsumable('qurafy_support_19k');
+
+    expect(billing.consumableCalls, hasLength(2));
+    expect(cubit.state.status, PurchaseStatus.error);
   });
 
   test('buy failure becomes an error', () async {
