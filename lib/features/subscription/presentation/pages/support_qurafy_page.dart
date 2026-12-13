@@ -1125,7 +1125,6 @@ class _SupportQurafyCheckoutPageState extends State<SupportQurafyCheckoutPage> {
         if (_handledSuccess) return;
         _handledSuccess = true;
         QfSnackBar.success(context, context.l10n.subSupportThanks);
-        Navigator.of(context).maybePop();
       case PurchaseStatus.canceled:
         // Pengguna menutup lembar Play: bukan error, cukup diam.
         break;
@@ -1145,6 +1144,13 @@ class _SupportQurafyCheckoutPageState extends State<SupportQurafyCheckoutPage> {
     }
   }
 
+  /// Pembelian berikutnya pada halaman yang sama harus menampilkan ucapan
+  /// terima kasih lagi, jadi penanda success direset saat user memilih tier.
+  Future<void> _buy(SupportContributionOption option) {
+    _handledSuccess = false;
+    return _cubit.buyConsumable(option.id);
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocListener<PurchaseCubit, PurchaseState>(
@@ -1153,7 +1159,7 @@ class _SupportQurafyCheckoutPageState extends State<SupportQurafyCheckoutPage> {
       listener: _onPurchaseState,
       child: SupportQurafyPage(
         options: _options ?? const [],
-        onPurchaseTap: (option) => _cubit.buyConsumable(option.id),
+        onPurchaseTap: _buy,
       ),
     );
   }
