@@ -12,7 +12,7 @@ import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 /// ulang) dan selama belum di-acknowledge. Gerbang ini mencegah tampil dobel
 /// karena respons bisa datang dari dua jalur sekaligus: verifikasi cubit /
 /// reconciler dan fetch entitlement.
-abstract final class ProTrophyPresenter {
+abstract final class EntitlementTrophyPresenter {
   static const String firstProMemberCode = 'first_pro_member';
   static const String supporterCode = 'supporter_qurafy';
 

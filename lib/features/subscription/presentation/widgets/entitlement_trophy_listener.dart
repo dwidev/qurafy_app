@@ -10,7 +10,7 @@ import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../domain/usecases/acknowledge_entitlement_trophies_use_case.dart';
 import '../cubit/entitlement_cubit.dart';
 import '../cubit/entitlement_state.dart';
-import '../pro_trophy_presenter.dart';
+import '../entitlement_trophy_presenter.dart';
 
 /// Menampilkan lencana Pro yang baru terbuka dari response entitlement live.
 ///
@@ -99,7 +99,7 @@ class _EntitlementTrophyListenerState extends State<EntitlementTrophyListener> {
     // dipasang lewat context milik Navigator itu sendiri.
     final overlayContext = navigatorKey.currentState?.overlay?.context;
     if (overlayContext == null) return false;
-    return ProTrophyPresenter.present(overlayContext, codes);
+    return EntitlementTrophyPresenter.present(overlayContext, codes);
   }
 
   /// Ack bersifat fire-and-forget: kegagalan cukup dicatat, kode tetap

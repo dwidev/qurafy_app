@@ -9,7 +9,7 @@ import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dar
 import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/acknowledge_entitlement_trophies_use_case.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_state.dart';
-import 'package:qurafy_app/features/subscription/presentation/pro_trophy_presenter.dart';
+import 'package:qurafy_app/features/subscription/presentation/entitlement_trophy_presenter.dart';
 import 'package:qurafy_app/features/subscription/presentation/widgets/entitlement_trophy_listener.dart';
 
 import '../../helpers/entitlement_test_helpers.dart';
@@ -38,9 +38,9 @@ Future<void> _runRootListener(
     isAuthenticated: true,
     codes: codes,
     present: (codes) async {
-      if (!ProTrophyPresenter.tryBegin(codes)) return false;
+      if (!EntitlementTrophyPresenter.tryBegin(codes)) return false;
       onPresent?.call(codes);
-      ProTrophyPresenter.debugSetShowing(false);
+      EntitlementTrophyPresenter.debugSetShowing(false);
       return true;
     },
     acknowledge: (codes) => acknowledgeTrophiesSafely(
@@ -59,10 +59,10 @@ Future<void> _runRootListenerState(
     isAuthenticated: true,
     state: state,
     present: (codes) async {
-      if (!ProTrophyPresenter.tryBegin(codes)) return false;
+      if (!EntitlementTrophyPresenter.tryBegin(codes)) return false;
       onPresent?.call(codes);
       // Carousel ditutup: overlay tidak lagi tampil.
-      ProTrophyPresenter.debugSetShowing(false);
+      EntitlementTrophyPresenter.debugSetShowing(false);
       return true;
     },
     acknowledge: (codes) => acknowledgeTrophiesSafely(
@@ -77,8 +77,8 @@ void main() {
     registerFallbackValue(const AcknowledgeEntitlementTrophiesParams([]));
   });
 
-  setUp(ProTrophyPresenter.reset);
-  tearDown(ProTrophyPresenter.reset);
+  setUp(EntitlementTrophyPresenter.reset);
+  tearDown(EntitlementTrophyPresenter.reset);
 
   group('handleEntitlementTrophyState', () {
     test('tidak menampilkan overlay saat belum login', () async {
@@ -305,7 +305,7 @@ void main() {
         ], onPresent: (_) => presented++);
         expect(repository.acknowledgedCodes.length, 1);
 
-        ProTrophyPresenter.reset();
+        EntitlementTrophyPresenter.reset();
         repository.newlyUnlocked = const [];
         await cubit.refreshNow(language: 'id');
 
