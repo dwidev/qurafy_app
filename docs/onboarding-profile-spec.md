@@ -12,7 +12,7 @@
 
 | # | Keputusan | Usulan saya | Kenapa penting |
 |---|---|---|---|
-| D1 | Target harian memakai satuan apa | **Ayat/hari** (preset 3/5/10/20), disimpan satu angka | Halaman lebih sulit dipetakan ke mushaf yang berbeda-beda; menit paling sulit diverifikasi tanpa timer |
+| D1 | Target harian memakai satuan apa | **Menit/hari** (preset 10/20/30/45), disimpan satu angka | Garis putus-putus di Analitik ada di sumbu **durasi**; satuan lain butuh konversi dan akan tampil sebagai angka karangan |
 | D2 | Target harian mengalahkan khatam atau kalah | **Khatam menang saat rencana aktif**, target jadi cadangan | Supaya layar tidak menampilkan dua angka target yang berbeda |
 | D3 | Gender wajib diisi? | **Boleh dilewati**, tanpa penalti | Memaksa isi data identitas menurunkan konversi onboarding dan terasa menginterogasi |
 | D4 | Data haid disimpan di server? | **Tidak di fase pertama** — hanya di perangkat | Data kesehatan paling sensitif di aplikasi ini; sinkronisasi menambah kewajiban consent + deklarasi Data Safety |
@@ -98,17 +98,26 @@ opsi ketiga itu menjawab keduanya dengan jujur.
 
 ### 3.3 Layar 2 — Target harian
 
-Judul: **"Mau baca berapa setiap hari?"**
-Isi: "Target kecil yang konsisten lebih baik daripada besar yang putus. Bisa
+Judul: **"Mau baca berapa menit setiap hari?"**
+Isi: "Garis target di Analitik dan pengingat harian mengikuti angka ini. Bisa
 diubah kapan saja."
 
-Pilihan: `3 ayat`, `5 ayat`, `10 ayat`, `20 ayat`. Default disorot: **5 ayat**.
+Pilihan: `10 menit`, `20 menit`, `30 menit`, `45 menit`, plus **"Atur sendiri"**
+(rentang 5–240 menit). Default disorot: **20 menit** — angka yang hari ini sudah
+dipakai sebagai konstanta, jadi perilaku awal tidak berubah.
 Tombol utama: **"Mulai"** → simpan → lanjut izin notifikasi.
 
-Kenapa ayat, bukan halaman: satu halaman mushaf tidak sama antar-mushaf dan
-tidak sama dengan mode baca per ayat yang jadi default aplikasi
-(`reader_mode` default `verse`). Ayat adalah satuan yang sudah dipakai
-`user_daily_reading_stats.total_verses_read`.
+Kenapa menit, bukan ayat atau halaman:
+
+1. Garis target di halaman Analitik
+   (`lib/features/analytics/presentation/widgets/reading_bar_chart.dart`,
+   parameter `targetMinutes`) digambar pada sumbu **durasi**. Target harus satu
+   satuan dengan sumbunya; satuan lain hanya bisa ditempatkan lewat konversi
+   kecepatan baca yang cuma tebakan.
+2. Kontrak backend sudah mendefinisikannya begitu:
+   `docs/analytics/analytics-v2.md` §4.A.3 (`durationMinutes >= dailyTargetMinutes`).
+3. Angka ini sudah dikonsumsi tiga tempat: grafik mingguan, kartu rincian harian,
+   dan hitungan "hari capai target". Nol tempat memakai ayat.
 
 ### 3.4 Penyimpanan & keadaan gagal
 
@@ -135,13 +144,13 @@ Tidak ada teks Arab.
 ALTER TABLE user_settings
     ADD COLUMN IF NOT EXISTS gender TEXT NULL
         CHECK (gender IN ('male', 'female')),
-    ADD COLUMN IF NOT EXISTS daily_target_verses SMALLINT NULL
-        CHECK (daily_target_verses BETWEEN 1 AND 6236);
+    ADD COLUMN IF NOT EXISTS daily_target_minutes SMALLINT NULL
+        CHECK (daily_target_minutes BETWEEN 5 AND 240);
 
 -- +goose Down
 ALTER TABLE user_settings
     DROP COLUMN IF EXISTS gender,
-    DROP COLUMN IF EXISTS daily_target_verses;
+    DROP COLUMN IF EXISTS daily_target_minutes;
 ```
 
 `NULL` adalah nilai yang sah dan berarti "belum dijawab", bukan default diam-diam
@@ -155,7 +164,7 @@ ke `male`.
 | Field | Tipe | PATCH | Catatan |
 |---|---|---|---|
 | `gender` | `"male"` \| `"female"` \| `null` | boleh `null` untuk menghapus | Berlaku pola `mushafTheme` (pointer), tapi **beda**: `null` sah, bukan ditolak |
-| `dailyTargetVerses` | integer \| `null` | boleh `null` untuk menghapus | Rentang 1–6236 |
+| `dailyTargetMinutes` | integer \| `null` | boleh `null` untuk menghapus | Rentang 5–240 |
 
 Validasi: nilai di luar rentang atau enum → `400 invalid request`. `GET` pada
 user lama mengembalikan `null` untuk keduanya (tidak ada backfill).
@@ -171,27 +180,52 @@ user lama mengembalikan `null` untuk keduanya (tidak ada backfill).
 
 ---
 
-## 5. Fase 1 — Target harian vs khatam
+## 5. Fase 1 — Target harian dan garis di Analitik
 
-Ini bagian yang paling mudah salah, jadi aturannya ditulis eksplisit.
+### 5.1 Kondisi sekarang
 
-| Keadaan | Angka yang ditampilkan sebagai target hari ini | Sumber |
-|---|---|---|
-| Ada rencana khatam aktif | porsi harian rencana | `plan_schedules` (sudah ada) |
-| Rencana dijeda (mode jeda) | tetap porsi rencana, ditandai jeda | `plan_pauses` |
-| Tidak ada rencana aktif | `daily_target_verses` | `user_settings` |
-| Belum pernah mengisi apa pun | tidak menampilkan target | — |
+`DailyTargetMinutes: 20` adalah **konstanta** di
+`internal/analytics/usecase/analytics.go:535`. Bukan dari khatam, bukan dari
+user. Artinya garis putus-putus yang terlihat sekarang menggambar angka yang
+sama untuk semua orang, selamanya.
 
-Konsekuensi teknis yang harus disadari reviewer:
-`user_daily_reading_stats.is_target_met` hari ini dihitung **hanya** dari jadwal
-khatam yang selesai (`migrations/0011_user_reading_analytics.sql`). Kalau target
-mandiri ikut menentukan "target tercapai", query itu ikut berubah, dan itu
-menyentuh streak, kalender, serta rekap mingguan.
+Target ini **tidak bertabrakan dengan khatam**: khatam menghitung halaman,
+garis Analitik menghitung menit. Dua angka ini hidup di satuan berbeda dan
+memang dipakai di layar berbeda, jadi tidak perlu aturan prioritas.
 
-**Usulan saya: jangan diubah di fase 1.** Target mandiri dipakai untuk kartu
-"hari ini" di beranda dan teks pengingat harian. `is_target_met` tetap milik
-khatam sampai ada keputusan sadar untuk menyatukannya. Ini menghindari
-perubahan pada streak yang sudah dipakai fitur lain.
+### 5.2 Perubahan
+
+1. Konstanta diganti nilai user: `dailyTargetMinutes` diambil dari
+   `user_settings.daily_target_minutes`; kalau `NULL`, pakai 20 (perilaku hari
+   ini). Semua konsumen ikut otomatis: `weekly.dailyTargetMinutes`, grafik
+   mingguan, kartu rincian harian, dan hitungan "hari capai target".
+2. Halaman Pengaturan mendapat satu baris **Target harian** dengan pemilih menit
+   yang sama dengan onboarding, supaya bisa diubah tanpa membuat ulang akun.
+3. Target yang tampil di beranda ("hari ini") memakai angka yang sama.
+
+### 5.3 Satu ketidaksesuaian yang ikut diperbaiki
+
+Kontrak bilang: `isTargetMet` benar bila
+`durationMinutes >= dailyTargetMinutes` **atau** ada sesi tilawah yang
+diselesaikan hari itu (`docs/analytics/analytics-v2.md` §4.A.3).
+
+Yang diimplementasikan hanya bagian kedua: `user_daily_reading_stats.is_target_met`
+diisi dari jadwal khatam yang selesai
+(`migrations/0011_user_reading_analytics.sql`). Jadi hari ini grafiknya
+menggambar garis 20 menit, tetapi "hari capai target" menghitung jadwal khatam —
+dua hal berbeda dalam satu kartu.
+
+**Perbaikan di fase 1, dibatasi di satu tempat:** di
+`computeWeeklyOverview` (`internal/analytics/usecase/analytics.go`), `IsTargetMet`
+tiap batang dihitung dari `personalSeconds >= targetMinutes*60` **atau**
+`seg.personal.IsTargetMet`. Perhitungannya di memori, keduanya sudah tersedia di
+fungsi itu; kolom `user_daily_reading_stats.is_target_met` dan turunannya
+(Streak, kalender Journey, rekap mingguan) **tidak diubah**.
+
+Konsekuensi yang harus diterima: kalender Journey bisa menandai sebuah hari
+"tuntas menurut khatam" sementara Analitik menandainya "belum capai target
+menit". Itu memang dua pertanyaan berbeda; menyatukannya berarti mengubah
+riwayat yang sudah tersimpan dan itu pekerjaan tersendiri, bukan bagian fase 1.
 
 ---
 
@@ -329,17 +363,18 @@ dijeda sampai kamu menandai selesai". Teks eksplisit hanya bila user memilihnya.
 
 | # | Kasus | Harapan |
 |---|---|---|
-| 1 | Install baru → intro → profil → pilih pria + 5 ayat | Tersimpan lokal, PATCH terkirim, beranda menampilkan 5 ayat |
+| 1 | Install baru → intro → profil → pilih pria + 20 menit | Tersimpan lokal, PATCH terkirim, garis target Analitik di 20 menit |
 | 2 | Sama, tetapi jaringan mati saat PATCH | Tetap lanjut; saat dibuka lagi, PATCH terkirim sekali (tidak dobel) |
 | 3 | User melewati kedua layar | Tidak ada request; perilaku app sama seperti sekarang |
 | 4 | Putar hari perangkat ke Jumat, user pria | Slot Dzuhur jadi "Jumat"; satu pengingat, teks "Jumat" |
 | 5 | Sama, user perempuan atau `null` | Tidak ada perubahan |
 | 6 | Ubah gender pria → perempuan saat pengingat aktif | Alarm disusun ulang; Jumat hilang ≤ beberapa detik |
 | 7 | User lama (settings tanpa field baru) | `GET` mengembalikan `null`, app tidak crash |
-| 8 | `PATCH` `gender: "x"` | `400`, nilai lama tidak berubah |
-| 9 | Fase 3: tandai haid mulai | Pengingat salat berhenti; khatam dijeda; baca Quran menampilkan pemberitahuan lembut |
-| 10 | Fase 3: tandai selesai | Pengingat salat kembali; jeda khatam diakhiri |
-| 11 | Fase 3: hapus data haid dari perangkat | Tidak ada sisa di server, log, maupun analytics |
+| 8 | `PATCH` `gender: "x"` atau target 500 menit | `400`, nilai lama tidak berubah |
+| 9 | Ubah target 20 → 45 menit di Pengaturan | Garis putus-putus pindah ke 45; "hari capai target" ikut memakai 45 |
+| 10 | Fase 3: tandai haid mulai | Pengingat salat berhenti; khatam dijeda; baca Quran menampilkan pemberitahuan lembut |
+| 11 | Fase 3: tandai selesai | Pengingat salat kembali; jeda khatam diakhiri |
+| 12 | Fase 3: hapus data haid dari perangkat | Tidak ada sisa di server, log, maupun analytics |
 
 ---
 
@@ -362,7 +397,8 @@ satu putaran rilis sebagai pembanding kalau ada keluhan.
 
 | Risiko | Mitigasi |
 |---|---|
-| Target mandiri dan target khatam tampil berbeda | Aturan prioritas §5; beranda hanya menampilkan satu |
+| Target menit dan "tuntas" versi khatam bisa berbeda di hari yang sama | Dua pertanyaan berbeda; dijelaskan di §5.3, tidak disatukan di fase 1 |
+| Angka target dianggap janji "20 menit = 1 juz" | Target hanya garis waktu, tidak pernah dikonversi ke halaman/juz |
 | Gender dipakai untuk hal lain tanpa keputusan | Field ini hanya dibaca planner Jumat + tracker haid |
 | Label Jumat dianggap fatwa | Teks "adzan lalu khutbah" saja, tanpa klaim kewajiban |
 | Data haid bocor lewat backup perangkat | `flutter_secure_storage`, tanpa ekspor |
