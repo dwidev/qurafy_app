@@ -15,8 +15,9 @@ import 'package:qurafy_app/core/widgets/overlays/qf_blur_overlay.dart';
 /// terjadi overlay ini muncul kembali setiap habis login supaya mudah ditinjau.
 ///
 /// Bentuknya sengaja tipografi dan ruang, bukan kartu: aturan overlay Qurafy
-/// (`docs/design-system.md` §11.3a) melarang panel/kotak di atas blur, dan satu
-/// layar hanya boleh punya satu titik aksen.
+/// (`docs/design-system.md` §11.3a) melarang panel/kotak di atas blur. Seluruh
+/// layar monokrom — tidak ada aksen hijau sama sekali; penanda pilihan, progres,
+/// dan tombol utama memakai `ink`/putih supaya terbaca tenang di atas scrim.
 class OnboardingProfileOverlay extends StatefulWidget {
   const OnboardingProfileOverlay({super.key});
 
@@ -102,7 +103,7 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
                       value: _isLastStep ? 1 : 0.5,
                       minHeight: 2,
                       backgroundColor: colors.edge,
-                      valueColor: AlwaysStoppedAnimation<Color>(colors.accent),
+                      valueColor: AlwaysStoppedAnimation<Color>(colors.ink),
                     ),
                   ),
                   const SizedBox(height: QurafySpacing.space2),
@@ -143,7 +144,7 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
                     label: _isLastStep
                         ? l10n.onboardingProfileStart
                         : l10n.onboardingProfileNext,
-                    variant: QfButtonVariant.primary,
+                    variant: QfButtonVariant.light,
                     size: QfButtonSize.lg,
                     expand: true,
                     onPressed: _advance,
@@ -466,7 +467,7 @@ class _SelectionRing extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: isSelected ? colors.accent : colors.edge,
+          color: isSelected ? colors.ink : colors.edge,
           width: isSelected ? 2 : 1.5,
         ),
       ),
@@ -477,7 +478,7 @@ class _SelectionRing extends StatelessWidget {
                 height: 10,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: colors.accent,
+                  color: colors.ink,
                 ),
               ),
             )
