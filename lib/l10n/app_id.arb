@@ -88,6 +88,7 @@
   "onboardingPermissionActionSkipNotification": "Lewati notifikasi",
   "onboardingProfileSemanticsLabel": "Perkenalan profil",
   "onboardingProfileSkip": "Lewati",
+  "onboardingProfileBack": "Kembali",
   "onboardingProfileNext": "Lanjut",
   "onboardingProfileStart": "Mulai",
   "onboardingProfileTargetTitle": "Target bacaan harian",
@@ -103,6 +104,38 @@
   "onboardingProfileGenderFemaleNote": "Setup tracker haid tersedia setelah ini",
   "onboardingProfileGenderUndisclosed": "Lebih suka tidak menjawab",
   "onboardingProfileGenderUndisclosedNote": "Panduan standar, bisa diubah nanti",
+  "onboardingProfileHaidTitle": "Siklus haid",
+  "onboardingProfileHaidBody": "Dipakai untuk menjeda rencana khatam dan pengingat salat otomatis, supaya hari haid tidak dihitung sebagai hari tertinggal.",
+  "onboardingProfileHaidLength": "Lama haid",
+  "onboardingProfileHaidLengthDecrease": "Kurangi lama haid",
+  "onboardingProfileHaidLengthIncrease": "Tambah lama haid",
+  "onboardingProfileCycleLength": "Panjang siklus",
+  "onboardingProfileCycleDecrease": "Kurangi panjang siklus",
+  "onboardingProfileCycleIncrease": "Tambah panjang siklus",
+  "onboardingProfileHaidLastStart": "Haid terakhir mulai",
+  "onboardingProfileHaidNote": "Data ini disimpan di perangkat ini saja, tidak dikirim ke server. Bisa diubah kapan saja di Pengaturan.",
+  "onboardingProfileDays": "{count} hari",
+  "@onboardingProfileDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingProfileDateFormat": "{day}/{month}/{year}",
+  "@onboardingProfileDateFormat": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
   "onboardingPermissionLocationRequiredNote": "Lokasi wajib diizinkan untuk melanjutkan. Buka Pengaturan untuk mengaktifkannya.",
   "onboardingPermissionOpenSettingsHint": "Ketuk untuk membuka pengaturan aplikasi",
   "onboardingPermissionRequestHint": "Ketuk untuk meminta izin ini",

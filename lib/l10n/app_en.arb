@@ -88,6 +88,7 @@
   "onboardingPermissionActionSkipNotification": "Skip notifications",
   "onboardingProfileSemanticsLabel": "Profile introduction",
   "onboardingProfileSkip": "Skip",
+  "onboardingProfileBack": "Back",
   "onboardingProfileNext": "Next",
   "onboardingProfileStart": "Get started",
   "onboardingProfileTargetTitle": "Daily reading target",
@@ -103,6 +104,38 @@
   "onboardingProfileGenderFemaleNote": "Cycle tracking setup comes next",
   "onboardingProfileGenderUndisclosed": "Prefer not to say",
   "onboardingProfileGenderUndisclosedNote": "Standard guidance, changeable later",
+  "onboardingProfileHaidTitle": "Cycle tracking",
+  "onboardingProfileHaidBody": "Used to pause your khatam plan and prayer reminders automatically, so cycle days never count as missed days.",
+  "onboardingProfileHaidLength": "Cycle days",
+  "onboardingProfileHaidLengthDecrease": "Fewer days",
+  "onboardingProfileHaidLengthIncrease": "More days",
+  "onboardingProfileCycleLength": "Cycle length",
+  "onboardingProfileCycleDecrease": "Shorter cycle",
+  "onboardingProfileCycleIncrease": "Longer cycle",
+  "onboardingProfileHaidLastStart": "Last cycle started",
+  "onboardingProfileHaidNote": "This stays on this device only and is not sent to the server. Changeable any time in Settings.",
+  "onboardingProfileDays": "{count} days",
+  "@onboardingProfileDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingProfileDateFormat": "{day}/{month}/{year}",
+  "@onboardingProfileDateFormat": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
   "onboardingPermissionLocationRequiredNote": "Location is required to continue. Open Settings to turn it on.",
   "onboardingPermissionOpenSettingsHint": "Tap to open app settings",
   "onboardingPermissionRequestHint": "Tap to request this permission",
