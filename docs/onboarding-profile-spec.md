@@ -227,6 +227,42 @@ Konsekuensi yang harus diterima: kalender Journey bisa menandai sebuah hari
 menit". Itu memang dua pertanyaan berbeda; menyatukannya berarti mengubah
 riwayat yang sudah tersimpan dan itu pekerjaan tersendiri, bukan bagian fase 1.
 
+### 5.4 Alur dari layar ke garis
+
+```
+[Onboarding / Pengaturan] user memilih 45 menit
+        │ PATCH /api/v1/settings { "dailyTargetMinutes": 45 }
+        ▼
+user_settings.daily_target_minutes = 45
+        │ buang cache analytics milik user ini  ← wajib, lihat di bawah
+        ▼
+GET /api/v1/analytics
+        ├─ baca target user (satu query, sekali per request)
+        ├─ bars[i].isTargetMet = menit personal ≥ target  ATAU  jadwal khatam selesai
+        └─ weekly.dailyTargetMinutes = target
+        ▼
+App: reading_bar_chart(targetMinutes) → garis putus-putus
+     deret "hari capai target" · kartu rincian harian · beranda
+```
+
+Tiga hal mekanis yang menentukan berhasil atau tidak:
+
+1. **Cache.** Respons analitik disimpan per user dengan TTL 1 jam
+   (`analyticsCachePrefix`), dan selama ini hanya domain khatam yang membuangnya
+   (`internal/adapter/analytics.go` → `AnalyticsCacheInvalidator`). `PATCH
+   /settings` harus memicu pembuangan yang sama. Tanpa itu, user mengubah target
+   dan garis tidak bergerak sampai satu jam — terlihat seperti bug.
+2. **Fallback `NULL` di usecase, bukan di query.** User lama tidak perlu
+   backfill: kalau kolom kosong, target = 20. Kalau fallback ditulis di SQL,
+   setiap query baru harus mengingatnya.
+3. **Analitik adalah fitur Pro** (`ErrAnalyticsProRequired`). Artinya garis
+   target hanya terlihat oleh pengguna Pro. Targetnya sendiri tetap tersimpan
+   untuk semua orang dan tetap dipakai pengingat harian, tetapi pengguna Free
+   tidak melihat hasilnya di mana pun sampai berlangganan. Kalau target harus
+   terlihat oleh Free, permukaan termurah adalah satu baris di beranda
+   ("18 dari 20 menit hari ini") — itu pekerjaan tambahan, bukan bagian dari
+   penggantian konstanta.
+
 ---
 
 ## 6. Fase 2 — Jumat
