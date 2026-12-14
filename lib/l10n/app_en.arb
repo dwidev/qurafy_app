@@ -90,21 +90,19 @@
   "onboardingProfileSkip": "Skip",
   "onboardingProfileNext": "Next",
   "onboardingProfileStart": "Get started",
-  "onboardingProfileTargetTitle": "How many minutes a day?",
-  "onboardingProfileTargetBody": "The target line in Analytics and your daily reminder follow this number. You can change it any time in Settings.",
-  "onboardingProfileMinutes": "{minutes} min",
-  "@onboardingProfileMinutes": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
-  "onboardingProfileGenderTitle": "So the guidance fits",
-  "onboardingProfileGenderBody": "We use this to adjust Friday prayer guidance. You can skip it and change it any time in Settings.",
+  "onboardingProfileTargetTitle": "Daily reading target",
+  "onboardingProfileTargetBody": "Sets the target line in Analytics and your daily reminder.",
+  "onboardingProfileMinutesPerDay": "minutes a day",
+  "onboardingProfileTargetDecrease": "Lower the target",
+  "onboardingProfileTargetIncrease": "Raise the target",
+  "onboardingProfileGenderTitle": "Worship guidance",
+  "onboardingProfileGenderBody": "Sets which prayer guidance and features you get.",
   "onboardingProfileGenderMale": "Male",
+  "onboardingProfileGenderMaleNote": "Friday prayer replaces Dhuhr on Fridays",
   "onboardingProfileGenderFemale": "Female",
+  "onboardingProfileGenderFemaleNote": "Cycle tracking setup comes next",
   "onboardingProfileGenderUndisclosed": "Prefer not to say",
+  "onboardingProfileGenderUndisclosedNote": "Standard guidance, changeable later",
   "onboardingPermissionLocationRequiredNote": "Location is required to continue. Open Settings to turn it on.",
   "onboardingPermissionOpenSettingsHint": "Tap to open app settings",
   "onboardingPermissionRequestHint": "Tap to request this permission",

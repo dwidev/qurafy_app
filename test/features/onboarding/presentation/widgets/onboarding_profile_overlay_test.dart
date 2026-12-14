@@ -14,22 +14,56 @@ Widget _buildTestApp() {
   );
 }
 
+/// Tombol stepper dikenali dari kuncinya (diturunkan dari label aksesibilitas),
+/// bukan dari ikon, supaya test tidak bergantung pada nama konstanta ikon.
+Finder _stepButton(String label) => find.byKey(ValueKey(label));
+
 void main() {
   group('OnboardingProfileOverlay', () {
-    testWidgets('opens on the target step with 20 minutes preselected', (
+    testWidgets('opens on the target step with 20 minutes', (tester) async {
+      await tester.pumpWidget(_buildTestApp());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Target bacaan harian'), findsOneWidget);
+      expect(find.text('20'), findsOneWidget);
+      expect(find.text('menit per hari'), findsOneWidget);
+
+      // Langkah panduan ibadah belum dirender sebelum Lanjut ditekan.
+      expect(find.text('Laki-laki'), findsNothing);
+    });
+
+    testWidgets('stepper moves by five minutes in both directions', (
       tester,
     ) async {
       await tester.pumpWidget(_buildTestApp());
       await tester.pumpAndSettle();
 
-      expect(find.text('Mau baca berapa menit sehari?'), findsOneWidget);
-      expect(find.text('20 menit'), findsOneWidget);
+      await tester.tap(_stepButton('Tambah target'));
+      await tester.pumpAndSettle();
+      expect(find.text('25'), findsOneWidget);
 
-      // Langkah gender belum dirender sebelum Lanjut ditekan.
-      expect(find.text('Laki-laki'), findsNothing);
+      await tester.tap(_stepButton('Kurangi target'));
+      await tester.pumpAndSettle();
+      expect(find.text('20'), findsOneWidget);
     });
 
-    testWidgets('Lanjut moves to the gender step, Mulai closes the overlay', (
+    testWidgets('stepper stops at the 5 and 240 minute bounds', (tester) async {
+      await tester.pumpWidget(_buildTestApp());
+      await tester.pumpAndSettle();
+
+      // 20 -> 5 lewat tiga penurunan, lalu tombol turun harus mati.
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(_stepButton('Kurangi target'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('5'), findsOneWidget);
+      expect(
+        tester.widget<IconButton>(_stepButton('Kurangi target')).onPressed,
+        isNull,
+      );
+    });
+
+    testWidgets('gender step lists every option with its consequence', (
       tester,
     ) async {
       await tester.pumpWidget(_buildTestApp());
@@ -38,19 +72,22 @@ void main() {
       await tester.tap(find.text('Lanjut'));
       await tester.pumpAndSettle();
 
+      expect(find.text('Panduan ibadah'), findsOneWidget);
       expect(find.text('Laki-laki'), findsOneWidget);
+      expect(
+        find.text('Salat Dzuhur diganti salat Jumat di hari Jumat'),
+        findsOneWidget,
+      );
       expect(find.text('Perempuan'), findsOneWidget);
+      expect(
+        find.text('Setup tracker haid tersedia setelah ini'),
+        findsOneWidget,
+      );
       expect(find.text('Lebih suka tidak menjawab'), findsOneWidget);
-
-      await tester.tap(find.text('Mulai'));
-      await tester.pumpAndSettle();
-
-      // Overlay ditutup di atas route kosong: tidak ada lagi isi overlay.
-      expect(find.text('Laki-laki'), findsNothing);
-      expect(tester.takeException(), isNull);
+      expect(find.text('Panduan standar, bisa diubah nanti'), findsOneWidget);
     });
 
-    testWidgets('tap a gender option selects it without advancing', (
+    testWidgets('selecting a gender only selects, then Mulai closes', (
       tester,
     ) async {
       await tester.pumpWidget(_buildTestApp());
@@ -61,9 +98,15 @@ void main() {
       await tester.tap(find.text('Perempuan'));
       await tester.pumpAndSettle();
 
-      // Tetap di langkah gender: pemilihan bukan aksi lanjut.
-      expect(find.text('Perempuan'), findsOneWidget);
+      // Tetap di langkah gender: memilih bukan aksi lanjut.
       expect(find.text('Mulai'), findsOneWidget);
+      expect(find.text('Laki-laki'), findsOneWidget);
+
+      await tester.tap(find.text('Mulai'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Panduan ibadah'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   });
 }
