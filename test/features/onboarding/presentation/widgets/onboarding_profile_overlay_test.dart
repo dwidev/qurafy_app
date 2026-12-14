@@ -72,7 +72,7 @@ void main() {
       await tester.tap(find.text('Lanjut'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Panduan ibadah'), findsOneWidget);
+      expect(find.text('Jenis kelamin'), findsOneWidget);
       expect(find.text('Laki-laki'), findsOneWidget);
       expect(
         find.text('Salat Dzuhur diganti salat Jumat di hari Jumat'),
@@ -105,7 +105,7 @@ void main() {
       await tester.tap(find.text('Mulai'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Panduan ibadah'), findsNothing);
+      expect(find.text('Jenis kelamin'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });
