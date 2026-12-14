@@ -86,6 +86,25 @@
   "onboardingPermissionActionAllowNotification": "Allow notifications",
   "onboardingPermissionActionOpenSettings": "Open Settings",
   "onboardingPermissionActionSkipNotification": "Skip notifications",
+  "onboardingProfileSemanticsLabel": "Profile introduction",
+  "onboardingProfileSkip": "Skip",
+  "onboardingProfileNext": "Next",
+  "onboardingProfileStart": "Get started",
+  "onboardingProfileTargetTitle": "How many minutes a day?",
+  "onboardingProfileTargetBody": "The target line in Analytics and your daily reminder follow this number. You can change it any time in Settings.",
+  "onboardingProfileMinutes": "{minutes} min",
+  "@onboardingProfileMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingProfileGenderTitle": "So the guidance fits",
+  "onboardingProfileGenderBody": "We use this to adjust Friday prayer guidance. You can skip it and change it any time in Settings.",
+  "onboardingProfileGenderMale": "Male",
+  "onboardingProfileGenderFemale": "Female",
+  "onboardingProfileGenderUndisclosed": "Prefer not to say",
   "onboardingPermissionLocationRequiredNote": "Location is required to continue. Open Settings to turn it on.",
   "onboardingPermissionOpenSettingsHint": "Tap to open app settings",
   "onboardingPermissionRequestHint": "Tap to request this permission",
