@@ -7,9 +7,6 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
-import 'package:qurafy_app/core/widgets/inputs/qf_field_surface.dart';
-import 'package:qurafy_app/core/widgets/qf_habit_check_dot.dart';
-import 'package:qurafy_app/core/widgets/qf_progress_bar.dart';
 
 /// Batas nilai numerik pada langkah target bacaan dan langkah siklus haid agar
 /// masukan pengguna tetap berada dalam rentang yang diterima backend.
@@ -25,21 +22,19 @@ class _ProfileLimits {
   static const int maxCycleDays = 40;
 }
 
-/// Aksen warna semantik selektif untuk langkah siklus haid, diselaraskan dengan
-/// palet Haid Tracker tanpa mengimpor widget lintas fitur.
+/// Aksen warna semantik selektif untuk opsi perempuan dan langkah siklus haid,
+/// diselaraskan dengan palet Haid Tracker tanpa mengimpor widget lintas fitur.
 class _CycleAccentPalette {
   final Color fill;
   final Color accent;
   final Color ink;
   final Color soft;
-  final Color softBorder;
 
   const _CycleAccentPalette({
     required this.fill,
     required this.accent,
     required this.ink,
     required this.soft,
-    required this.softBorder,
   });
 
   static final _CycleAccentPalette light = _CycleAccentPalette(
@@ -50,7 +45,6 @@ class _CycleAccentPalette {
       const Color(0xFFC82E4B).withValues(alpha: 0.10),
       const Color(0xFFFFFFFF),
     ),
-    softBorder: const Color(0xFFC82E4B).withValues(alpha: 0.22),
   );
 
   static final _CycleAccentPalette dark = _CycleAccentPalette(
@@ -61,7 +55,6 @@ class _CycleAccentPalette {
       const Color(0xFFF2748B).withValues(alpha: 0.18),
       const Color(0xFF171717),
     ),
-    softBorder: const Color(0xFFF2748B).withValues(alpha: 0.30),
   );
 
   /// Mengembalikan aksen siklus sesuai brightness tema aktif.
@@ -69,56 +62,80 @@ class _CycleAccentPalette {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return isDark ? dark : light;
   }
-
-  /// Gradasi merah-rose lembut untuk elemen aktif fase haid.
-  LinearGradient get accentGradient => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [fill, accent],
-  );
-
-  /// Gradasi permukaan rose pucat ke `surface` untuk kartu tanggal haid.
-  LinearGradient surfaceGradient(BuildContext context) {
-    final colors = context.colors;
-    return LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [soft, colors.surface],
-    );
-  }
 }
 
-/// Gradasi hijau terpilih khas Qurafy yang diturunkan dari pola
-/// [QfFieldSurface.selectedGradientOf] pada Create Plan Page, disesuaikan agar
-/// tetap terbaca jelas di atas tirai blur pada mode terang maupun gelap.
-LinearGradient _selectedEmeraldGradient(BuildContext context) {
+/// Membentuk gradasi horizontal kiri ke kanan (sisi kiri tegas, sisi kanan
+/// memudar lembut) dengan tepat dua warna agar interpolasi [AnimatedContainer]
+/// selalu mulus tanpa kedip.
+LinearGradient _leftToRightFadeGradient({
+  required Color leftColor,
+  required Color rightColor,
+}) {
+  return LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [leftColor, rightColor],
+  );
+}
+
+/// Gradasi hijau Qurafy kiri ke kanan (pekat di kiri, memudar ke kanan) untuk
+/// pilihan preset durasi dan kartu gender laki-laki saat aktif.
+LinearGradient _activeGreenGradient(BuildContext context) {
   final colors = context.colors;
   final isDark = Theme.of(context).brightness == Brightness.dark;
 
-  return LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: isDark
-        ? [
-            Color.alphaBlend(
-              colors.accent.withValues(alpha: 0.22),
-              colors.surface,
-            ),
-            Color.alphaBlend(
-              colors.accent.withValues(alpha: 0.07),
-              colors.surface,
-            ),
-          ]
-        : [
-            Color.alphaBlend(
-              colors.accent.withValues(alpha: 0.14),
-              colors.surface,
-            ),
-            Color.alphaBlend(
-              colors.accent.withValues(alpha: 0.04),
-              colors.surface,
-            ),
-          ],
+  return _leftToRightFadeGradient(
+    leftColor: Color.alphaBlend(
+      colors.accent.withValues(alpha: isDark ? 0.28 : 0.22),
+      colors.surface,
+    ),
+    rightColor: Color.alphaBlend(
+      colors.accent.withValues(alpha: isDark ? 0.04 : 0.03),
+      colors.surface,
+    ).withValues(alpha: isDark ? 0.62 : 0.72),
+  );
+}
+
+/// Gradasi merah-rose elegan kiri ke kanan (pekat di kiri, memudar ke kanan)
+/// untuk kartu gender perempuan saat aktif.
+LinearGradient _activeRoseGradient(
+  BuildContext context,
+  _CycleAccentPalette cyclePalette,
+) {
+  final colors = context.colors;
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  final baseTone = isDark ? cyclePalette.accent : cyclePalette.fill;
+
+  return _leftToRightFadeGradient(
+    leftColor: Color.alphaBlend(
+      baseTone.withValues(alpha: isDark ? 0.28 : 0.20),
+      colors.surface,
+    ),
+    rightColor: Color.alphaBlend(
+      baseTone.withValues(alpha: isDark ? 0.04 : 0.03),
+      colors.surface,
+    ).withValues(alpha: isDark ? 0.62 : 0.72),
+  );
+}
+
+/// Gradasi netral kiri ke kanan (permukaan tegas di kiri, memudar halus ke
+/// kanan) dengan tint aksen opsional yang sangat lembut untuk keadaan nonaktif.
+LinearGradient _inactiveLeftFadeGradient(
+  BuildContext context, {
+  Color? tintColor,
+}) {
+  final colors = context.colors;
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  final leftSurface = tintColor == null
+      ? colors.surface
+      : Color.alphaBlend(
+          tintColor.withValues(alpha: isDark ? 0.08 : 0.06),
+          colors.surface,
+        );
+
+  return _leftToRightFadeGradient(
+    leftColor: leftSurface.withValues(alpha: isDark ? 0.90 : 0.96),
+    rightColor: colors.surface.withValues(alpha: isDark ? 0.36 : 0.44),
   );
 }
 
@@ -354,7 +371,6 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final step = _currentStep;
-    final cyclePalette = _CycleAccentPalette.of(context);
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return PopScope(
@@ -380,9 +396,6 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
                   _SegmentedStepProgress(
                     stepCount: _steps.length,
                     currentIndex: _stepIndex,
-                    activeGradient: step == _Step.haid
-                        ? cyclePalette.accentGradient
-                        : qfProgressGradient(isDark: isDark),
                     semanticsLabel: l10n.onboardingProfileStepProgress(
                       _stepIndex + 1,
                       _steps.length,
@@ -499,53 +512,53 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
   }
 }
 
-/// Indikator progres bersegmen tipis dengan gradasi hijau Qurafy pada langkah
-/// profil umum dan gradasi rose selektif pada langkah siklus haid.
+/// Indikator progres bersegmen monokrom (hitam pekat di light mode, ink terang
+/// di dark mode) yang hanya menginterpolasi warna solid tanpa perpindahan
+/// `color`/`gradient` sehingga bebas flickering saat berpindah langkah.
 class _SegmentedStepProgress extends StatelessWidget {
   final int stepCount;
   final int currentIndex;
-  final LinearGradient activeGradient;
   final String semanticsLabel;
 
   const _SegmentedStepProgress({
     required this.stepCount,
     required this.currentIndex,
-    required this.activeGradient,
     required this.semanticsLabel,
   });
+
+  static const Color _lightActiveColor = Color(0xFF111111);
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final duration = reduceMotion
         ? Duration.zero
         : const Duration(milliseconds: 200);
+    final filledColor = isDark ? colors.ink : _lightActiveColor;
+    final inactiveColor = colors.edge;
 
     return Semantics(
       label: semanticsLabel,
       child: ExcludeSemantics(
         child: Row(
           children: List.generate(stepCount, (index) {
-            final isCurrent = index == currentIndex;
-            final isCompleted = index < currentIndex;
+            final isReached = index <= currentIndex;
 
             return Expanded(
+              key: ValueKey('step_segment_$index'),
               child: Padding(
                 padding: EdgeInsets.only(
                   left: index == 0 ? 0.0 : QurafySpacing.space2,
                 ),
                 child: AnimatedContainer(
+                  key: ValueKey('step_segment_bar_$index'),
                   duration: duration,
                   curve: Curves.easeOutCubic,
-                  height: 3.5,
+                  height: 3.0,
                   decoration: BoxDecoration(
-                    gradient: isCurrent ? activeGradient : null,
-                    color: isCurrent
-                        ? null
-                        : isCompleted
-                        ? colors.accent.withValues(alpha: 0.45)
-                        : colors.edge,
+                    color: isReached ? filledColor : inactiveColor,
                     borderRadius: BorderRadius.circular(
                       QurafySpacing.radiusPill,
                     ),
@@ -659,8 +672,7 @@ class _StepHeader extends StatelessWidget {
 }
 
 /// Langkah pertama: angka target bacaan sebagai titik fokal dengan stepper
-/// permukaan gradasi lembut dan preset durasi bergaya pil hijau Qurafy seperti
-/// pada Create Plan Page.
+/// melingkar halus dan preset durasi bergradasi hijau kiri ke kanan.
 class _TargetStep extends StatelessWidget {
   final int minutes;
   final ValueChanged<int> onShift;
@@ -678,7 +690,6 @@ class _TargetStep extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return Column(
@@ -752,7 +763,10 @@ class _TargetStep extends StatelessWidget {
                     width: 28.0,
                     height: 3.0,
                     decoration: BoxDecoration(
-                      gradient: qfProgressGradient(isDark: isDark),
+                      gradient: _leftToRightFadeGradient(
+                        leftColor: colors.accent,
+                        rightColor: colors.accent.withValues(alpha: 0.25),
+                      ),
                       borderRadius: BorderRadius.circular(
                         QurafySpacing.radiusPill,
                       ),
@@ -791,9 +805,9 @@ class _TargetStep extends StatelessWidget {
   }
 }
 
-/// Pil preset menit bacaan dengan bahasa visual Create Plan Page: gradasi
-/// hijau halus + titik aksen saat terpilih dan permukaan gradasi netral saat
-/// tidak terpilih.
+/// Pil preset durasi bacaan dengan gradasi kiri ke kanan (sisi kiri tegas,
+/// sisi kanan memudar lembut) di keadaan terpilih maupun tidak terpilih agar
+/// perpindahan visual mulus tanpa kedip.
 class _PresetPill extends StatelessWidget {
   final int presetMinutes;
   final String label;
@@ -836,26 +850,24 @@ class _PresetPill extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               gradient: isSelected
-                  ? _selectedEmeraldGradient(context)
-                  : QfFieldSurface.gradientOf(context),
+                  ? _activeGreenGradient(context)
+                  : _inactiveLeftFadeGradient(context),
               borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
               border: Border.all(
                 color: isSelected
-                    ? colors.accent.withValues(alpha: isDark ? 0.34 : 0.26)
+                    ? colors.accent.withValues(alpha: isDark ? 0.38 : 0.30)
                     : colors.edgeSoft,
                 width: 1.0,
               ),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: colors.accent.withValues(
-                          alpha: isDark ? 0.14 : 0.08,
-                        ),
-                        blurRadius: 12.0,
-                        offset: const Offset(0.0, 4.0),
-                      ),
-                    ]
-                  : const [],
+              boxShadow: [
+                BoxShadow(
+                  color: isSelected
+                      ? colors.accent.withValues(alpha: isDark ? 0.14 : 0.08)
+                      : Colors.transparent,
+                  blurRadius: 12.0,
+                  offset: const Offset(0.0, 4.0),
+                ),
+              ],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -874,9 +886,7 @@ class _PresetPill extends StatelessWidget {
                 Text(
                   label,
                   style: typography.label.copyWith(
-                    color: isSelected
-                        ? (isDark ? colors.ink : colors.accentDeep)
-                        : colors.muted,
+                    color: isSelected ? colors.ink : colors.muted,
                     fontSize: 13.0,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -891,7 +901,7 @@ class _PresetPill extends StatelessWidget {
   }
 }
 
-/// Tombol bulat stepper dengan gradasi bahan lembut ala Create Plan Page yang
+/// Tombol bulat stepper minimal dengan permukaan kiri ke kanan halus yang
 /// mempertahankan kunci berbasis tooltip untuk aksesibilitas dan pengujian.
 class _StepperButton extends StatelessWidget {
   final IconData icon;
@@ -919,25 +929,22 @@ class _StepperButton extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: enabled ? QfFieldSurface.gradientOf(context) : null,
-        color: enabled
-            ? null
-            : colors.edgeSoft.withValues(alpha: isDark ? 0.35 : 0.65),
+        gradient: enabled
+            ? _inactiveLeftFadeGradient(context)
+            : _leftToRightFadeGradient(
+                leftColor: colors.edgeSoft.withValues(
+                  alpha: isDark ? 0.35 : 0.65,
+                ),
+                rightColor: colors.edgeSoft.withValues(
+                  alpha: isDark ? 0.20 : 0.35,
+                ),
+              ),
         border: Border.all(
           color: enabled
-              ? colors.edge.withValues(alpha: isDark ? 0.55 : 0.70)
+              ? colors.edge.withValues(alpha: isDark ? 0.65 : 0.85)
               : colors.edgeSoft,
           width: 1.0,
         ),
-        boxShadow: enabled
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
-                  blurRadius: 10.0,
-                  offset: const Offset(0.0, 3.0),
-                ),
-              ]
-            : const [],
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -947,7 +954,7 @@ class _StepperButton extends StatelessWidget {
           onPressed: onPressed,
           tooltip: tooltip,
           splashColor: accentSplash?.withValues(alpha: 0.14),
-          iconSize: 18.0,
+          iconSize: 17.0,
           padding: EdgeInsets.zero,
           icon: Icon(icon, color: enabled ? colors.ink : colors.faint),
         ),
@@ -956,8 +963,13 @@ class _StepperButton extends StatelessWidget {
   }
 }
 
-/// Langkah kedua: tiga kartu pilihan jenis kelamin bergaya editorial dengan
-/// ikon konsekuensi fitur dan keadaan terpilih bergradasi hijau Qurafy.
+/// Gaya warna per pilihan jenis kelamin agar laki-laki memakai gradasi hijau
+/// Qurafy, perempuan memakai gradasi merah-rose elegan, dan opsi netral tetap
+/// tenang.
+enum _GenderTone { green, rose, neutral }
+
+/// Langkah kedua: tiga kartu pilihan jenis kelamin bergradasi kiri ke kanan
+/// yang bebas flickering dengan warna aksen sesuai masing-masing pilihan.
 class _GenderStep extends StatelessWidget {
   final String? selected;
   final ValueChanged<String?> onSelected;
@@ -983,6 +995,7 @@ class _GenderStep extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space6),
         _GenderOptionCard(
           optionKey: 'male',
+          tone: _GenderTone.green,
           icon: LucideIcons.sun,
           label: l10n.onboardingProfileGenderMale,
           note: l10n.onboardingProfileGenderMaleNote,
@@ -992,6 +1005,7 @@ class _GenderStep extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space3),
         _GenderOptionCard(
           optionKey: 'female',
+          tone: _GenderTone.rose,
           icon: LucideIcons.calendarHeart,
           label: l10n.onboardingProfileGenderFemale,
           note: l10n.onboardingProfileGenderFemaleNote,
@@ -1001,6 +1015,7 @@ class _GenderStep extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space3),
         _GenderOptionCard(
           optionKey: 'undisclosed',
+          tone: _GenderTone.neutral,
           icon: LucideIcons.slidersHorizontal,
           label: l10n.onboardingProfileGenderUndisclosed,
           note: l10n.onboardingProfileGenderUndisclosedNote,
@@ -1012,10 +1027,12 @@ class _GenderStep extends StatelessWidget {
   }
 }
 
-/// Kartu pilihan jenis kelamin dengan medali ikon fitur, permukaan gradasi
-/// hijau halus saat terpilih, dan penanda centang gradasi hijau Qurafy.
+/// Kartu pilihan jenis kelamin dengan struktur dekorasi dan pohon widget tetap
+/// stabil di kedua state (selalu `LinearGradient` 2 warna kiri ke kanan, border
+/// selalu ada, ikon selalu terpasang) sehingga transisi 100% bebas flickering.
 class _GenderOptionCard extends StatelessWidget {
   final String optionKey;
+  final _GenderTone tone;
   final IconData icon;
   final String label;
   final String note;
@@ -1024,6 +1041,7 @@ class _GenderOptionCard extends StatelessWidget {
 
   const _GenderOptionCard({
     required this.optionKey,
+    required this.tone,
     required this.icon,
     required this.label,
     required this.note,
@@ -1031,16 +1049,141 @@ class _GenderOptionCard extends StatelessWidget {
     required this.onTap,
   });
 
+  LinearGradient _cardGradient(
+    BuildContext context,
+    _CycleAccentPalette cyclePalette,
+  ) {
+    final colors = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (isSelected) {
+      return switch (tone) {
+        _GenderTone.green => _activeGreenGradient(context),
+        _GenderTone.rose => _activeRoseGradient(context, cyclePalette),
+        _GenderTone.neutral => _leftToRightFadeGradient(
+          leftColor: Color.alphaBlend(
+            colors.ink.withValues(alpha: isDark ? 0.16 : 0.08),
+            colors.surface,
+          ),
+          rightColor: colors.surface.withValues(alpha: isDark ? 0.60 : 0.72),
+        ),
+      };
+    }
+
+    final tint = switch (tone) {
+      _GenderTone.green => colors.accent,
+      _GenderTone.rose => isDark ? cyclePalette.accent : cyclePalette.fill,
+      _GenderTone.neutral => null,
+    };
+    return _inactiveLeftFadeGradient(context, tintColor: tint);
+  }
+
+  LinearGradient _badgeGradient(
+    BuildContext context,
+    _CycleAccentPalette cyclePalette,
+  ) {
+    final colors = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (isSelected) {
+      return switch (tone) {
+        _GenderTone.green => _leftToRightFadeGradient(
+          leftColor: colors.accent,
+          rightColor: isDark ? colors.chart : colors.accentDeep,
+        ),
+        _GenderTone.rose => _leftToRightFadeGradient(
+          leftColor: cyclePalette.fill,
+          rightColor: cyclePalette.accent,
+        ),
+        _GenderTone.neutral => _leftToRightFadeGradient(
+          leftColor: colors.ink,
+          rightColor: colors.body,
+        ),
+      };
+    }
+
+    final tint = switch (tone) {
+      _GenderTone.green => colors.accent,
+      _GenderTone.rose => isDark ? cyclePalette.accent : cyclePalette.fill,
+      _GenderTone.neutral => colors.muted,
+    };
+    return _leftToRightFadeGradient(
+      leftColor: Color.alphaBlend(
+        tint.withValues(alpha: isDark ? 0.20 : 0.14),
+        colors.surface,
+      ),
+      rightColor: Color.alphaBlend(
+        tint.withValues(alpha: isDark ? 0.06 : 0.04),
+        colors.surface,
+      ),
+    );
+  }
+
+  Color _borderColor(BuildContext context, _CycleAccentPalette cyclePalette) {
+    final colors = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (!isSelected) return colors.edgeSoft;
+    return switch (tone) {
+      _GenderTone.green => colors.accent.withValues(
+        alpha: isDark ? 0.40 : 0.30,
+      ),
+      _GenderTone.rose =>
+        (isDark ? cyclePalette.accent : cyclePalette.fill).withValues(
+          alpha: isDark ? 0.42 : 0.30,
+        ),
+      _GenderTone.neutral => colors.ink.withValues(alpha: isDark ? 0.30 : 0.20),
+    };
+  }
+
+  Color _shadowColor(BuildContext context, _CycleAccentPalette cyclePalette) {
+    final colors = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (!isSelected) {
+      return Colors.black.withValues(alpha: isDark ? 0.24 : 0.04);
+    }
+    return switch (tone) {
+      _GenderTone.green => colors.accent.withValues(
+        alpha: isDark ? 0.14 : 0.08,
+      ),
+      _GenderTone.rose => cyclePalette.fill.withValues(
+        alpha: isDark ? 0.16 : 0.08,
+      ),
+      _GenderTone.neutral => Colors.black.withValues(
+        alpha: isDark ? 0.28 : 0.06,
+      ),
+    };
+  }
+
+  Color _iconColor(BuildContext context, _CycleAccentPalette cyclePalette) {
+    final colors = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (isSelected) {
+      return switch (tone) {
+        _GenderTone.green => colors.onAccent,
+        _GenderTone.rose => Colors.white,
+        _GenderTone.neutral => colors.paper,
+      };
+    }
+    return switch (tone) {
+      _GenderTone.green => isDark ? colors.accent : colors.accentDeep,
+      _GenderTone.rose => isDark ? cyclePalette.accent : cyclePalette.fill,
+      _GenderTone.neutral => colors.muted,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final brightness = Theme.of(context).brightness;
-    final isDark = brightness == Brightness.dark;
+    final cyclePalette = _CycleAccentPalette.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final duration = reduceMotion
         ? Duration.zero
-        : const Duration(milliseconds: 200);
+        : const Duration(milliseconds: 190);
+    final iconColor = _iconColor(context, cyclePalette);
 
     return Semantics(
       button: true,
@@ -1060,47 +1203,44 @@ class _GenderOptionCard extends StatelessWidget {
               vertical: QurafySpacing.space4,
             ),
             decoration: BoxDecoration(
-              gradient: isSelected
-                  ? _selectedEmeraldGradient(context)
-                  : QfFieldSurface.gradientOf(context),
+              gradient: _cardGradient(context, cyclePalette),
               borderRadius: BorderRadius.circular(18.0),
               border: Border.all(
-                color: isSelected
-                    ? colors.accent.withValues(alpha: isDark ? 0.38 : 0.28)
-                    : colors.edgeSoft,
-                width: isSelected ? 1.2 : 1.0,
+                color: _borderColor(context, cyclePalette),
+                width: 1.0,
               ),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: colors.accent.withValues(
-                          alpha: isDark ? 0.14 : 0.08,
-                        ),
-                        blurRadius: 18.0,
-                        offset: const Offset(0.0, 6.0),
-                      ),
-                    ]
-                  : qfCardShadow(context),
+              boxShadow: [
+                BoxShadow(
+                  color: _shadowColor(context, cyclePalette),
+                  blurRadius: 18.0,
+                  offset: const Offset(0.0, 6.0),
+                ),
+              ],
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 AnimatedContainer(
+                  key: ValueKey('gender_badge_$optionKey'),
                   duration: duration,
                   curve: Curves.easeOutCubic,
                   width: 40.0,
                   height: 40.0,
                   decoration: BoxDecoration(
-                    gradient: isSelected
-                        ? qfProgressGradient(isDark: isDark)
-                        : null,
-                    color: isSelected ? null : colors.edgeSoft,
+                    gradient: _badgeGradient(context, cyclePalette),
                     borderRadius: BorderRadius.circular(12.0),
                   ),
-                  child: Icon(
-                    icon,
-                    size: 18.0,
-                    color: isSelected ? colors.onAccent : colors.muted,
+                  child: Center(
+                    child: TweenAnimationBuilder<Color?>(
+                      duration: duration,
+                      curve: Curves.easeOutCubic,
+                      tween: ColorTween(end: iconColor),
+                      builder: (context, animatedColor, _) => Icon(
+                        icon,
+                        size: 18.0,
+                        color: animatedColor ?? iconColor,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: QurafySpacing.space3),
@@ -1132,9 +1272,11 @@ class _GenderOptionCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: QurafySpacing.space3),
-                _EmeraldCheckIndicator(
+                _SelectionCheckIndicator(
                   isSelected: isSelected,
-                  brightness: brightness,
+                  tone: tone,
+                  cyclePalette: cyclePalette,
+                  duration: duration,
                 ),
               ],
             ),
@@ -1145,43 +1287,79 @@ class _GenderOptionCard extends StatelessWidget {
   }
 }
 
-/// Indikator pilihan melingkar dengan centang gradasi hijau Qurafy saat aktif.
-class _EmeraldCheckIndicator extends StatelessWidget {
+/// Indikator centang melingkar anti-flicker yang mempertahankan struktur
+/// `LinearGradient` 2 warna, border, dan ikon centang tetap terpasang di kedua
+/// keadaan.
+class _SelectionCheckIndicator extends StatelessWidget {
   final bool isSelected;
-  final Brightness brightness;
+  final _GenderTone tone;
+  final _CycleAccentPalette cyclePalette;
+  final Duration duration;
 
-  const _EmeraldCheckIndicator({
+  const _SelectionCheckIndicator({
     required this.isSelected,
-    required this.brightness,
+    required this.tone,
+    required this.cyclePalette,
+    required this.duration,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final activeGradient = switch (tone) {
+      _GenderTone.green => _leftToRightFadeGradient(
+        leftColor: colors.accent,
+        rightColor: isDark ? colors.chart : colors.accentDeep,
+      ),
+      _GenderTone.rose => _leftToRightFadeGradient(
+        leftColor: cyclePalette.fill,
+        rightColor: cyclePalette.accent,
+      ),
+      _GenderTone.neutral => _leftToRightFadeGradient(
+        leftColor: colors.ink,
+        rightColor: colors.body,
+      ),
+    };
+    final inactiveGradient = _leftToRightFadeGradient(
+      leftColor: Colors.transparent,
+      rightColor: Colors.transparent,
+    );
+    final checkColor = switch (tone) {
+      _GenderTone.green => colors.onAccent,
+      _GenderTone.rose => Colors.white,
+      _GenderTone.neutral => colors.paper,
+    };
 
     return AnimatedContainer(
-      duration: reduceMotion
-          ? Duration.zero
-          : const Duration(milliseconds: 180),
+      duration: duration,
       curve: Curves.easeOutCubic,
       width: 22.0,
       height: 22.0,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: isSelected ? qfHabitDoneGradient(brightness) : null,
-        border: isSelected ? null : Border.all(color: colors.edge, width: 1.5),
+        gradient: isSelected ? activeGradient : inactiveGradient,
+        border: Border.all(
+          color: isSelected ? Colors.transparent : colors.edge,
+          width: 1.5,
+        ),
       ),
-      child: isSelected
-          ? Icon(LucideIcons.check, size: 13.0, color: colors.onAccent)
-          : null,
+      child: Center(
+        child: AnimatedOpacity(
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          opacity: isSelected ? 1.0 : 0.0,
+          child: Icon(LucideIcons.check, size: 13.0, color: checkColor),
+        ),
+      ),
     );
   }
 }
 
-/// Langkah ketiga khusus perempuan: kartu tanggal mulai haid bergradasi rose
-/// lembut diikuti kartu ritme siklus dengan pita proporsi langsung dan stepper
-/// durasi yang lega.
+/// Langkah ketiga khusus perempuan: satu permukaan bersih khas Qurafy dengan
+/// pembatas hairline tipis dan aksen rose selektif pada penanda tanggal serta
+/// durasi haid.
 class _HaidStep extends StatelessWidget {
   final int haidDays;
   final int cycleDays;
@@ -1205,8 +1383,8 @@ class _HaidStep extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final cyclePalette = _CycleAccentPalette.of(context);
-    final haidRatio = (haidDays / cycleDays).clamp(0.08, 0.65);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1217,45 +1395,39 @@ class _HaidStep extends StatelessWidget {
           body: l10n.onboardingProfileHaidBody,
         ),
         const SizedBox(height: QurafySpacing.space6),
-        _LastStartDateCard(
-          label: l10n.onboardingProfileHaidLastStart,
-          value: l10n.onboardingProfileDateFormat(
-            lastStart.day,
-            lastStart.month,
-            lastStart.year,
-          ),
-          cyclePalette: cyclePalette,
-          onTap: onPickLastStart,
-        ),
-        const SizedBox(height: QurafySpacing.space4),
         Container(
-          key: const ValueKey('haid_cycle_rhythm_card'),
+          key: const ValueKey('haid_setup_surface'),
           decoration: BoxDecoration(
-            color: colors.surface,
+            color: colors.surface.withValues(alpha: isDark ? 0.84 : 0.94),
             borderRadius: BorderRadius.circular(20.0),
             border: Border.all(color: colors.edgeSoft, width: 1.0),
             boxShadow: qfCardShadow(context),
           ),
+          clipBehavior: Clip.antiAlias,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  QurafySpacing.space4,
-                  QurafySpacing.space4,
-                  QurafySpacing.space4,
-                  QurafySpacing.space2,
+              _HaidDateRow(
+                label: l10n.onboardingProfileHaidLastStart,
+                value: l10n.onboardingProfileDateFormat(
+                  lastStart.day,
+                  lastStart.month,
+                  lastStart.year,
                 ),
-                child: _CycleProportionRibbon(
-                  ratio: haidRatio,
-                  cyclePalette: cyclePalette,
-                ),
+                cyclePalette: cyclePalette,
+                onTap: onPickLastStart,
               ),
-              _CycleStepperRow(
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: QurafySpacing.space5,
+                ),
+                child: Container(height: 1.0, color: colors.edgeSoft),
+              ),
+              _HaidMetricRow(
                 label: l10n.onboardingProfileHaidLength,
                 value: l10n.onboardingProfileDays(haidDays),
                 valueColor: cyclePalette.ink,
-                indicatorColor: cyclePalette.accent,
+                dotColor: cyclePalette.accent,
                 accentSplash: cyclePalette.accent,
                 decreaseTooltip: l10n.onboardingProfileHaidLengthDecrease,
                 increaseTooltip: l10n.onboardingProfileHaidLengthIncrease,
@@ -1268,18 +1440,15 @@ class _HaidStep extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: QurafySpacing.space4,
+                  horizontal: QurafySpacing.space5,
                 ),
-                child: Container(
-                  height: 1.0,
-                  color: colors.edgeSoft.withValues(alpha: 0.90),
-                ),
+                child: Container(height: 1.0, color: colors.edgeSoft),
               ),
-              _CycleStepperRow(
+              _HaidMetricRow(
                 label: l10n.onboardingProfileCycleLength,
                 value: l10n.onboardingProfileDays(cycleDays),
                 valueColor: colors.ink,
-                indicatorColor: colors.faint,
+                dotColor: colors.faint,
                 decreaseTooltip: l10n.onboardingProfileCycleDecrease,
                 increaseTooltip: l10n.onboardingProfileCycleIncrease,
                 onDecrease: cycleDays > _ProfileLimits.minCycleDays
@@ -1289,33 +1458,48 @@ class _HaidStep extends StatelessWidget {
                     ? () => onCycleShift(1)
                     : null,
               ),
-              const SizedBox(height: QurafySpacing.space1),
             ],
           ),
         ),
         const SizedBox(height: QurafySpacing.space4),
-        Text(
-          l10n.onboardingProfileHaidNote,
-          style: typography.caption.copyWith(
-            color: colors.muted,
-            fontSize: 12.5,
-            height: 1.45,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 6.0,
+              height: 6.0,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: cyclePalette.accent,
+              ),
+            ),
+            const SizedBox(width: QurafySpacing.space2),
+            Expanded(
+              child: Text(
+                l10n.onboardingProfileHaidNote,
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  fontSize: 12.5,
+                  height: 1.45,
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-/// Kartu interaktif tanggal mulai haid terakhir dengan gradasi rose pucat ke
-/// permukaan netral Qurafy dan medali kalender crimson-rose.
-class _LastStartDateCard extends StatelessWidget {
+/// Baris interaktif pemilih tanggal mulai haid terakhir di puncak permukaan
+/// setup siklus dengan aksen kalender rose lembut.
+class _HaidDateRow extends StatelessWidget {
   final String label;
   final String value;
   final _CycleAccentPalette cyclePalette;
   final VoidCallback onTap;
 
-  const _LastStartDateCard({
+  const _HaidDateRow({
     required this.label,
     required this.value,
     required this.cyclePalette,
@@ -1332,127 +1516,65 @@ class _LastStartDateCard extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
+          key: const ValueKey('haid_last_start_row'),
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18.0),
-          child: Container(
-            key: const ValueKey('haid_last_start_card'),
+          child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 72.0),
-            padding: const EdgeInsets.symmetric(
-              horizontal: QurafySpacing.space4,
-              vertical: QurafySpacing.space3,
-            ),
-            decoration: BoxDecoration(
-              gradient: cyclePalette.surfaceGradient(context),
-              borderRadius: BorderRadius.circular(18.0),
-              border: Border.all(color: cyclePalette.softBorder, width: 1.0),
-              boxShadow: qfCardShadow(context),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 42.0,
-                  height: 42.0,
-                  decoration: BoxDecoration(
-                    gradient: cyclePalette.accentGradient,
-                    borderRadius: BorderRadius.circular(12.0),
-                  ),
-                  child: const Icon(
-                    LucideIcons.calendarDays,
-                    size: 18.0,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(width: QurafySpacing.space3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: typography.caption.copyWith(
-                          color: cyclePalette.ink,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          height: 1.3,
-                        ),
-                      ),
-                      const SizedBox(height: 2.0),
-                      Text(
-                        value,
-                        style: typography.body.copyWith(
-                          color: colors.ink,
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w600,
-                          height: 1.25,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: QurafySpacing.space2),
-                Container(
-                  width: 32.0,
-                  height: 32.0,
-                  decoration: BoxDecoration(
-                    color: cyclePalette.soft,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    LucideIcons.chevronRight,
-                    size: 16.0,
-                    color: cyclePalette.accent,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Pita proporsi visual fase haid terhadap total panjang siklus yang bergerak
-/// halus saat durasi diubah, selaras dengan bahasa visual Haid Tracker.
-class _CycleProportionRibbon extends StatelessWidget {
-  final double ratio;
-  final _CycleAccentPalette cyclePalette;
-
-  const _CycleProportionRibbon({
-    required this.ratio,
-    required this.cyclePalette,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-
-    return ExcludeSemantics(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-        child: SizedBox(
-          height: 8.0,
-          child: ColoredBox(
-            color: colors.edgeSoft,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: AnimatedFractionallySizedBox(
-                duration: reduceMotion
-                    ? Duration.zero
-                    : const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                widthFactor: ratio,
-                heightFactor: 1.0,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: cyclePalette.accentGradient,
-                    borderRadius: BorderRadius.circular(
-                      QurafySpacing.radiusPill,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: QurafySpacing.space5,
+                vertical: QurafySpacing.space4,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38.0,
+                    height: 38.0,
+                    decoration: BoxDecoration(
+                      color: cyclePalette.soft,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      LucideIcons.calendarDays,
+                      size: 17.0,
+                      color: cyclePalette.accent,
                     ),
                   ),
-                ),
+                  const SizedBox(width: QurafySpacing.space3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            height: 1.3,
+                          ),
+                        ),
+                        const SizedBox(height: 2.0),
+                        Text(
+                          value,
+                          style: typography.body.copyWith(
+                            color: colors.ink,
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w600,
+                            height: 1.25,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: QurafySpacing.space2),
+                  Icon(
+                    LucideIcons.chevronRight,
+                    size: 16.0,
+                    color: colors.faint,
+                  ),
+                ],
               ),
             ),
           ),
@@ -1462,24 +1584,24 @@ class _CycleProportionRibbon extends StatelessWidget {
   }
 }
 
-/// Baris pengatur angka siklus dengan label dan nilai bertumpuk di sisi kiri
-/// agar tetap lapang pada layar sempit dan skala teks besar.
-class _CycleStepperRow extends StatelessWidget {
+/// Baris pengatur angka siklus yang lega dan tenang dengan label serta nilai
+/// bertumpuk di kiri dan tombol `−`/`+` melingkar minimal di kanan.
+class _HaidMetricRow extends StatelessWidget {
   final String label;
   final String value;
   final Color valueColor;
-  final Color indicatorColor;
+  final Color dotColor;
   final Color? accentSplash;
   final String decreaseTooltip;
   final String increaseTooltip;
   final VoidCallback? onDecrease;
   final VoidCallback? onIncrease;
 
-  const _CycleStepperRow({
+  const _HaidMetricRow({
     required this.label,
     required this.value,
     required this.valueColor,
-    required this.indicatorColor,
+    required this.dotColor,
     this.accentSplash,
     required this.decreaseTooltip,
     required this.increaseTooltip,
@@ -1494,8 +1616,8 @@ class _CycleStepperRow extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: QurafySpacing.space4,
-        vertical: QurafySpacing.space3,
+        horizontal: QurafySpacing.space5,
+        vertical: QurafySpacing.space4,
       ),
       child: Row(
         children: [
@@ -1507,11 +1629,11 @@ class _CycleStepperRow extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 7.0,
-                      height: 7.0,
+                      width: 6.0,
+                      height: 6.0,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: indicatorColor,
+                        color: dotColor,
                       ),
                     ),
                     const SizedBox(width: QurafySpacing.space2),
@@ -1533,7 +1655,7 @@ class _CycleStepperRow extends StatelessWidget {
                   value,
                   style: typography.body.copyWith(
                     color: valueColor,
-                    fontSize: 18.0,
+                    fontSize: 17.5,
                     fontWeight: FontWeight.w600,
                     height: 1.2,
                     fontFeatures: const [FontFeature.tabularFigures()],

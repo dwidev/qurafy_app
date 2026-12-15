@@ -86,17 +86,43 @@ void main() {
     });
 
     testWidgets(
-      'stepper moves by five minutes and quick presets use green gradient',
+      'stepper moves by five minutes and presets fade left to right in green',
       (tester) async {
         await tester.pumpWidget(_buildTestApp());
         await tester.pumpAndSettle();
+
+        final stepBar0 = tester.widget<AnimatedContainer>(
+          find.byKey(const ValueKey('step_segment_bar_0')),
+        );
+        final stepBar0Deco = stepBar0.decoration! as BoxDecoration;
+        expect(stepBar0Deco.gradient, isNull);
+        expect(stepBar0Deco.color, const Color(0xFF111111));
 
         final initialSelected = tester.widget<AnimatedContainer>(
           find.byKey(const ValueKey('target_preset_20')),
         );
         final initialDecoration = initialSelected.decoration! as BoxDecoration;
         expect(initialDecoration.color, isNull);
-        expect(initialDecoration.gradient, isA<LinearGradient>());
+        final initialGradient = initialDecoration.gradient! as LinearGradient;
+        expect(initialGradient.begin, Alignment.centerLeft);
+        expect(initialGradient.end, Alignment.centerRight);
+        expect(
+          initialGradient.colors.first.a,
+          greaterThan(initialGradient.colors.last.a),
+        );
+
+        final unselectedPreset = tester.widget<AnimatedContainer>(
+          find.byKey(const ValueKey('target_preset_10')),
+        );
+        final unselectedGradient =
+            (unselectedPreset.decoration! as BoxDecoration).gradient!
+                as LinearGradient;
+        expect(unselectedGradient.begin, Alignment.centerLeft);
+        expect(unselectedGradient.end, Alignment.centerRight);
+        expect(
+          unselectedGradient.colors.first.a,
+          greaterThan(unselectedGradient.colors.last.a),
+        );
 
         await tester.tap(_stepButton('Tambah target'));
         await tester.pumpAndSettle();
@@ -115,6 +141,12 @@ void main() {
         );
         final pickedDecoration = pickedPreset.decoration! as BoxDecoration;
         final pickedGradient = pickedDecoration.gradient! as LinearGradient;
+        expect(pickedGradient.begin, Alignment.centerLeft);
+        expect(pickedGradient.end, Alignment.centerRight);
+        expect(
+          pickedGradient.colors.first.a,
+          greaterThan(pickedGradient.colors.last.a),
+        );
         expect(
           pickedGradient.colors.first.g,
           greaterThan(pickedGradient.colors.first.r),
@@ -156,16 +188,63 @@ void main() {
       expect(find.text('Lebih suka tidak menjawab'), findsOneWidget);
       expect(find.text('Panduan standar, bisa diubah nanti'), findsOneWidget);
 
+      final inactiveMaleBadge = tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('gender_badge_male')),
+      );
+      final inactiveMaleBadgeDeco =
+          inactiveMaleBadge.decoration! as BoxDecoration;
+      expect(inactiveMaleBadgeDeco.color, isNull);
+      expect(inactiveMaleBadgeDeco.gradient, isA<LinearGradient>());
+
       await tester.tap(find.text('Laki-laki'));
       await tester.pumpAndSettle();
-      final selectedGenderCard = tester.widget<AnimatedContainer>(
+      final selectedMaleCard = tester.widget<AnimatedContainer>(
         find.byKey(const ValueKey('gender_option_male')),
       );
-      final genderDecoration = selectedGenderCard.decoration! as BoxDecoration;
-      final genderGradient = genderDecoration.gradient! as LinearGradient;
+      final maleGradient =
+          (selectedMaleCard.decoration! as BoxDecoration).gradient!
+              as LinearGradient;
+      expect(maleGradient.begin, Alignment.centerLeft);
+      expect(maleGradient.end, Alignment.centerRight);
       expect(
-        genderGradient.colors.first.g,
-        greaterThan(genderGradient.colors.first.r),
+        maleGradient.colors.first.a,
+        greaterThan(maleGradient.colors.last.a),
+      );
+      expect(
+        maleGradient.colors.first.g,
+        greaterThan(maleGradient.colors.first.r),
+      );
+
+      final inactiveFemaleCard = tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('gender_option_female')),
+      );
+      final inactiveFemaleGradient =
+          (inactiveFemaleCard.decoration! as BoxDecoration).gradient!
+              as LinearGradient;
+      expect(inactiveFemaleGradient.begin, Alignment.centerLeft);
+      expect(inactiveFemaleGradient.end, Alignment.centerRight);
+      expect(
+        inactiveFemaleGradient.colors.first.a,
+        greaterThan(inactiveFemaleGradient.colors.last.a),
+      );
+
+      await tester.tap(find.text('Perempuan'));
+      await tester.pumpAndSettle();
+      final selectedFemaleCard = tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('gender_option_female')),
+      );
+      final femaleGradient =
+          (selectedFemaleCard.decoration! as BoxDecoration).gradient!
+              as LinearGradient;
+      expect(femaleGradient.begin, Alignment.centerLeft);
+      expect(femaleGradient.end, Alignment.centerRight);
+      expect(
+        femaleGradient.colors.first.a,
+        greaterThan(femaleGradient.colors.last.a),
+      );
+      expect(
+        femaleGradient.colors.first.r,
+        greaterThan(femaleGradient.colors.first.g),
       );
     });
 
@@ -210,14 +289,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Siklus haid'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('haid_last_start_card')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('haid_cycle_rhythm_card')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('haid_setup_surface')), findsOneWidget);
+      expect(find.byKey(const ValueKey('haid_last_start_row')), findsOneWidget);
       expect(find.text('Lama haid'), findsOneWidget);
       expect(find.text('Panjang siklus'), findsOneWidget);
       expect(find.text('Haid terakhir mulai'), findsOneWidget);
@@ -227,11 +300,12 @@ void main() {
       );
       expect(find.text('Mulai'), findsOneWidget);
 
-      final lastStartCard = tester.widget<Container>(
-        find.byKey(const ValueKey('haid_last_start_card')),
+      final stepBar2 = tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('step_segment_bar_2')),
       );
-      final lastStartDecoration = lastStartCard.decoration! as BoxDecoration;
-      expect(lastStartDecoration.gradient, isA<LinearGradient>());
+      final stepBar2Deco = stepBar2.decoration! as BoxDecoration;
+      expect(stepBar2Deco.gradient, isNull);
+      expect(stepBar2Deco.color, const Color(0xFF111111));
     });
 
     testWidgets('choosing a non-female option finishes in two steps', (
