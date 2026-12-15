@@ -44,7 +44,7 @@ class HaidHomeBanner extends StatelessWidget {
                 children: [
                   _PausedCycleMark(
                     edgeColor: colors.edge,
-                    accentColor: colors.accent,
+                    accentColor: colors.ink,
                     inkColor: colors.ink,
                   ),
                   const SizedBox(width: QurafySpacing.space3),
@@ -80,7 +80,7 @@ class HaidHomeBanner extends StatelessWidget {
                   Text(
                     l10n.haidBannerAction,
                     style: typography.label.copyWith(
-                      color: colors.accentDeep,
+                      color: colors.ink,
                       fontSize: 13.0,
                       fontWeight: FontWeight.w500,
                     ),

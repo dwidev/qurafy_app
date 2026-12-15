@@ -6,7 +6,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 
 import '../../domain/haid_preview_store.dart';
 
@@ -126,15 +125,14 @@ class HaidTrackerPage extends StatelessWidget {
               children: [
                 _CycleHero(store: store),
                 const SizedBox(height: QurafySpacing.space6),
-                QfButton(
+                _HaidActionButton(
                   label: store.isActive
                       ? l10n.haidActionEnd
                       : l10n.haidActionStart,
-                  variant: store.isActive
-                      ? QfButtonVariant.secondary
-                      : QfButtonVariant.primary,
-                  size: QfButtonSize.lg,
-                  expand: true,
+                  // Aksi utama monokrom: tinta penuh untuk memulai, garis
+                  // tipis untuk menutup. Hijau hanya dipakai di tempat lain
+                  // yang memang butuh penekanan.
+                  filled: !store.isActive,
                   onPressed: store.isActive ? store.endToday : store.startToday,
                 ),
                 const SizedBox(height: QurafySpacing.space6),
@@ -166,6 +164,56 @@ class HaidTrackerPage extends StatelessWidget {
 
 /// Bagian fokal halaman: dial siklus radial, status utama, dan satu kalimat
 /// konteks di bawahnya.
+/// Tombol aksi utama halaman ini. Sengaja bukan `QfButton`: varian primary
+/// berwarna aksen, sedangkan halaman haid monokrom supaya tenang dan tidak
+/// terbaca seperti ajakan berbelanja.
+class _HaidActionButton extends StatelessWidget {
+  final String label;
+  final bool filled;
+  final VoidCallback onPressed;
+
+  const _HaidActionButton({
+    required this.label,
+    required this.filled,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final radius = BorderRadius.circular(QurafySpacing.radiusXl);
+
+    return Semantics(
+      button: true,
+      child: Material(
+        color: filled ? colors.ink : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: filled ? BorderSide.none : BorderSide(color: colors.edge),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox(
+            height: 52,
+            child: Center(
+              child: Text(
+                label,
+                style: typography.label.copyWith(
+                  color: filled ? colors.paper : colors.ink,
+                  fontSize: 15.0,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _CycleHero extends StatelessWidget {
   final HaidPreviewStore store;
 
@@ -264,8 +312,8 @@ class _CycleDial extends StatelessWidget {
                     mutedColor: colors.muted,
                     edgeColor: colors.edge,
                     edgeSoftColor: colors.edgeSoft,
-                    accentColor: colors.accent,
-                    accentFaintColor: colors.accentFaint,
+                    accentColor: colors.ink,
+                    accentFaintColor: colors.edgeSoft,
                   ),
                   child: child,
                 );
@@ -282,9 +330,7 @@ class _CycleDial extends StatelessWidget {
                         Text(
                           l10n.haidDialDayPrefix,
                           style: typography.label.copyWith(
-                            color: store.isActive
-                                ? colors.accentDeep
-                                : colors.muted,
+                            color: store.isActive ? colors.ink : colors.muted,
                             fontSize: 12.0,
                             fontWeight: FontWeight.w500,
                           ),
@@ -307,9 +353,7 @@ class _CycleDial extends StatelessWidget {
                               ? l10n.haidDialPausedTag
                               : l10n.haidDialOfTotal(store.averageCycleDays),
                           style: typography.caption.copyWith(
-                            color: store.isActive
-                                ? colors.accentDeep
-                                : colors.muted,
+                            color: store.isActive ? colors.ink : colors.muted,
                             fontSize: 13.0,
                             fontWeight: store.isActive
                                 ? FontWeight.w500
