@@ -103,6 +103,7 @@ void main() {
         );
         final initialDecoration = initialSelected.decoration! as BoxDecoration;
         expect(initialDecoration.color, isNull);
+        expect(initialDecoration.border, isNull);
         final initialGradient = initialDecoration.gradient! as LinearGradient;
         expect(initialGradient.begin, Alignment.centerLeft);
         expect(initialGradient.end, Alignment.centerRight);
@@ -114,15 +115,14 @@ void main() {
         final unselectedPreset = tester.widget<AnimatedContainer>(
           find.byKey(const ValueKey('target_preset_10')),
         );
+        final unselectedDecoration =
+            unselectedPreset.decoration! as BoxDecoration;
+        expect(unselectedDecoration.border, isNull);
         final unselectedGradient =
-            (unselectedPreset.decoration! as BoxDecoration).gradient!
-                as LinearGradient;
+            unselectedDecoration.gradient! as LinearGradient;
         expect(unselectedGradient.begin, Alignment.centerLeft);
         expect(unselectedGradient.end, Alignment.centerRight);
-        expect(
-          unselectedGradient.colors.first.a,
-          greaterThan(unselectedGradient.colors.last.a),
-        );
+        expect(unselectedGradient.colors, const [Colors.white, Colors.white]);
 
         await tester.tap(_stepButton('Tambah target'));
         await tester.pumpAndSettle();
@@ -201,9 +201,9 @@ void main() {
       final selectedMaleCard = tester.widget<AnimatedContainer>(
         find.byKey(const ValueKey('gender_option_male')),
       );
-      final maleGradient =
-          (selectedMaleCard.decoration! as BoxDecoration).gradient!
-              as LinearGradient;
+      final maleDecoration = selectedMaleCard.decoration! as BoxDecoration;
+      expect(maleDecoration.border, isNull);
+      final maleGradient = maleDecoration.gradient! as LinearGradient;
       expect(maleGradient.begin, Alignment.centerLeft);
       expect(maleGradient.end, Alignment.centerRight);
       expect(
@@ -218,24 +218,23 @@ void main() {
       final inactiveFemaleCard = tester.widget<AnimatedContainer>(
         find.byKey(const ValueKey('gender_option_female')),
       );
+      final inactiveFemaleDecoration =
+          inactiveFemaleCard.decoration! as BoxDecoration;
+      expect(inactiveFemaleDecoration.border, isNull);
       final inactiveFemaleGradient =
-          (inactiveFemaleCard.decoration! as BoxDecoration).gradient!
-              as LinearGradient;
+          inactiveFemaleDecoration.gradient! as LinearGradient;
       expect(inactiveFemaleGradient.begin, Alignment.centerLeft);
       expect(inactiveFemaleGradient.end, Alignment.centerRight);
-      expect(
-        inactiveFemaleGradient.colors.first.a,
-        greaterThan(inactiveFemaleGradient.colors.last.a),
-      );
+      expect(inactiveFemaleGradient.colors, const [Colors.white, Colors.white]);
 
       await tester.tap(find.text('Perempuan'));
       await tester.pumpAndSettle();
       final selectedFemaleCard = tester.widget<AnimatedContainer>(
         find.byKey(const ValueKey('gender_option_female')),
       );
-      final femaleGradient =
-          (selectedFemaleCard.decoration! as BoxDecoration).gradient!
-              as LinearGradient;
+      final femaleDecoration = selectedFemaleCard.decoration! as BoxDecoration;
+      expect(femaleDecoration.border, isNull);
+      final femaleGradient = femaleDecoration.gradient! as LinearGradient;
       expect(femaleGradient.begin, Alignment.centerLeft);
       expect(femaleGradient.end, Alignment.centerRight);
       expect(
@@ -290,6 +289,12 @@ void main() {
 
       expect(find.text('Siklus haid'), findsOneWidget);
       expect(find.byKey(const ValueKey('haid_setup_surface')), findsOneWidget);
+      final haidSurface = tester.widget<Container>(
+        find.byKey(const ValueKey('haid_setup_surface')),
+      );
+      final haidSurfaceDeco = haidSurface.decoration! as BoxDecoration;
+      expect(haidSurfaceDeco.border, isNull);
+      expect(haidSurfaceDeco.color, Colors.white);
       expect(find.byKey(const ValueKey('haid_last_start_row')), findsOneWidget);
       expect(find.text('Lama haid'), findsOneWidget);
       expect(find.text('Panjang siklus'), findsOneWidget);

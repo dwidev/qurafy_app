@@ -118,25 +118,14 @@ LinearGradient _activeRoseGradient(
   );
 }
 
-/// Gradasi netral kiri ke kanan (permukaan tegas di kiri, memudar halus ke
-/// kanan) dengan tint aksen opsional yang sangat lembut untuk keadaan nonaktif.
-LinearGradient _inactiveLeftFadeGradient(
-  BuildContext context, {
-  Color? tintColor,
-}) {
-  final colors = context.colors;
+/// Permukaan polos tanpa tint warna untuk keadaan nonaktif (putih solid di
+/// light mode, permukaan netral gelap di dark mode) yang tetap memakai
+/// `LinearGradient` dua warna kiri ke kanan agar transisi [AnimatedContainer]
+/// ke gradasi aktif selalu mulus tanpa flickering.
+LinearGradient _inactivePlainGradient(BuildContext context) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
-  final leftSurface = tintColor == null
-      ? colors.surface
-      : Color.alphaBlend(
-          tintColor.withValues(alpha: isDark ? 0.08 : 0.06),
-          colors.surface,
-        );
-
-  return _leftToRightFadeGradient(
-    leftColor: leftSurface.withValues(alpha: isDark ? 0.90 : 0.96),
-    rightColor: colors.surface.withValues(alpha: isDark ? 0.36 : 0.44),
-  );
+  final plain = isDark ? context.colors.surface : Colors.white;
+  return _leftToRightFadeGradient(leftColor: plain, rightColor: plain);
 }
 
 /// Overlay perkenalan profil setelah login: target bacaan harian, jenis
@@ -851,19 +840,13 @@ class _PresetPill extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: isSelected
                   ? _activeGreenGradient(context)
-                  : _inactiveLeftFadeGradient(context),
+                  : _inactivePlainGradient(context),
               borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-              border: Border.all(
-                color: isSelected
-                    ? colors.accent.withValues(alpha: isDark ? 0.38 : 0.30)
-                    : colors.edgeSoft,
-                width: 1.0,
-              ),
               boxShadow: [
                 BoxShadow(
                   color: isSelected
                       ? colors.accent.withValues(alpha: isDark ? 0.14 : 0.08)
-                      : Colors.transparent,
+                      : Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
                   blurRadius: 12.0,
                   offset: const Offset(0.0, 4.0),
                 ),
@@ -929,22 +912,18 @@ class _StepperButton extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: enabled
-            ? _inactiveLeftFadeGradient(context)
-            : _leftToRightFadeGradient(
-                leftColor: colors.edgeSoft.withValues(
-                  alpha: isDark ? 0.35 : 0.65,
+        color: enabled
+            ? (isDark ? colors.surface : Colors.white)
+            : colors.edgeSoft.withValues(alpha: isDark ? 0.45 : 0.70),
+        boxShadow: enabled
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.045),
+                  blurRadius: 10.0,
+                  offset: const Offset(0.0, 3.0),
                 ),
-                rightColor: colors.edgeSoft.withValues(
-                  alpha: isDark ? 0.20 : 0.35,
-                ),
-              ),
-        border: Border.all(
-          color: enabled
-              ? colors.edge.withValues(alpha: isDark ? 0.65 : 0.85)
-              : colors.edgeSoft,
-          width: 1.0,
-        ),
+              ]
+            : const [],
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -1070,12 +1049,7 @@ class _GenderOptionCard extends StatelessWidget {
       };
     }
 
-    final tint = switch (tone) {
-      _GenderTone.green => colors.accent,
-      _GenderTone.rose => isDark ? cyclePalette.accent : cyclePalette.fill,
-      _GenderTone.neutral => null,
-    };
-    return _inactiveLeftFadeGradient(context, tintColor: tint);
+    return _inactivePlainGradient(context);
   }
 
   LinearGradient _badgeGradient(
@@ -1102,38 +1076,10 @@ class _GenderOptionCard extends StatelessWidget {
       };
     }
 
-    final tint = switch (tone) {
-      _GenderTone.green => colors.accent,
-      _GenderTone.rose => isDark ? cyclePalette.accent : cyclePalette.fill,
-      _GenderTone.neutral => colors.muted,
-    };
     return _leftToRightFadeGradient(
-      leftColor: Color.alphaBlend(
-        tint.withValues(alpha: isDark ? 0.20 : 0.14),
-        colors.surface,
-      ),
-      rightColor: Color.alphaBlend(
-        tint.withValues(alpha: isDark ? 0.06 : 0.04),
-        colors.surface,
-      ),
+      leftColor: colors.edgeSoft,
+      rightColor: colors.edgeSoft,
     );
-  }
-
-  Color _borderColor(BuildContext context, _CycleAccentPalette cyclePalette) {
-    final colors = context.colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    if (!isSelected) return colors.edgeSoft;
-    return switch (tone) {
-      _GenderTone.green => colors.accent.withValues(
-        alpha: isDark ? 0.40 : 0.30,
-      ),
-      _GenderTone.rose =>
-        (isDark ? cyclePalette.accent : cyclePalette.fill).withValues(
-          alpha: isDark ? 0.42 : 0.30,
-        ),
-      _GenderTone.neutral => colors.ink.withValues(alpha: isDark ? 0.30 : 0.20),
-    };
   }
 
   Color _shadowColor(BuildContext context, _CycleAccentPalette cyclePalette) {
@@ -1141,7 +1087,7 @@ class _GenderOptionCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (!isSelected) {
-      return Colors.black.withValues(alpha: isDark ? 0.24 : 0.04);
+      return Colors.black.withValues(alpha: isDark ? 0.24 : 0.045);
     }
     return switch (tone) {
       _GenderTone.green => colors.accent.withValues(
@@ -1158,7 +1104,6 @@ class _GenderOptionCard extends StatelessWidget {
 
   Color _iconColor(BuildContext context, _CycleAccentPalette cyclePalette) {
     final colors = context.colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (isSelected) {
       return switch (tone) {
@@ -1167,11 +1112,7 @@ class _GenderOptionCard extends StatelessWidget {
         _GenderTone.neutral => colors.paper,
       };
     }
-    return switch (tone) {
-      _GenderTone.green => isDark ? colors.accent : colors.accentDeep,
-      _GenderTone.rose => isDark ? cyclePalette.accent : cyclePalette.fill,
-      _GenderTone.neutral => colors.muted,
-    };
+    return colors.muted;
   }
 
   @override
@@ -1205,10 +1146,6 @@ class _GenderOptionCard extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: _cardGradient(context, cyclePalette),
               borderRadius: BorderRadius.circular(18.0),
-              border: Border.all(
-                color: _borderColor(context, cyclePalette),
-                width: 1.0,
-              ),
               boxShadow: [
                 BoxShadow(
                   color: _shadowColor(context, cyclePalette),
@@ -1398,9 +1335,8 @@ class _HaidStep extends StatelessWidget {
         Container(
           key: const ValueKey('haid_setup_surface'),
           decoration: BoxDecoration(
-            color: colors.surface.withValues(alpha: isDark ? 0.84 : 0.94),
+            color: isDark ? colors.surface : Colors.white,
             borderRadius: BorderRadius.circular(20.0),
-            border: Border.all(color: colors.edgeSoft, width: 1.0),
             boxShadow: qfCardShadow(context),
           ),
           clipBehavior: Clip.antiAlias,
