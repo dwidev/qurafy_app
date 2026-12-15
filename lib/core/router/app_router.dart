@@ -54,6 +54,7 @@ import '../data/quran_data.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
 import '../../features/prayer_time/presentation/pages/adhan_settings_page.dart';
 import '../../features/qibla/presentation/pages/qibla_page.dart';
+import '../../features/haid/presentation/pages/haid_tracker_page.dart';
 import '../../features/settings/presentation/pages/reader_preferences_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/share_card/presentation/pages/share_card_page.dart';
@@ -155,6 +156,7 @@ class AppRouter {
   static const String physicalTimerPath = '/read/physical-timer';
   static const String readerPreferencesPath = '/settings/reader-preferences';
   static const String adhanSettingsPath = '/settings/adhan';
+  static const String haidTrackerPath = HaidTrackerPage.path;
 
   /// Alat bantu di halaman Pengaturan.
   static const String qiblaPath = '/settings/qibla';
@@ -293,6 +295,10 @@ class AppRouter {
       GoRoute(
         path: adhanSettingsPath,
         builder: (context, state) => const AdhanSettingsPage(),
+      ),
+      GoRoute(
+        path: haidTrackerPath,
+        builder: (context, state) => const HaidTrackerPage(),
       ),
       GoRoute(path: qiblaPath, builder: (context, state) => const QiblaPage()),
       GoRoute(

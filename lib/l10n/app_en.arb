@@ -5789,5 +5789,60 @@
   "reminderQuietEndInvalid": "Quiet hours end time is invalid.",
   "reminderQuietHoursSame": "Start and end times can't be the same.",
   "focusDndWillSilence": "Notifications will be silenced when the reading session begins.",
-  "focusDndSilenced": "Notifications are silenced during the reading session."
+  "focusDndSilenced": "Notifications are silenced during the reading session.",
+  "settingsHaidTracker": "Cycle tracker",
+  "haidTitle": "Cycle tracker",
+  "haidStatusActive": "On your cycle",
+  "haidStatusInactive": "Not on your cycle",
+  "haidStatusActiveBody": "Day {day}. Prayer reminders and reading goals are paused until you mark it finished.",
+  "@haidStatusActiveBody": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "haidStatusInactiveBody": "Mark when it starts so prayer reminders and your khatam plan adjust.",
+  "haidActionStart": "Mark cycle started",
+  "haidActionEnd": "Mark cycle finished",
+  "haidSectionCycle": "Cycle",
+  "haidNextPrediction": "Next estimate",
+  "haidPredictionAround": "around {date}",
+  "@haidPredictionAround": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "haidPredictionUnknown": "—",
+  "haidAverageCycle": "Average cycle",
+  "haidDaysCount": "{count} days",
+  "@haidDaysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "haidSectionHistory": "History",
+  "haidHistoryRange": "{start} – {end}",
+  "@haidHistoryRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "haidSectionSettings": "Settings",
+  "haidReminderTitle": "Remind me next cycle",
+  "haidReminderSubtitle": "Notification without the word haid",
+  "haidQuranNoticeTitle": "Notice while reading the Quran",
+  "haidQuranNoticeSubtitle": "Once, and can be turned off",
+  "haidPrivacyNote": "Cycle data stays on this device only and is not sent to the server. You can delete it any time.",
+  "haidBannerTitle": "Prayer reminders are paused",
+  "haidBannerSubtitle": "Tap to view"
 }

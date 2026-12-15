@@ -361,6 +361,13 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                               context.push(AppRouter.adhanSettingsPath);
                             },
                           ),
+                          SettingsItem(
+                            icon: LucideIcons.moon,
+                            title: l10n.settingsHaidTracker,
+                            onTap: () {
+                              context.push(AppRouter.haidTrackerPath);
+                            },
+                          ),
                         ],
                       ),
                       const SizedBox(height: QurafySpacing.space4 + 4),

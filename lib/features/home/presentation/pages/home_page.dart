@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/design_system/habit_icon.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
+import '../../../haid/presentation/widgets/haid_home_banner.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/localization/locale_cubit.dart';
@@ -325,6 +326,7 @@ class _HomePageViewState extends State<_HomePageView>
                   hasPlan: showsPlanSection,
                   hasGroup: showsGroupSection,
                   emptyState: emptyState,
+                  haidBanner: const HaidHomeBanner(),
                   shortcutSection: DashboardShortcutCards(
                     date: now,
                     habits: _habitPreview(

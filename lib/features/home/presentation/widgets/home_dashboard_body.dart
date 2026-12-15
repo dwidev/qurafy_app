@@ -19,6 +19,10 @@ class HomeDashboardBody extends StatelessWidget {
   final Widget? statsSection;
   final Widget? inspiration;
 
+  /// Baris status haid (hanya tampil saat sedang haid). Tidak menempati ruang
+  /// saat kosong, jadi boleh selalu diisi.
+  final Widget? haidBanner;
+
   const HomeDashboardBody({
     super.key,
     required this.hasPlan,
@@ -31,6 +35,7 @@ class HomeDashboardBody extends StatelessWidget {
     this.groupCard,
     this.statsSection,
     this.inspiration,
+    this.haidBanner,
   });
 
   @override
@@ -55,6 +60,10 @@ class HomeDashboardBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Status haid diletakkan paling atas: satu-satunya hal di beranda
+          // yang mengubah apa yang ditagih hari ini.
+          ?haidBanner,
+
           // Menu pintasan duduk paling atas: satu kartu per tujuan.
           if (menuSection != null) ...[menuSection!],
 
