@@ -113,7 +113,26 @@
   "onboardingProfileCycleDecrease": "Kurangi panjang siklus",
   "onboardingProfileCycleIncrease": "Tambah panjang siklus",
   "onboardingProfileHaidLastStart": "Haid terakhir mulai",
-  "onboardingProfileHaidNote": "Data ini disimpan di perangkat ini saja, tidak dikirim ke server. Bisa diubah kapan saja di Pengaturan.",
+  "onboardingProfileHaidNote": "Bisa diubah kapan saja di Pengaturan.",
+  "onboardingProfileMinuteShort": "{minutes} mnt",
+  "@onboardingProfileMinuteShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingProfileStepProgress": "Langkah {current} dari {total}",
+  "@onboardingProfileStepProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "onboardingProfileDays": "{count} hari",
   "@onboardingProfileDays": {
     "placeholders": {

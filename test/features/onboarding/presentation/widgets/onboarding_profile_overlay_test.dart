@@ -4,58 +4,106 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/onboarding/presentation/widgets/onboarding_profile_overlay.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
-Widget _buildTestApp() {
+Widget _buildTestApp({
+  Locale locale = const Locale('id'),
+  ThemeData? theme,
+  double textScale = 1.0,
+  Widget? home,
+}) {
   return MaterialApp(
-    locale: const Locale('id'),
+    locale: locale,
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
-    theme: QurafyTheme.dark,
-    home: const Scaffold(body: OnboardingProfileOverlay()),
+    theme: theme ?? QurafyTheme.light,
+    builder: (context, child) {
+      final mediaQuery = MediaQuery.of(context);
+      return MediaQuery(
+        data: mediaQuery.copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child ?? const SizedBox.shrink(),
+      );
+    },
+    home: home ?? const Scaffold(body: OnboardingProfileOverlay()),
   );
 }
 
-/// Tombol stepper dikenali dari kuncinya (diturunkan dari label aksesibilitas),
-/// bukan dari ikon, supaya test tidak bergantung pada nama konstanta ikon.
+/// Menemukan tombol stepper berdasarkan kunci tooltip aksesibilitasnya.
 Finder _stepButton(String label) => find.byKey(ValueKey(label));
 
 /// Membuka langkah jenis kelamin dari langkah pertama.
-Future<void> _openGenderStep(WidgetTester tester) async {
-  await tester.pumpWidget(_buildTestApp());
+Future<void> _openGenderStep(
+  WidgetTester tester, {
+  Locale locale = const Locale('id'),
+  ThemeData? theme,
+  double textScale = 1.0,
+}) async {
+  await tester.pumpWidget(
+    _buildTestApp(locale: locale, theme: theme, textScale: textScale),
+  );
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Lanjut'));
+  final nextLabel = locale.languageCode == 'en' ? 'Next' : 'Lanjut';
+  await tester.tap(find.text(nextLabel));
+  await tester.pumpAndSettle();
+}
+
+/// Membuka langkah siklus haid setelah memilih opsi perempuan.
+Future<void> _openHaidStep(
+  WidgetTester tester, {
+  Locale locale = const Locale('id'),
+  ThemeData? theme,
+  double textScale = 1.0,
+}) async {
+  await _openGenderStep(
+    tester,
+    locale: locale,
+    theme: theme,
+    textScale: textScale,
+  );
+  final femaleLabel = locale.languageCode == 'en' ? 'Female' : 'Perempuan';
+  final nextLabel = locale.languageCode == 'en' ? 'Next' : 'Lanjut';
+  await tester.tap(find.text(femaleLabel));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(nextLabel));
   await tester.pumpAndSettle();
 }
 
 void main() {
   group('OnboardingProfileOverlay', () {
-    testWidgets('opens on the target step with 20 minutes', (tester) async {
+    testWidgets('opens on the target step with 20 minutes and quick presets', (
+      tester,
+    ) async {
       await tester.pumpWidget(_buildTestApp());
       await tester.pumpAndSettle();
 
       expect(find.text('Target bacaan harian'), findsOneWidget);
       expect(find.text('20'), findsOneWidget);
       expect(find.text('menit per hari'), findsOneWidget);
+      expect(find.text('10 mnt'), findsOneWidget);
+      expect(find.text('30 mnt'), findsOneWidget);
+      expect(find.text('45 mnt'), findsOneWidget);
 
-      // Langkah jenis kelamin belum dirender sebelum Lanjut ditekan.
       expect(find.text('Laki-laki'), findsNothing);
-      // Di langkah pertama tidak ada tombol kembali.
       expect(find.text('Kembali'), findsNothing);
     });
 
-    testWidgets('stepper moves by five minutes in both directions', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_buildTestApp());
-      await tester.pumpAndSettle();
+    testWidgets(
+      'stepper moves by five minutes and quick presets update value',
+      (tester) async {
+        await tester.pumpWidget(_buildTestApp());
+        await tester.pumpAndSettle();
 
-      await tester.tap(_stepButton('Tambah target'));
-      await tester.pumpAndSettle();
-      expect(find.text('25'), findsOneWidget);
+        await tester.tap(_stepButton('Tambah target'));
+        await tester.pumpAndSettle();
+        expect(find.text('25'), findsOneWidget);
 
-      await tester.tap(_stepButton('Kurangi target'));
-      await tester.pumpAndSettle();
-      expect(find.text('20'), findsOneWidget);
-    });
+        await tester.tap(_stepButton('Kurangi target'));
+        await tester.pumpAndSettle();
+        expect(find.text('20'), findsOneWidget);
+
+        await tester.tap(find.text('45 mnt'));
+        await tester.pumpAndSettle();
+        expect(find.text('45'), findsOneWidget);
+      },
+    );
 
     testWidgets('stepper stops at the 5 minute bound', (tester) async {
       await tester.pumpWidget(_buildTestApp());
@@ -92,23 +140,32 @@ void main() {
       expect(find.text('Panduan standar, bisa diubah nanti'), findsOneWidget);
     });
 
-    testWidgets('Kembali returns to the target step and keeps its value', (
+    testWidgets('Kembali returns to previous steps and keeps chosen values', (
       tester,
     ) async {
       await tester.pumpWidget(_buildTestApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(_stepButton('Tambah target'));
+      await tester.tap(find.text('30 mnt'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lanjut'));
       await tester.pumpAndSettle();
 
+      await tester.tap(find.text('Perempuan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lanjut'));
+      await tester.pumpAndSettle();
+      expect(find.text('Siklus haid'), findsOneWidget);
+
       await tester.tap(find.text('Kembali'));
       await tester.pumpAndSettle();
+      expect(find.text('Jenis kelamin'), findsOneWidget);
+      expect(find.text('Lanjut'), findsOneWidget);
 
+      await tester.tap(find.text('Kembali'));
+      await tester.pumpAndSettle();
       expect(find.text('Target bacaan harian'), findsOneWidget);
-      // Nilai yang sudah diatur tidak hilang saat mundur.
-      expect(find.text('25'), findsOneWidget);
+      expect(find.text('30'), findsOneWidget);
     });
 
     testWidgets('choosing female adds the cycle step before finishing', (
@@ -118,7 +175,6 @@ void main() {
 
       await tester.tap(find.text('Perempuan'));
       await tester.pumpAndSettle();
-      // Memilih tidak langsung lanjut: tombol masih Lanjut.
       expect(find.text('Lanjut'), findsOneWidget);
 
       await tester.tap(find.text('Lanjut'));
@@ -128,7 +184,10 @@ void main() {
       expect(find.text('Lama haid'), findsOneWidget);
       expect(find.text('Panjang siklus'), findsOneWidget);
       expect(find.text('Haid terakhir mulai'), findsOneWidget);
-      // Langkah terakhir memakai tombol Mulai.
+      expect(
+        find.text('Bisa diubah kapan saja di Pengaturan.'),
+        findsOneWidget,
+      );
       expect(find.text('Mulai'), findsOneWidget);
     });
 
@@ -140,7 +199,6 @@ void main() {
       await tester.tap(find.text('Laki-laki'));
       await tester.pumpAndSettle();
 
-      // Tanpa langkah siklus, tombol sudah Mulai dan menutup overlay.
       await tester.tap(find.text('Mulai'));
       await tester.pumpAndSettle();
 
@@ -149,11 +207,7 @@ void main() {
     });
 
     testWidgets('cycle step steppers stay inside their bounds', (tester) async {
-      await _openGenderStep(tester);
-      await tester.tap(find.text('Perempuan'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Lanjut'));
-      await tester.pumpAndSettle();
+      await _openHaidStep(tester);
 
       expect(find.text('6 hari'), findsOneWidget);
       await tester.tap(_stepButton('Tambah lama haid'));
@@ -164,12 +218,154 @@ void main() {
         await tester.tap(_stepButton('Kurangi lama haid'));
         await tester.pumpAndSettle();
       }
-      // 7 -> 3, lalu tombol turun mati di batas bawah.
       expect(find.text('3 hari'), findsOneWidget);
       expect(
         tester.widget<IconButton>(_stepButton('Kurangi lama haid')).onPressed,
         isNull,
       );
+
+      expect(find.text('28 hari'), findsOneWidget);
+      await tester.tap(_stepButton('Tambah panjang siklus'));
+      await tester.pumpAndSettle();
+      expect(find.text('29 hari'), findsOneWidget);
+      await tester.tap(_stepButton('Kurangi panjang siklus'));
+      await tester.pumpAndSettle();
+      expect(find.text('28 hari'), findsOneWidget);
+    });
+
+    testWidgets('show presents a frosted blur overlay and Lewati closes it', (
+      tester,
+    ) async {
+      var overlayCompleted = false;
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          theme: QurafyTheme.light,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Center(
+                child: ElevatedButton(
+                  onPressed: () async {
+                    await OnboardingProfileOverlay.show(context);
+                    overlayCompleted = true;
+                  },
+                  child: const Text('Buka'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Buka'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      expect(find.text('Target bacaan harian'), findsOneWidget);
+
+      await tester.tap(find.text('Lewati'));
+      await tester.pumpAndSettle();
+
+      expect(overlayCompleted, isTrue);
+      expect(find.text('Target bacaan harian'), findsNothing);
+    });
+
+    testWidgets('show presents a frosted blur overlay in dark mode too', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _buildTestApp(
+          theme: QurafyTheme.dark,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Center(
+                child: ElevatedButton(
+                  onPressed: () => OnboardingProfileOverlay.show(context),
+                  child: const Text('Buka'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Buka'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      expect(find.text('Target bacaan harian'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('renders all steps cleanly in dark mode', (tester) async {
+      await _openHaidStep(tester, theme: QurafyTheme.dark);
+
+      expect(find.text('Siklus haid'), findsOneWidget);
+      expect(find.text('6 hari'), findsOneWidget);
+      expect(find.text('28 hari'), findsOneWidget);
+      expect(find.text('Mulai'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('renders localized copy across all steps in English', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_buildTestApp(locale: const Locale('en')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Daily reading target'), findsOneWidget);
+      expect(find.text('minutes a day'), findsOneWidget);
+      expect(find.text('30 min'), findsOneWidget);
+      expect(find.text('Skip'), findsOneWidget);
+      expect(find.text('Next'), findsOneWidget);
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gender'), findsOneWidget);
+      expect(find.text('Back'), findsOneWidget);
+      expect(find.text('Female'), findsOneWidget);
+
+      await tester.tap(find.text('Female'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cycle tracking'), findsOneWidget);
+      expect(find.text('Cycle days'), findsOneWidget);
+      expect(find.text('Cycle length'), findsOneWidget);
+      expect(find.text('Last cycle started'), findsOneWidget);
+      expect(find.text('Changeable any time in Settings.'), findsOneWidget);
+      expect(find.text('Get started'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('fits cleanly on 320dp viewport at 1.3x text scale', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320.0, 568.0);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_buildTestApp(textScale: 1.3));
+      await tester.pumpAndSettle();
+      expect(find.text('Target bacaan harian'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Lanjut'));
+      await tester.pumpAndSettle();
+      expect(find.text('Jenis kelamin'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.ensureVisible(find.text('Perempuan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Perempuan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lanjut'));
+      await tester.pumpAndSettle();
+      expect(find.text('Siklus haid'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

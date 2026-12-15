@@ -113,7 +113,26 @@
   "onboardingProfileCycleDecrease": "Shorter cycle",
   "onboardingProfileCycleIncrease": "Longer cycle",
   "onboardingProfileHaidLastStart": "Last cycle started",
-  "onboardingProfileHaidNote": "This stays on this device only and is not sent to the server. Changeable any time in Settings.",
+  "onboardingProfileHaidNote": "Changeable any time in Settings.",
+  "onboardingProfileMinuteShort": "{minutes} min",
+  "@onboardingProfileMinuteShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingProfileStepProgress": "Step {current} of {total}",
+  "@onboardingProfileStepProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "onboardingProfileDays": "{count} days",
   "@onboardingProfileDays": {
     "placeholders": {
