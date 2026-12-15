@@ -86,10 +86,17 @@ void main() {
     });
 
     testWidgets(
-      'stepper moves by five minutes and quick presets update value',
+      'stepper moves by five minutes and quick presets use green gradient',
       (tester) async {
         await tester.pumpWidget(_buildTestApp());
         await tester.pumpAndSettle();
+
+        final initialSelected = tester.widget<AnimatedContainer>(
+          find.byKey(const ValueKey('target_preset_20')),
+        );
+        final initialDecoration = initialSelected.decoration! as BoxDecoration;
+        expect(initialDecoration.color, isNull);
+        expect(initialDecoration.gradient, isA<LinearGradient>());
 
         await tester.tap(_stepButton('Tambah target'));
         await tester.pumpAndSettle();
@@ -102,6 +109,16 @@ void main() {
         await tester.tap(find.text('45 mnt'));
         await tester.pumpAndSettle();
         expect(find.text('45'), findsOneWidget);
+
+        final pickedPreset = tester.widget<AnimatedContainer>(
+          find.byKey(const ValueKey('target_preset_45')),
+        );
+        final pickedDecoration = pickedPreset.decoration! as BoxDecoration;
+        final pickedGradient = pickedDecoration.gradient! as LinearGradient;
+        expect(
+          pickedGradient.colors.first.g,
+          greaterThan(pickedGradient.colors.first.r),
+        );
       },
     );
 
@@ -138,6 +155,18 @@ void main() {
       );
       expect(find.text('Lebih suka tidak menjawab'), findsOneWidget);
       expect(find.text('Panduan standar, bisa diubah nanti'), findsOneWidget);
+
+      await tester.tap(find.text('Laki-laki'));
+      await tester.pumpAndSettle();
+      final selectedGenderCard = tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('gender_option_male')),
+      );
+      final genderDecoration = selectedGenderCard.decoration! as BoxDecoration;
+      final genderGradient = genderDecoration.gradient! as LinearGradient;
+      expect(
+        genderGradient.colors.first.g,
+        greaterThan(genderGradient.colors.first.r),
+      );
     });
 
     testWidgets('Kembali returns to previous steps and keeps chosen values', (
@@ -181,6 +210,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Siklus haid'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('haid_last_start_card')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('haid_cycle_rhythm_card')),
+        findsOneWidget,
+      );
       expect(find.text('Lama haid'), findsOneWidget);
       expect(find.text('Panjang siklus'), findsOneWidget);
       expect(find.text('Haid terakhir mulai'), findsOneWidget);
@@ -189,6 +226,12 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Mulai'), findsOneWidget);
+
+      final lastStartCard = tester.widget<Container>(
+        find.byKey(const ValueKey('haid_last_start_card')),
+      );
+      final lastStartDecoration = lastStartCard.decoration! as BoxDecoration;
+      expect(lastStartDecoration.gradient, isA<LinearGradient>());
     });
 
     testWidgets('choosing a non-female option finishes in two steps', (
