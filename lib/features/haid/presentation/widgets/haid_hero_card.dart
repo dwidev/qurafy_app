@@ -3,21 +3,20 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
-import 'package:qurafy_app/core/widgets/cards/qf_plan_surface.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 import '../../domain/haid_preview_store.dart';
 import 'haid_date_formatter.dart';
+import 'haid_palette.dart';
 
-/// Kartu fokal utama halaman tracker haid.
+/// Kartu fokal utama halaman tracker haid bernuansa feminin lembut.
 ///
-/// Membedakan dua fase secara visual dalam sekejap tanpa warna mencolok:
-/// - Fase suci memakai permukaan terang [QfSurfaceCard] dengan pita siklus
-///   linear 28 hari dan hitung mundur perkiraan berikutnya.
-/// - Fase sedang haid beralih ke permukaan gelap tenang [QfPlanSurface]
-///   sebagai satu-satunya massa gelap di layar, menampilkan hari aktif,
-///   status jeda ibadah, dan tombol penyelesaian berkontras tinggi.
+/// Membedakan dua fase secara visual dalam sekejap:
+/// - Fase suci memakai permukaan terang bergradasi blush lembut dengan pita
+///   siklus linear bernuansa rose-merah dan CTA rose-crimson elegan.
+/// - Fase sedang haid beralih ke permukaan deep berry hangat yang tenang,
+///   menampilkan hari aktif, status jeda ibadah, dan tombol penyelesaian
+///   berkontras bersih.
 class HaidHeroCard extends StatelessWidget {
   final HaidPreviewStore store;
   final VoidCallback onPrimaryAction;
@@ -54,7 +53,8 @@ class HaidHeroCard extends StatelessWidget {
   }
 }
 
-/// Tampilan fokal saat pengguna tidak sedang haid (fase suci).
+/// Tampilan fokal saat pengguna tidak sedang haid (fase suci) dengan nuansa
+/// blush lembut dan CTA rose-crimson.
 class _InactiveCycleHero extends StatelessWidget {
   final HaidPreviewStore store;
   final VoidCallback onStart;
@@ -88,11 +88,18 @@ class _InactiveCycleHero extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
+    final palette = HaidPalette.of(context);
     final totalDays = store.averageCycleDays.clamp(14, 45);
     final currentDay = store.currentCycleDay.clamp(1, totalDays);
 
     return QfSurfaceCard(
       radius: 24.0,
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [palette.heroBlushStart, palette.heroBlushEnd],
+      ),
+      border: Border.all(color: palette.heroBlushBorder, width: 1.0),
       padding: const EdgeInsets.all(QurafySpacing.space6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -107,11 +114,12 @@ class _InactiveCycleHero extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 7.0,
-                    height: 7.0,
+                    width: 8.0,
+                    height: 8.0,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: colors.muted, width: 1.5),
+                      color: palette.predictedTint,
+                      border: Border.all(color: palette.periodRed, width: 1.5),
                     ),
                   ),
                   const SizedBox(width: QurafySpacing.space2),
@@ -119,7 +127,7 @@ class _InactiveCycleHero extends StatelessWidget {
                     child: Text(
                       l10n.haidStatusInactive,
                       style: typography.label.copyWith(
-                        color: colors.muted,
+                        color: palette.roseMuted,
                         fontSize: 13.0,
                         fontWeight: FontWeight.w500,
                       ),
@@ -129,17 +137,18 @@ class _InactiveCycleHero extends StatelessWidget {
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 10.0,
+                  horizontal: 11.0,
                   vertical: 5.0,
                 ),
                 decoration: BoxDecoration(
-                  color: colors.edgeSoft,
+                  color: palette.roseSoft,
                   borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+                  border: Border.all(color: palette.roseBorder, width: 1.0),
                 ),
                 child: Text(
                   l10n.haidCycleDay(currentDay, totalDays),
                   style: typography.caption.copyWith(
-                    color: colors.ink,
+                    color: palette.roseInk,
                     fontSize: 12.0,
                     fontWeight: FontWeight.w600,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -164,7 +173,7 @@ class _InactiveCycleHero extends StatelessWidget {
           Text(
             _subtitle(context),
             style: typography.body.copyWith(
-              color: colors.muted,
+              color: palette.roseMuted,
               fontSize: 14.0,
               height: 1.45,
             ),
@@ -176,9 +185,9 @@ class _InactiveCycleHero extends StatelessWidget {
             periodDays: store.lastPeriodDays,
           ),
           const SizedBox(height: QurafySpacing.space6),
-          _MonochromeHeroButton(
+          _RoseHeroButton(
             label: l10n.haidActionStart,
-            onDarkSurface: false,
+            onActiveSurface: false,
             onPressed: onStart,
           ),
         ],
@@ -187,7 +196,8 @@ class _InactiveCycleHero extends StatelessWidget {
   }
 }
 
-/// Tampilan fokal saat pengguna sedang haid (mode jeda ibadah aktif).
+/// Tampilan fokal saat pengguna sedang haid dengan permukaan deep berry
+/// hangat, penanda jeda ibadah, dan tombol selesai berkontras lembut.
 class _ActiveCycleHero extends StatelessWidget {
   final HaidPreviewStore store;
   final VoidCallback onEnd;
@@ -198,15 +208,29 @@ class _ActiveCycleHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final typography = context.typography;
+    final palette = HaidPalette.of(context);
     final activeDay = store.activeDay < 1 ? 1 : store.activeDay;
     final typicalDays = store.averagePeriodDays.clamp(3, 14);
     final progress = (activeDay / typicalDays).clamp(0.12, 1.0);
-    const primaryInk = Color(0xFFFAFAFA);
-    final secondaryInk = Colors.white.withValues(alpha: 0.76);
-    final chipSurface = Colors.white.withValues(alpha: 0.12);
 
-    return QfPlanSurface(
-      radius: 24.0,
+    return Container(
+      key: const ValueKey('haid_active_berry_surface'),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24.0),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [palette.activeSurfaceStart, palette.activeSurfaceEnd],
+        ),
+        border: Border.all(color: palette.activeSurfaceBorder, width: 1.0),
+        boxShadow: [
+          BoxShadow(
+            color: palette.activeSurfaceEnd.withValues(alpha: 0.24),
+            blurRadius: 22.0,
+            offset: const Offset(0.0, 8.0),
+          ),
+        ],
+      ),
       padding: const EdgeInsets.all(QurafySpacing.space6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -221,10 +245,10 @@ class _ActiveCycleHero extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 7.0,
-                    height: 7.0,
-                    decoration: const BoxDecoration(
-                      color: primaryInk,
+                    width: 8.0,
+                    height: 8.0,
+                    decoration: BoxDecoration(
+                      color: palette.activeOnSurface,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -233,7 +257,7 @@ class _ActiveCycleHero extends StatelessWidget {
                     child: Text(
                       l10n.haidStatusActive,
                       style: typography.label.copyWith(
-                        color: secondaryInk,
+                        color: palette.activeOnSurfaceMuted,
                         fontSize: 13.0,
                         fontWeight: FontWeight.w500,
                       ),
@@ -243,17 +267,21 @@ class _ActiveCycleHero extends StatelessWidget {
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 10.0,
+                  horizontal: 11.0,
                   vertical: 5.0,
                 ),
                 decoration: BoxDecoration(
-                  color: chipSurface,
+                  color: palette.activeChipBg,
                   borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+                  border: Border.all(
+                    color: palette.activeChipBorder,
+                    width: 1.0,
+                  ),
                 ),
                 child: Text(
                   l10n.haidDialPausedTag,
                   style: typography.caption.copyWith(
-                    color: primaryInk,
+                    color: palette.activeOnSurface,
                     fontSize: 12.0,
                     fontWeight: FontWeight.w600,
                   ),
@@ -265,7 +293,7 @@ class _ActiveCycleHero extends StatelessWidget {
           Text(
             l10n.haidCycleDayActive(activeDay),
             style: typography.heading.copyWith(
-              color: primaryInk,
+              color: palette.activeOnSurface,
               fontSize: 34.0,
               fontWeight: FontWeight.w600,
               height: 1.1,
@@ -277,7 +305,7 @@ class _ActiveCycleHero extends StatelessWidget {
           Text(
             l10n.haidPromptBody,
             style: typography.body.copyWith(
-              color: secondaryInk,
+              color: palette.activeOnSurfaceMuted,
               fontSize: 14.0,
               height: 1.45,
             ),
@@ -290,13 +318,13 @@ class _ActiveCycleHero extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ColoredBox(color: Colors.white.withValues(alpha: 0.14)),
+                  ColoredBox(color: Colors.white.withValues(alpha: 0.18)),
                   FractionallySizedBox(
                     alignment: Alignment.centerLeft,
                     widthFactor: progress,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: primaryInk,
+                        color: palette.activeOnSurface,
                         borderRadius: BorderRadius.circular(
                           QurafySpacing.radiusPill,
                         ),
@@ -313,7 +341,7 @@ class _ActiveCycleHero extends StatelessWidget {
             child: Text(
               l10n.haidActiveTypicalDuration(typicalDays),
               style: typography.caption.copyWith(
-                color: secondaryInk,
+                color: palette.activeOnSurfaceMuted,
                 fontSize: 12.0,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -336,9 +364,9 @@ class _ActiveCycleHero extends StatelessWidget {
             ],
           ),
           const SizedBox(height: QurafySpacing.space6),
-          _MonochromeHeroButton(
+          _RoseHeroButton(
             label: l10n.haidActionEnd,
-            onDarkSurface: true,
+            onActiveSurface: true,
             onPressed: onEnd,
           ),
         ],
@@ -347,7 +375,7 @@ class _ActiveCycleHero extends StatelessWidget {
   }
 }
 
-/// Penanda ringkas perlindungan jeda ibadah di dalam kartu aktif.
+/// Penanda ringkas perlindungan jeda ibadah di dalam kartu fase aktif.
 class _PauseDetailTag extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -357,25 +385,25 @@ class _PauseDetailTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final typography = context.typography;
-    final foreground = Colors.white.withValues(alpha: 0.86);
+    final palette = HaidPalette.of(context);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: palette.activeChipBg,
         borderRadius: BorderRadius.circular(10.0),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+        border: Border.all(color: palette.activeChipBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13.0, color: foreground),
+          Icon(icon, size: 13.0, color: palette.activeOnSurface),
           const SizedBox(width: 6.0),
           Flexible(
             child: Text(
               label,
               style: typography.caption.copyWith(
-                color: foreground,
+                color: palette.activeOnSurface,
                 fontSize: 12.0,
                 fontWeight: FontWeight.w500,
               ),
@@ -387,8 +415,8 @@ class _PauseDetailTag extends StatelessWidget {
   }
 }
 
-/// Pita linear siklus horizontal yang memetakan hari haid terakhir, hari bersih
-/// yang telah dilalui, dan penanda posisi hari ini secara proporsional.
+/// Pita linear siklus horizontal bernuansa rose-merah yang memetakan hari haid
+/// terakhir, hari bersih yang telah dilalui, serta titik posisi hari ini.
 class _CyclePhaseRibbon extends StatelessWidget {
   final int totalDays;
   final int currentDay;
@@ -403,8 +431,8 @@ class _CyclePhaseRibbon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final colors = context.colors;
     final typography = context.typography;
+    final palette = HaidPalette.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -416,11 +444,11 @@ class _CyclePhaseRibbon extends StatelessWidget {
               totalDays: totalDays,
               currentDay: currentDay,
               periodDays: periodDays,
-              trackColor: colors.edgeSoft,
-              elapsedColor: colors.edge,
-              periodColor: colors.body.withValues(alpha: 0.72),
-              nodeColor: colors.ink,
-              nodeRingColor: colors.surface,
+              trackColor: palette.roseTrack,
+              elapsedColor: palette.predictedBorder.withValues(alpha: 0.35),
+              periodColor: palette.periodRed,
+              nodeColor: palette.ctaEnd,
+              nodeRingColor: palette.heroBlushEnd,
             ),
           ),
         ),
@@ -432,7 +460,7 @@ class _CyclePhaseRibbon extends StatelessWidget {
               child: Text(
                 l10n.haidPhaseRibbonStart,
                 style: typography.caption.copyWith(
-                  color: colors.muted,
+                  color: palette.roseMuted,
                   fontSize: 12.0,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
@@ -444,7 +472,7 @@ class _CyclePhaseRibbon extends StatelessWidget {
                 l10n.haidPhaseRibbonEnd(totalDays),
                 textAlign: TextAlign.end,
                 style: typography.caption.copyWith(
-                  color: colors.muted,
+                  color: palette.roseMuted,
                   fontSize: 12.0,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
@@ -540,38 +568,50 @@ class _CycleRibbonPainter extends CustomPainter {
   }
 }
 
-/// Tombol aksi utama monokrom yang menjaga kontras tinggi di tema terang,
-/// tema gelap, maupun di atas permukaan gelap [QfPlanSurface].
-class _MonochromeHeroButton extends StatelessWidget {
+/// Tombol aksi utama bernuansa rose-crimson (fase suci) atau blush-ivory
+/// berkontras tinggi di atas permukaan deep berry (fase aktif).
+class _RoseHeroButton extends StatelessWidget {
   final String label;
-  final bool onDarkSurface;
+  final bool onActiveSurface;
   final VoidCallback onPressed;
 
-  const _MonochromeHeroButton({
+  const _RoseHeroButton({
     required this.label,
-    required this.onDarkSurface,
+    required this.onActiveSurface,
     required this.onPressed,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final typography = context.typography;
-    final isDarkTheme = context.theme.brightness == Brightness.dark;
-    final useLightFill = onDarkSurface || isDarkTheme;
+    final palette = HaidPalette.of(context);
     final radius = BorderRadius.circular(14.0);
-    final foreground = useLightFill ? const Color(0xFF0A0A0A) : Colors.white;
+    final foreground = onActiveSurface
+        ? palette.activeButtonFg
+        : palette.ctaForeground;
 
     return Semantics(
       button: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: useLightFill ? const Color(0xFFFAFAFA) : null,
-          gradient: useLightFill ? null : kQfDarkGradient,
-          borderRadius: radius,
-          border: useLightFill
+          color: onActiveSurface ? palette.activeButtonBg : null,
+          gradient: onActiveSurface
               ? null
-              : Border.all(color: colors.planSurfaceBorder, width: 1.0),
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [palette.ctaStart, palette.ctaEnd],
+                ),
+          borderRadius: radius,
+          boxShadow: onActiveSurface
+              ? null
+              : [
+                  BoxShadow(
+                    color: palette.ctaEnd.withValues(alpha: 0.22),
+                    blurRadius: 14.0,
+                    offset: const Offset(0.0, 5.0),
+                  ),
+                ],
         ),
         child: Material(
           color: Colors.transparent,

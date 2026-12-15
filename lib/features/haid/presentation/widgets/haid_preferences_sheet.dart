@@ -6,9 +6,10 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 import '../../domain/haid_preview_store.dart';
+import 'haid_palette.dart';
 
 /// Membuka bottom sheet preferensi notifikasi dan pemberitahuan bacaan siklus
-/// dalam tampilan monokrom penuh tanpa aksen hijau.
+/// dengan aksen blush lembut serta sakelar aktif hijau sesuai brand Qurafy.
 Future<void> showHaidPreferencesSheet(BuildContext context) {
   final colors = context.colors;
   return showModalBottomSheet<void>(
@@ -48,9 +49,11 @@ class HaidPreferencesEntryCard extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
+    final palette = HaidPalette.of(context);
 
     return QfSurfaceCard(
       radius: 18.0,
+      border: Border.all(color: palette.roseBorder, width: 1.0),
       onTap: onTap,
       padding: const EdgeInsets.symmetric(
         horizontal: QurafySpacing.space4,
@@ -61,16 +64,16 @@ class HaidPreferencesEntryCard extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 36.0,
-              height: 36.0,
+              width: 38.0,
+              height: 38.0,
               decoration: BoxDecoration(
-                color: colors.edgeSoft,
-                borderRadius: BorderRadius.circular(10.0),
+                color: palette.roseSoft,
+                borderRadius: BorderRadius.circular(12.0),
               ),
               child: Icon(
                 LucideIcons.slidersHorizontal,
                 size: 16.0,
-                color: colors.ink,
+                color: palette.roseInk,
               ),
             ),
             const SizedBox(width: QurafySpacing.space3),
@@ -91,7 +94,7 @@ class HaidPreferencesEntryCard extends StatelessWidget {
                   Text(
                     _summaryText(context),
                     style: typography.caption.copyWith(
-                      color: colors.muted,
+                      color: palette.roseMuted,
                       fontSize: 12.0,
                       height: 1.35,
                     ),
@@ -103,13 +106,17 @@ class HaidPreferencesEntryCard extends StatelessWidget {
             Text(
               l10n.haidPreferencesAction,
               style: typography.label.copyWith(
-                color: colors.muted,
+                color: palette.roseMuted,
                 fontSize: 13.0,
                 fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(width: QurafySpacing.space1),
-            Icon(LucideIcons.chevronRight, size: 16.0, color: colors.muted),
+            Icon(
+              LucideIcons.chevronRight,
+              size: 16.0,
+              color: palette.roseMuted,
+            ),
           ],
         ),
       ),
@@ -117,8 +124,9 @@ class HaidPreferencesEntryCard extends StatelessWidget {
   }
 }
 
-/// Sheet preferensi siklus: sakelar monokrom tanpa aksen hijau untuk pengingat
-/// siklus dan pemberitahuan bacaan, dilengkapi jaminan privasi lokal.
+/// Sheet preferensi siklus dengan sakelar aktif hijau (`colors.accent`) untuk
+/// pengingat siklus dan pemberitahuan bacaan, dilengkapi catatan sinkronisasi
+/// akun yang aman dan privat.
 class HaidPreferencesSheet extends StatelessWidget {
   const HaidPreferencesSheet({super.key});
 
@@ -127,6 +135,7 @@ class HaidPreferencesSheet extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
+    final palette = HaidPalette.of(context);
     final store = HaidPreviewStore.instance;
 
     return SafeArea(
@@ -150,7 +159,7 @@ class HaidPreferencesSheet extends StatelessWidget {
                     width: 36.0,
                     height: 4.0,
                     decoration: BoxDecoration(
-                      color: colors.edge,
+                      color: palette.roseBorder,
                       borderRadius: BorderRadius.circular(
                         QurafySpacing.radiusPill,
                       ),
@@ -182,27 +191,27 @@ class HaidPreferencesSheet extends StatelessWidget {
                         width: 36.0,
                         height: 36.0,
                         decoration: BoxDecoration(
-                          color: colors.edgeSoft,
+                          color: palette.roseSoft,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           LucideIcons.x,
                           size: 16.0,
-                          color: colors.ink,
+                          color: palette.roseInk,
                         ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: QurafySpacing.space3),
-                _MonochromePreferenceRow(
+                _GreenPreferenceSwitchRow(
                   title: l10n.haidReminderTitle,
                   subtitle: l10n.haidReminderSubtitle,
                   value: store.remindersEnabled,
                   onChanged: store.setRemindersEnabled,
                 ),
-                Divider(height: 1.0, color: colors.edgeSoft),
-                _MonochromePreferenceRow(
+                Divider(height: 1.0, color: palette.roseBorder),
+                _GreenPreferenceSwitchRow(
                   title: l10n.haidQuranNoticeTitle,
                   subtitle: l10n.haidQuranNoticeSubtitle,
                   value: store.quranNoticeEnabled,
@@ -212,8 +221,9 @@ class HaidPreferencesSheet extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(QurafySpacing.space4),
                   decoration: BoxDecoration(
-                    color: colors.edgeSoft,
+                    color: palette.roseSoft,
                     borderRadius: BorderRadius.circular(14.0),
+                    border: Border.all(color: palette.roseBorder, width: 1.0),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,7 +233,7 @@ class HaidPreferencesSheet extends StatelessWidget {
                         child: Icon(
                           LucideIcons.lock,
                           size: 14.0,
-                          color: colors.muted,
+                          color: palette.roseMuted,
                         ),
                       ),
                       const SizedBox(width: QurafySpacing.space3),
@@ -231,7 +241,7 @@ class HaidPreferencesSheet extends StatelessWidget {
                         child: Text(
                           l10n.haidPrivacyNote,
                           style: typography.caption.copyWith(
-                            color: colors.muted,
+                            color: palette.roseMuted,
                             fontSize: 12.0,
                             height: 1.5,
                           ),
@@ -249,13 +259,13 @@ class HaidPreferencesSheet extends StatelessWidget {
   }
 }
 
-class _MonochromePreferenceRow extends StatelessWidget {
+class _GreenPreferenceSwitchRow extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
-  const _MonochromePreferenceRow({
+  const _GreenPreferenceSwitchRow({
     required this.title,
     required this.subtitle,
     required this.value,
@@ -266,6 +276,7 @@ class _MonochromePreferenceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final palette = HaidPalette.of(context);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space3),
@@ -288,7 +299,7 @@ class _MonochromePreferenceRow extends StatelessWidget {
                 Text(
                   subtitle,
                   style: typography.caption.copyWith(
-                    color: colors.muted,
+                    color: palette.roseMuted,
                     fontSize: 12.0,
                     height: 1.4,
                   ),
@@ -301,11 +312,11 @@ class _MonochromePreferenceRow extends StatelessWidget {
             value: value,
             onChanged: onChanged,
             thumbColor: WidgetStateProperty.resolveWith((states) {
-              if (states.contains(WidgetState.selected)) return colors.paper;
+              if (states.contains(WidgetState.selected)) return colors.onAccent;
               return colors.muted;
             }),
             trackColor: WidgetStateProperty.resolveWith((states) {
-              if (states.contains(WidgetState.selected)) return colors.ink;
+              if (states.contains(WidgetState.selected)) return colors.accent;
               return colors.edgeSoft;
             }),
             trackOutlineColor: WidgetStateProperty.resolveWith((states) {

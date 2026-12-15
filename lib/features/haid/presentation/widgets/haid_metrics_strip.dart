@@ -5,9 +5,10 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 
 import '../../domain/haid_preview_store.dart';
 import 'haid_date_formatter.dart';
+import 'haid_palette.dart';
 
-/// Dua metrik ringkas siklus yang diletakkan terbuka di atas `paper` tanpa
-/// bingkai kartu tambahan agar ritme halaman tetap lega dan variatif.
+/// Dua metrik ringkas siklus yang diletakkan terbuka dengan garis pemisah
+/// rose lembut agar ritme halaman tetap lega dan variatif.
 class HaidMetricsStrip extends StatelessWidget {
   final HaidPreviewStore store;
 
@@ -16,7 +17,7 @@ class HaidMetricsStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final colors = context.colors;
+    final palette = HaidPalette.of(context);
     final rightLabel = store.isActive
         ? l10n.haidMetricStartedOn
         : l10n.haidMetricAveragePeriod;
@@ -33,8 +34,8 @@ class HaidMetricsStrip extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         border: Border(
-          top: BorderSide(color: colors.edgeSoft),
-          bottom: BorderSide(color: colors.edgeSoft),
+          top: BorderSide(color: palette.roseBorder),
+          bottom: BorderSide(color: palette.roseBorder),
         ),
       ),
       child: IntrinsicHeight(
@@ -50,7 +51,7 @@ class HaidMetricsStrip extends StatelessWidget {
             VerticalDivider(
               width: QurafySpacing.space6,
               thickness: 1.0,
-              color: colors.edgeSoft,
+              color: palette.roseBorder,
             ),
             Expanded(
               child: _MetricColumn(label: rightLabel, value: rightValue),
@@ -72,6 +73,7 @@ class _MetricColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final palette = HaidPalette.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,7 +81,7 @@ class _MetricColumn extends StatelessWidget {
         Text(
           label,
           style: typography.caption.copyWith(
-            color: colors.muted,
+            color: palette.roseMuted,
             fontSize: 12.0,
             height: 1.35,
           ),

@@ -10,9 +10,11 @@ import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import '../../domain/haid_cycle_calendar.dart';
 import '../../domain/haid_preview_store.dart';
 import 'haid_date_formatter.dart';
+import 'haid_palette.dart';
 
-/// Kalender bulanan monokrom yang menampilkan hari haid tercatat, hari haid
-/// aktif, jendela perkiraan berikutnya, dan penanda hari ini secara ringkas.
+/// Kalender bulanan siklus dengan penanda merah untuk hari haid tercatat dan
+/// aktif, lingkaran putus-putus rose lembut untuk jendela perkiraan, serta
+/// cincin hari ini yang harmonis di tema terang maupun gelap.
 class HaidCalendarCard extends StatefulWidget {
   final HaidPreviewStore store;
 
@@ -50,6 +52,7 @@ class _HaidCalendarCardState extends State<HaidCalendarCard> {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
+    final palette = HaidPalette.of(context);
     final now = DateTime.now();
     final isCurrentMonth =
         _visibleMonth.year == now.year && _visibleMonth.month == now.month;
@@ -68,6 +71,7 @@ class _HaidCalendarCardState extends State<HaidCalendarCard> {
 
     return QfSurfaceCard(
       radius: 22.0,
+      border: Border.all(color: palette.roseBorder, width: 1.0),
       padding: const EdgeInsets.fromLTRB(
         QurafySpacing.space5,
         QurafySpacing.space4,
@@ -86,7 +90,7 @@ class _HaidCalendarCardState extends State<HaidCalendarCard> {
                     Text(
                       l10n.haidCalendarHeading,
                       style: typography.caption.copyWith(
-                        color: colors.muted,
+                        color: palette.roseMuted,
                         fontSize: 12.0,
                       ),
                     ),
@@ -111,13 +115,13 @@ class _HaidCalendarCardState extends State<HaidCalendarCard> {
                     style: TextButton.styleFrom(
                       minimumSize: const Size(44.0, 44.0),
                       padding: const EdgeInsets.symmetric(horizontal: 10.0),
-                      foregroundColor: colors.ink,
+                      foregroundColor: palette.ctaStart,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     child: Text(
                       l10n.haidCalendarToday,
                       style: typography.label.copyWith(
-                        color: colors.ink,
+                        color: palette.ctaStart,
                         fontSize: 12.0,
                         fontWeight: FontWeight.w600,
                       ),
@@ -152,7 +156,7 @@ class _HaidCalendarCardState extends State<HaidCalendarCard> {
                           maxLines: 1,
                           softWrap: false,
                           style: typography.caption.copyWith(
-                            color: colors.muted,
+                            color: palette.roseMuted,
                             fontSize: 11.0,
                             fontWeight: FontWeight.w500,
                           ),
@@ -177,7 +181,7 @@ class _HaidCalendarCardState extends State<HaidCalendarCard> {
               ),
             ),
           const SizedBox(height: QurafySpacing.space4),
-          Divider(height: 1.0, color: colors.edgeSoft),
+          Divider(height: 1.0, color: palette.roseBorder),
           const SizedBox(height: QurafySpacing.space3),
           Wrap(
             spacing: QurafySpacing.space4,
@@ -188,19 +192,23 @@ class _HaidCalendarCardState extends State<HaidCalendarCard> {
                   width: 10.0,
                   height: 10.0,
                   decoration: BoxDecoration(
-                    color: colors.ink,
+                    color: palette.periodRed,
                     shape: BoxShape.circle,
                   ),
                 ),
                 label: l10n.haidLegendPeriod,
               ),
               _LegendItem(
-                marker: SizedBox(
+                marker: Container(
                   width: 10.0,
                   height: 10.0,
+                  decoration: BoxDecoration(
+                    color: palette.predictedTint,
+                    shape: BoxShape.circle,
+                  ),
                   child: CustomPaint(
                     painter: _DashedCirclePainter(
-                      color: colors.muted,
+                      color: palette.predictedBorder,
                       strokeWidth: 1.2,
                       dashCount: 6,
                     ),
@@ -214,7 +222,7 @@ class _HaidCalendarCardState extends State<HaidCalendarCard> {
                   height: 10.0,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: colors.ink, width: 1.5),
+                    border: Border.all(color: palette.ctaStart, width: 1.6),
                   ),
                 ),
                 label: l10n.haidLegendToday,
@@ -240,7 +248,7 @@ class _MonthNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final palette = HaidPalette.of(context);
 
     return IconButton(
       tooltip: tooltip,
@@ -251,10 +259,10 @@ class _MonthNavButton extends StatelessWidget {
         width: 36.0,
         height: 36.0,
         decoration: BoxDecoration(
-          color: colors.edgeSoft,
+          color: palette.roseSoft,
           shape: BoxShape.circle,
         ),
-        child: Icon(icon, size: 16.0, color: colors.ink),
+        child: Icon(icon, size: 16.0, color: palette.roseInk),
       ),
     );
   }
@@ -271,12 +279,17 @@ class _DayCellView extends StatelessWidget {
 
     final colors = context.colors;
     final typography = context.typography;
+    final palette = HaidPalette.of(context);
     final isPeriod =
         cell.kind == HaidDayKind.loggedPeriod ||
         cell.kind == HaidDayKind.activePeriod;
     final isPredicted = cell.kind == HaidDayKind.predictedPeriod;
 
-    final textColor = isPeriod ? colors.paper : colors.ink;
+    final textColor = isPeriod
+        ? palette.periodOnRed
+        : isPredicted || cell.isToday
+        ? palette.roseInk
+        : colors.ink;
     final fontWeight = isPeriod || cell.isToday
         ? FontWeight.w600
         : isPredicted
@@ -287,8 +300,8 @@ class _DayCellView extends StatelessWidget {
       height: 36.0,
       child: Center(
         child: SizedBox(
-          width: 32.0,
-          height: 32.0,
+          width: 34.0,
+          height: 34.0,
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -298,19 +311,23 @@ class _DayCellView extends StatelessWidget {
                   height: 30.0,
                   decoration: BoxDecoration(
                     color: cell.kind == HaidDayKind.activePeriod
-                        ? colors.ink
-                        : colors.body.withValues(alpha: 0.85),
+                        ? palette.periodRedDeep
+                        : palette.periodRed,
                     shape: BoxShape.circle,
                   ),
                 ),
               if (isPredicted)
-                SizedBox(
+                Container(
                   width: 30.0,
                   height: 30.0,
+                  decoration: BoxDecoration(
+                    color: palette.predictedTint,
+                    shape: BoxShape.circle,
+                  ),
                   child: CustomPaint(
                     painter: _DashedCirclePainter(
-                      color: colors.muted,
-                      strokeWidth: 1.2,
+                      color: palette.predictedBorder,
+                      strokeWidth: 1.25,
                       dashCount: 10,
                     ),
                   ),
@@ -321,18 +338,18 @@ class _DayCellView extends StatelessWidget {
                   height: 30.0,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: colors.ink, width: 1.5),
+                    border: Border.all(color: palette.ctaStart, width: 1.6),
                   ),
                 ),
               if (cell.isToday && isPeriod)
                 Container(
-                  width: 32.0,
-                  height: 32.0,
+                  width: 34.0,
+                  height: 34.0,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: colors.ink.withValues(alpha: 0.35),
-                      width: 1.0,
+                      color: palette.periodRed.withValues(alpha: 0.45),
+                      width: 1.2,
                     ),
                   ),
                 ),
@@ -368,8 +385,8 @@ class _LegendItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final typography = context.typography;
+    final palette = HaidPalette.of(context);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -380,7 +397,7 @@ class _LegendItem extends StatelessWidget {
           child: Text(
             label,
             style: typography.caption.copyWith(
-              color: colors.muted,
+              color: palette.roseMuted,
               fontSize: 12.0,
             ),
           ),

@@ -13,12 +13,12 @@ class HaidCycle {
 /// Sumber data sementara untuk layar haid.
 ///
 /// Isinya dummy dan hanya hidup di memori: dipakai supaya alur dan tampilan
-/// bisa ditinjau sebelum ada penyimpanan sungguhan (perangkat maupun backend).
+/// bisa ditinjau sebelum penyambungan ke API server untuk sinkronisasi akun.
 /// Semua layar mendengarkan instance yang sama ([instance]) supaya menekan
-/// "Haid mulai" di halaman tracker langsung terlihat di beranda dalam sesi
+/// "Mulai haid" di halaman tracker langsung terlihat di beranda dalam sesi
 /// yang sama.
 ///
-/// Ganti seluruh kelas ini dengan repositori sebenarnya saat penyambungan data;
+/// Ganti seluruh kelas ini dengan repositori API server saat penyambungan data;
 /// jangan menambah logika bisnis di sini.
 class HaidPreviewStore extends ChangeNotifier {
   HaidPreviewStore._();
