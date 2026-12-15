@@ -30,6 +30,17 @@ class HaidPreviewStore extends ChangeNotifier {
   bool _isActive = false;
   DateTime? _activeStart;
 
+  /// Apakah prompt "hari ini mulai haid?" perlu ditampilkan di beranda.
+  /// Dummy: mulai `true` supaya overlay langsung terlihat saat halaman beranda
+  /// dibuka; setelah dijawab menjadi `false`.
+  bool _isPromptDue = true;
+
+  bool get isPromptDue => _isPromptDue;
+
+  /// Apakah rencana khatam sedang dijeda otomatis karena haid. Dummy: mengikuti
+  /// status haid, karena aturannya memang begitu.
+  bool get isPlanPaused => _isActive;
+
   bool get isActive => _isActive;
   DateTime? get activeStart => _activeStart;
 
@@ -81,6 +92,14 @@ class HaidPreviewStore extends ChangeNotifier {
     if (_isActive) return;
     _isActive = true;
     _activeStart = DateTime.now();
+    _isPromptDue = false;
+    notifyListeners();
+  }
+
+  /// Jawaban "belum" pada prompt beranda: tidak menggeser apa pun.
+  void dismissPrompt() {
+    if (!_isPromptDue) return;
+    _isPromptDue = false;
     notifyListeners();
   }
 
@@ -98,6 +117,7 @@ class HaidPreviewStore extends ChangeNotifier {
   void resetForTest() {
     _isActive = false;
     _activeStart = null;
+    _isPromptDue = true;
     _remindersEnabled = false;
     _quranNoticeEnabled = true;
     _history

@@ -5802,7 +5802,7 @@
       }
     }
   },
-  "haidStatusInactiveBody": "Mark when it starts so prayer reminders and your khatam plan adjust.",
+  "haidStatusInactiveBody": "Not on your cycle",
   "haidActionStart": "Mark cycle started",
   "haidActionEnd": "Mark cycle finished",
   "haidSectionCycle": "Cycle",
@@ -5844,5 +5844,38 @@
   "haidQuranNoticeSubtitle": "Once, and can be turned off",
   "haidPrivacyNote": "Cycle data stays on this device only and is not sent to the server. You can delete it any time.",
   "haidBannerTitle": "Prayer reminders are paused",
-  "haidBannerSubtitle": "Tap to view"
+  "haidBannerSubtitle": "Tap to view",
+  "haidStatusInactivePredicted": "Next cycle estimated around {date}",
+  "haidCycleDay": "Day {day} of {total}",
+  "haidCycleDayActive": "Day {day}",
+  "haidPromptSemanticsLabel": "Cycle confirmation",
+  "haidPromptTitle": "Did your cycle start today?",
+  "haidPromptBody": "We estimate your cycle starts today. If so, prayer reminders and your khatam plan pause automatically until you mark it finished.",
+  "haidPromptYes": "Yes, it started",
+  "haidPromptNo": "Not yet",
+  "haidBannerSubtitlePaused": "Khatam plan paused · tap to view",
+  "@haidStatusInactivePredicted": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@haidCycleDay": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@haidCycleDayActive": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  }
 }

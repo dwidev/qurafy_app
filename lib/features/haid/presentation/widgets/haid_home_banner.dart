@@ -55,7 +55,9 @@ class HaidHomeBanner extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        l10n.haidBannerSubtitle,
+                        store.isPlanPaused
+                            ? l10n.haidBannerSubtitlePaused
+                            : l10n.haidBannerSubtitle,
                         style: typography.caption.copyWith(color: colors.muted),
                       ),
                     ],

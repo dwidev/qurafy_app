@@ -2544,7 +2544,7 @@
   "haidStatusActive": "Sedang haid",
   "haidStatusInactive": "Tidak sedang haid",
   "haidStatusActiveBody": "Hari ke-{day}. Pengingat salat dan tagihan bacaan dijeda sampai kamu menandai selesai.",
-  "haidStatusInactiveBody": "Tandai saat haid dimulai supaya pengingat salat dan rencana khatam menyesuaikan.",
+  "haidStatusInactiveBody": "Tidak sedang haid",
   "haidActionStart": "Tandai haid dimulai",
   "haidActionEnd": "Tandai haid selesai",
   "haidSectionCycle": "Siklus",
@@ -2562,5 +2562,14 @@
   "haidQuranNoticeSubtitle": "Satu kali, bisa dimatikan",
   "haidPrivacyNote": "Data siklus hanya disimpan di perangkat ini, tidak dikirim ke server. Bisa dihapus kapan saja.",
   "haidBannerTitle": "Pengingat salat sedang dijeda",
-  "haidBannerSubtitle": "Ketuk untuk melihat"
+  "haidBannerSubtitle": "Ketuk untuk melihat",
+  "haidStatusInactivePredicted": "Perkiraan haid berikutnya sekitar {date}",
+  "haidCycleDay": "Hari ke-{day} dari {total}",
+  "haidCycleDayActive": "Hari ke-{day}",
+  "haidPromptSemanticsLabel": "Konfirmasi siklus haid",
+  "haidPromptTitle": "Hari ini mulai haid?",
+  "haidPromptBody": "Kami perkirakan siklusmu mulai hari ini. Kalau ya, pengingat salat dan rencana khatam dijeda otomatis sampai kamu tandai selesai.",
+  "haidPromptYes": "Ya, mulai haid",
+  "haidPromptNo": "Belum",
+  "haidBannerSubtitlePaused": "Rencana khatam dijeda · ketuk untuk melihat"
 }

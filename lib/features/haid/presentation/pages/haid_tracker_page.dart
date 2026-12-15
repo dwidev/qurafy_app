@@ -5,8 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
-import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
-import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 import '../../domain/haid_preview_store.dart';
 
@@ -30,9 +28,10 @@ String _formatDayMonth(DateTime date) =>
 
 /// Halaman tracker haid — tampilan saja, datanya dummy dari [HaidPreviewStore].
 ///
-/// Isi: status hari ini dengan satu tombol tandai mulai/selesai, perkiraan
-/// siklus berikutnya, riwayat, dan dua pengaturan. Belum ada penyimpanan,
-/// pengingat, maupun hubungan ke rencana khatam.
+/// Sengaja tanpa kartu: seluruh halaman berdiri di atas `paper` dengan garis
+/// rambut sebagai pemisah, satu angka besar sebagai fokus, dan satu elemen
+/// visual (trek siklus). Kartu bertumpuk membuat tiga bagian kecil terlihat
+/// seperti dasbor, padahal isinya cuma satu status dan dua daftar.
 class HaidTrackerPage extends StatelessWidget {
   const HaidTrackerPage({super.key});
 
@@ -58,7 +57,7 @@ class HaidTrackerPage extends StatelessWidget {
         title: Text(
           l10n.haidTitle,
           style: typography.heading.copyWith(
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             color: colors.ink,
             fontSize: 18.0,
           ),
@@ -67,83 +66,63 @@ class HaidTrackerPage extends StatelessWidget {
       body: AnimatedBuilder(
         animation: store,
         builder: (context, _) {
-          final predicted = store.predictedNextStart;
-
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(
-              QurafySpacing.space4,
-              QurafySpacing.space2,
-              QurafySpacing.space4,
+              QurafySpacing.space5,
+              QurafySpacing.space3,
+              QurafySpacing.space5,
               QurafySpacing.space8,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _StatusCard(store: store),
-                const SizedBox(height: QurafySpacing.space4 + 4),
-
-                QfSectionLabel(l10n.haidSectionCycle),
-                const SizedBox(height: QurafySpacing.space1),
-                QfSurfaceCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: QurafySpacing.space4,
-                    vertical: QurafySpacing.space3,
-                  ),
-                  child: Column(
-                    children: [
-                      _InfoRow(
-                        label: l10n.haidNextPrediction,
-                        value: predicted == null
-                            ? l10n.haidPredictionUnknown
-                            : l10n.haidPredictionAround(
-                                _formatDayMonth(predicted),
-                              ),
-                      ),
-                      Divider(
-                        color: colors.edgeSoft,
-                        height: QurafySpacing.space5,
-                        thickness: 1,
-                      ),
-                      _InfoRow(
-                        label: l10n.haidAverageCycle,
-                        value: l10n.haidDaysCount(store.averageCycleDays),
-                      ),
-                    ],
-                  ),
+                _StatusHeader(store: store),
+                const SizedBox(height: QurafySpacing.space5),
+                QfButton(
+                  label: store.isActive
+                      ? l10n.haidActionEnd
+                      : l10n.haidActionStart,
+                  variant: store.isActive
+                      ? QfButtonVariant.secondary
+                      : QfButtonVariant.primary,
+                  size: QfButtonSize.lg,
+                  expand: true,
+                  onPressed: store.isActive ? store.endToday : store.startToday,
                 ),
-                const SizedBox(height: QurafySpacing.space4 + 4),
+                const SizedBox(height: QurafySpacing.space8),
 
-                QfSectionLabel(l10n.haidSectionHistory),
-                const SizedBox(height: QurafySpacing.space1),
-                _HistoryCard(cycles: store.history),
-                const SizedBox(height: QurafySpacing.space4 + 4),
+                _CycleSection(store: store),
+                const SizedBox(height: QurafySpacing.space8),
 
-                QfSectionLabel(l10n.haidSectionSettings),
+                _Hairline(color: colors.edgeSoft),
+                const SizedBox(height: QurafySpacing.space5),
+                _SectionLabel(text: l10n.haidSectionHistory),
+                const SizedBox(height: QurafySpacing.space2),
+                for (final cycle in store.history.reversed)
+                  _HistoryRow(cycle: cycle),
+                const SizedBox(height: QurafySpacing.space5),
+
+                _Hairline(color: colors.edgeSoft),
+                const SizedBox(height: QurafySpacing.space5),
+                _SectionLabel(text: l10n.haidSectionSettings),
                 const SizedBox(height: QurafySpacing.space1),
-                QfSurfaceCard(
-                  child: Column(
-                    children: [
-                      _SwitchRow(
-                        title: l10n.haidReminderTitle,
-                        subtitle: l10n.haidReminderSubtitle,
-                        value: store.remindersEnabled,
-                        onChanged: store.setRemindersEnabled,
-                      ),
-                      Divider(color: colors.edgeSoft, height: 1, thickness: 1),
-                      _SwitchRow(
-                        title: l10n.haidQuranNoticeTitle,
-                        subtitle: l10n.haidQuranNoticeSubtitle,
-                        value: store.quranNoticeEnabled,
-                        onChanged: store.setQuranNoticeEnabled,
-                      ),
-                    ],
-                  ),
+                _SwitchRow(
+                  title: l10n.haidReminderTitle,
+                  subtitle: l10n.haidReminderSubtitle,
+                  value: store.remindersEnabled,
+                  onChanged: store.setRemindersEnabled,
                 ),
-                const SizedBox(height: QurafySpacing.space4),
+                _SwitchRow(
+                  title: l10n.haidQuranNoticeTitle,
+                  subtitle: l10n.haidQuranNoticeSubtitle,
+                  value: store.quranNoticeEnabled,
+                  onChanged: store.setQuranNoticeEnabled,
+                ),
+                const SizedBox(height: QurafySpacing.space6),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(LucideIcons.lock, size: 14, color: colors.faint),
+                    Icon(LucideIcons.lock, size: 13, color: colors.faint),
                     const SizedBox(width: QurafySpacing.space2),
                     Expanded(
                       child: Text(
@@ -165,104 +144,50 @@ class HaidTrackerPage extends StatelessWidget {
   }
 }
 
-/// Kartu paling atas: keadaan hari ini dan satu tombol besar.
-class _StatusCard extends StatelessWidget {
+class _StatusHeader extends StatelessWidget {
   final HaidPreviewStore store;
 
-  const _StatusCard({required this.store});
+  const _StatusHeader({required this.store});
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
+    final predicted = store.predictedNextStart;
 
-    return QfSurfaceCard(
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: store.isActive ? colors.accent : colors.edge,
-                ),
-              ),
-              const SizedBox(width: QurafySpacing.space2),
-              Text(
-                store.isActive
-                    ? l10n.haidStatusActive
-                    : l10n.haidStatusInactive,
-                style: typography.body.copyWith(
-                  color: colors.ink,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: QurafySpacing.space2),
-          Text(
-            store.isActive
-                ? l10n.haidStatusActiveBody(store.activeDay)
-                : l10n.haidStatusInactiveBody,
-            style: typography.body.copyWith(color: colors.muted, height: 1.45),
-          ),
-          const SizedBox(height: QurafySpacing.space4),
-          QfButton(
-            label: store.isActive ? l10n.haidActionEnd : l10n.haidActionStart,
-            variant: store.isActive
-                ? QfButtonVariant.secondary
-                : QfButtonVariant.primary,
-            size: QfButtonSize.md,
-            expand: true,
-            onPressed: store.isActive ? store.endToday : store.startToday,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _InfoRow({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Text(
-            label,
-            style: typography.body.copyWith(color: colors.body, fontSize: 14),
+        Text(
+          store.isActive ? l10n.haidStatusActive : l10n.haidStatusInactive,
+          style: typography.heading.copyWith(
+            color: colors.ink,
+            fontSize: 28,
+            fontWeight: FontWeight.w600,
+            height: 1.15,
           ),
         ),
+        const SizedBox(height: QurafySpacing.space2),
         Text(
-          value,
-          style: typography.body.copyWith(
-            color: colors.ink,
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-          ),
+          store.isActive
+              ? l10n.haidStatusActiveBody(store.activeDay)
+              : predicted == null
+              ? l10n.haidStatusInactiveBody
+              : l10n.haidStatusInactivePredicted(_formatDayMonth(predicted)),
+          style: typography.body.copyWith(color: colors.muted, height: 1.45),
         ),
       ],
     );
   }
 }
 
-class _HistoryCard extends StatelessWidget {
-  final List<HaidCycle> cycles;
+/// Trek siklus: seberapa jauh hari ini dari awal siklus terakhir, dan kapan
+/// perkiraan berikutnya. Satu-satunya elemen visual di halaman ini.
+class _CycleSection extends StatelessWidget {
+  final HaidPreviewStore store;
 
-  const _HistoryCard({required this.cycles});
+  const _CycleSection({required this.store});
 
   @override
   Widget build(BuildContext context) {
@@ -270,39 +195,130 @@ class _HistoryCard extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return QfSurfaceCard(
-      child: Column(
-        children: [
-          for (var i = cycles.length - 1; i >= 0; i--) ...[
-            if (i != cycles.length - 1)
-              Divider(color: colors.edgeSoft, height: 1, thickness: 1),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: QurafySpacing.space4,
-                vertical: QurafySpacing.space3,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.haidHistoryRange(
-                        _formatDayMonth(cycles[i].start),
-                        _formatDayMonth(cycles[i].end),
-                      ),
-                      style: typography.body.copyWith(
-                        color: colors.ink,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    l10n.haidDaysCount(cycles[i].days),
-                    style: typography.caption.copyWith(color: colors.muted),
-                  ),
-                ],
+    final cycleDays = store.averageCycleDays;
+    final DateTime start;
+    final int elapsed;
+    if (store.isActive) {
+      start = store.activeStart!;
+      elapsed = store.activeDay;
+    } else {
+      final history = store.history;
+      start = history.isEmpty ? DateTime.now() : history.last.start;
+      elapsed = DateTime.now().difference(start).inDays + 1;
+    }
+    final fraction = (elapsed / cycleDays).clamp(0.0, 1.0);
+    final next = store.predictedNextStart;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              store.isActive
+                  ? l10n.haidCycleDayActive(elapsed)
+                  : l10n.haidCycleDay(elapsed, cycleDays),
+              style: typography.body.copyWith(
+                color: colors.ink,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
               ),
             ),
+            const Spacer(),
+            Text(
+              l10n.haidAverageCycle,
+              style: typography.caption.copyWith(color: colors.muted),
+            ),
           ],
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+          child: LinearProgressIndicator(
+            value: fraction,
+            minHeight: 3,
+            backgroundColor: colors.edgeSoft,
+            valueColor: AlwaysStoppedAnimation<Color>(colors.ink),
+          ),
+        ),
+        const SizedBox(height: QurafySpacing.space2),
+        Row(
+          children: [
+            Text(
+              _formatDayMonth(start),
+              style: typography.caption.copyWith(color: colors.muted),
+            ),
+            const Spacer(),
+            Text(
+              next == null ? '—' : _formatDayMonth(next),
+              style: typography.caption.copyWith(color: colors.muted),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String text;
+
+  const _SectionLabel({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Text(
+      text,
+      style: typography.caption.copyWith(
+        color: colors.muted,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.2,
+      ),
+    );
+  }
+}
+
+class _Hairline extends StatelessWidget {
+  final Color color;
+
+  const _Hairline({required this.color});
+
+  @override
+  Widget build(BuildContext context) => Container(height: 1, color: color);
+}
+
+class _HistoryRow extends StatelessWidget {
+  final HaidCycle cycle;
+
+  const _HistoryRow({required this.cycle});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              l10n.haidHistoryRange(
+                _formatDayMonth(cycle.start),
+                _formatDayMonth(cycle.end),
+              ),
+              style: typography.body.copyWith(color: colors.ink, fontSize: 15),
+            ),
+          ),
+          Text(
+            l10n.haidDaysCount(cycle.days),
+            style: typography.caption.copyWith(color: colors.muted),
+          ),
         ],
       ),
     );
@@ -328,12 +344,7 @@ class _SwitchRow extends StatelessWidget {
     final typography = context.typography;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        QurafySpacing.space4,
-        QurafySpacing.space3,
-        QurafySpacing.space2,
-        QurafySpacing.space3,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space2),
       child: Row(
         children: [
           Expanded(
@@ -344,8 +355,7 @@ class _SwitchRow extends StatelessWidget {
                   title,
                   style: typography.body.copyWith(
                     color: colors.ink,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 15,
                   ),
                 ),
                 const SizedBox(height: 2),
