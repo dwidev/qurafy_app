@@ -10,9 +10,9 @@ import '../../domain/haid_preview_store.dart';
 import 'haid_date_formatter.dart';
 import 'haid_palette.dart';
 
-/// Bagian "Catatan siklus" dengan kartu riwayat feminin yang modern, lega,
-/// dan mudah dipindai: emblem tetes rose lembut, rentang tanggal tegas,
-/// jarak antar-siklus, pil durasi, serta batang durasi proporsional rose-merah.
+/// Bagian "Catatan siklus" dengan kartu riwayat bersih khas Qurafy dan aksen
+/// merah selektif pada penanda haid: emblem tetes merah lembut, pil durasi,
+/// dan batang durasi proporsional di atas track netral.
 class HaidChronicleSection extends StatelessWidget {
   final HaidPreviewStore store;
 
@@ -23,7 +23,6 @@ class HaidChronicleSection extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
-    final palette = HaidPalette.of(context);
     final history = store.history;
     final intervals = HaidCycleCalendar.cycleIntervals(history);
     final scaleDays = store.historyScaleDays;
@@ -51,14 +50,13 @@ class HaidChronicleSection extends StatelessWidget {
                   vertical: 4.0,
                 ),
                 decoration: BoxDecoration(
-                  color: palette.roseSoft,
+                  color: colors.edgeSoft,
                   borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-                  border: Border.all(color: palette.roseBorder, width: 1.0),
                 ),
                 child: Text(
                   l10n.haidChronicleCount(history.length),
                   style: typography.caption.copyWith(
-                    color: palette.roseInk,
+                    color: colors.muted,
                     fontSize: 12.0,
                     fontWeight: FontWeight.w600,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -72,12 +70,6 @@ class HaidChronicleSection extends StatelessWidget {
           QfSurfaceCard(
             radius: 20.0,
             shadow: const [],
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [palette.heroBlushStart, palette.heroBlushEnd],
-            ),
-            border: Border.all(color: palette.roseBorder, width: 1.0),
             padding: const EdgeInsets.all(QurafySpacing.space5),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,13 +78,13 @@ class HaidChronicleSection extends StatelessWidget {
                   width: 38.0,
                   height: 38.0,
                   decoration: BoxDecoration(
-                    color: palette.roseSoft,
+                    color: colors.edgeSoft,
                     borderRadius: BorderRadius.circular(12.0),
                   ),
                   child: Icon(
                     LucideIcons.calendar,
                     size: 17.0,
-                    color: palette.periodRed,
+                    color: colors.muted,
                   ),
                 ),
                 const SizedBox(width: QurafySpacing.space3),
@@ -112,7 +104,7 @@ class HaidChronicleSection extends StatelessWidget {
                       Text(
                         l10n.haidChronicleEmptyHint,
                         style: typography.caption.copyWith(
-                          color: palette.roseMuted,
+                          color: colors.muted,
                           fontSize: 13.0,
                           height: 1.45,
                         ),
@@ -140,8 +132,8 @@ class HaidChronicleSection extends StatelessWidget {
   }
 }
 
-/// Kartu riwayat tunggal satu siklus haid dengan badge durasi dan batang
-/// proporsional rose-merah lembut.
+/// Kartu riwayat tunggal satu siklus haid di atas permukaan netral Qurafy
+/// dengan aksen merah selektif pada ikon tetes, pil durasi, dan batang durasi.
 class _ChronicleCard extends StatelessWidget {
   final HaidCycle cycle;
   final int? intervalDays;
@@ -163,7 +155,6 @@ class _ChronicleCard extends StatelessWidget {
 
     return QfSurfaceCard(
       radius: 18.0,
-      border: Border.all(color: palette.roseBorder, width: 1.0),
       padding: const EdgeInsets.all(QurafySpacing.space4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -175,13 +166,13 @@ class _ChronicleCard extends StatelessWidget {
                 width: 38.0,
                 height: 38.0,
                 decoration: BoxDecoration(
-                  color: palette.roseSoft,
+                  color: palette.periodSoft,
                   borderRadius: BorderRadius.circular(12.0),
                 ),
                 child: Icon(
                   LucideIcons.droplet,
                   size: 16.0,
-                  color: palette.periodRed,
+                  color: palette.periodAccent,
                 ),
               ),
               const SizedBox(width: QurafySpacing.space3),
@@ -206,7 +197,7 @@ class _ChronicleCard extends StatelessWidget {
                       Text(
                         l10n.haidChronicleInterval(intervalDays!),
                         style: typography.caption.copyWith(
-                          color: palette.roseMuted,
+                          color: colors.muted,
                           fontSize: 12.0,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
@@ -222,14 +213,17 @@ class _ChronicleCard extends StatelessWidget {
                   vertical: 5.0,
                 ),
                 decoration: BoxDecoration(
-                  color: palette.roseSoft,
+                  color: palette.periodSoft,
                   borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-                  border: Border.all(color: palette.roseBorder, width: 1.0),
+                  border: Border.all(
+                    color: palette.periodSoftBorder,
+                    width: 1.0,
+                  ),
                 ),
                 child: Text(
                   l10n.haidDaysCount(cycle.days),
                   style: typography.label.copyWith(
-                    color: palette.roseInk,
+                    color: palette.periodInk,
                     fontSize: 13.0,
                     fontWeight: FontWeight.w600,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -246,15 +240,13 @@ class _ChronicleCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ColoredBox(color: palette.roseTrack),
+                  ColoredBox(color: colors.edgeSoft),
                   FractionallySizedBox(
                     alignment: Alignment.centerLeft,
                     widthFactor: barFraction,
                     child: Container(
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [palette.periodRed, palette.ctaStart],
-                        ),
+                        color: palette.periodFill,
                         borderRadius: BorderRadius.circular(
                           QurafySpacing.radiusPill,
                         ),

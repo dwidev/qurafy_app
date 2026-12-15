@@ -5,10 +5,9 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 
 import '../../domain/haid_preview_store.dart';
 import 'haid_date_formatter.dart';
-import 'haid_palette.dart';
 
 /// Dua metrik ringkas siklus yang diletakkan terbuka dengan garis pemisah
-/// rose lembut agar ritme halaman tetap lega dan variatif.
+/// netral khas Qurafy agar ritme halaman tetap lega dan variatif.
 class HaidMetricsStrip extends StatelessWidget {
   final HaidPreviewStore store;
 
@@ -17,7 +16,7 @@ class HaidMetricsStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final palette = HaidPalette.of(context);
+    final colors = context.colors;
     final rightLabel = store.isActive
         ? l10n.haidMetricStartedOn
         : l10n.haidMetricAveragePeriod;
@@ -34,8 +33,8 @@ class HaidMetricsStrip extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         border: Border(
-          top: BorderSide(color: palette.roseBorder),
-          bottom: BorderSide(color: palette.roseBorder),
+          top: BorderSide(color: colors.edge),
+          bottom: BorderSide(color: colors.edge),
         ),
       ),
       child: IntrinsicHeight(
@@ -51,7 +50,7 @@ class HaidMetricsStrip extends StatelessWidget {
             VerticalDivider(
               width: QurafySpacing.space6,
               thickness: 1.0,
-              color: palette.roseBorder,
+              color: colors.edge,
             ),
             Expanded(
               child: _MetricColumn(label: rightLabel, value: rightValue),
@@ -73,7 +72,6 @@ class _MetricColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final palette = HaidPalette.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,7 +79,7 @@ class _MetricColumn extends StatelessWidget {
         Text(
           label,
           style: typography.caption.copyWith(
-            color: palette.roseMuted,
+            color: colors.muted,
             fontSize: 12.0,
             height: 1.35,
           ),

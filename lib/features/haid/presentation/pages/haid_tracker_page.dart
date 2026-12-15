@@ -10,11 +10,10 @@ import '../widgets/haid_calendar_card.dart';
 import '../widgets/haid_chronicle_section.dart';
 import '../widgets/haid_hero_card.dart';
 import '../widgets/haid_metrics_strip.dart';
-import '../widgets/haid_palette.dart';
 import '../widgets/haid_preferences_sheet.dart';
 
-/// Halaman tracker haid dengan palet feminin hangat dan komposisi editorial
-/// yang bersih.
+/// Halaman tracker haid dengan basis identitas visual Qurafy yang bersih dan
+/// aksen merah selektif khusus elemen siklus haid.
 ///
 /// Seluruh data sementara bersumber dari [HaidPreviewStore] sebelum disambung
 /// ke API server. Ritme halaman disusun dari kartu fokal status siklus & CTA
@@ -30,13 +29,12 @@ class HaidTrackerPage extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
-    final palette = HaidPalette.of(context);
     final store = HaidPreviewStore.instance;
 
     return Scaffold(
-      backgroundColor: palette.pageTint,
+      backgroundColor: colors.paper,
       appBar: AppBar(
-        backgroundColor: palette.pageTint,
+        backgroundColor: colors.paper,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
@@ -69,12 +67,12 @@ class HaidTrackerPage extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: colors.surface,
                   shape: BoxShape.circle,
-                  border: Border.all(color: palette.roseBorder),
+                  border: Border.all(color: colors.edgeSoft),
                 ),
                 child: Icon(
                   LucideIcons.slidersHorizontal,
                   size: 16.0,
-                  color: palette.roseInk,
+                  color: colors.ink,
                 ),
               ),
               onPressed: () => showHaidPreferencesSheet(context),
@@ -123,7 +121,7 @@ class HaidTrackerPage extends StatelessWidget {
                         child: Icon(
                           LucideIcons.lock,
                           size: 13.0,
-                          color: palette.roseMuted,
+                          color: colors.muted,
                         ),
                       ),
                       const SizedBox(width: QurafySpacing.space2),
@@ -131,7 +129,7 @@ class HaidTrackerPage extends StatelessWidget {
                         child: Text(
                           l10n.haidPrivacyNote,
                           style: typography.caption.copyWith(
-                            color: palette.roseMuted,
+                            color: colors.muted,
                             fontSize: 12.0,
                             height: 1.5,
                           ),

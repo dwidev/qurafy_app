@@ -1,128 +1,112 @@
 import 'package:flutter/material.dart';
 
-/// Palet warna feminin khusus halaman tracker haid (blush, dusty-rose, merah
-/// haid, dan deep berry) yang mendukung tema terang maupun tema gelap dengan
-/// kontras teks minimal WCAG AA.
+/// Aksen warna semantik khusus penanda haid (merah-crimson & rose lembut) yang
+/// dipadukan dengan token netral dan hijau milik `QurafyColors`.
+///
+/// Permukaan dasar, border kartu, teks utama, dan kontrol navigasi tetap
+/// mengambil token `QurafyColors` agar identitas Qurafy dominan; palet ini
+/// dipakai selektif hanya untuk elemen yang merepresentasikan fase haid.
 class HaidPalette {
-  final Color pageTint;
-  final Color heroBlushStart;
-  final Color heroBlushEnd;
-  final Color heroBlushBorder;
+  final Color periodFill;
+  final Color periodFillActive;
+  final Color periodOnRed;
+  final Color periodAccent;
+  final Color periodSoft;
+  final Color periodSoftBorder;
+  final Color periodInk;
 
-  final Color activeSurfaceStart;
-  final Color activeSurfaceEnd;
-  final Color activeSurfaceBorder;
-  final Color activeOnSurface;
-  final Color activeOnSurfaceMuted;
+  final Color predictedTint;
+  final Color predictedBorder;
+
+  final Color ctaBg;
+  final Color ctaFg;
+
+  final Color activeAccent;
+  final Color activeBadgeBg;
+  final Color activeBadgeBorder;
+  final Color activeBadgeFg;
+  final Color activeTrack;
   final Color activeChipBg;
   final Color activeChipBorder;
   final Color activeButtonBg;
   final Color activeButtonFg;
 
-  final Color ctaStart;
-  final Color ctaEnd;
-  final Color ctaForeground;
-
-  final Color periodRed;
-  final Color periodRedDeep;
-  final Color periodOnRed;
-  final Color predictedTint;
-  final Color predictedBorder;
-
-  final Color roseSoft;
-  final Color roseBorder;
-  final Color roseTrack;
-  final Color roseMuted;
-  final Color roseInk;
-
   const HaidPalette({
-    required this.pageTint,
-    required this.heroBlushStart,
-    required this.heroBlushEnd,
-    required this.heroBlushBorder,
-    required this.activeSurfaceStart,
-    required this.activeSurfaceEnd,
-    required this.activeSurfaceBorder,
-    required this.activeOnSurface,
-    required this.activeOnSurfaceMuted,
+    required this.periodFill,
+    required this.periodFillActive,
+    required this.periodOnRed,
+    required this.periodAccent,
+    required this.periodSoft,
+    required this.periodSoftBorder,
+    required this.periodInk,
+    required this.predictedTint,
+    required this.predictedBorder,
+    required this.ctaBg,
+    required this.ctaFg,
+    required this.activeAccent,
+    required this.activeBadgeBg,
+    required this.activeBadgeBorder,
+    required this.activeBadgeFg,
+    required this.activeTrack,
     required this.activeChipBg,
     required this.activeChipBorder,
     required this.activeButtonBg,
     required this.activeButtonFg,
-    required this.ctaStart,
-    required this.ctaEnd,
-    required this.ctaForeground,
-    required this.periodRed,
-    required this.periodRedDeep,
-    required this.periodOnRed,
-    required this.predictedTint,
-    required this.predictedBorder,
-    required this.roseSoft,
-    required this.roseBorder,
-    required this.roseTrack,
-    required this.roseMuted,
-    required this.roseInk,
   });
 
   static final HaidPalette light = HaidPalette(
-    pageTint: const Color(0xFFFFFBFB),
-    heroBlushStart: const Color(0xFFFFF5F7),
-    heroBlushEnd: const Color(0xFFFFFFFF),
-    heroBlushBorder: const Color(0xFFF3DCE1),
-    activeSurfaceStart: const Color(0xFF7A223C),
-    activeSurfaceEnd: const Color(0xFF471123),
-    activeSurfaceBorder: Colors.white.withValues(alpha: 0.14),
-    activeOnSurface: const Color(0xFFFFF9FA),
-    activeOnSurfaceMuted: const Color(0xFFF5D5DE),
-    activeChipBg: Colors.white.withValues(alpha: 0.12),
-    activeChipBorder: Colors.white.withValues(alpha: 0.18),
-    activeButtonBg: const Color(0xFFFFF9FA),
-    activeButtonFg: const Color(0xFF56152A),
-    ctaStart: const Color(0xFFC93D5E),
-    ctaEnd: const Color(0xFFA82B4A),
-    ctaForeground: const Color(0xFFFFFFFF),
-    periodRed: const Color(0xFFD13552),
-    periodRedDeep: const Color(0xFFB52240),
+    periodFill: const Color(0xFFC82E4B),
+    periodFillActive: const Color(0xFFA8203B),
     periodOnRed: const Color(0xFFFFFFFF),
-    predictedTint: const Color(0xFFFDEFF2),
-    predictedBorder: const Color(0xFFD66A82),
-    roseSoft: const Color(0xFFFBEEF1),
-    roseBorder: const Color(0xFFF2DCE1),
-    roseTrack: const Color(0xFFF4E1E6),
-    roseMuted: const Color(0xFF965162),
-    roseInk: const Color(0xFF56182A),
+    periodAccent: const Color(0xFFC82E4B),
+    periodSoft: Color.alphaBlend(
+      const Color(0xFFC82E4B).withValues(alpha: 0.09),
+      const Color(0xFFFFFFFF),
+    ),
+    periodSoftBorder: const Color(0xFFC82E4B).withValues(alpha: 0.20),
+    periodInk: const Color(0xFF9F1D38),
+    predictedTint: Color.alphaBlend(
+      const Color(0xFFC82E4B).withValues(alpha: 0.07),
+      const Color(0xFFFFFFFF),
+    ),
+    predictedBorder: const Color(0xFFD9778A),
+    ctaBg: const Color(0xFFC42B48),
+    ctaFg: const Color(0xFFFFFFFF),
+    activeAccent: const Color(0xFFF2748B),
+    activeBadgeBg: const Color(0xFFF2748B).withValues(alpha: 0.18),
+    activeBadgeBorder: const Color(0xFFF2748B).withValues(alpha: 0.38),
+    activeBadgeFg: const Color(0xFFFBC0CB),
+    activeTrack: Colors.white.withValues(alpha: 0.14),
+    activeChipBg: Colors.white.withValues(alpha: 0.08),
+    activeChipBorder: Colors.white.withValues(alpha: 0.14),
+    activeButtonBg: const Color(0xFFFFFFFF),
+    activeButtonFg: const Color(0xFF0A0A0A),
   );
 
   static final HaidPalette dark = HaidPalette(
-    pageTint: const Color(0xFF0E0A0C),
-    heroBlushStart: const Color(0xFF26161C),
-    heroBlushEnd: const Color(0xFF191215),
-    heroBlushBorder: const Color(0xFF3E232D),
-    activeSurfaceStart: const Color(0xFF661D34),
-    activeSurfaceEnd: const Color(0xFF370D1B),
-    activeSurfaceBorder: const Color(0xFF913C56).withValues(alpha: 0.45),
-    activeOnSurface: const Color(0xFFFFF9FA),
-    activeOnSurfaceMuted: const Color(0xFFF3CDD8),
-    activeChipBg: Colors.white.withValues(alpha: 0.12),
-    activeChipBorder: Colors.white.withValues(alpha: 0.18),
-    activeButtonBg: const Color(0xFFFFF5F7),
-    activeButtonFg: const Color(0xFF4A1425),
-    ctaStart: const Color(0xFFD44768),
-    ctaEnd: const Color(0xFFB33152),
-    ctaForeground: const Color(0xFFFFFFFF),
-    periodRed: const Color(0xFFD6405C),
-    periodRedDeep: const Color(0xFFC22D4B),
+    periodFill: const Color(0xFFC83350),
+    periodFillActive: const Color(0xFFD63C5A),
     periodOnRed: const Color(0xFFFFFFFF),
-    predictedTint: const Color(0xFF321A22),
-    predictedBorder: const Color(0xFFE07A93),
-    roseSoft: const Color(0xFF2D1921),
-    roseBorder: const Color(0xFF3A222B),
-    roseTrack: const Color(0xFF341E27),
-    roseMuted: const Color(0xFFD9A1B0),
-    roseInk: const Color(0xFFFADAE3),
+    periodAccent: const Color(0xFFF2748B),
+    periodSoft: const Color(0xFFF2748B).withValues(alpha: 0.14),
+    periodSoftBorder: const Color(0xFFF2748B).withValues(alpha: 0.28),
+    periodInk: const Color(0xFFF9B4C2),
+    predictedTint: const Color(0xFFF2748B).withValues(alpha: 0.12),
+    predictedBorder: const Color(0xFFE87A90),
+    ctaBg: const Color(0xFFC83350),
+    ctaFg: const Color(0xFFFFFFFF),
+    activeAccent: const Color(0xFFF2748B),
+    activeBadgeBg: const Color(0xFFF2748B).withValues(alpha: 0.18),
+    activeBadgeBorder: const Color(0xFFF2748B).withValues(alpha: 0.38),
+    activeBadgeFg: const Color(0xFFFBC0CB),
+    activeTrack: Colors.white.withValues(alpha: 0.14),
+    activeChipBg: Colors.white.withValues(alpha: 0.08),
+    activeChipBorder: Colors.white.withValues(alpha: 0.14),
+    activeButtonBg: const Color(0xFFFAFAFA),
+    activeButtonFg: const Color(0xFF0A0A0A),
   );
 
-  /// Mengembalikan palet feminin yang sesuai dengan brightness tema aktif.
+  /// Mengembalikan aksen semantik haid sesuai brightness tema aktif.
   static HaidPalette of(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return isDark ? dark : light;

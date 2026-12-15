@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_plan_surface.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 import 'package:qurafy_app/features/haid/domain/haid_preview_store.dart';
 import 'package:qurafy_app/features/haid/presentation/pages/haid_tracker_page.dart';
@@ -37,10 +39,19 @@ void main() {
 
   group('HaidTrackerPage', () {
     testWidgets(
-      'inactive state shows blush hero, concise start button, calendar, and chronicle cards',
+      'inactive state uses neutral Qurafy surfaces with concise start button, calendar, and chronicle cards',
       (tester) async {
         await tester.pumpWidget(_wrap(const HaidTrackerPage()));
         await tester.pumpAndSettle();
+
+        final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+        expect(scaffold.backgroundColor, QurafyColors.light.paper);
+
+        final heroSurface = tester.widget<QfSurfaceCard>(
+          find.byType(QfSurfaceCard).first,
+        );
+        expect(heroSurface.gradient, isNull);
+        expect(heroSurface.border, isNull);
 
         expect(find.text('Tidak sedang haid'), findsOneWidget);
         expect(find.text('Mulai haid'), findsOneWidget);
@@ -50,10 +61,7 @@ void main() {
           find.textContaining('Perkiraan haid berikutnya'),
           findsOneWidget,
         );
-        expect(
-          find.byKey(const ValueKey('haid_active_berry_surface')),
-          findsNothing,
-        );
+        expect(find.byType(QfPlanSurface), findsNothing);
         expect(find.byType(Switch), findsNothing);
 
         await tester.scrollUntilVisible(find.text('Catatan siklus'), 150.0);
@@ -74,7 +82,7 @@ void main() {
     );
 
     testWidgets(
-      'starting period switches to deep-berry hero, pause tags, and concise end button',
+      'starting period switches to Qurafy dark QfPlanSurface hero, pause tags, and concise end button',
       (tester) async {
         await tester.pumpWidget(_wrap(const HaidTrackerPage()));
         await tester.pumpAndSettle();
@@ -82,8 +90,9 @@ void main() {
         await tester.tap(find.text('Mulai haid'));
         await tester.pumpAndSettle();
 
+        expect(find.byType(QfPlanSurface), findsOneWidget);
         expect(
-          find.byKey(const ValueKey('haid_active_berry_surface')),
+          find.byKey(const ValueKey('haid_active_plan_surface')),
           findsOneWidget,
         );
         expect(find.text('Sedang haid'), findsOneWidget);
@@ -107,8 +116,9 @@ void main() {
         await tester.tap(find.text('Selesai haid'));
         await tester.pumpAndSettle();
 
+        expect(find.byType(QfPlanSurface), findsNothing);
         expect(
-          find.byKey(const ValueKey('haid_active_berry_surface')),
+          find.byKey(const ValueKey('haid_active_plan_surface')),
           findsNothing,
         );
         expect(find.text('Tidak sedang haid'), findsOneWidget);
@@ -187,6 +197,8 @@ void main() {
         await tester.pumpWidget(_wrap(const HaidTrackerPage(), dark: true));
         await tester.pumpAndSettle();
 
+        final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+        expect(scaffold.backgroundColor, QurafyColors.dark.paper);
         expect(tester.takeException(), isNull);
         expect(find.text('Tidak sedang haid'), findsOneWidget);
 
@@ -194,8 +206,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
+        expect(find.byType(QfPlanSurface), findsOneWidget);
         expect(
-          find.byKey(const ValueKey('haid_active_berry_surface')),
+          find.byKey(const ValueKey('haid_active_plan_surface')),
           findsOneWidget,
         );
         expect(find.text('Sedang haid'), findsOneWidget);
