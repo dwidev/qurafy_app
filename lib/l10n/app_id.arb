@@ -2592,5 +2592,21 @@
   "haidPromptMeta": "{date} · siklus {days} hari",
   "haidDaysUntil": "{days} hari lagi",
   "haidDueToday": "Diperkirakan hari ini",
-  "haidOverdueDays": "Lewat {days} hari dari perkiraan"
+  "haidOverdueDays": "Lewat {days} hari dari perkiraan",
+  "haidCalendarHeading": "Kalender siklus",
+  "haidCalendarToday": "Hari ini",
+  "haidCalendarPrevMonth": "Bulan sebelumnya",
+  "haidCalendarNextMonth": "Bulan berikutnya",
+  "haidLegendPeriod": "Haid",
+  "haidLegendPredicted": "Perkiraan",
+  "haidLegendToday": "Hari ini",
+  "haidPhaseRibbonStart": "Hari 1",
+  "haidPhaseRibbonEnd": "Hari {total}",
+  "haidActiveTypicalDuration": "Biasanya {days} hari",
+  "haidPausePrayerTag": "Salat dijeda",
+  "haidPauseKhatamTag": "Khatam dijeda",
+  "haidChronicleInterval": "Jarak {days} hari",
+  "haidChronicleEmptyHint": "Tandai hari pertama haid untuk mulai merekam pola siklusmu.",
+  "haidStatusNoEstimate": "Belum ada perkiraan",
+  "haidCloseSheet": "Tutup"
 }

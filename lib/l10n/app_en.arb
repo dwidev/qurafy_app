@@ -5875,6 +5875,43 @@
   "haidDaysUntil": "in {days} days",
   "haidDueToday": "Estimated today",
   "haidOverdueDays": "{days} days past estimate",
+  "haidCalendarHeading": "Cycle calendar",
+  "haidCalendarToday": "Today",
+  "haidCalendarPrevMonth": "Previous month",
+  "haidCalendarNextMonth": "Next month",
+  "haidLegendPeriod": "Period",
+  "haidLegendPredicted": "Estimated",
+  "haidLegendToday": "Today",
+  "haidPhaseRibbonStart": "Day 1",
+  "haidPhaseRibbonEnd": "Day {total}",
+  "@haidPhaseRibbonEnd": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "haidActiveTypicalDuration": "Usually {days} days",
+  "@haidActiveTypicalDuration": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "haidPausePrayerTag": "Prayer paused",
+  "haidPauseKhatamTag": "Khatam paused",
+  "haidChronicleInterval": "{days}-day cycle",
+  "@haidChronicleInterval": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "haidChronicleEmptyHint": "Mark day one of your cycle to start tracking your pattern.",
+  "haidStatusNoEstimate": "No estimate yet",
+  "haidCloseSheet": "Close",
   "@haidStatusInactivePredicted": {
     "placeholders": {
       "date": {
