@@ -82,6 +82,52 @@ class HaidPreviewStore extends ChangeNotifier {
     return _history.last.start.add(Duration(days: averageCycleDays));
   }
 
+  /// Hari siklus yang sedang dijalani (1-indexed), baik saat sedang haid
+  /// maupun pada fase bersih setelah siklus terakhir.
+  int get currentCycleDay {
+    if (_isActive) return activeDay < 1 ? 1 : activeDay;
+    if (_history.isEmpty) return 1;
+    final elapsed = _calendarDayDiff(_history.last.start, DateTime.now()) + 1;
+    return elapsed < 1 ? 1 : elapsed;
+  }
+
+  /// Durasi haid terakhir yang tercatat, atau 0 bila riwayat masih kosong.
+  int get lastPeriodDays => _history.isEmpty ? 0 : _history.last.days;
+
+  /// Rata-rata durasi haid dari riwayat; kembali ke 6 hari bila belum ada data.
+  int get averagePeriodDays {
+    if (_history.isEmpty) return 6;
+    var total = 0;
+    for (final cycle in _history) {
+      total += cycle.days;
+    }
+    return (total / _history.length).round();
+  }
+
+  /// Sisa hari menuju perkiraan awal siklus berikutnya; negatif bila lewat
+  /// dari perkiraan, dan `null` saat sedang haid atau belum ada riwayat.
+  int? get daysUntilNextStart {
+    final next = predictedNextStart;
+    if (next == null) return null;
+    return _calendarDayDiff(DateTime.now(), next);
+  }
+
+  /// Durasi terpanjang di riwayat (minimal 10 hari) sebagai skala batang
+  /// proporsional pada daftar catatan siklus.
+  int get historyScaleDays {
+    var maxDays = 10;
+    for (final cycle in _history) {
+      if (cycle.days > maxDays) maxDays = cycle.days;
+    }
+    return maxDays;
+  }
+
+  int _calendarDayDiff(DateTime from, DateTime to) {
+    final a = DateTime(from.year, from.month, from.day);
+    final b = DateTime(to.year, to.month, to.day);
+    return b.difference(a).inDays;
+  }
+
   bool _remindersEnabled = false;
   bool get remindersEnabled => _remindersEnabled;
 

@@ -5794,7 +5794,7 @@
   "haidTitle": "Cycle tracker",
   "haidStatusActive": "On your cycle",
   "haidStatusInactive": "Not on your cycle",
-  "haidStatusActiveBody": "Day {day}. Prayer reminders and reading goals are paused until you mark it finished.",
+  "haidStatusActiveBody": "Day {day}. Prayer reminders and your khatam plan are paused.",
   "@haidStatusActiveBody": {
     "placeholders": {
       "day": {
@@ -5802,7 +5802,7 @@
       }
     }
   },
-  "haidStatusInactiveBody": "Not on your cycle",
+  "haidStatusInactiveBody": "No cycles logged yet. Log day one to start estimates.",
   "haidActionStart": "Mark cycle started",
   "haidActionEnd": "Mark cycle finished",
   "haidSectionCycle": "Cycle",
@@ -5815,7 +5815,7 @@
       }
     }
   },
-  "haidPredictionUnknown": "—",
+  "haidPredictionUnknown": "Not yet",
   "haidAverageCycle": "Average cycle",
   "haidDaysCount": "{count} days",
   "@haidDaysCount": {
@@ -5844,16 +5844,37 @@
   "haidQuranNoticeSubtitle": "Once, and can be turned off",
   "haidPrivacyNote": "Cycle data stays on this device only and is not sent to the server. You can delete it any time.",
   "haidBannerTitle": "Prayer reminders are paused",
-  "haidBannerSubtitle": "Tap to view",
+  "haidBannerSubtitle": "Tap to manage",
   "haidStatusInactivePredicted": "Next cycle estimated around {date}",
   "haidCycleDay": "Day {day} of {total}",
   "haidCycleDayActive": "Day {day}",
   "haidPromptSemanticsLabel": "Cycle confirmation",
   "haidPromptTitle": "Did your cycle start today?",
-  "haidPromptBody": "We estimate your cycle starts today. If so, prayer reminders and your khatam plan pause automatically until you mark it finished.",
+  "haidPromptBody": "Prayer reminders and khatam plan pause automatically.",
   "haidPromptYes": "Yes, it started",
   "haidPromptNo": "Not yet",
-  "haidBannerSubtitlePaused": "Khatam plan paused · tap to view",
+  "haidBannerSubtitlePaused": "Khatam plan is also paused",
+  "haidDialDayPrefix": "Day",
+  "haidDialOfTotal": "of {total}",
+  "haidDialPausedTag": "Paused",
+  "haidMetricEstimatedStart": "Next estimate",
+  "haidMetricAveragePeriod": "Period length",
+  "haidMetricStartedOn": "Started on",
+  "haidMetricUnavailable": "Not yet",
+  "haidChronicleHeading": "Logged cycles",
+  "haidChronicleCount": "{count} logged",
+  "haidChronicleEmpty": "No cycles logged yet.",
+  "haidPreferencesTitle": "Notifications & reading",
+  "haidPreferencesAction": "Adjust",
+  "haidPreferencesAllOn": "Cycle reminder and reading notice on",
+  "haidPreferencesReminderOnly": "Cycle reminder on",
+  "haidPreferencesQuranOnly": "Reading notice on",
+  "haidPreferencesAllOff": "All notifications off",
+  "haidBannerAction": "View",
+  "haidPromptMeta": "{date} · {days}-day cycle",
+  "haidDaysUntil": "in {days} days",
+  "haidDueToday": "Estimated today",
+  "haidOverdueDays": "{days} days past estimate",
   "@haidStatusInactivePredicted": {
     "placeholders": {
       "date": {
@@ -5874,6 +5895,44 @@
   "@haidCycleDayActive": {
     "placeholders": {
       "day": {
+        "type": "int"
+      }
+    }
+  },
+  "@haidDialOfTotal": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@haidChronicleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@haidPromptMeta": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@haidDaysUntil": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@haidOverdueDays": {
+    "placeholders": {
+      "days": {
         "type": "int"
       }
     }
