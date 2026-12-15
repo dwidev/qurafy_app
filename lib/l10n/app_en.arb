@@ -5842,7 +5842,6 @@
   "haidReminderSubtitle": "Notification without the word haid",
   "haidQuranNoticeTitle": "Notice while reading the Quran",
   "haidQuranNoticeSubtitle": "Once, and can be turned off",
-  "haidPrivacyNote": "Cycle data is stored securely and privately in your account to stay synced. You can delete it any time.",
   "haidBannerTitle": "Prayer reminders are paused",
   "haidBannerSubtitle": "Tap to manage",
   "haidStatusInactivePredicted": "Next cycle estimated around {date}",

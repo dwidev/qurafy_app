@@ -18,7 +18,7 @@ import '../widgets/haid_preferences_sheet.dart';
 /// Seluruh data sementara bersumber dari [HaidPreviewStore] sebelum disambung
 /// ke API server. Ritme halaman disusun dari kartu fokal status siklus & CTA
 /// utama, strip dua metrik terbuka, kalender bulanan bertanda merah, kartu
-/// catatan siklus, pintu preferensi, dan catatan sinkronisasi akun.
+/// catatan siklus, dan pintu preferensi.
 class HaidTrackerPage extends StatelessWidget {
   const HaidTrackerPage({super.key});
 
@@ -111,31 +111,6 @@ class HaidTrackerPage extends StatelessWidget {
                   HaidPreferencesEntryCard(
                     store: store,
                     onTap: () => showHaidPreferencesSheet(context),
-                  ),
-                  const SizedBox(height: QurafySpacing.space5),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2.0),
-                        child: Icon(
-                          LucideIcons.lock,
-                          size: 13.0,
-                          color: colors.muted,
-                        ),
-                      ),
-                      const SizedBox(width: QurafySpacing.space2),
-                      Expanded(
-                        child: Text(
-                          l10n.haidPrivacyNote,
-                          style: typography.caption.copyWith(
-                            color: colors.muted,
-                            fontSize: 12.0,
-                            height: 1.5,
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                 ],
               ),

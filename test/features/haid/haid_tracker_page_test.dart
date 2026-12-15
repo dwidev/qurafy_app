@@ -70,10 +70,11 @@ void main() {
         expect(find.text('Jarak 28 hari'), findsOneWidget);
 
         await tester.scrollUntilVisible(
-          find.textContaining('tersinkronisasi'),
+          find.text('Notifikasi & bacaan'),
           150.0,
         );
-        expect(find.textContaining('tersinkronisasi'), findsOneWidget);
+        expect(find.textContaining('Data siklus disimpan'), findsNothing);
+        expect(find.textContaining('tersinkronisasi'), findsNothing);
         expect(
           find.textContaining('hanya disimpan di perangkat'),
           findsNothing,
@@ -168,6 +169,9 @@ void main() {
 
         await tester.tap(find.text('Notifikasi & bacaan'));
         await tester.pumpAndSettle();
+
+        expect(find.textContaining('Data siklus disimpan'), findsNothing);
+        expect(find.textContaining('tersinkronisasi'), findsNothing);
 
         final firstSwitch = tester.widget<Switch>(find.byType(Switch).first);
         expect(

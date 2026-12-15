@@ -118,8 +118,7 @@ class HaidPreferencesEntryCard extends StatelessWidget {
 }
 
 /// Sheet preferensi siklus dengan sakelar aktif hijau (`colors.accent`) untuk
-/// pengingat siklus dan pemberitahuan bacaan, dilengkapi catatan sinkronisasi
-/// akun yang aman dan privat.
+/// pengingat siklus dan pemberitahuan bacaan.
 class HaidPreferencesSheet extends StatelessWidget {
   const HaidPreferencesSheet({super.key});
 
@@ -208,38 +207,6 @@ class HaidPreferencesSheet extends StatelessWidget {
                   subtitle: l10n.haidQuranNoticeSubtitle,
                   value: store.quranNoticeEnabled,
                   onChanged: store.setQuranNoticeEnabled,
-                ),
-                const SizedBox(height: QurafySpacing.space4),
-                Container(
-                  padding: const EdgeInsets.all(QurafySpacing.space4),
-                  decoration: BoxDecoration(
-                    color: colors.edgeSoft,
-                    borderRadius: BorderRadius.circular(14.0),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2.0),
-                        child: Icon(
-                          LucideIcons.lock,
-                          size: 14.0,
-                          color: colors.muted,
-                        ),
-                      ),
-                      const SizedBox(width: QurafySpacing.space3),
-                      Expanded(
-                        child: Text(
-                          l10n.haidPrivacyNote,
-                          style: typography.caption.copyWith(
-                            color: colors.muted,
-                            fontSize: 12.0,
-                            height: 1.5,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
               ],
             ),

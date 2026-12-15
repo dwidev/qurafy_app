@@ -2560,7 +2560,6 @@
   "haidReminderSubtitle": "Notifikasi tanpa kata haid",
   "haidQuranNoticeTitle": "Pemberitahuan saat baca Quran",
   "haidQuranNoticeSubtitle": "Satu kali, bisa dimatikan",
-  "haidPrivacyNote": "Data siklus disimpan aman dan privat di akunmu agar tetap tersinkronisasi. Bisa dihapus kapan saja.",
   "haidBannerTitle": "Pengingat salat sedang dijeda",
   "haidBannerSubtitle": "Ketuk untuk mengatur",
   "haidStatusInactivePredicted": "Perkiraan haid berikutnya sekitar {date}",
