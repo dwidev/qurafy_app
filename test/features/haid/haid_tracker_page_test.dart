@@ -396,25 +396,57 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Qadarullah, haid sedang berlangsung'), findsNothing);
+      expect(find.byKey(const ValueKey('haid_home_banner_wave')), findsNothing);
     });
 
-    testWidgets('announces active haid with Qadarullah copy and pause note', (
+    testWidgets(
+      'announces active haid with Qadarullah copy and animated rose wave',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(Scaffold(body: HaidHomeBanner(cubit: cubit))),
+        );
+        await tester.pumpAndSettle();
+
+        await cubit.startToday();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(
+          find.text('Qadarullah, haid sedang berlangsung'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Pengingat salat & rencana khatam dijeda'),
+          findsOneWidget,
+        );
+        expect(find.text('Lihat'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('haid_home_banner_wave')),
+          findsOneWidget,
+        );
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      },
+    );
+
+    testWidgets('respects reduce-motion and settles cleanly with static wave', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        _wrap(Scaffold(body: HaidHomeBanner(cubit: cubit))),
-      );
-      await tester.pumpAndSettle();
-
       await cubit.startToday();
+      await tester.pumpWidget(
+        _wrap(
+          Scaffold(body: HaidHomeBanner(cubit: cubit)),
+          disableAnimations: true,
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Qadarullah, haid sedang berlangsung'), findsOneWidget);
       expect(
-        find.text('Pengingat salat & rencana khatam dijeda'),
+        find.byKey(const ValueKey('haid_home_banner_wave')),
         findsOneWidget,
       );
-      expect(find.text('Lihat'), findsOneWidget);
     });
   });
 

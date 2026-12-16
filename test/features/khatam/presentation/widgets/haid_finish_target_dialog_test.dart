@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:qurafy_app/core/design_system/colors.dart';
+import 'package:qurafy_app/core/design_system/haid_palette.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/haid_finish_target_dialog.dart';
@@ -204,22 +206,24 @@ void main() {
     });
 
     testWidgets(
-      'option cards have no border and use right-to-left fade gradient',
+      'option cards have no border and use pink right-to-left fade gradient',
       (tester) async {
+        BoxDecoration decorationFor(String keyName) {
+          final container = tester.widget<AnimatedContainer>(
+            find
+                .descendant(
+                  of: find.byKey(ValueKey(keyName)),
+                  matching: find.byType(AnimatedContainer),
+                )
+                .first,
+          );
+          return container.decoration! as BoxDecoration;
+        }
+
         await tester.pumpWidget(_wrapHost(data: sampleData, onResult: (_) {}));
 
         await tester.tap(find.text('open'));
         await tester.pumpAndSettle();
-
-        BoxDecoration decorationFor(String keyName) {
-          final container = tester.widget<AnimatedContainer>(
-            find.descendant(
-              of: find.byKey(ValueKey(keyName)),
-              matching: find.byType(AnimatedContainer).first,
-            ),
-          );
-          return container.decoration! as BoxDecoration;
-        }
 
         final unselectedKeep = decorationFor('haid_finish_option_keep');
         expect(unselectedKeep.border, isNull);
@@ -227,6 +231,17 @@ void main() {
         expect(unselectedGradient.begin, Alignment.centerRight);
         expect(unselectedGradient.end, Alignment.centerLeft);
         expect(unselectedGradient.colors.first, unselectedGradient.colors.last);
+        expect(
+          unselectedGradient.colors.first,
+          Color.alphaBlend(
+            HaidPalette.light.periodAccent.withValues(alpha: 0.06),
+            QurafyColors.light.surface,
+          ),
+        );
+        expect(
+          unselectedGradient.colors.first.r,
+          greaterThan(unselectedGradient.colors.first.g),
+        );
 
         await tester.tap(find.byKey(const ValueKey('haid_finish_option_keep')));
         await tester.pumpAndSettle();
@@ -238,9 +253,66 @@ void main() {
         expect(selectedGradient.end, Alignment.centerLeft);
         expect(
           selectedGradient.colors.first,
+          Color.alphaBlend(
+            HaidPalette.light.periodAccent.withValues(alpha: 0.26),
+            QurafyColors.light.surface,
+          ),
+        );
+        expect(
+          selectedGradient.colors.last,
+          Color.alphaBlend(
+            HaidPalette.light.periodAccent.withValues(alpha: 0.07),
+            QurafyColors.light.surface,
+          ),
+        );
+        expect(
+          selectedGradient.colors.first.r,
+          greaterThan(selectedGradient.colors.first.g),
+        );
+        expect(
+          selectedGradient.colors.first,
           isNot(equals(selectedGradient.colors.last)),
         );
       },
     );
+
+    testWidgets('option cards adapt pink gradient in dark mode', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapHost(data: sampleData, onResult: (_) {}, dark: true),
+      );
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('haid_finish_option_shift')),
+      );
+      await tester.tap(find.byKey(const ValueKey('haid_finish_option_shift')));
+      await tester.pumpAndSettle();
+
+      final container = tester.widget<AnimatedContainer>(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('haid_finish_option_shift')),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first,
+      );
+      final decoration = container.decoration! as BoxDecoration;
+      expect(decoration.border, isNull);
+      final gradient = decoration.gradient! as LinearGradient;
+      expect(gradient.begin, Alignment.centerRight);
+      expect(gradient.end, Alignment.centerLeft);
+      expect(
+        gradient.colors.first,
+        Color.alphaBlend(
+          HaidPalette.dark.periodAccent.withValues(alpha: 0.32),
+          QurafyColors.dark.surface,
+        ),
+      );
+      expect(gradient.colors.first.r, greaterThan(gradient.colors.first.g));
+    });
   });
 }

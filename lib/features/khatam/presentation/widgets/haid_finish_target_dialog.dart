@@ -310,29 +310,36 @@ LinearGradient _rightToLeftFadeGradient({
   );
 }
 
-/// Gradasi hijau Qurafy kanan ke kiri untuk kartu opsi target yang terpilih,
-/// adaptif pada mode terang dan gelap dengan token warna desain.
+/// Gradasi pink/rose kanan ke kiri untuk kartu opsi target yang terpilih,
+/// adaptif pada mode terang dan gelap memakai token [HaidPalette].
 LinearGradient _selectedOptionGradient(BuildContext context) {
   final colors = context.colors;
+  final palette = HaidPalette.of(context);
   final isDark = Theme.of(context).brightness == Brightness.dark;
   return _rightToLeftFadeGradient(
     rightColor: Color.alphaBlend(
-      colors.accent.withValues(alpha: isDark ? 0.28 : 0.22),
+      palette.periodAccent.withValues(alpha: isDark ? 0.32 : 0.26),
       colors.surface,
     ),
     leftColor: Color.alphaBlend(
-      colors.accent.withValues(alpha: isDark ? 0.05 : 0.03),
+      palette.periodAccent.withValues(alpha: isDark ? 0.10 : 0.07),
       colors.surface,
     ),
   );
 }
 
-/// Permukaan lembut tanpa border untuk kartu opsi yang belum terpilih, tetap
-/// memakai `LinearGradient` dua warna kanan ke kiri agar transisi
-/// [AnimatedContainer] ke keadaan aktif berlangsung mulus.
+/// Permukaan pink sangat lembut tanpa border untuk kartu opsi yang belum
+/// terpilih, tetap memakai `LinearGradient` dua warna kanan ke kiri agar
+/// transisi [AnimatedContainer] ke keadaan terpilih berlangsung mulus.
 LinearGradient _unselectedOptionGradient(BuildContext context) {
-  final base = context.colors.edgeSoft;
-  return _rightToLeftFadeGradient(rightColor: base, leftColor: base);
+  final colors = context.colors;
+  final palette = HaidPalette.of(context);
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  final softPink = Color.alphaBlend(
+    palette.periodAccent.withValues(alpha: isDark ? 0.08 : 0.06),
+    colors.surface,
+  );
+  return _rightToLeftFadeGradient(rightColor: softPink, leftColor: softPink);
 }
 
 /// Kartu opsi pilihan tunggal tanpa border dengan gradasi kanan ke kiri saat
@@ -437,8 +444,8 @@ class _TargetOptionCard extends StatelessWidget {
   }
 }
 
-/// Penanda pilihan tunggal yang mengikuti warna aksen saat terpilih dan
-/// netral saat tidak terpilih.
+/// Penanda pilihan tunggal yang mengikuti warna rose [HaidPalette] saat
+/// terpilih dan netral saat tidak terpilih.
 class _OptionRadioDot extends StatelessWidget {
   final bool isSelected;
   final Duration duration;
@@ -448,6 +455,7 @@ class _OptionRadioDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final palette = HaidPalette.of(context);
 
     return AnimatedContainer(
       duration: duration,
@@ -456,9 +464,9 @@ class _OptionRadioDot extends StatelessWidget {
       height: 20.0,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: isSelected ? colors.accent : Colors.transparent,
+        color: isSelected ? palette.periodFill : Colors.transparent,
         border: Border.all(
-          color: isSelected ? colors.accent : colors.muted,
+          color: isSelected ? palette.periodFill : colors.muted,
           width: 1.5,
         ),
       ),
@@ -469,7 +477,7 @@ class _OptionRadioDot extends StatelessWidget {
                 height: 7.0,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: colors.onAccent,
+                  color: palette.periodOnRed,
                 ),
               ),
             )
