@@ -12,7 +12,7 @@ import 'onboarding_profile_state.dart';
 /// Status selesai dibaca dan ditulis lewat usecase (data layer lokal), sedang
 /// gender dan target disimpan lewat [UserProfileCubit] yang memakai usecase
 /// settings.
-@lazySingleton
+@injectable
 class OnboardingProfileCubit extends Cubit<OnboardingProfileState> {
   final IsOnboardingProfileDoneUseCase _isDone;
   final MarkOnboardingProfileDoneUseCase _markDone;

@@ -1,3 +1,5 @@
+import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_profile_cubit.dart';
+import 'package:qurafy_app/features/settings/presentation/cubit/user_profile_cubit.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
@@ -289,6 +291,8 @@ class _MyAppState extends State<MyApp> {
         ),
         BlocProvider(create: (_) => getIt<EntitlementCubit>()),
         BlocProvider.value(value: getIt<LocaleCubit>()),
+        BlocProvider(create: (_) => getIt<UserProfileCubit>()),
+        BlocProvider(create: (_) => getIt<OnboardingProfileCubit>()),
       ],
       child: BlocListener<AuthBloc, AuthState>(
         // Saat keluar dari akun, kembalikan preferensi tamu — jangan biarkan
