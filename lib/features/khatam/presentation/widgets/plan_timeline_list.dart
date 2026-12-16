@@ -325,7 +325,9 @@ class PlanTimelineList extends StatelessWidget {
               ),
 
               // Ringkasan sesi terakhir untuk hari terlewat yang sempat dibaca.
-              if (isMissed && schedule.hasSessions) ...[
+              // Jangan digate pada schedule.hasSessions: list jadwal bisa belum
+              // membawa sessionSummary, sedangkan chip mengambil riwayatnya sendiri.
+              if (isMissed) ...[
                 const SizedBox(height: 10.0),
                 _LastSessionChip(schedule: schedule),
               ],
