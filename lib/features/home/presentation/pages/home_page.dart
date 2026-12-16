@@ -29,6 +29,7 @@ import '../../../prayer_time/presentation/bloc/prayer_time_state.dart';
 import '../../../reminders/presentation/widgets/reminder_push_listener.dart';
 import '../../../notification/presentation/widgets/notification_push_listener.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
+import '../../../settings/presentation/bloc/settings_state.dart';
 import '../../../settings/presentation/bloc/settings_event.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../subscription/presentation/cubit/entitlement_state.dart';
@@ -174,12 +175,28 @@ class _HomePageViewState extends State<_HomePageView>
     final settingsBloc = context.read<SettingsBloc>();
     settingsBloc.add(const LoadSettingsEvent());
 
-    unawaited(_loadHaidAndPrompt());
+    unawaited(_loadHaidAndPrompt(settingsBloc));
   }
 
-  /// Memuat data haid setelah pengguna masuk lalu menampilkan prompt siklus
-  /// bila perkiraan hari ini sudah tiba.
-  Future<void> _loadHaidAndPrompt() async {
+  /// Memuat data haid setelah settings user (bukan preferensi tamu) selesai
+  /// dimuat, dan hanya untuk gender perempuan. User lain tidak memanggil API
+  /// haid sama sekali supaya beban server tidak bertambah.
+  Future<void> _loadHaidAndPrompt(SettingsBloc settingsBloc) async {
+    final SettingsState loadedState;
+    try {
+      loadedState = await settingsBloc.stream
+          .firstWhere(
+            (state) =>
+                state is SettingsLoaded && state.settings.userId.isNotEmpty,
+          )
+          .timeout(const Duration(seconds: 10));
+    } catch (_) {
+      return;
+    }
+    if (loadedState is! SettingsLoaded) return;
+    final settings = loadedState.settings;
+    if (settings.gender != 'female' || !settings.haidEnabled) return;
+
     final haidCubit = getIt.isRegistered<HaidCubit>()
         ? getIt<HaidCubit>()
         : null;
