@@ -11,6 +11,8 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
+import '../../../haid/domain/entities/haid_pause.dart';
+import '../../../haid/presentation/bloc/haid_cubit.dart';
 import '../../domain/entities/calendar_month.dart';
 import '../bloc/calendar_bloc.dart';
 import '../bloc/calendar_event.dart';
@@ -354,6 +356,11 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final haidState = context.watch<HaidCubit>().state;
+    final haidDates = HaidPauseCalculator.haidDateKeys(
+      haidState.periods,
+      today: DateTime.now(),
+    );
 
     return BlocListener<CalendarBloc, CalendarState>(
       listener: (context, state) {
@@ -475,13 +482,16 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
                                             month: month,
                                             data: data,
                                             selectedDate: _selectedDate,
+                                            haidDates: haidDates,
                                             onDayTapped: _onDayTappedInGrid,
                                           ),
                                         );
                                       },
                                     ),
                                   ),
-                                  const JourneyLegendFooter(),
+                                  JourneyLegendFooter(
+                                    showHaidLegend: haidDates.isNotEmpty,
+                                  ),
                                 ],
                               ),
                             ),

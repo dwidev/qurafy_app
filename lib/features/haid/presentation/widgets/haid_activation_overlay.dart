@@ -304,7 +304,11 @@ class _FeatureRow extends StatelessWidget {
   final String title;
   final String body;
 
-  const _FeatureRow({required this.icon, required this.title, required this.body});
+  const _FeatureRow({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -425,10 +429,7 @@ class _SetupContent extends StatelessWidget {
                 ),
                 onTap: submitting ? null : onPickLastStart,
               ),
-              Divider(
-                height: 1.0,
-                color: colors.ink.withValues(alpha: 0.14),
-              ),
+              Divider(height: 1.0, color: colors.ink.withValues(alpha: 0.14)),
               _StepperSetupRow(
                 label: l10n.onboardingProfileHaidLength,
                 value: l10n.onboardingProfileDays(periodDays),
@@ -441,10 +442,7 @@ class _SetupContent extends StatelessWidget {
                     ? () => onPeriodShift(1)
                     : null,
               ),
-              Divider(
-                height: 1.0,
-                color: colors.ink.withValues(alpha: 0.14),
-              ),
+              Divider(height: 1.0, color: colors.ink.withValues(alpha: 0.14)),
               _StepperSetupRow(
                 label: l10n.onboardingProfileCycleLength,
                 value: l10n.onboardingProfileDays(cycleDays),

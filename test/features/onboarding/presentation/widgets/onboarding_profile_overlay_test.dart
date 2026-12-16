@@ -1,8 +1,58 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/features/onboarding/domain/repositories/onboarding_profile_repository.dart';
+import 'package:qurafy_app/features/onboarding/domain/usecases/is_onboarding_profile_done_use_case.dart';
+import 'package:qurafy_app/features/onboarding/domain/usecases/mark_onboarding_profile_done_use_case.dart';
+import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_profile_cubit.dart';
 import 'package:qurafy_app/features/onboarding/presentation/widgets/onboarding_profile_overlay.dart';
+import 'package:qurafy_app/features/settings/domain/entities/user_settings.dart';
+import 'package:qurafy_app/features/settings/domain/repositories/settings_repository.dart';
+import 'package:qurafy_app/features/settings/domain/usecases/get_settings_use_case.dart';
+import 'package:qurafy_app/features/settings/domain/usecases/update_settings_use_case.dart';
+import 'package:qurafy_app/features/settings/presentation/cubit/user_profile_cubit.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+
+class _TestOnboardingRepository implements OnboardingProfileRepository {
+  bool done = false;
+
+  @override
+  Future<bool> isProfileOnboardingDone() async => done;
+
+  @override
+  Future<void> markProfileOnboardingDone() async {
+    done = true;
+  }
+}
+
+class _TestSettingsRepository implements SettingsRepository {
+  UserSettings current = const UserSettings();
+
+  @override
+  Future<UserSettings> getSettings() async => current;
+
+  @override
+  Future<void> updateSettings(UserSettings settings) async {
+    current = settings;
+  }
+}
+
+Widget _withOnboardingProvider(Widget app) {
+  final onboardingRepo = _TestOnboardingRepository();
+  final settingsRepo = _TestSettingsRepository();
+  return BlocProvider<OnboardingProfileCubit>(
+    create: (_) => OnboardingProfileCubit(
+      IsOnboardingProfileDoneUseCase(onboardingRepo),
+      MarkOnboardingProfileDoneUseCase(onboardingRepo),
+      UserProfileCubit(
+        GetSettingsUseCase(settingsRepo),
+        UpdateSettingsUseCase(settingsRepo),
+      ),
+    ),
+    child: app,
+  );
+}
 
 Widget _buildTestApp({
   Locale locale = const Locale('id'),
@@ -10,19 +60,21 @@ Widget _buildTestApp({
   double textScale = 1.0,
   Widget? home,
 }) {
-  return MaterialApp(
-    locale: locale,
-    supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    theme: theme ?? QurafyTheme.light,
-    builder: (context, child) {
-      final mediaQuery = MediaQuery.of(context);
-      return MediaQuery(
-        data: mediaQuery.copyWith(textScaler: TextScaler.linear(textScale)),
-        child: child ?? const SizedBox.shrink(),
-      );
-    },
-    home: home ?? const Scaffold(body: OnboardingProfileOverlay()),
+  return _withOnboardingProvider(
+    MaterialApp(
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      theme: theme ?? QurafyTheme.light,
+      builder: (context, child) {
+        final mediaQuery = MediaQuery.of(context);
+        return MediaQuery(
+          data: mediaQuery.copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+      home: home ?? const Scaffold(body: OnboardingProfileOverlay()),
+    ),
   );
 }
 

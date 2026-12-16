@@ -34,6 +34,19 @@ void main() {
       expect(target.verse, 133);
     });
 
+    test('push haid dengan periodId membuka Haid Pause', () {
+      final payload = NotificationPushPayload.fromData(const {
+        'type': 'haid_pause',
+        'periodId': 'period-1',
+        'deepLink': 'qurafy://haid/pause',
+      });
+
+      expect(payload.isHaidPause, isTrue);
+      final target = payload.target;
+      expect(target, isA<HaidPauseTarget>());
+      expect((target as HaidPauseTarget).periodId, 'period-1');
+    });
+
     test('recap tanpa weekStart tidak punya tujuan', () {
       final payload = NotificationPushPayload.fromData(const {
         'category': 'recap',

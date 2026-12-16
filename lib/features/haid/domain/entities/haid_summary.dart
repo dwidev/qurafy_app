@@ -12,6 +12,12 @@ class HaidSummary extends Equatable {
   final DateTime? predictedStartTo;
   final String? activePeriodId;
 
+  /// Lama haid efektif dari server (3-10).
+  final int? periodLengthDays;
+
+  /// Perkiraan selesai H untuk periode aktif.
+  final DateTime? activeExpectedEndOn;
+
   const HaidSummary({
     this.completedPeriods,
     this.averageCycleDays,
@@ -19,6 +25,8 @@ class HaidSummary extends Equatable {
     this.predictedStartFrom,
     this.predictedStartTo,
     this.activePeriodId,
+    this.periodLengthDays,
+    this.activeExpectedEndOn,
   });
 
   static const HaidSummary empty = HaidSummary();
@@ -31,5 +39,7 @@ class HaidSummary extends Equatable {
     predictedStartFrom,
     predictedStartTo,
     activePeriodId,
+    periodLengthDays,
+    activeExpectedEndOn,
   ];
 }

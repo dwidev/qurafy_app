@@ -21,6 +21,7 @@ class UserSettingsModel extends UserSettings {
     super.dailyTargetMinutes,
     super.haidEnabled,
     super.haidQuranNotice,
+    super.periodLengthDays,
     this.updatedAt,
   });
 
@@ -65,6 +66,7 @@ class UserSettingsModel extends UserSettings {
       dailyTargetMinutes: (json['dailyTargetMinutes'] as num?)?.toInt(),
       haidEnabled: json['haidEnabled'] as bool? ?? false,
       haidQuranNotice: json['haidQuranNotice'] as bool? ?? true,
+      periodLengthDays: (json['periodLengthDays'] as num?)?.toInt() ?? 7,
       updatedAt: rawUpdatedAt != null ? DateTime.tryParse(rawUpdatedAt) : null,
     );
   }
@@ -93,6 +95,7 @@ class UserSettingsModel extends UserSettings {
       'dailyTargetMinutes': dailyTargetMinutes,
       'haidEnabled': haidEnabled,
       'haidQuranNotice': haidQuranNotice,
+      'periodLengthDays': periodLengthDays,
     };
   }
 }

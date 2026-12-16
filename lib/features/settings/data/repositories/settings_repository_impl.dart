@@ -34,6 +34,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
       dailyTargetMinutes: settings.dailyTargetMinutes,
       haidEnabled: settings.haidEnabled,
       haidQuranNotice: settings.haidQuranNotice,
+      periodLengthDays: settings.periodLengthDays,
     );
     return _remoteDataSource.updateSettings(model);
   }

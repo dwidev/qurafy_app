@@ -1,3 +1,4 @@
+import '../entities/haid_pause.dart';
 import '../entities/haid_period.dart';
 import '../entities/haid_summary.dart';
 
@@ -19,6 +20,14 @@ abstract class HaidRepository {
     DateTime? startedOn,
     DateTime? endedOn,
     String? note,
+  });
+
+  /// Menutup periode aktif lewat API selesai haid beserta pilihan penyesuaian
+  /// rencana khatam.
+  Future<HaidEndResult> endPeriod({
+    required String id,
+    required DateTime endedOn,
+    required HaidPlanAdjustment planAdjustment,
   });
 
   Future<void> deletePeriod(String id);

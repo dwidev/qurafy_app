@@ -245,8 +245,7 @@ class HaidPreferencesSheet extends StatelessWidget {
                       ? null
                       : (value) => _updateSettings(
                           context,
-                          (current) =>
-                              current.copyWith(haidQuranNotice: value),
+                          (current) => current.copyWith(haidQuranNotice: value),
                         ),
                 ),
                 Divider(height: 1.0, color: colors.edgeSoft),

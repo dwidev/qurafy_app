@@ -11,6 +11,13 @@ void main() {
       expect(model.haidQuranNotice, isTrue);
       expect(model.gender, isNull);
       expect(model.dailyTargetMinutes, isNull);
+      expect(model.periodLengthDays, 7);
+    });
+
+    test('membaca dan mengirim periodLengthDays', () {
+      final model = UserSettingsModel.fromJson({'periodLengthDays': 8});
+      expect(model.periodLengthDays, 8);
+      expect(model.toJson()['periodLengthDays'], 8);
     });
 
     test('toJson selalu mengirim gender dan target nullable', () {
@@ -21,6 +28,7 @@ void main() {
       expect(json.containsKey('dailyTargetMinutes'), isTrue);
       expect(json['haidEnabled'], isFalse);
       expect(json['haidQuranNotice'], isTrue);
+      expect(json['periodLengthDays'], 7);
     });
 
     test('copyWith bisa mengosongkan gender dan target', () {

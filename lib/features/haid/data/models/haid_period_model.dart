@@ -6,6 +6,7 @@ class HaidPeriodModel extends HaidPeriod {
     required super.startedOn,
     super.endedOn,
     super.note,
+    super.expectedEndOn,
   });
 
   factory HaidPeriodModel.fromJson(Map<String, dynamic> json) {
@@ -18,6 +19,7 @@ class HaidPeriodModel extends HaidPeriod {
       startedOn: _parseRequiredDate(json['startedOn']),
       endedOn: _parseDate(json['endedOn']),
       note: json['note'] as String?,
+      expectedEndOn: _parseDate(json['expectedEndOn']),
     );
   }
 

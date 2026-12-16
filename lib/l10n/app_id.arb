@@ -2657,20 +2657,6 @@
   "settingsRetry": "Coba lagi",
   "settingsSaveFailed": "Gagal menyimpan preferensi.",
   "haidEnableTitle": "Aktifkan tracker haid",
-  "khatamStatusExcluded": "Dikecualikan",
-  "khatamExcludedPausedAuto": "Dijeda otomatis {start} – {end}.",
-  "@khatamExcludedPausedAuto": {
-    "placeholders": {
-      "start": {
-        "type": "String"
-      },
-      "end": {
-        "type": "String"
-      }
-    }
-  },
-  "coreHeatmapStatusExcluded": "Dikecualikan",
-  "analyticsLegendExcluded": "Dikecualikan",
   "prayerJumuah": "Jumat",
   "haidQuranNoticeBody": "Kamu sedang haid. Pengingat salat dan khatam dijeda; membaca Quran tetap boleh.",
   "haidLoadFailedTitle": "Gagal memuat data haid",
@@ -2693,5 +2679,82 @@
   "haidActivationSetupBody": "Isi lama haid, panjang siklus, dan tanggal mulai haid terakhir. Bisa diubah kapan saja.",
   "haidActivationBack": "Kembali",
   "haidActivationConfirm": "Simpan & aktifkan",
-  "haidActivationFailed": "Gagal mengaktifkan tracker. Coba lagi."
+  "haidActivationFailed": "Gagal mengaktifkan tracker. Coba lagi.",
+  "haidPauseTitle": "Haid dijeda",
+  "haidPauseBadgePlanPaused": "Rencana dijeda",
+  "haidPauseBadgeActive": "Sedang haid",
+  "haidPauseBadgePastEstimate": "Lewat +{days} hari",
+  "@haidPauseBadgePastEstimate": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "haidPauseBodyNormal": "Jadwal khatam dijeda sementara selama haid. Kamu bisa melanjutkannya lagi setelah selesai.",
+  "haidPauseBodyPastEstimate": "Haid melewati perkiraan selesai. Jadwal khatam tetap aman dijeda sampai kamu menandai selesai.",
+  "haidPauseBodyNoPlan": "Pengingat ibadah sedang dijeda selama haid. Tandai selesai kapan pun siklusmu berakhir.",
+  "haidPauseStartedLabel": "Mulai haid",
+  "haidPauseEstimatedEndLabel": "Perkiraan selesai",
+  "haidPausePastEstimateHint": "Melewati perkiraan",
+  "haidPausePlanSectionLabel": "Rencana khatam",
+  "haidPausePlanStatusBadge": "Haid dijeda",
+  "haidPausePlanTargetLabel": "Target selesai",
+  "haidPausePlanSafeNote": "Progres bacaan dan streak tetap tersimpan selama haid dijeda.",
+  "haidPauseNoPlanTitle": "Belum ada rencana khatam aktif",
+  "haidPauseNoPlanBody": "Saat ini belum ada rencana khatam yang berjalan. Kamu bisa membuat rencana baru setelah selesai haid.",
+  "haidPauseTrackerSubtitle": "Lihat kalender siklus, catatan, dan pengaturan",
+  "haidFinishDialogTitle": "Atur target khatam",
+  "haidFinishDialogBody": "Haid berlangsung {days} hari. Pilih penyesuaian rencana sebelum menyelesaikan haid.",
+  "@haidFinishDialogBody": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "haidFinishDialogPlanContext": "Rencana: {planName}",
+  "@haidFinishDialogPlanContext": {
+    "placeholders": {
+      "planName": {
+        "type": "String"
+      }
+    }
+  },
+  "haidFinishOptionKeepTitle": "Tetap target awal",
+  "haidFinishOptionKeepBody": "Tanggal target khatam tidak berubah. Porsi bacaan harian menyesuaikan agar selesai tepat waktu.",
+  "haidFinishOptionKeepDate": "Target tetap {date}",
+  "@haidFinishOptionKeepDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "haidFinishOptionShiftTitle": "Mundurkan target",
+  "haidFinishOptionShiftBody": "Tanggal target khatam mundur sesuai lama haid. Porsi bacaan harian tetap ringan seperti semula.",
+  "haidFinishOptionShiftDays": "+{days} hari",
+  "@haidFinishOptionShiftDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "haidFinishSelectionHint": "Pilih salah satu opsi untuk melanjutkan.",
+  "haidFinishCancelAction": "Batal",
+  "coreHeatmapStatusHaid": "Haid dijeda",
+  "coreHeatmapLegendHaid": "Haid ({count})",
+  "@coreHeatmapLegendHaid": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyticsLegendHaid": "Haid dijeda",
+  "haidNotifEndedEarlyTitle": "Alhamdulillah, haid sudah selesai",
+  "haidNotifEndedEarlyBody": "Kamu menandai haid selesai lebih cepat. Rencana khatam sudah siap dilanjutkan — satu halaman hari ini sudah berarti.",
+  "notifActionOpenHaidPause": "Buka Haid Pause",
+  "haidFinishFailed": "Gagal menandai haid selesai. Coba lagi."
 }

@@ -38,10 +38,7 @@ class CalendarUiMapper {
       return CalendarDayState.upcoming;
     }
 
-    final activeSchedules = schedules.where((s) => !_isExcluded(s)).toList();
-    if (activeSchedules.isEmpty) return CalendarDayState.excluded;
-
-    final allDone = activeSchedules.every(_isDone);
+    final allDone = schedules.every(_isDone);
     if (allDone) return CalendarDayState.completed;
 
     final hasToday = schedules.any(_isToday);
@@ -63,15 +60,14 @@ class CalendarUiMapper {
 
   static bool _isMissed(CalendarDayMarkSchedule s) => s.status == 'missed';
 
-  static bool _isExcluded(CalendarDayMarkSchedule s) => s.status == 'excluded';
-
   static bool _isPaused(CalendarDayMarkSchedule s) => s.status == 'paused';
 
   /// Membangun grid 7-kolom dari bulan domain, dengan sel transisi redup.
   static List<List<CalendarDayData>> buildWeeks(
     DateTime month,
-    CalendarMonth data,
-  ) {
+    CalendarMonth data, {
+    Set<String> haidDates = const {},
+  }) {
     final firstOfMonth = DateTime(month.year, month.month);
     final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
     final leadingBlanks = leadingBlanksForMondayStart(firstOfMonth);
@@ -98,7 +94,10 @@ class CalendarUiMapper {
     for (var d = 1; d <= daysInMonth; d++) {
       final date = DateTime(month.year, month.month, d);
       final mark = byDate[_dateKey(date)];
-      final state = mark != null
+      final isHaid = haidDates.contains(_dateKey(date));
+      final state = isHaid
+          ? CalendarDayState.haid
+          : mark != null
           ? dayState(mark)
           : _dateOnly(date).isBefore(_dateOnly(DateTime.now()))
           ? CalendarDayState.missed

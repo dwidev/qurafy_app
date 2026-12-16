@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qurafy_app/core/design_system/haid_palette.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
-enum QfHeatmapDayStatus { completed, missed, upcoming, paused, excluded }
+enum QfHeatmapDayStatus { completed, missed, upcoming, paused, haid }
 
 class QfHeatmapDay {
   final QfHeatmapDayStatus status;
@@ -198,6 +199,9 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
     final missedCount = widget.days
         .where((d) => d.status == QfHeatmapDayStatus.missed)
         .length;
+    final haidCount = widget.days
+        .where((d) => d.status == QfHeatmapDayStatus.haid)
+        .length;
     final totalDays = widget.days.length;
     final pct = totalDays > 0 ? (completedCount / totalDays * 100).toInt() : 0;
 
@@ -341,6 +345,7 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
                 : _buildMicroLegend(
                     completedCount: completedCount,
                     missedCount: missedCount,
+                    haidCount: haidCount,
                     colors: colors,
                     typography: typography,
                   ),
@@ -361,6 +366,7 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
     }
 
     final isDark = context.theme.brightness == Brightness.dark;
+    final haidPalette = HaidPalette.of(context);
     final isSelected = _selectedDay == day;
     Color? bgColor;
     Gradient? gradient;
@@ -418,13 +424,28 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
         inner = Icon(LucideIcons.pause, size: 8.5, color: colors.faint);
         break;
 
-      case QfHeatmapDayStatus.excluded:
-        bgColor = colors.edgeSoft;
+      case QfHeatmapDayStatus.haid:
+        bgColor = haidPalette.periodSoft;
         border = Border.all(
-          color: colors.edge.withValues(alpha: isDark ? 0.5 : 0.8),
-          width: 1.0,
+          color: day.isToday
+              ? haidPalette.periodFill
+              : haidPalette.periodSoftBorder,
+          width: day.isToday ? 1.5 : 1.0,
         );
-        inner = Icon(LucideIcons.calendarOff, size: 8.5, color: colors.faint);
+        if (isSelected) {
+          boxShadow = [
+            BoxShadow(
+              color: haidPalette.periodAccent.withValues(alpha: 0.35),
+              blurRadius: 5.0,
+              spreadRadius: 1.0,
+            ),
+          ];
+        }
+        inner = Icon(
+          LucideIcons.droplet,
+          size: 11.0,
+          color: haidPalette.periodAccent,
+        );
         break;
 
       case QfHeatmapDayStatus.upcoming:
@@ -510,6 +531,8 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
     Color statusColor;
 
     final l10n = context.l10n;
+    final haidPalette = HaidPalette.of(context);
+    final isHaidDay = day.status == QfHeatmapDayStatus.haid;
     final monthNames = _monthNames(context);
     final dateStr = day.date != null
         ? '${day.date!.day} ${monthNames[day.date!.month - 1]}'
@@ -533,9 +556,9 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
         statusText = l10n.coreHeatmapStatusPaused;
         statusColor = colors.muted;
         break;
-      case QfHeatmapDayStatus.excluded:
-        statusText = l10n.coreHeatmapStatusExcluded;
-        statusColor = colors.muted;
+      case QfHeatmapDayStatus.haid:
+        statusText = l10n.coreHeatmapStatusHaid;
+        statusColor = haidPalette.periodInk;
         break;
       case QfHeatmapDayStatus.upcoming:
         statusText = day.isToday
@@ -572,6 +595,14 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
                 ),
               ),
             ],
+            if (isHaidDay) ...[
+              Icon(
+                LucideIcons.droplet,
+                size: 11.0,
+                color: haidPalette.periodAccent,
+              ),
+              const SizedBox(width: 4.0),
+            ],
             Text(
               statusText,
               style: typography.caption.copyWith(
@@ -595,10 +626,12 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
   Widget _buildMicroLegend({
     required int completedCount,
     required int missedCount,
+    required int haidCount,
     required QurafyColors colors,
     required QurafyTypography typography,
   }) {
     final isDark = context.theme.brightness == Brightness.dark;
+    final haidPalette = HaidPalette.of(context);
 
     return Wrap(
       alignment: WrapAlignment.center,
@@ -675,6 +708,26 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
             ),
           ],
         ),
+
+        if (haidCount > 0)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                LucideIcons.droplet,
+                size: 10.0,
+                color: haidPalette.periodAccent,
+              ),
+              const SizedBox(width: 4.0),
+              Text(
+                context.l10n.coreHeatmapLegendHaid(haidCount),
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  fontSize: 10.5,
+                ),
+              ),
+            ],
+          ),
 
         // Hari Ini
         Row(

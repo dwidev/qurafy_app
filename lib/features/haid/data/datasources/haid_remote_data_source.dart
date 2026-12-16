@@ -2,9 +2,11 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../models/haid_end_result_model.dart';
 import '../models/haid_period_model.dart';
 import '../models/haid_summary_model.dart';
 import '../models/requests/create_haid_period_request_model.dart';
+import '../models/requests/end_haid_period_request_model.dart';
 import '../models/requests/update_haid_period_request_model.dart';
 
 abstract class HaidRemoteDataSource {
@@ -14,6 +16,10 @@ abstract class HaidRemoteDataSource {
   Future<HaidPeriodModel> updatePeriod(
     String id,
     UpdateHaidPeriodRequestModel request,
+  );
+  Future<HaidEndResultModel> endPeriod(
+    String id,
+    EndHaidPeriodRequestModel request,
   );
   Future<void> deletePeriod(String id);
 }
@@ -62,6 +68,18 @@ class HaidRemoteDataSourceImpl implements HaidRemoteDataSource {
       data: request.toJson(),
     );
     return HaidPeriodModel.fromJson(_dataOf(response.data));
+  }
+
+  @override
+  Future<HaidEndResultModel> endPeriod(
+    String id,
+    EndHaidPeriodRequestModel request,
+  ) async {
+    final response = await _client.patch(
+      ApiEndpoints.haidPeriod(id),
+      data: request.toJson(),
+    );
+    return HaidEndResultModel.fromJson(_dataOf(response.data));
   }
 
   @override

@@ -2,7 +2,7 @@
 
 import 'package:equatable/equatable.dart';
 
-import 'khatam_excluded_range.dart';
+import 'khatam_haid_pause.dart';
 import 'plan_pause.dart';
 import '../../../quran/domain/entities/position.dart';
 
@@ -23,6 +23,9 @@ class KhatamPlan extends Equatable {
   final DateTime? pausedUntil;
   final List<PlanPause> pauses;
 
+  /// Status Haid Pause turunan server selama periode haid terbuka.
+  final KhatamHaidPause? haidPause;
+
   final int? _targetDays;
   final int? _currentDay;
   final int? _totalPages;
@@ -37,12 +40,6 @@ class KhatamPlan extends Equatable {
   /// Pemakaian Smart Recovery terakhir. Dasar perhitungan kapan kuota Gratis
   /// kembali tersedia (window rolling 7 hari, §5.2).
   final DateTime? lastSmartRecoveryAt;
-
-  /// Jumlah hari yang dikecualikan menurut server, dan rentang tanggalnya.
-  /// Server mengisi ini dari siklus haid aktif; jadwal di dalamnya berstatus
-  /// `excluded`. Tanggal konkret diturunkan dari [excludedRanges].
-  final int excludedDays;
-  final List<KhatamExcludedRange> excludedRanges;
 
   const KhatamPlan({
     required this.id,
@@ -65,6 +62,7 @@ class KhatamPlan extends Equatable {
     this.isPaused = false,
     this.pausedUntil,
     this.pauses = const [],
+    this.haidPause,
     int? targetDays,
     int? currentDay,
     int? totalPages,
@@ -72,8 +70,6 @@ class KhatamPlan extends Equatable {
     bool? isFullKhatam,
     this.smartRecoveryCount = 0,
     this.lastSmartRecoveryAt,
-    this.excludedDays = 0,
-    this.excludedRanges = const [],
   }) : name = name ?? title ?? 'Target Khatam',
        _startDate = startDate,
        _targetDate = targetDate,
@@ -96,6 +92,7 @@ class KhatamPlan extends Equatable {
     bool? isPaused,
     DateTime? pausedUntil,
     List<PlanPause>? pauses,
+    KhatamHaidPause? haidPause,
     int? targetDays,
     int? currentDay,
     int? totalPages,
@@ -104,8 +101,6 @@ class KhatamPlan extends Equatable {
     int? smartRecoveryCount,
     DateTime? lastSmartRecoveryAt,
     bool clearLastSmartRecoveryAt = false,
-    int? excludedDays,
-    List<KhatamExcludedRange>? excludedRanges,
   }) {
     return KhatamPlan(
       id: id ?? this.id,
@@ -120,6 +115,7 @@ class KhatamPlan extends Equatable {
       isPaused: isPaused ?? this.isPaused,
       pausedUntil: pausedUntil ?? this.pausedUntil,
       pauses: pauses ?? this.pauses,
+      haidPause: haidPause ?? this.haidPause,
       targetDays: targetDays ?? _targetDays,
       currentDay: currentDay ?? _currentDay,
       totalPages: totalPages ?? _totalPages,
@@ -129,8 +125,6 @@ class KhatamPlan extends Equatable {
       lastSmartRecoveryAt: clearLastSmartRecoveryAt
           ? null
           : (lastSmartRecoveryAt ?? this.lastSmartRecoveryAt),
-      excludedDays: excludedDays ?? this.excludedDays,
-      excludedRanges: excludedRanges ?? this.excludedRanges,
     );
   }
 
@@ -187,44 +181,6 @@ class KhatamPlan extends Equatable {
       '${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
 
-  /// Apakah [date] termasuk hari yang dikecualikan.
-  bool isExcludedOn(DateTime date) =>
-      excludedRanges.any((range) => range.covers(date));
-
-  /// Daftar tanggal (`yyyy-MM-dd`) di dalam seluruh rentang, dipakai UI yang
-  /// butuh tanggal konkret ketimbang rentang.
-  List<String> get excludedDates => [
-    for (final range in excludedRanges)
-      for (
-        var day = DateTime(
-          range.startDate.year,
-          range.startDate.month,
-          range.startDate.day,
-        );
-        !day.isAfter(
-          DateTime(range.endDate.year, range.endDate.month, range.endDate.day),
-        );
-        day = day.add(const Duration(days: 1))
-      )
-        dateKey(day),
-  ];
-
-  /// Rentang pengecualian yang masih berjalan atau akan datang, dipakai untuk
-  /// memberi tahu pengguna bahwa rencana dijeda otomatis.
-  KhatamExcludedRange? activeExcludedRange([DateTime? now]) {
-    final today = now ?? DateTime.now();
-    final key = DateTime(today.year, today.month, today.day);
-    for (final range in excludedRanges) {
-      final end = DateTime(
-        range.endDate.year,
-        range.endDate.month,
-        range.endDate.day,
-      );
-      if (!end.isBefore(key)) return range;
-    }
-    return null;
-  }
-
   @override
   List<Object?> get props => [
     id,
@@ -239,6 +195,7 @@ class KhatamPlan extends Equatable {
     isPaused,
     pausedUntil,
     pauses,
+    haidPause,
     _targetDays,
     _currentDay,
     _totalPages,
@@ -246,7 +203,5 @@ class KhatamPlan extends Equatable {
     _isFullKhatam,
     smartRecoveryCount,
     lastSmartRecoveryAt,
-    excludedDays,
-    excludedRanges,
   ];
 }

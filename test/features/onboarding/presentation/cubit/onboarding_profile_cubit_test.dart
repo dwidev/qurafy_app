@@ -100,12 +100,17 @@ void main() {
     test(
       'saveProfile menandai selesai lalu menyimpan profil ke server',
       () async {
-        await cubit.saveProfile(gender: 'female', dailyTargetMinutes: 30);
+        await cubit.saveProfile(
+          gender: 'female',
+          dailyTargetMinutes: 30,
+          haidPeriodLengthDays: 8,
+        );
 
         expect(onboardingRepository.done, isTrue);
         expect(settingsRepository.lastUpdated?.gender, 'female');
         expect(settingsRepository.lastUpdated?.dailyTargetMinutes, 30);
         expect(settingsRepository.lastUpdated?.haidEnabled, isTrue);
+        expect(settingsRepository.lastUpdated?.periodLengthDays, 8);
         expect(profileCubit.gender, 'female');
         expect(profileCubit.dailyTargetMinutes, 30);
         expect(cubit.state.isDone, isTrue);

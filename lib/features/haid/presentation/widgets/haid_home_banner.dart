@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
@@ -28,9 +27,7 @@ class HaidHomeBanner extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
-    final resolved =
-        cubit ?? (getIt.isRegistered<HaidCubit>() ? getIt<HaidCubit>() : null);
-    if (resolved == null) return const SizedBox.shrink();
+    final resolved = cubit ?? context.read<HaidCubit>();
 
     return BlocBuilder<HaidCubit, HaidState>(
       bloc: resolved,

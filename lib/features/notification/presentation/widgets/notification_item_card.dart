@@ -132,6 +132,8 @@ class NotificationItemCard extends StatelessWidget {
   /// menekan.
   String _actionLabel(AppLocalizations l10n, NotificationTarget target) {
     switch (target) {
+      case HaidPauseTarget():
+        return l10n.notifActionOpenHaidPause;
       case KhatamPlanTarget():
         return l10n.notifActionViewPlan;
       case QuranVerseTarget():

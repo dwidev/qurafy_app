@@ -9,11 +9,15 @@ class HaidPeriod extends Equatable {
   final DateTime? endedOn;
   final String? note;
 
+  /// Perkiraan selesai H dari server = startedOn + period_length_days - 1.
+  final DateTime? expectedEndOn;
+
   const HaidPeriod({
     required this.id,
     required this.startedOn,
     this.endedOn,
     this.note,
+    this.expectedEndOn,
   });
 
   bool get isActive => endedOn == null;
@@ -28,5 +32,5 @@ class HaidPeriod extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, startedOn, endedOn, note];
+  List<Object?> get props => [id, startedOn, endedOn, note, expectedEndOn];
 }

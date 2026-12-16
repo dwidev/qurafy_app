@@ -34,6 +34,10 @@ class UserSettings extends Equatable {
   /// Pemberitahuan bacaan Quran saat haid.
   final bool haidQuranNotice;
 
+  /// Lama haid pengguna dalam hari (3-10), dipakai menghitung perkiraan
+  /// selesai H = tanggal mulai + lama haid - 1.
+  final int periodLengthDays;
+
   const UserSettings({
     this.userId = '',
     this.theme = 'light',
@@ -50,6 +54,7 @@ class UserSettings extends Equatable {
     this.dailyTargetMinutes,
     this.haidEnabled = false,
     this.haidQuranNotice = true,
+    this.periodLengthDays = 7,
   });
 
   UserSettings copyWith({
@@ -68,6 +73,7 @@ class UserSettings extends Equatable {
     int? dailyTargetMinutes,
     bool? haidEnabled,
     bool? haidQuranNotice,
+    int? periodLengthDays,
     bool clearGender = false,
     bool clearDailyTargetMinutes = false,
   }) {
@@ -89,6 +95,7 @@ class UserSettings extends Equatable {
           : (dailyTargetMinutes ?? this.dailyTargetMinutes),
       haidEnabled: haidEnabled ?? this.haidEnabled,
       haidQuranNotice: haidQuranNotice ?? this.haidQuranNotice,
+      periodLengthDays: periodLengthDays ?? this.periodLengthDays,
     );
   }
 
@@ -109,5 +116,6 @@ class UserSettings extends Equatable {
     dailyTargetMinutes,
     haidEnabled,
     haidQuranNotice,
+    periodLengthDays,
   ];
 }

@@ -13,14 +13,19 @@ class SystemPushNotificationService extends BasePushNotificationService {
   /// Notifikasi sistem diketuk saat aplikasi sedang berjalan.
   Stream<NotificationPushPayload> get onSystemNotificationOpened =>
       FirebaseMessaging.onMessageOpenedApp
-          .where((message) => message.isSystemNotification)
+          .where(
+            (message) => message.isSystemNotification || message.isHaidPause,
+          )
           .map((message) => NotificationPushPayload.fromData(message.data));
 
-  /// Notifikasi sistem yang membuka aplikasi dari keadaan mati (terminated).
+  /// Notifikasi sistem atau Haid Pause yang membuka aplikasi dari keadaan mati.
   Future<NotificationPushPayload?> getInitialSystemNotification() {
     return getInitialPayload(
       (data) => NotificationPushPayload.fromData(data),
-      accept: isSystemNotification,
+      accept: (data) =>
+          isSystemNotification(data) ||
+          data['type'] == 'haid_pause' ||
+          data['deepLink'] == NotificationPushPayload.haidPauseDeepLink,
     );
   }
 }

@@ -196,20 +196,11 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   late final AppLifecycleListener _lifecycleListener;
   late final TimezoneChangeHandler _timezoneChangeHandler;
-  late final StreamSubscription<HaidState> _haidSubscription;
-  late bool _lastHaidActive;
   String? _lastSettingsGender;
 
   @override
   void initState() {
     super.initState();
-    final haidCubit = getIt<HaidCubit>();
-    _lastHaidActive = haidCubit.state.isActive;
-    _haidSubscription = haidCubit.stream.listen((state) {
-      if (state.isActive == _lastHaidActive) return;
-      _lastHaidActive = state.isActive;
-      unawaited(_onHaidChanged());
-    });
     _timezoneChangeHandler = TimezoneChangeHandler(
       readPlatformZone: () async =>
           (await FlutterTimezone.getLocalTimezone()).identifier,
@@ -221,7 +212,6 @@ class _MyAppState extends State<MyApp> {
 
   @override
   void dispose() {
-    unawaited(_haidSubscription.cancel());
     _lifecycleListener.dispose();
     super.dispose();
   }
@@ -293,111 +283,141 @@ class _MyAppState extends State<MyApp> {
         BlocProvider.value(value: getIt<LocaleCubit>()),
         BlocProvider(create: (_) => getIt<UserProfileCubit>()),
         BlocProvider(create: (_) => getIt<OnboardingProfileCubit>()),
+        BlocProvider.value(value: getIt<HaidCubit>()),
       ],
-      child: BlocListener<AuthBloc, AuthState>(
-        // Saat keluar dari akun, kembalikan preferensi tamu — jangan biarkan
-        // preferensi user login terbawa ke sesi tanpa login.
+      child: BlocListener<HaidCubit, HaidState>(
         listenWhen: (previous, current) =>
-            previous is Authenticated && current is Unauthenticated,
-        listener: (context, _) {
-          context.read<SettingsBloc>().add(const UseGuestSettingsEvent());
-          getIt<HabitReminderScheduler>().cancelAll();
-        },
-        child: BlocListener<SettingsBloc, SettingsState>(
-          // Bahasa server hanya dipakai sebagai nilai awal saat perangkat
-          // belum punya pilihan sendiri (lihat LocaleCubit). Perubahan gender
-          // menyegarkan label Jumat dan alarm salat.
+            previous.isActive != current.isActive,
+        listener: (context, _) => unawaited(_onHaidChanged()),
+        child: BlocListener<AuthBloc, AuthState>(
+          // Saat keluar dari akun, kembalikan preferensi tamu — jangan biarkan
+          // preferensi user login terbawa ke sesi tanpa login.
           listenWhen: (previous, current) =>
-              current is SettingsLoaded &&
-              (previous is! SettingsLoaded ||
-                  previous.settings.language != current.settings.language ||
-                  previous.settings.gender != current.settings.gender),
+              (previous is Authenticated && current is Unauthenticated) ||
+              (previous is! Authenticated && current is Authenticated),
           listener: (context, state) {
-            if (state is! SettingsLoaded) return;
-            getIt<LocaleCubit>().adoptServerLanguage(state.settings.language);
-            if (_lastSettingsGender == state.settings.gender) return;
-            _lastSettingsGender = state.settings.gender;
-            final language = getIt<LocaleCubit>().state.code;
-            context.read<AdhanBloc>().add(
-              AdhanLoadRequested(language: language),
-            );
-            context.read<PrayerTimeBloc>().add(
-              const LoadPrayerTimeEvent(forceRefresh: true),
-            );
+            if (state is Unauthenticated) {
+              context.read<HaidCubit>().reset();
+              context.read<SettingsBloc>().add(const UseGuestSettingsEvent());
+              getIt<HabitReminderScheduler>().cancelAll();
+            } else if (state is Authenticated) {
+              context.read<SettingsBloc>().add(const LoadSettingsEvent());
+            }
           },
-          child: BlocBuilder<SettingsBloc, SettingsState>(
-            buildWhen: (prev, curr) =>
-                curr is SettingsLoaded &&
-                (prev is! SettingsLoaded ||
-                    prev.settings.theme != curr.settings.theme),
-            builder: (context, settingsState) {
-              final themeStr = settingsState is SettingsLoaded
-                  ? settingsState.settings.theme
-                  : 'light';
-
-              final ThemeMode themeMode;
-              if (themeStr == 'light') {
-                themeMode = ThemeMode.light;
-              } else if (themeStr == 'dark') {
-                themeMode = ThemeMode.dark;
-              } else {
-                themeMode = ThemeMode.system;
+          child: BlocListener<SettingsBloc, SettingsState>(
+            // Bahasa server hanya dipakai sebagai nilai awal saat perangkat
+            // belum punya pilihan sendiri (lihat LocaleCubit). Perubahan gender
+            // menyegarkan label Jumat dan alarm salat.
+            listenWhen: (previous, current) =>
+                current is SettingsLoaded &&
+                (previous is! SettingsLoaded ||
+                    previous.settings.language != current.settings.language ||
+                    previous.settings.gender != current.settings.gender ||
+                    previous.settings.haidEnabled !=
+                        current.settings.haidEnabled ||
+                    previous.settings.haidQuranNotice !=
+                        current.settings.haidQuranNotice ||
+                    previous.settings.periodLengthDays !=
+                        current.settings.periodLengthDays),
+            listener: (context, state) {
+              if (state is! SettingsLoaded) return;
+              final settings = state.settings;
+              getIt<LocaleCubit>().adoptServerLanguage(settings.language);
+              final haidEnabled =
+                  settings.gender == 'female' && settings.haidEnabled;
+              final haidCubit = context.read<HaidCubit>();
+              haidCubit.applySettings(
+                enabled: haidEnabled,
+                quranNoticeEnabled: settings.haidQuranNotice,
+                periodLengthDays: settings.periodLengthDays,
+              );
+              if (haidEnabled) {
+                unawaited(haidCubit.load());
               }
+              if (_lastSettingsGender == settings.gender) return;
+              _lastSettingsGender = state.settings.gender;
+              final language = getIt<LocaleCubit>().state.code;
+              context.read<AdhanBloc>().add(
+                AdhanLoadRequested(language: language),
+              );
+              context.read<PrayerTimeBloc>().add(
+                const LoadPrayerTimeEvent(forceRefresh: true),
+              );
+            },
+            child: BlocBuilder<SettingsBloc, SettingsState>(
+              buildWhen: (prev, curr) =>
+                  curr is SettingsLoaded &&
+                  (prev is! SettingsLoaded ||
+                      prev.settings.theme != curr.settings.theme),
+              builder: (context, settingsState) {
+                final themeStr = settingsState is SettingsLoaded
+                    ? settingsState.settings.theme
+                    : 'light';
 
-              return BlocListener<LocaleCubit, AppLanguage>(
-                listenWhen: (previous, current) => previous != current,
-                listener: (context, language) {
-                  getIt<ReminderNotificationPresenter>().initialize(
-                    language: language.code,
-                  );
-                  getIt<SystemNotificationPresenter>().initialize(
-                    language: language.code,
-                  );
-                  getIt<EntitlementNotificationPresenter>().initialize(
-                    language: language.code,
-                  );
-                  context.read<AdhanBloc>().add(
-                    AdhanLoadRequested(language: language.code),
-                  );
-                  _rescheduleNotificationsForLanguage(language.code);
-                },
-                child: OverlaySupport.global(
-                  child: BlocBuilder<LocaleCubit, AppLanguage>(
-                    builder: (context, language) => MaterialApp.router(
-                      debugShowCheckedModeBanner: false,
-                      title: 'Qurafy',
-                      theme: QurafyTheme.light,
-                      darkTheme: QurafyTheme.dark,
-                      themeMode: themeMode,
-                      routerConfig: AppRouter.router,
-                      locale: Locale(language.code),
-                      supportedLocales: AppLocalizations.supportedLocales,
-                      localizationsDelegates:
-                          AppLocalizations.localizationsDelegates,
-                      // Kegagalan kunci aplikasi dipasang/dilepas di luar layar yang
-                      // memicunya, jadi pesannya ditampilkan di akar aplikasi supaya
-                      // tidak ada lagi penolakan native yang lewat tanpa jejak.
-                      // Penyegaran status juga di sini: izin Android hanya berubah di
-                      // Pengaturan sistem, jadi statusnya dibaca ulang tiap aplikasi
-                      // kembali ke depan.
-                      // Listener di akar aplikasi juga menangani penutupan keyboard
-                      // otomatis saat pengguna mengetuk di luar bidang input.
-                      builder: (context, child) => Listener(
-                        onPointerDown: (_) {
-                          final currentFocus =
-                              FocusManager.instance.primaryFocus;
-                          if (currentFocus != null && currentFocus.hasFocus) {
-                            currentFocus.unfocus();
-                          }
-                        },
-                        behavior: HitTestBehavior.translucent,
-                        child: EntitlementTrophyListener(
-                          child: PurchaseReconcilerListener(
-                            child: EntitlementPushListener(
-                              child: HabitReminderListener(
-                                child: FocusLockStatusRefresh(
-                                  child: FocusLockFailureListener(
-                                    child: child ?? const SizedBox.shrink(),
+                final ThemeMode themeMode;
+                if (themeStr == 'light') {
+                  themeMode = ThemeMode.light;
+                } else if (themeStr == 'dark') {
+                  themeMode = ThemeMode.dark;
+                } else {
+                  themeMode = ThemeMode.system;
+                }
+
+                return BlocListener<LocaleCubit, AppLanguage>(
+                  listenWhen: (previous, current) => previous != current,
+                  listener: (context, language) {
+                    getIt<ReminderNotificationPresenter>().initialize(
+                      language: language.code,
+                    );
+                    getIt<SystemNotificationPresenter>().initialize(
+                      language: language.code,
+                    );
+                    getIt<EntitlementNotificationPresenter>().initialize(
+                      language: language.code,
+                    );
+                    context.read<AdhanBloc>().add(
+                      AdhanLoadRequested(language: language.code),
+                    );
+                    _rescheduleNotificationsForLanguage(language.code);
+                  },
+                  child: OverlaySupport.global(
+                    child: BlocBuilder<LocaleCubit, AppLanguage>(
+                      builder: (context, language) => MaterialApp.router(
+                        debugShowCheckedModeBanner: false,
+                        title: 'Qurafy',
+                        theme: QurafyTheme.light,
+                        darkTheme: QurafyTheme.dark,
+                        themeMode: themeMode,
+                        routerConfig: AppRouter.router,
+                        locale: Locale(language.code),
+                        supportedLocales: AppLocalizations.supportedLocales,
+                        localizationsDelegates:
+                            AppLocalizations.localizationsDelegates,
+                        // Kegagalan kunci aplikasi dipasang/dilepas di luar layar yang
+                        // memicunya, jadi pesannya ditampilkan di akar aplikasi supaya
+                        // tidak ada lagi penolakan native yang lewat tanpa jejak.
+                        // Penyegaran status juga di sini: izin Android hanya berubah di
+                        // Pengaturan sistem, jadi statusnya dibaca ulang tiap aplikasi
+                        // kembali ke depan.
+                        // Listener di akar aplikasi juga menangani penutupan keyboard
+                        // otomatis saat pengguna mengetuk di luar bidang input.
+                        builder: (context, child) => Listener(
+                          onPointerDown: (_) {
+                            final currentFocus =
+                                FocusManager.instance.primaryFocus;
+                            if (currentFocus != null && currentFocus.hasFocus) {
+                              currentFocus.unfocus();
+                            }
+                          },
+                          behavior: HitTestBehavior.translucent,
+                          child: EntitlementTrophyListener(
+                            child: PurchaseReconcilerListener(
+                              child: EntitlementPushListener(
+                                child: HabitReminderListener(
+                                  child: FocusLockStatusRefresh(
+                                    child: FocusLockFailureListener(
+                                      child: child ?? const SizedBox.shrink(),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -407,9 +427,9 @@ class _MyAppState extends State<MyApp> {
                       ),
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ),
