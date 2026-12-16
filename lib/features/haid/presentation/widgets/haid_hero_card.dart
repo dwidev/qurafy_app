@@ -6,7 +6,7 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_plan_surface.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
-import '../../domain/haid_preview_store.dart';
+import '../bloc/haid_state.dart';
 import 'haid_date_formatter.dart';
 import 'haid_palette.dart';
 
@@ -20,12 +20,12 @@ import 'haid_palette.dart';
 ///   merah-rose pada status, badge jeda, dan bar durasi, chip jeda netral-glass,
 ///   serta tombol penyelesaian putih berkontras tinggi.
 class HaidHeroCard extends StatelessWidget {
-  final HaidPreviewStore store;
+  final HaidState state;
   final VoidCallback onPrimaryAction;
 
   const HaidHeroCard({
     super.key,
-    required this.store,
+    required this.state,
     required this.onPrimaryAction,
   });
 
@@ -40,15 +40,15 @@ class HaidHeroCard extends StatelessWidget {
       duration: duration,
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
-      child: store.isActive
+      child: state.isActive
           ? _ActiveCycleHero(
               key: const ValueKey('haid_hero_active'),
-              store: store,
+              state: state,
               onEnd: onPrimaryAction,
             )
           : _InactiveCycleHero(
               key: const ValueKey('haid_hero_inactive'),
-              store: store,
+              state: state,
               onStart: onPrimaryAction,
             ),
     );
@@ -58,18 +58,18 @@ class HaidHeroCard extends StatelessWidget {
 /// Tampilan fokal saat pengguna tidak sedang haid (fase suci) di atas kartu
 /// permukaan netral Qurafy dengan segmen haid merah dan CTA crimson-rose.
 class _InactiveCycleHero extends StatelessWidget {
-  final HaidPreviewStore store;
+  final HaidState state;
   final VoidCallback onStart;
 
   const _InactiveCycleHero({
     super.key,
-    required this.store,
+    required this.state,
     required this.onStart,
   });
 
   String _headline(BuildContext context) {
     final l10n = context.l10n;
-    final daysUntil = store.daysUntilNextStart;
+    final daysUntil = state.daysUntilNextStart;
     if (daysUntil == null) return l10n.haidStatusNoEstimate;
     if (daysUntil == 0) return l10n.haidDueToday;
     if (daysUntil < 0) return l10n.haidOverdueDays(daysUntil.abs());
@@ -78,7 +78,7 @@ class _InactiveCycleHero extends StatelessWidget {
 
   String _subtitle(BuildContext context) {
     final l10n = context.l10n;
-    final predicted = store.predictedNextStart;
+    final predicted = state.predictedNextStart;
     if (predicted == null) return l10n.haidStatusInactiveBody;
     return l10n.haidStatusInactivePredicted(
       HaidDateFormatter.dayMonth(context, predicted),
@@ -91,8 +91,8 @@ class _InactiveCycleHero extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final totalDays = store.averageCycleDays.clamp(14, 45);
-    final currentDay = store.currentCycleDay.clamp(1, totalDays);
+    final totalDays = state.averageCycleDays.clamp(14, 45);
+    final currentDay = state.currentCycleDay.clamp(1, totalDays);
     final calmTextColor = isDark ? colors.accent : colors.accentDeep;
 
     return QfSurfaceCard(
@@ -183,7 +183,7 @@ class _InactiveCycleHero extends StatelessWidget {
           _CyclePhaseRibbon(
             totalDays: totalDays,
             currentDay: currentDay,
-            periodDays: store.lastPeriodDays,
+            periodDays: state.lastPeriodDays,
           ),
           const SizedBox(height: QurafySpacing.space6),
           _HaidHeroButton(
@@ -201,18 +201,18 @@ class _InactiveCycleHero extends StatelessWidget {
 /// `QfPlanSurface` khas Qurafy dengan aksen merah-rose selektif dan tombol
 /// selesai berkontras tinggi.
 class _ActiveCycleHero extends StatelessWidget {
-  final HaidPreviewStore store;
+  final HaidState state;
   final VoidCallback onEnd;
 
-  const _ActiveCycleHero({super.key, required this.store, required this.onEnd});
+  const _ActiveCycleHero({super.key, required this.state, required this.onEnd});
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final typography = context.typography;
     final palette = HaidPalette.of(context);
-    final activeDay = store.activeDay < 1 ? 1 : store.activeDay;
-    final typicalDays = store.averagePeriodDays.clamp(3, 14);
+    final activeDay = state.activeDay < 1 ? 1 : state.activeDay;
+    final typicalDays = state.averagePeriodDays.clamp(3, 14);
     final progress = (activeDay / typicalDays).clamp(0.12, 1.0);
 
     return QfPlanSurface(
@@ -343,7 +343,7 @@ class _ActiveCycleHero extends StatelessWidget {
                 icon: LucideIcons.bellOff,
                 label: l10n.haidPausePrayerTag,
               ),
-              if (store.isPlanPaused)
+              if (state.isPlanPaused)
                 _PauseDetailTag(
                   icon: LucideIcons.bookOpen,
                   label: l10n.haidPauseKhatamTag,

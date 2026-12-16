@@ -1,4 +1,4 @@
-import 'haid_preview_store.dart';
+import 'entities/haid_period.dart';
 
 /// Klasifikasi peran sebuah tanggal di dalam kalender siklus haid.
 enum HaidDayKind { loggedPeriod, activePeriod, predictedPeriod, normal }
@@ -17,7 +17,7 @@ class HaidCalendarCell {
 }
 
 /// Utilitas domain murni untuk memetakan tanggal kalender, fase siklus, dan
-/// jarak antar-siklus dari daftar catatan [HaidCycle].
+/// jarak antar-siklus dari daftar catatan [HaidPeriod].
 class HaidCycleCalendar {
   HaidCycleCalendar._();
 
@@ -34,7 +34,7 @@ class HaidCycleCalendar {
   static HaidDayKind classifyDay({
     required DateTime day,
     required DateTime today,
-    required List<HaidCycle> history,
+    required List<HaidPeriod> history,
     required bool isActive,
     required DateTime? activeStart,
     required DateTime? predictedNextStart,
@@ -51,9 +51,11 @@ class HaidCycleCalendar {
     }
 
     for (final cycle in history) {
-      final start = dateOnly(cycle.start);
-      final end = dateOnly(cycle.end);
-      if (!target.isBefore(start) && !target.isAfter(end)) {
+      final end = cycle.endedOn;
+      if (end == null) continue;
+      final start = dateOnly(cycle.startedOn);
+      final endDate = dateOnly(end);
+      if (!target.isBefore(start) && !target.isAfter(endDate)) {
         return HaidDayKind.loggedPeriod;
       }
     }
@@ -75,7 +77,7 @@ class HaidCycleCalendar {
     required int year,
     required int month,
     required DateTime today,
-    required List<HaidCycle> history,
+    required List<HaidPeriod> history,
     required bool isActive,
     required DateTime? activeStart,
     required DateTime? predictedNextStart,
@@ -125,12 +127,12 @@ class HaidCycleCalendar {
   /// Menghitung jarak hari dari awal siklus sebelumnya untuk tiap entri pada
   /// [history] yang terurut kronologis (lama ke baru). Entri paling awal
   /// mengembalikan `null`.
-  static List<int?> cycleIntervals(List<HaidCycle> history) {
+  static List<int?> cycleIntervals(List<HaidPeriod> history) {
     if (history.isEmpty) return const [];
     final intervals = <int?>[null];
     for (var i = 1; i < history.length; i++) {
-      final prev = dateOnly(history[i - 1].start);
-      final curr = dateOnly(history[i].start);
+      final prev = dateOnly(history[i - 1].startedOn);
+      final curr = dateOnly(history[i].startedOn);
       final diff = curr.difference(prev).inDays;
       intervals.add(diff > 0 ? diff : null);
     }

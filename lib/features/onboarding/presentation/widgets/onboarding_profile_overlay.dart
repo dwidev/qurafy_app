@@ -8,7 +8,8 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
-import 'package:qurafy_app/features/haid/domain/haid_preview_store.dart';
+import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/features/haid/presentation/bloc/haid_cubit.dart';
 import 'package:qurafy_app/features/onboarding/domain/onboarding_profile_store.dart';
 
 /// Batas nilai numerik pada langkah target bacaan dan langkah siklus haid agar
@@ -255,9 +256,9 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
 
   void _finish({bool save = false}) {
     if (save) {
-      if (_gender == 'female') {
+      if (_gender == 'female' && getIt.isRegistered<HaidCubit>()) {
         unawaited(
-          HaidPreviewStore.instance.configureFromOnboarding(
+          getIt<HaidCubit>().configureFromOnboarding(
             periodDays: _haidDays,
             cycleDays: _cycleDays,
             lastStart: _lastStart,

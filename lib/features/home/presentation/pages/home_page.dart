@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -6,7 +8,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/design_system/habit_icon.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
-import '../../../haid/domain/haid_preview_store.dart';
+import '../../../haid/presentation/bloc/haid_cubit.dart';
 import '../../../haid/presentation/widgets/haid_home_banner.dart';
 import '../../../haid/presentation/widgets/haid_prompt_overlay.dart';
 import '../../../../core/extensions/context_extension.dart';
@@ -171,15 +173,21 @@ class _HomePageViewState extends State<_HomePageView>
       settingsBloc.add(const LoadSettingsEvent());
     }
 
-    // Prompt siklus haid diperiksa sekali saat beranda pertama kali tampil.
-    // Dummy: sumbernya HaidPreviewStore; saat disambungkan, ganti dengan
-    // pengecekan tanggal prediksi + status hari ini.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (HaidPreviewStore.instance.isPromptDue) {
-        HaidPromptOverlay.show(context);
-      }
-    });
+    unawaited(_loadHaidAndPrompt());
+  }
+
+  /// Memuat data haid setelah pengguna masuk lalu menampilkan prompt siklus
+  /// bila perkiraan hari ini sudah tiba.
+  Future<void> _loadHaidAndPrompt() async {
+    final haidCubit = getIt.isRegistered<HaidCubit>()
+        ? getIt<HaidCubit>()
+        : null;
+    if (haidCubit == null) return;
+    await haidCubit.load();
+    if (!mounted) return;
+    if (haidCubit.state.isPromptDue) {
+      await HaidPromptOverlay.show(context, cubit: haidCubit);
+    }
   }
 
   @override

@@ -7,8 +7,10 @@ import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/core/widgets/qf_native_confirm_dialog.dart';
 import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
 
+import '../../domain/entities/haid_period.dart';
 import '../../domain/haid_cycle_calendar.dart';
-import '../../domain/haid_preview_store.dart';
+import '../bloc/haid_cubit.dart';
+import '../bloc/haid_state.dart';
 import 'haid_date_formatter.dart';
 import 'haid_palette.dart';
 
@@ -16,18 +18,23 @@ import 'haid_palette.dart';
 /// merah selektif pada penanda haid: emblem tetes merah lembut, pil durasi,
 /// dan batang durasi proporsional di atas track netral.
 class HaidChronicleSection extends StatelessWidget {
-  final HaidPreviewStore store;
+  final HaidState state;
+  final HaidCubit cubit;
 
-  const HaidChronicleSection({super.key, required this.store});
+  const HaidChronicleSection({
+    super.key,
+    required this.state,
+    required this.cubit,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
-    final history = store.history;
+    final history = state.history;
     final intervals = HaidCycleCalendar.cycleIntervals(history);
-    final scaleDays = store.historyScaleDays;
+    final scaleDays = state.historyScaleDays;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -135,21 +142,24 @@ class HaidChronicleSection extends StatelessWidget {
     );
   }
 
-  Future<void> _editCycle(BuildContext context, HaidCycle cycle) async {
+  Future<void> _editCycle(BuildContext context, HaidPeriod cycle) async {
     final l10n = context.l10n;
     final range = await showDialog<(DateTime, DateTime)>(
       context: context,
       builder: (_) => _HaidCycleDialog(cycle: cycle),
     );
     if (range == null || !context.mounted) return;
-    try {
-      await store.updateCycle(cycle, start: range.$1, end: range.$2);
-    } catch (_) {
-      if (context.mounted) QfSnackBar.error(context, l10n.haidSaveFailed);
+    final saved = await cubit.updateCycle(
+      cycle,
+      start: range.$1,
+      end: range.$2,
+    );
+    if (!saved && context.mounted) {
+      QfSnackBar.error(context, l10n.haidSaveFailed);
     }
   }
 
-  Future<void> _deleteCycle(BuildContext context, HaidCycle cycle) async {
+  Future<void> _deleteCycle(BuildContext context, HaidPeriod cycle) async {
     final l10n = context.l10n;
     final confirmed = await QfNativeConfirmDialog.show(
       context: context,
@@ -160,10 +170,9 @@ class HaidChronicleSection extends StatelessWidget {
       isDestructive: true,
     );
     if (confirmed != true || !context.mounted) return;
-    try {
-      await store.deleteCycle(cycle);
-    } catch (_) {
-      if (context.mounted) QfSnackBar.error(context, l10n.haidDeleteFailed);
+    final deleted = await cubit.deleteCycle(cycle);
+    if (!deleted && context.mounted) {
+      QfSnackBar.error(context, l10n.haidDeleteFailed);
     }
   }
 }
@@ -171,7 +180,7 @@ class HaidChronicleSection extends StatelessWidget {
 /// Dialog ubah rentang satu siklus. Tanggal akhir tidak boleh mendahului
 /// tanggal mulai; simpan dinonaktifkan sampai rentang valid.
 class _HaidCycleDialog extends StatefulWidget {
-  final HaidCycle cycle;
+  final HaidPeriod cycle;
 
   const _HaidCycleDialog({required this.cycle});
 
@@ -180,8 +189,8 @@ class _HaidCycleDialog extends StatefulWidget {
 }
 
 class _HaidCycleDialogState extends State<_HaidCycleDialog> {
-  late DateTime _start = widget.cycle.start;
-  late DateTime _end = widget.cycle.end;
+  late DateTime _start = widget.cycle.startedOn;
+  late DateTime _end = widget.cycle.endedOn ?? widget.cycle.startedOn;
 
   Future<void> _pick({required bool isStart}) async {
     final picked = await showDatePicker(
@@ -323,7 +332,7 @@ class _DateRow extends StatelessWidget {
 /// Kartu riwayat tunggal satu siklus haid di atas permukaan netral Qurafy
 /// dengan aksen merah selektif pada ikon tetes, pil durasi, dan batang durasi.
 class _ChronicleCard extends StatelessWidget {
-  final HaidCycle cycle;
+  final HaidPeriod cycle;
   final int? intervalDays;
   final int scaleDays;
   final VoidCallback onEdit;
@@ -374,8 +383,11 @@ class _ChronicleCard extends StatelessWidget {
                   children: [
                     Text(
                       l10n.haidHistoryRange(
-                        HaidDateFormatter.dayMonth(context, cycle.start),
-                        HaidDateFormatter.dayMonth(context, cycle.end),
+                        HaidDateFormatter.dayMonth(context, cycle.startedOn),
+                        HaidDateFormatter.dayMonth(
+                          context,
+                          cycle.endedOn ?? cycle.startedOn,
+                        ),
                       ),
                       style: typography.body.copyWith(
                         color: colors.ink,

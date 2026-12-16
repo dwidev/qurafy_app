@@ -1,13 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/features/haid/domain/entities/haid_period.dart';
 import 'package:qurafy_app/features/haid/domain/haid_cycle_calendar.dart';
-import 'package:qurafy_app/features/haid/domain/haid_preview_store.dart';
 
 void main() {
   group('HaidCycleCalendar', () {
     final today = DateTime(2026, 12, 15, 9, 30);
     final history = [
-      HaidCycle(start: DateTime(2026, 11, 7), end: DateTime(2026, 11, 12)),
-      HaidCycle(start: DateTime(2026, 12, 5), end: DateTime(2026, 12, 10)),
+      HaidPeriod(
+        id: '1',
+        startedOn: DateTime(2026, 11, 7),
+        endedOn: DateTime(2026, 11, 12),
+      ),
+      HaidPeriod(
+        id: '2',
+        startedOn: DateTime(2026, 12, 5),
+        endedOn: DateTime(2026, 12, 10),
+      ),
     ];
 
     test('classifyDay distinguishes logged, predicted, and normal days', () {

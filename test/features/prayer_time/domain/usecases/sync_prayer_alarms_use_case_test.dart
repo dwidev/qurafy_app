@@ -4,7 +4,16 @@ import 'package:qurafy_app/features/prayer_time/domain/entities/prayer_alarm.dar
 import 'package:qurafy_app/features/prayer_time/domain/entities/prayer_schedule.dart';
 import 'package:qurafy_app/features/prayer_time/domain/repositories/prayer_alarm_scheduler.dart';
 import 'package:qurafy_app/features/prayer_time/domain/repositories/prayer_time_repository.dart';
+import 'package:qurafy_app/features/haid/domain/repositories/haid_status_reader.dart';
 import 'package:qurafy_app/features/prayer_time/domain/usecases/sync_prayer_alarms_use_case.dart';
+
+class _FakeHaidStatus implements HaidStatusReader {
+  @override
+  bool get isActive => false;
+
+  @override
+  DateTime? get activeStart => null;
+}
 
 class _FakePrayerTimeRepository implements PrayerTimeRepository {
   @override
@@ -76,6 +85,7 @@ void main() {
       final useCase = SyncPrayerAlarmsUseCase(
         _FakePrayerTimeRepository(),
         scheduler,
+        _FakeHaidStatus(),
       );
 
       await useCase(
@@ -94,6 +104,7 @@ void main() {
       final useCase = SyncPrayerAlarmsUseCase(
         _FakePrayerTimeRepository(),
         scheduler,
+        _FakeHaidStatus(),
       );
 
       await useCase(

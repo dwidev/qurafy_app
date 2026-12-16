@@ -8,7 +8,7 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 import '../../domain/haid_cycle_calendar.dart';
-import '../../domain/haid_preview_store.dart';
+import '../bloc/haid_state.dart';
 import 'haid_date_formatter.dart';
 import 'haid_palette.dart';
 
@@ -16,9 +16,9 @@ import 'haid_palette.dart';
 /// penanda merah untuk hari haid tercatat dan aktif, lingkaran putus-putus
 /// rose lembut untuk perkiraan, serta cincin hijau Qurafy untuk hari ini.
 class HaidCalendarCard extends StatefulWidget {
-  final HaidPreviewStore store;
+  final HaidState state;
 
-  const HaidCalendarCard({super.key, required this.store});
+  const HaidCalendarCard({super.key, required this.state});
 
   @override
   State<HaidCalendarCard> createState() => _HaidCalendarCardState();
@@ -63,11 +63,11 @@ class _HaidCalendarCardState extends State<HaidCalendarCard> {
       year: _visibleMonth.year,
       month: _visibleMonth.month,
       today: now,
-      history: widget.store.history,
-      isActive: widget.store.isActive,
-      activeStart: widget.store.activeStart,
-      predictedNextStart: widget.store.predictedNextStart,
-      averagePeriodDays: widget.store.averagePeriodDays,
+      history: widget.state.history,
+      isActive: widget.state.isActive,
+      activeStart: widget.state.activeStart,
+      predictedNextStart: widget.state.predictedNextStart,
+      averagePeriodDays: widget.state.averagePeriodDays,
     );
     final rowCount = cells.length ~/ 7;
 

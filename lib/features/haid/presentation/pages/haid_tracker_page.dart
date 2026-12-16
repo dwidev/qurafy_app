@@ -1,11 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
+import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 
-import '../../domain/haid_preview_store.dart';
+import '../bloc/haid_cubit.dart';
+import '../bloc/haid_state.dart';
 import '../widgets/haid_calendar_card.dart';
 import '../widgets/haid_chronicle_section.dart';
 import '../widgets/haid_hero_card.dart';
@@ -15,21 +21,38 @@ import '../widgets/haid_preferences_sheet.dart';
 /// Halaman tracker haid dengan basis identitas visual Qurafy yang bersih dan
 /// aksen merah selektif khusus elemen siklus haid.
 ///
-/// Seluruh data sementara bersumber dari [HaidPreviewStore] sebelum disambung
-/// ke API server. Ritme halaman disusun dari kartu fokal status siklus & CTA
-/// utama, strip dua metrik terbuka, kalender bulanan bertanda merah, kartu
-/// catatan siklus, dan pintu preferensi.
-class HaidTrackerPage extends StatelessWidget {
-  const HaidTrackerPage({super.key});
+/// Semua data dimuat dari API saat halaman dibuka. Kegagalan API tampil sebagai
+/// state error dengan tombol coba lagi tanpa cadangan lokal.
+class HaidTrackerPage extends StatefulWidget {
+  final HaidCubit? cubit;
+
+  const HaidTrackerPage({super.key, this.cubit});
 
   static const String path = '/settings/haid';
+
+  @override
+  State<HaidTrackerPage> createState() => _HaidTrackerPageState();
+}
+
+class _HaidTrackerPageState extends State<HaidTrackerPage> {
+  HaidCubit? _resolveCubit() {
+    if (widget.cubit != null) return widget.cubit;
+    return getIt.isRegistered<HaidCubit>() ? getIt<HaidCubit>() : null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final cubit = _resolveCubit();
+    if (cubit != null) unawaited(cubit.load());
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
-    final store = HaidPreviewStore.instance;
+    final cubit = _resolveCubit();
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -75,48 +98,173 @@ class HaidTrackerPage extends StatelessWidget {
                   color: colors.ink,
                 ),
               ),
-              onPressed: () => showHaidPreferencesSheet(context),
+              onPressed: () => showHaidPreferencesSheet(context, cubit: cubit),
             ),
           ),
         ],
       ),
       body: SafeArea(
         top: false,
-        child: AnimatedBuilder(
-          animation: store,
-          builder: (context, _) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                QurafySpacing.space5,
-                QurafySpacing.space3,
-                QurafySpacing.space5,
-                QurafySpacing.space8,
+        child: cubit == null
+            ? const SizedBox.shrink()
+            : BlocBuilder<HaidCubit, HaidState>(
+                bloc: cubit,
+                builder: (context, state) {
+                  final hasData = state.periods.isNotEmpty;
+                  if (state.isLoading && !hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (state.hasError && !hasData) {
+                    return _HaidErrorState(onRetry: cubit.retry);
+                  }
+
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(
+                      QurafySpacing.space5,
+                      QurafySpacing.space3,
+                      QurafySpacing.space5,
+                      QurafySpacing.space8,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (state.hasError) ...[
+                          _HaidInlineError(onRetry: cubit.retry),
+                          const SizedBox(height: QurafySpacing.space4),
+                        ],
+                        HaidHeroCard(
+                          state: state,
+                          onPrimaryAction: () {
+                            unawaited(
+                              state.isActive
+                                  ? cubit.endToday()
+                                  : cubit.startToday(),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: QurafySpacing.space6),
+                        HaidMetricsStrip(state: state),
+                        const SizedBox(height: QurafySpacing.space6),
+                        HaidCalendarCard(state: state),
+                        const SizedBox(height: QurafySpacing.space8),
+                        HaidChronicleSection(state: state, cubit: cubit),
+                        const SizedBox(height: QurafySpacing.space6),
+                        HaidPreferencesEntryCard(
+                          state: state,
+                          onTap: () =>
+                              showHaidPreferencesSheet(context, cubit: cubit),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  HaidHeroCard(
-                    store: store,
-                    onPrimaryAction: store.isActive
-                        ? store.endToday
-                        : store.startToday,
-                  ),
-                  const SizedBox(height: QurafySpacing.space6),
-                  HaidMetricsStrip(store: store),
-                  const SizedBox(height: QurafySpacing.space6),
-                  HaidCalendarCard(store: store),
-                  const SizedBox(height: QurafySpacing.space8),
-                  HaidChronicleSection(store: store),
-                  const SizedBox(height: QurafySpacing.space6),
-                  HaidPreferencesEntryCard(
-                    store: store,
-                    onTap: () => showHaidPreferencesSheet(context),
-                  ),
-                ],
+      ),
+    );
+  }
+}
+
+/// State error penuh saat belum ada data sama sekali.
+class _HaidErrorState extends StatelessWidget {
+  final Future<void> Function() onRetry;
+
+  const _HaidErrorState({required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(QurafySpacing.space6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(LucideIcons.cloudOff, size: 28.0, color: colors.muted),
+            const SizedBox(height: QurafySpacing.space3),
+            Text(
+              l10n.haidLoadFailedTitle,
+              textAlign: TextAlign.center,
+              style: typography.body.copyWith(
+                color: colors.ink,
+                fontSize: 16.0,
+                fontWeight: FontWeight.w600,
               ),
-            );
-          },
+            ),
+            const SizedBox(height: QurafySpacing.space2),
+            Text(
+              l10n.haidLoadFailedBody,
+              textAlign: TextAlign.center,
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 13.0,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: QurafySpacing.space5),
+            QfButton(
+              label: l10n.haidRetryAction,
+              variant: QfButtonVariant.secondary,
+              onPressed: () => unawaited(onRetry()),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+/// Banner ringkas saat muat ulang gagal padahal data lama masih tampil.
+class _HaidInlineError extends StatelessWidget {
+  final Future<void> Function() onRetry;
+
+  const _HaidInlineError({required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: QurafySpacing.space4,
+        vertical: QurafySpacing.space3,
+      ),
+      decoration: BoxDecoration(
+        color: colors.edgeSoft,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+        border: Border.all(color: colors.edge),
+      ),
+      child: Row(
+        children: [
+          Icon(LucideIcons.cloudOff, size: 16.0, color: colors.muted),
+          const SizedBox(width: QurafySpacing.space2),
+          Expanded(
+            child: Text(
+              l10n.haidLoadFailedBody,
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 12.0,
+                height: 1.4,
+              ),
+            ),
+          ),
+          const SizedBox(width: QurafySpacing.space2),
+          TextButton(
+            onPressed: () => unawaited(onRetry()),
+            child: Text(
+              l10n.haidRetryAction,
+              style: typography.label.copyWith(
+                color: colors.ink,
+                fontSize: 13.0,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,0 +1,238 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/features/haid/domain/entities/haid_summary.dart';
+import 'package:qurafy_app/features/haid/domain/usecases/create_haid_period_use_case.dart';
+import 'package:qurafy_app/features/haid/domain/usecases/delete_haid_period_use_case.dart';
+import 'package:qurafy_app/features/haid/domain/usecases/get_haid_periods_use_case.dart';
+import 'package:qurafy_app/features/haid/domain/usecases/get_haid_summary_use_case.dart';
+import 'package:qurafy_app/features/haid/domain/usecases/update_haid_period_use_case.dart';
+import 'package:qurafy_app/features/haid/presentation/bloc/haid_cubit.dart';
+import 'package:qurafy_app/features/haid/presentation/bloc/haid_state.dart';
+
+import '../fake_haid_repository.dart';
+
+void main() {
+  late FakeHaidRepository repository;
+  late HaidCubit cubit;
+
+  setUp(() {
+    repository = FakeHaidRepository();
+    cubit = HaidCubit(
+      GetHaidPeriodsUseCase(repository),
+      GetHaidSummaryUseCase(repository),
+      CreateHaidPeriodUseCase(repository),
+      UpdateHaidPeriodUseCase(repository),
+      DeleteHaidPeriodUseCase(repository),
+    );
+  });
+
+  tearDown(() => cubit.close());
+
+  group('HaidCubit load', () {
+    test('default mati dan startToday tidak memanggil API', () async {
+      final started = await cubit.startToday();
+
+      expect(started, isFalse);
+      expect(cubit.state.enabled, isFalse);
+      expect(cubit.state.isActive, isFalse);
+      expect(repository.events, isEmpty);
+    });
+
+    test('memetakan periode dan prediksi dari summary server', () async {
+      repository.seedCompleted(DateTime(2026, 11, 1), DateTime(2026, 11, 5));
+      repository.seedCompleted(DateTime(2026, 12, 1), DateTime(2026, 12, 5));
+      repository.summary = HaidSummary(
+        completedPeriods: 2,
+        averageCycleDays: 30,
+        averagePeriodDays: 5,
+        predictedStartFrom: DateTime(2026, 12, 31),
+        predictedStartTo: DateTime(2027, 1, 4),
+      );
+
+      await cubit.load();
+
+      expect(cubit.state.status, HaidStatus.ready);
+      expect(cubit.state.errorMessage, isNull);
+      expect(cubit.state.averageCycleDays, 30);
+      expect(cubit.state.averagePeriodDays, 5);
+      expect(cubit.state.predictedNextStart, DateTime(2026, 12, 31));
+      expect(cubit.state.history, hasLength(2));
+      expect(repository.events, ['getPeriods', 'getSummary']);
+    });
+
+    test(
+      'kegagalan API menghasilkan error tanpa data lokal lalu retry',
+      () async {
+        cubit.applySettings(enabled: true, quranNoticeEnabled: true);
+        repository.fail = true;
+
+        await cubit.load();
+
+        expect(cubit.state.status, HaidStatus.failure);
+        expect(cubit.state.errorMessage, isNotNull);
+        expect(cubit.state.periods, isEmpty);
+
+        final started = await cubit.startToday();
+        expect(started, isFalse);
+        expect(cubit.state.isActive, isFalse);
+        expect(cubit.state.errorMessage, isNotNull);
+
+        repository.fail = false;
+        repository.seedCompleted(DateTime(2026, 11, 1), DateTime(2026, 11, 5));
+        await cubit.retry();
+
+        expect(cubit.state.status, HaidStatus.ready);
+        expect(cubit.state.errorMessage, isNull);
+        expect(cubit.state.history, hasLength(1));
+      },
+    );
+  });
+
+  group('HaidCubit mutations', () {
+    test('startToday membuat periode lewat API lalu memuat ulang', () async {
+      cubit.applySettings(enabled: true, quranNoticeEnabled: true);
+
+      final started = await cubit.startToday();
+
+      expect(started, isTrue);
+      expect(cubit.state.isActive, isTrue);
+      expect(cubit.state.shouldShowQuranNotice, isTrue);
+      expect(repository.events, ['create', 'getPeriods', 'getSummary']);
+      expect(repository.periods.single.endedOn, isNull);
+    });
+
+    test('endToday menutup periode lewat API lalu memuat ulang', () async {
+      cubit.applySettings(enabled: true, quranNoticeEnabled: true);
+      await cubit.startToday();
+      repository.events.clear();
+
+      final ended = await cubit.endToday();
+
+      expect(ended, isTrue);
+      expect(cubit.state.isActive, isFalse);
+      expect(cubit.state.history, hasLength(1));
+      expect(cubit.state.history.single.days, 1);
+      expect(repository.events, ['update', 'getPeriods', 'getSummary']);
+      expect(repository.periods.single.endedOn, isNotNull);
+    });
+
+    test('updateCycle dan deleteCycle memanggil API lalu reload', () async {
+      repository.seedCompleted(DateTime(2026, 11, 1), DateTime(2026, 11, 5));
+      await cubit.load();
+      final cycle = cubit.state.history.single;
+      repository.events.clear();
+
+      final updated = await cubit.updateCycle(
+        cycle,
+        start: DateTime(2026, 11, 2),
+        end: DateTime(2026, 11, 6),
+      );
+
+      expect(updated, isTrue);
+      expect(repository.events, ['update', 'getPeriods', 'getSummary']);
+      expect(cubit.state.history.single.startedOn, DateTime(2026, 11, 2));
+      expect(cubit.state.history.single.endedOn, DateTime(2026, 11, 6));
+
+      repository.events.clear();
+      final deleted = await cubit.deleteCycle(cubit.state.history.single);
+
+      expect(deleted, isTrue);
+      expect(repository.events, ['delete', 'getPeriods', 'getSummary']);
+      expect(cubit.state.history, isEmpty);
+    });
+
+    test('mutasi gagal tidak mengubah data dan menyimpan error', () async {
+      repository.seedCompleted(DateTime(2026, 11, 1), DateTime(2026, 11, 5));
+      await cubit.load();
+      final before = cubit.state.periods;
+      repository.fail = true;
+
+      final deleted = await cubit.deleteCycle(cubit.state.history.single);
+
+      expect(deleted, isFalse);
+      expect(cubit.state.status, HaidStatus.failure);
+      expect(cubit.state.errorMessage, isNotNull);
+      expect(cubit.state.periods, before);
+    });
+  });
+
+  group('HaidCubit flags dan notice', () {
+    test('notice tampil sekali per siklus dan bisa dimatikan', () async {
+      cubit.applySettings(enabled: true, quranNoticeEnabled: true);
+      await cubit.startToday();
+
+      expect(cubit.state.shouldShowQuranNotice, isTrue);
+      cubit.markQuranNoticeShown();
+      expect(cubit.state.shouldShowQuranNotice, isFalse);
+
+      cubit.setQuranNoticeEnabled(false);
+      expect(cubit.state.shouldShowQuranNotice, isFalse);
+    });
+
+    test('notice tidak tampil saat tracker mati', () async {
+      cubit.applySettings(enabled: true, quranNoticeEnabled: true);
+      await cubit.startToday();
+
+      cubit.applySettings(enabled: false, quranNoticeEnabled: true);
+
+      expect(cubit.state.shouldShowQuranNotice, isFalse);
+    });
+
+    test(
+      'prompt muncul saat prediksi tiba dan hilang setelah dijawab',
+      () async {
+        final today = DateTime.now();
+        repository.summary = HaidSummary(
+          predictedStartFrom: DateTime(today.year, today.month, today.day),
+        );
+        await cubit.load();
+        cubit.applySettings(enabled: true, quranNoticeEnabled: true);
+
+        expect(cubit.state.isPromptDue, isTrue);
+        cubit.dismissPrompt();
+        expect(cubit.state.isPromptDue, isFalse);
+      },
+    );
+
+    test('configureFromOnboarding membuat periode selesai di API', () async {
+      final lastStart = DateTime.now().subtract(const Duration(days: 14));
+
+      final saved = await cubit.configureFromOnboarding(
+        periodDays: 6,
+        cycleDays: 28,
+        lastStart: lastStart,
+      );
+
+      expect(saved, isTrue);
+      expect(repository.periods, hasLength(1));
+      expect(repository.periods.single.endedOn, isNotNull);
+      expect(cubit.state.enabled, isTrue);
+    });
+
+    test('reset mengabaikan respons load yang masih berjalan', () async {
+      repository.seedCompleted(DateTime(2026, 11, 1), DateTime(2026, 11, 5));
+      repository.getPeriodsGate = Completer<void>();
+      final loading = cubit.load();
+
+      cubit.reset();
+      repository.getPeriodsGate!.complete();
+      await loading;
+
+      expect(cubit.state.status, HaidStatus.initial);
+      expect(cubit.state.periods, isEmpty);
+    });
+
+    test('reset mengosongkan seluruh state saat logout', () async {
+      cubit.applySettings(enabled: true, quranNoticeEnabled: false);
+      await cubit.startToday();
+
+      cubit.reset();
+
+      expect(cubit.state.status, HaidStatus.initial);
+      expect(cubit.state.enabled, isFalse);
+      expect(cubit.state.periods, isEmpty);
+      expect(cubit.state.quranNoticeEnabled, isTrue);
+    });
+  });
+}

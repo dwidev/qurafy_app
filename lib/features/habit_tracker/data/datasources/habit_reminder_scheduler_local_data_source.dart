@@ -7,10 +7,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../../core/constants/storage_keys.dart';
+import '../../../../core/di/injection.dart';
 import '../../../../core/localization/localized_copy.dart';
 import '../../../../core/services/base_notification_presenter.dart';
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../../haid/domain/haid_preview_store.dart';
+import '../../../haid/domain/repositories/haid_status_reader.dart';
 import '../../domain/entities/habit.dart';
 import '../../domain/entities/habit_reminder.dart';
 import '../../domain/repositories/habit_reminder_scheduler.dart';
@@ -91,8 +92,13 @@ class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
     await _prefs.remove(StorageKeys.habitReminderIds);
   }
 
+  bool get _isHaidActive {
+    if (!getIt.isRegistered<HaidStatusReader>()) return false;
+    return getIt<HaidStatusReader>().isActive;
+  }
+
   bool _hasReminder(Habit habit, DateTime now) {
-    if (habit.isFasting && HaidPreviewStore.instance.isActive) return false;
+    if (habit.isFasting && _isHaidActive) return false;
     return !habit.isPrayer &&
         habit.status == HabitStatus.active &&
         habit.source == HabitSource.manual &&

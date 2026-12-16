@@ -2672,5 +2672,8 @@
   "coreHeatmapStatusExcluded": "Dikecualikan",
   "analyticsLegendExcluded": "Dikecualikan",
   "prayerJumuah": "Jumat",
-  "haidQuranNoticeBody": "Kamu sedang haid. Pengingat salat dan khatam dijeda; membaca Quran tetap boleh."
+  "haidQuranNoticeBody": "Kamu sedang haid. Pengingat salat dan khatam dijeda; membaca Quran tetap boleh.",
+  "haidLoadFailedTitle": "Gagal memuat data haid",
+  "haidLoadFailedBody": "Periksa koneksi lalu coba lagi. Data haid hanya diambil dari server.",
+  "haidRetryAction": "Coba lagi"
 }

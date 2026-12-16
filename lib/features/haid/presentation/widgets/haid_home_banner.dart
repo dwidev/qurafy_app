@@ -1,14 +1,17 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
+import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
-import '../../domain/haid_preview_store.dart';
+import '../bloc/haid_cubit.dart';
+import '../bloc/haid_state.dart';
 
 /// Satu baris tenang di beranda saat jeda siklus sedang berjalan.
 ///
@@ -16,19 +19,23 @@ import '../../domain/haid_preview_store.dart';
 /// Memakai tanda cincin-jeda ringkas yang terhubung dengan motif dial pada
 /// halaman tracker, dan menghilang sepenuhnya saat tidak aktif.
 class HaidHomeBanner extends StatelessWidget {
-  const HaidHomeBanner({super.key});
+  final HaidCubit? cubit;
+
+  const HaidHomeBanner({super.key, this.cubit});
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
-    final store = HaidPreviewStore.instance;
+    final resolved =
+        cubit ?? (getIt.isRegistered<HaidCubit>() ? getIt<HaidCubit>() : null);
+    if (resolved == null) return const SizedBox.shrink();
 
-    return AnimatedBuilder(
-      animation: store,
-      builder: (context, _) {
-        if (!store.isActive) return const SizedBox.shrink();
+    return BlocBuilder<HaidCubit, HaidState>(
+      bloc: resolved,
+      builder: (context, state) {
+        if (!state.isActive) return const SizedBox.shrink();
 
         return Padding(
           padding: const EdgeInsets.only(bottom: QurafySpacing.space3),
@@ -64,7 +71,7 @@ class HaidHomeBanner extends StatelessWidget {
                         ),
                         const SizedBox(height: 2.0),
                         Text(
-                          store.isPlanPaused
+                          state.isPlanPaused
                               ? l10n.haidBannerSubtitlePaused
                               : l10n.haidBannerSubtitle,
                           style: typography.caption.copyWith(

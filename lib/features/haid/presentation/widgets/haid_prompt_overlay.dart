@@ -4,11 +4,12 @@ import 'package:flutter/material.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/overlays/qf_blur_overlay.dart';
 
-import '../../domain/haid_preview_store.dart';
+import '../bloc/haid_cubit.dart';
 
 const List<String> _monthShortId = [
   'Jan',
@@ -54,20 +55,29 @@ String _formatToday(BuildContext context, DateTime date) {
 /// pertanyaan besar, satu kalimat singkat, dan hierarki tombol asimetris di
 /// bawah agar tidak terasa seperti dialog konfirmasi bawaan.
 class HaidPromptOverlay extends StatelessWidget {
-  const HaidPromptOverlay({super.key});
+  final int averageCycleDays;
+
+  const HaidPromptOverlay({super.key, required this.averageCycleDays});
 
   /// Menampilkan prompt; mengembalikan `true` bila pengguna menandai mulai.
-  static Future<bool> show(BuildContext context) async {
+  static Future<bool> show(BuildContext context, {HaidCubit? cubit}) async {
+    final resolved =
+        cubit ?? (getIt.isRegistered<HaidCubit>() ? getIt<HaidCubit>() : null);
+    if (resolved == null) return false;
     final answer = await QfBlurOverlay.show<bool>(
       context,
       semanticsLabel: context.l10n.haidPromptSemanticsLabel,
-      child: Theme(data: QurafyTheme.dark, child: const HaidPromptOverlay()),
+      child: Theme(
+        data: QurafyTheme.dark,
+        child: HaidPromptOverlay(
+          averageCycleDays: resolved.state.averageCycleDays,
+        ),
+      ),
     );
-    final store = HaidPreviewStore.instance;
     if (answer == true) {
-      store.startToday();
+      await resolved.startToday();
     } else {
-      store.dismissPrompt();
+      resolved.dismissPrompt();
     }
     return answer == true;
   }
@@ -77,7 +87,6 @@ class HaidPromptOverlay extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
-    final store = HaidPreviewStore.instance;
     final todayLabel = _formatToday(context, DateTime.now());
 
     return SafeArea(
@@ -109,7 +118,7 @@ class HaidPromptOverlay extends StatelessWidget {
                               Text(
                                 l10n.haidPromptMeta(
                                   todayLabel,
-                                  store.averageCycleDays,
+                                  averageCycleDays,
                                 ),
                                 style: typography.label.copyWith(
                                   color: colors.muted,
