@@ -1,7 +1,6 @@
+import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qurafy_app/features/onboarding/data/datasources/onboarding_profile_local_data_source.dart';
 import 'package:qurafy_app/features/onboarding/data/repositories/onboarding_profile_repository_impl.dart';
-import 'package:qurafy_app/features/onboarding/domain/repositories/onboarding_profile_repository.dart';
 import 'package:qurafy_app/features/onboarding/domain/usecases/is_onboarding_profile_done_use_case.dart';
 import 'package:qurafy_app/features/onboarding/domain/usecases/mark_onboarding_profile_done_use_case.dart';
 import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_profile_cubit.dart';
@@ -10,58 +9,30 @@ import 'package:qurafy_app/features/settings/domain/repositories/settings_reposi
 import 'package:qurafy_app/features/settings/domain/usecases/get_settings_use_case.dart';
 import 'package:qurafy_app/features/settings/domain/usecases/update_settings_use_case.dart';
 import 'package:qurafy_app/features/settings/presentation/cubit/user_profile_cubit.dart';
-import 'package:qurafy_app/core/storage/qurafy_preference_store.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-class _FakeOnboardingRepository implements OnboardingProfileRepository {
-  bool done = false;
-  int markCalls = 0;
-
-  @override
-  Future<bool> isProfileOnboardingDone() async => done;
-
-  @override
-  Future<void> markProfileOnboardingDone() async {
-    markCalls++;
-    done = true;
-  }
-}
 
 class _FakeSettingsRepository implements SettingsRepository {
   UserSettings current = const UserSettings();
-  UserSettings? lastUpdated;
+  final List<UserSettings> updates = [];
 
   @override
   Future<UserSettings> getSettings() async => current;
 
   @override
   Future<void> updateSettings(UserSettings settings) async {
-    lastUpdated = settings;
+    updates.add(settings);
     current = settings;
   }
 }
 
-class _TestLocalDataSource implements OnboardingProfileLocalDataSource {
-  bool done = false;
-
-  @override
-  Future<bool> readDone() async => done;
-
-  @override
-  Future<void> writeDone() async {
-    done = true;
-  }
-}
-
 void main() {
-  late _FakeOnboardingRepository onboardingRepository;
   late _FakeSettingsRepository settingsRepository;
+  late OnboardingProfileRepositoryImpl onboardingRepository;
   late UserProfileCubit profileCubit;
   late OnboardingProfileCubit cubit;
 
   setUp(() {
-    onboardingRepository = _FakeOnboardingRepository();
     settingsRepository = _FakeSettingsRepository();
+    onboardingRepository = OnboardingProfileRepositoryImpl(settingsRepository);
     profileCubit = UserProfileCubit(
       GetSettingsUseCase(settingsRepository),
       UpdateSettingsUseCase(settingsRepository),
@@ -78,73 +49,61 @@ void main() {
     await profileCubit.close();
   });
 
-  group('OnboardingProfileCubit', () {
-    test('checkIsDone meminta onboarding sampai flag selesai', () async {
+  group('OnboardingProfileCubit (server flag)', () {
+    test('checkIsDone membaca profileOnboardingCompleted dari GET settings',
+        () async {
       expect(await cubit.checkIsDone(), isFalse);
       expect(cubit.state.isRequired, isTrue);
 
-      onboardingRepository.done = true;
+      settingsRepository.current = const UserSettings(
+        profileOnboardingCompleted: true,
+      );
 
       expect(await cubit.checkIsDone(), isTrue);
       expect(cubit.state.isDone, isTrue);
     });
 
-    test('skipOnboarding menandai selesai lewat usecase', () async {
+    test('skipOnboarding mengirim PATCH settings flag true', () async {
       await cubit.skipOnboarding();
 
-      expect(onboardingRepository.markCalls, 1);
-      expect(onboardingRepository.done, isTrue);
+      expect(settingsRepository.updates, hasLength(1));
+      expect(settingsRepository.current.profileOnboardingCompleted, isTrue);
       expect(cubit.state.isDone, isTrue);
     });
 
-    test(
-      'saveProfile menandai selesai lalu menyimpan profil ke server',
-      () async {
-        await cubit.saveProfile(
-          gender: 'female',
-          dailyTargetMinutes: 30,
-          haidPeriodLengthDays: 8,
-        );
-
-        expect(onboardingRepository.done, isTrue);
-        expect(settingsRepository.lastUpdated?.gender, 'female');
-        expect(settingsRepository.lastUpdated?.dailyTargetMinutes, 30);
-        expect(settingsRepository.lastUpdated?.haidEnabled, isTrue);
-        expect(settingsRepository.lastUpdated?.periodLengthDays, 8);
-        expect(profileCubit.gender, 'female');
-        expect(profileCubit.dailyTargetMinutes, 30);
-        expect(cubit.state.isDone, isTrue);
-        expect(cubit.state.saveError, isNull);
-      },
-    );
-  });
-
-  group('OnboardingProfile local data', () {
-    test('flag selesai tersimpan di data layer preferensi lokal', () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final dataSource = OnboardingProfileLocalDataSourceImpl(
-        QurafyPreferenceStore(prefs),
+    test('saveProfile mengirim satu PATCH gabungan profil + flag selesai',
+        () async {
+      await cubit.saveProfile(
+        gender: 'female',
+        dailyTargetMinutes: 30,
+        haidPeriodLengthDays: 8,
       );
 
-      expect(await dataSource.readDone(), isFalse);
-
-      await dataSource.writeDone();
-
-      expect(await dataSource.readDone(), isTrue);
-      expect(
-        prefs.getBool(OnboardingProfileLocalDataSourceImpl.doneKey),
-        isTrue,
-      );
+      expect(settingsRepository.updates, hasLength(1));
+      final saved = settingsRepository.updates.single;
+      expect(saved.profileOnboardingCompleted, isTrue);
+      expect(saved.gender, 'female');
+      expect(saved.dailyTargetMinutes, 30);
+      expect(saved.haidEnabled, isTrue);
+      expect(saved.periodLengthDays, 8);
+      expect(profileCubit.gender, 'female');
+      expect(profileCubit.dailyTargetMinutes, 30);
+      expect(cubit.state.isDone, isTrue);
+      expect(cubit.state.saveError, isNull);
     });
 
-    test('repository meneruskan baca tulis flag ke datasource', () async {
-      final dataSource = _TestLocalDataSource();
-      final repository = OnboardingProfileRepositoryImpl(dataSource);
+    test('akun berbeda punya status onboarding terpisah di server', () async {
+      final akunA = _FakeSettingsRepository();
+      final akunB = _FakeSettingsRepository();
+      final repoA = OnboardingProfileRepositoryImpl(akunA);
+      await MarkOnboardingProfileDoneUseCase(repoA)(const NoParams());
 
-      expect(await repository.isProfileOnboardingDone(), isFalse);
-      await repository.markProfileOnboardingDone();
-      expect(await repository.isProfileOnboardingDone(), isTrue);
+      expect(await repoA.isProfileOnboardingDone(), isTrue);
+      expect(
+        await OnboardingProfileRepositoryImpl(akunB)
+            .isProfileOnboardingDone(),
+        isFalse,
+      );
     });
   });
 }

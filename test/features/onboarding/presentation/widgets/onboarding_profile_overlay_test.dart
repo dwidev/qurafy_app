@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
-import 'package:qurafy_app/features/onboarding/domain/repositories/onboarding_profile_repository.dart';
+import 'package:qurafy_app/features/onboarding/data/repositories/onboarding_profile_repository_impl.dart';
 import 'package:qurafy_app/features/onboarding/domain/usecases/is_onboarding_profile_done_use_case.dart';
 import 'package:qurafy_app/features/onboarding/domain/usecases/mark_onboarding_profile_done_use_case.dart';
 import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_profile_cubit.dart';
@@ -13,18 +13,6 @@ import 'package:qurafy_app/features/settings/domain/usecases/get_settings_use_ca
 import 'package:qurafy_app/features/settings/domain/usecases/update_settings_use_case.dart';
 import 'package:qurafy_app/features/settings/presentation/cubit/user_profile_cubit.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
-
-class _TestOnboardingRepository implements OnboardingProfileRepository {
-  bool done = false;
-
-  @override
-  Future<bool> isProfileOnboardingDone() async => done;
-
-  @override
-  Future<void> markProfileOnboardingDone() async {
-    done = true;
-  }
-}
 
 class _TestSettingsRepository implements SettingsRepository {
   UserSettings current = const UserSettings();
@@ -39,8 +27,8 @@ class _TestSettingsRepository implements SettingsRepository {
 }
 
 Widget _withOnboardingProvider(Widget app) {
-  final onboardingRepo = _TestOnboardingRepository();
   final settingsRepo = _TestSettingsRepository();
+  final onboardingRepo = OnboardingProfileRepositoryImpl(settingsRepo);
   return BlocProvider<OnboardingProfileCubit>(
     create: (_) => OnboardingProfileCubit(
       IsOnboardingProfileDoneUseCase(onboardingRepo),

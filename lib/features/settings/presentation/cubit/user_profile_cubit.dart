@@ -39,6 +39,13 @@ class UserProfileCubit extends Cubit<UserProfile> implements UserProfileReader {
     emit(next);
   }
 
+  /// Logout / ganti akun: buang profil pengguna sebelumnya dari memori agar
+  /// akun berikutnya tidak membawa gender/target (dan flag turunannya).
+  void reset() {
+    if (state == const UserProfile()) return;
+    emit(const UserProfile());
+  }
+
   /// Menyimpan gender dan target ke server lewat usecase settings. State
   /// dioptimalkan lebih dulu supaya efek profil (mis. Jumat) langsung berlaku
   /// tanpa menunggu jaringan.
@@ -46,6 +53,7 @@ class UserProfileCubit extends Cubit<UserProfile> implements UserProfileReader {
     required String? gender,
     required int dailyTargetMinutes,
     int? haidPeriodLengthDays,
+    bool markOnboardingCompleted = false,
   }) async {
     final optimistic = UserProfile(
       gender: gender,
@@ -63,6 +71,7 @@ class UserProfileCubit extends Cubit<UserProfile> implements UserProfileReader {
           dailyTargetMinutes: dailyTargetMinutes,
           haidEnabled: gender == 'female',
           periodLengthDays: haidPeriodLengthDays?.clamp(3, 10),
+          profileOnboardingCompleted: markOnboardingCompleted ? true : null,
         );
         final result = await _updateSettings(updated);
         return result.fold(

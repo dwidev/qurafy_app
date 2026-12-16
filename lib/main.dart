@@ -293,14 +293,22 @@ class _MyAppState extends State<MyApp> {
           // Saat keluar dari akun, kembalikan preferensi tamu — jangan biarkan
           // preferensi user login terbawa ke sesi tanpa login.
           listenWhen: (previous, current) =>
+              (previous is Unauthenticated && current is Authenticated) ||
               (previous is Authenticated && current is Unauthenticated) ||
-              (previous is! Authenticated && current is Authenticated),
+              (previous is Authenticated &&
+                  current is Authenticated &&
+                  previous.user.id != current.user.id),
           listener: (context, state) {
             if (state is Unauthenticated) {
               context.read<HaidCubit>().reset();
+              context.read<UserProfileCubit>().reset();
               context.read<SettingsBloc>().add(const UseGuestSettingsEvent());
               getIt<HabitReminderScheduler>().cancelAll();
             } else if (state is Authenticated) {
+              // Akun bisa berganti tanpa melewati Unauthenticated; semua state
+              // haid/profil lama dibuang sebelum settings akun baru dimuat.
+              context.read<HaidCubit>().reset();
+              context.read<UserProfileCubit>().reset();
               context.read<SettingsBloc>().add(const LoadSettingsEvent());
             }
           },

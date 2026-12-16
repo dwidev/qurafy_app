@@ -1,17 +1,26 @@
 import 'package:injectable/injectable.dart';
 
+import '../../../settings/domain/repositories/settings_repository.dart';
 import '../../domain/repositories/onboarding_profile_repository.dart';
-import '../datasources/onboarding_profile_local_data_source.dart';
 
 @LazySingleton(as: OnboardingProfileRepository)
 class OnboardingProfileRepositoryImpl implements OnboardingProfileRepository {
-  final OnboardingProfileLocalDataSource _localDataSource;
+  final SettingsRepository _settingsRepository;
 
-  const OnboardingProfileRepositoryImpl(this._localDataSource);
-
-  @override
-  Future<bool> isProfileOnboardingDone() => _localDataSource.readDone();
+  const OnboardingProfileRepositoryImpl(this._settingsRepository);
 
   @override
-  Future<void> markProfileOnboardingDone() => _localDataSource.writeDone();
+  Future<bool> isProfileOnboardingDone() async {
+    final settings = await _settingsRepository.getSettings();
+    return settings.profileOnboardingCompleted;
+  }
+
+  @override
+  Future<void> markProfileOnboardingDone() async {
+    final settings = await _settingsRepository.getSettings();
+    if (settings.profileOnboardingCompleted) return;
+    await _settingsRepository.updateSettings(
+      settings.copyWith(profileOnboardingCompleted: true),
+    );
+  }
 }

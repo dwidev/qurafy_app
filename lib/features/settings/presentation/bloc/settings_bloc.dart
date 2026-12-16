@@ -18,6 +18,9 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   /// Preferensi tamu, terpisah dari preferensi server user login.
   UserSettings _guestSettings = const UserSettings();
 
+  /// Generasi load: respons GET lama tidak boleh menimpa guest/akun baru.
+  int _loadGeneration = 0;
+
   SettingsBloc(this._getSettings, this._updateSettings)
     : super(const SettingsInitial()) {
     on<LoadSettingsEvent>(_onLoadSettings);
@@ -29,6 +32,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     UseGuestSettingsEvent event,
     Emitter<SettingsState> emit,
   ) {
+    _loadGeneration++;
     emit(SettingsLoaded(_guestSettings));
   }
 
@@ -36,8 +40,10 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     LoadSettingsEvent event,
     Emitter<SettingsState> emit,
   ) async {
+    final generation = ++_loadGeneration;
     emit(const SettingsLoading());
     final result = await _getSettings(const NoParams());
+    if (isClosed || generation != _loadGeneration) return;
     result.fold((failure) => emit(SettingsError(failure.message)), (settings) {
       _applyLocal(settings);
       emit(SettingsLoaded(settings));

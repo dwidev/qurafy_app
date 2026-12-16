@@ -11,6 +11,8 @@ import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/features/haid/presentation/bloc/haid_cubit.dart';
 import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_profile_cubit.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
 
 /// Batas nilai numerik pada langkah target bacaan dan langkah siklus haid agar
 /// masukan pengguna tetap berada dalam rentang yang diterima backend.
@@ -266,6 +268,9 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
 
   void _finish({bool save = false}) {
     final onboardingCubit = _resolveCubit();
+    // Sinkronkan state SettingsBloc lokal dengan PATCH server yang baru
+    // dikirim (gender/target/flag onboarding) lewat GET settings berikutnya.
+    final settingsBloc = context.read<SettingsBloc?>();
     if (save) {
       if (_gender == 'female') {
         unawaited(
@@ -277,14 +282,20 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
         );
       }
       unawaited(
-        onboardingCubit.saveProfile(
-          gender: _gender,
-          dailyTargetMinutes: _targetMinutes,
-          haidPeriodLengthDays: _haidDays,
-        ),
+        onboardingCubit
+            .saveProfile(
+              gender: _gender,
+              dailyTargetMinutes: _targetMinutes,
+              haidPeriodLengthDays: _haidDays,
+            )
+            .then((_) => settingsBloc?.add(const LoadSettingsEvent())),
       );
     } else {
-      unawaited(onboardingCubit.skipOnboarding());
+      unawaited(
+        onboardingCubit
+            .skipOnboarding()
+            .then((_) => settingsBloc?.add(const LoadSettingsEvent())),
+      );
     }
     Navigator.of(context).pop();
   }

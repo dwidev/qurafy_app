@@ -38,6 +38,9 @@ class UserSettings extends Equatable {
   /// selesai H = tanggal mulai + lama haid - 1.
   final int periodLengthDays;
 
+  /// Status onboarding profil per akun di server (bukan per perangkat).
+  final bool profileOnboardingCompleted;
+
   const UserSettings({
     this.userId = '',
     this.theme = 'light',
@@ -55,6 +58,7 @@ class UserSettings extends Equatable {
     this.haidEnabled = false,
     this.haidQuranNotice = true,
     this.periodLengthDays = 7,
+    this.profileOnboardingCompleted = false,
   });
 
   UserSettings copyWith({
@@ -74,6 +78,7 @@ class UserSettings extends Equatable {
     bool? haidEnabled,
     bool? haidQuranNotice,
     int? periodLengthDays,
+    bool? profileOnboardingCompleted,
     bool clearGender = false,
     bool clearDailyTargetMinutes = false,
   }) {
@@ -96,6 +101,8 @@ class UserSettings extends Equatable {
       haidEnabled: haidEnabled ?? this.haidEnabled,
       haidQuranNotice: haidQuranNotice ?? this.haidQuranNotice,
       periodLengthDays: periodLengthDays ?? this.periodLengthDays,
+      profileOnboardingCompleted:
+          profileOnboardingCompleted ?? this.profileOnboardingCompleted,
     );
   }
 
@@ -117,5 +124,6 @@ class UserSettings extends Equatable {
     haidEnabled,
     haidQuranNotice,
     periodLengthDays,
+    profileOnboardingCompleted,
   ];
 }
