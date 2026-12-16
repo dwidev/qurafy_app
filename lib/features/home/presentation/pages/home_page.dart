@@ -168,10 +168,12 @@ class _HomePageViewState extends State<_HomePageView>
       prayerBloc.add(const LoadPrayerTimeEvent());
     }
 
+    // Selalu muat ulang settings saat HomePage mount: setelah logout state
+    // SettingsBloc berisi preferensi tamu (SettingsLoaded), sehingga cek
+    // "state is! SettingsLoaded" membuat login berikutnya tidak pernah memuat
+    // settings user (gender/haidEnabled) dan banner haid hilang.
     final settingsBloc = context.read<SettingsBloc>();
-    if (settingsBloc.state is! SettingsLoaded) {
-      settingsBloc.add(const LoadSettingsEvent());
-    }
+    settingsBloc.add(const LoadSettingsEvent());
 
     unawaited(_loadHaidAndPrompt());
   }
