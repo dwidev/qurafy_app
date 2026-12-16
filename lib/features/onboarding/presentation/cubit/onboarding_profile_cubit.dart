@@ -76,15 +76,15 @@ class OnboardingProfileCubit extends Cubit<OnboardingProfileState> {
     int? haidPeriodLengthDays,
   }) async {
     emit(const OnboardingProfileState(status: OnboardingProfileStatus.saving));
-    final markResult = await _markDone(const NoParams());
+    // Satu PATCH settings: gender + target + flag onboarding selesai.
     final profileResult = await _userProfile.saveProfile(
       gender: gender,
       dailyTargetMinutes: dailyTargetMinutes,
       haidPeriodLengthDays: haidPeriodLengthDays,
+      markOnboardingCompleted: true,
     );
     if (isClosed) return;
     String? error;
-    markResult.fold((failure) => error = failure.message, (_) {});
     profileResult.fold((failure) => error ??= failure.message, (_) {});
     emit(
       OnboardingProfileState(

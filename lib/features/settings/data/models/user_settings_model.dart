@@ -22,6 +22,7 @@ class UserSettingsModel extends UserSettings {
     super.haidEnabled,
     super.haidQuranNotice,
     super.periodLengthDays,
+    super.profileOnboardingCompleted,
     this.updatedAt,
   });
 
@@ -67,6 +68,8 @@ class UserSettingsModel extends UserSettings {
       haidEnabled: json['haidEnabled'] as bool? ?? false,
       haidQuranNotice: json['haidQuranNotice'] as bool? ?? true,
       periodLengthDays: (json['periodLengthDays'] as num?)?.toInt() ?? 7,
+      profileOnboardingCompleted:
+          json['profileOnboardingCompleted'] as bool? ?? false,
       updatedAt: rawUpdatedAt != null ? DateTime.tryParse(rawUpdatedAt) : null,
     );
   }
@@ -96,6 +99,7 @@ class UserSettingsModel extends UserSettings {
       'haidEnabled': haidEnabled,
       'haidQuranNotice': haidQuranNotice,
       'periodLengthDays': periodLengthDays,
+      'profileOnboardingCompleted': profileOnboardingCompleted,
     };
   }
 }

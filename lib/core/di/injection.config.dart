@@ -353,8 +353,6 @@ import '../../features/notification/presentation/bloc/notification_preferences_b
     as _i1050;
 import '../../features/notification/presentation/bloc/notification_push_bloc.dart'
     as _i414;
-import '../../features/onboarding/data/datasources/onboarding_profile_local_data_source.dart'
-    as _i67;
 import '../../features/onboarding/data/datasources/user_timezone_remote_data_source.dart'
     as _i689;
 import '../../features/onboarding/data/repositories/onboarding_permission_repository_impl.dart'
@@ -843,11 +841,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i910.MediaSettingsRepository>(
       () => _i48.MediaSettingsRepositoryImpl(gh<_i670.QurafyPreferenceStore>()),
     );
-    gh.lazySingleton<_i67.OnboardingProfileLocalDataSource>(
-      () => _i67.OnboardingProfileLocalDataSourceImpl(
-        gh<_i670.QurafyPreferenceStore>(),
-      ),
-    );
     gh.lazySingleton<_i692.FirebaseAuthRemoteDataSource>(
       () => _i692.FirebaseAuthRemoteDataSourceImpl(
         gh<_i59.FirebaseAuth>(),
@@ -1181,11 +1174,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i972.PlaybackHistoryCubit>(
       () => _i972.PlaybackHistoryCubit(gh<_i902.PlaybackHistoryRepository>()),
     );
-    gh.lazySingleton<_i828.OnboardingProfileRepository>(
-      () => _i232.OnboardingProfileRepositoryImpl(
-        gh<_i67.OnboardingProfileLocalDataSource>(),
-      ),
-    );
     gh.lazySingleton<_i622.HaidRepository>(
       () => _i391.HaidRepositoryImpl(gh<_i801.HaidRemoteDataSource>()),
     );
@@ -1322,6 +1310,10 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i906.NotificationRemoteDataSource>(),
         gh<_i427.QurafyInMemoryCacheManager>(),
       ),
+    );
+    gh.lazySingleton<_i828.OnboardingProfileRepository>(
+      () =>
+          _i232.OnboardingProfileRepositoryImpl(gh<_i674.SettingsRepository>()),
     );
     gh.factory<_i754.GetMilestonesUseCase>(
       () => _i754.GetMilestonesUseCase(gh<_i504.MilestoneRepository>()),
@@ -1532,6 +1524,16 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i206.GetScheduleShareSummaryUseCase(
         gh<_i652.KhatamRepository>(),
         gh<_i989.KhatamGroupRepository>(),
+      ),
+    );
+    gh.factory<_i545.IsOnboardingProfileDoneUseCase>(
+      () => _i545.IsOnboardingProfileDoneUseCase(
+        gh<_i828.OnboardingProfileRepository>(),
+      ),
+    );
+    gh.factory<_i754.MarkOnboardingProfileDoneUseCase>(
+      () => _i754.MarkOnboardingProfileDoneUseCase(
+        gh<_i828.OnboardingProfileRepository>(),
       ),
     );
     gh.factory<_i628.InspirationDetailCubit>(
@@ -1845,6 +1847,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i796.RejectGroupInvitationUseCase>(),
       ),
     );
+    gh.factory<_i320.OnboardingProfileCubit>(
+      () => _i320.OnboardingProfileCubit(
+        gh<_i545.IsOnboardingProfileDoneUseCase>(),
+        gh<_i754.MarkOnboardingProfileDoneUseCase>(),
+        gh<_i588.UserProfileCubit>(),
+      ),
+    );
     gh.factory<_i17.MushafPageCubit>(
       () => _i17.MushafPageCubit(
         gh<_i951.GetMushafPageUseCase>(),
@@ -1957,18 +1966,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i75.GetCurrentUserUseCase>(),
       ),
     );
-    gh.factory<_i545.IsOnboardingProfileDoneUseCase>(
-      () => _i545.IsOnboardingProfileDoneUseCase(
-        gh<_i828.OnboardingProfileRepository>(),
-        gh<_i75.GetCurrentUserUseCase>(),
-      ),
-    );
-    gh.factory<_i754.MarkOnboardingProfileDoneUseCase>(
-      () => _i754.MarkOnboardingProfileDoneUseCase(
-        gh<_i828.OnboardingProfileRepository>(),
-        gh<_i75.GetCurrentUserUseCase>(),
-      ),
-    );
     gh.factory<_i442.SplashBloc>(
       () => _i442.SplashBloc(
         gh<_i126.GetQuranMetadataUseCase>(),
@@ -2033,13 +2030,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i765.PrayerAlarmScheduler>(),
         gh<_i289.AdhanAudioService>(),
         gh<_i290.ChapterAudioHandler>(),
-      ),
-    );
-    gh.factory<_i320.OnboardingProfileCubit>(
-      () => _i320.OnboardingProfileCubit(
-        gh<_i545.IsOnboardingProfileDoneUseCase>(),
-        gh<_i754.MarkOnboardingProfileDoneUseCase>(),
-        gh<_i588.UserProfileCubit>(),
       ),
     );
     return this;

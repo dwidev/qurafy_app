@@ -53,6 +53,7 @@ class UserProfileCubit extends Cubit<UserProfile> implements UserProfileReader {
     required String? gender,
     required int dailyTargetMinutes,
     int? haidPeriodLengthDays,
+    bool markOnboardingCompleted = false,
   }) async {
     final optimistic = UserProfile(
       gender: gender,
@@ -70,6 +71,7 @@ class UserProfileCubit extends Cubit<UserProfile> implements UserProfileReader {
           dailyTargetMinutes: dailyTargetMinutes,
           haidEnabled: gender == 'female',
           periodLengthDays: haidPeriodLengthDays?.clamp(3, 10),
+          profileOnboardingCompleted: markOnboardingCompleted ? true : null,
         );
         final result = await _updateSettings(updated);
         return result.fold(
