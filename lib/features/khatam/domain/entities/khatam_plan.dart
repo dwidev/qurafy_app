@@ -38,9 +38,10 @@ class KhatamPlan extends Equatable {
   /// kembali tersedia (window rolling 7 hari, §5.2).
   final DateTime? lastSmartRecoveryAt;
 
-  /// Hari yang dikecualikan (`yyyy-MM-dd`) dan rentangnya. Server mengisi ini
-  /// dari siklus haid aktif; jadwal di dalamnya berstatus `excluded`.
-  final List<String> excludedDays;
+  /// Jumlah hari yang dikecualikan menurut server, dan rentang tanggalnya.
+  /// Server mengisi ini dari siklus haid aktif; jadwal di dalamnya berstatus
+  /// `excluded`. Tanggal konkret diturunkan dari [excludedRanges].
+  final int excludedDays;
   final List<KhatamExcludedRange> excludedRanges;
 
   const KhatamPlan({
@@ -71,7 +72,7 @@ class KhatamPlan extends Equatable {
     bool? isFullKhatam,
     this.smartRecoveryCount = 0,
     this.lastSmartRecoveryAt,
-    this.excludedDays = const [],
+    this.excludedDays = 0,
     this.excludedRanges = const [],
   }) : name = name ?? title ?? 'Target Khatam',
        _startDate = startDate,
@@ -103,7 +104,7 @@ class KhatamPlan extends Equatable {
     int? smartRecoveryCount,
     DateTime? lastSmartRecoveryAt,
     bool clearLastSmartRecoveryAt = false,
-    List<String>? excludedDays,
+    int? excludedDays,
     List<KhatamExcludedRange>? excludedRanges,
   }) {
     return KhatamPlan(
@@ -186,12 +187,27 @@ class KhatamPlan extends Equatable {
       '${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
 
-  /// Apakah [date] termasuk hari yang dikecualikan, baik lewat daftar hari
-  /// maupun rentang.
-  bool isExcludedOn(DateTime date) {
-    if (excludedDays.contains(dateKey(date))) return true;
-    return excludedRanges.any((range) => range.covers(date));
-  }
+  /// Apakah [date] termasuk hari yang dikecualikan.
+  bool isExcludedOn(DateTime date) =>
+      excludedRanges.any((range) => range.covers(date));
+
+  /// Daftar tanggal (`yyyy-MM-dd`) di dalam seluruh rentang, dipakai UI yang
+  /// butuh tanggal konkret ketimbang rentang.
+  List<String> get excludedDates => [
+    for (final range in excludedRanges)
+      for (
+        var day = DateTime(
+          range.startDate.year,
+          range.startDate.month,
+          range.startDate.day,
+        );
+        !day.isAfter(
+          DateTime(range.endDate.year, range.endDate.month, range.endDate.day),
+        );
+        day = day.add(const Duration(days: 1))
+      )
+        dateKey(day),
+  ];
 
   /// Rentang pengecualian yang masih berjalan atau akan datang, dipakai untuk
   /// memberi tahu pengguna bahwa rencana dijeda otomatis.

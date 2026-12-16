@@ -22,7 +22,7 @@ class KhatamPlanModel extends KhatamPlan {
     super.isFullKhatam,
     super.smartRecoveryCount = 0,
     super.lastSmartRecoveryAt,
-    super.excludedDays = const [],
+    super.excludedDays = 0,
     super.excludedRanges = const [],
   });
 
@@ -48,7 +48,7 @@ class KhatamPlanModel extends KhatamPlan {
     int? smartRecoveryCount,
     DateTime? lastSmartRecoveryAt,
     bool clearLastSmartRecoveryAt = false,
-    List<String>? excludedDays,
+    int? excludedDays,
     List<KhatamExcludedRange>? excludedRanges,
   }) {
     return KhatamPlanModel(
@@ -102,9 +102,7 @@ class KhatamPlanModel extends KhatamPlan {
     final pausedUntilStr = json['pausedUntil'] as String?;
     final lastSmartRecoveryAtStr = json['lastSmartRecoveryAt'] as String?;
     final pausesRaw = json['pauses'] as List<dynamic>? ?? const [];
-    final excludedDays = (json['excludedDays'] as List<dynamic>? ?? const [])
-        .whereType<String>()
-        .toList();
+    final excludedDays = (json['excludedDays'] as num?)?.toInt() ?? 0;
     final excludedRanges =
         (json['excludedRanges'] as List<dynamic>? ?? const [])
             .whereType<Map<String, dynamic>>()
