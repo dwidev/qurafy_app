@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
@@ -153,11 +154,7 @@ class OnboardingProfileOverlay extends StatefulWidget {
     BuildContext context, {
     OnboardingProfileCubit? cubit,
   }) {
-    final resolved =
-        cubit ??
-        (getIt.isRegistered<OnboardingProfileCubit>()
-            ? getIt<OnboardingProfileCubit>()
-            : null);
+    final resolved = cubit ?? context.read<OnboardingProfileCubit>();
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final semanticsLabel = context.l10n.onboardingProfileSemanticsLabel;
 
@@ -264,11 +261,8 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
 
   bool get _canGoBack => _stepIndex > 0;
 
-  OnboardingProfileCubit? _resolveCubit() {
-    if (widget.cubit != null) return widget.cubit;
-    return getIt.isRegistered<OnboardingProfileCubit>()
-        ? getIt<OnboardingProfileCubit>()
-        : null;
+  OnboardingProfileCubit _resolveCubit() {
+    return widget.cubit ?? context.read<OnboardingProfileCubit>();
   }
 
   void _finish({bool save = false}) {
@@ -283,15 +277,13 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
           ),
         );
       }
-      if (onboardingCubit != null) {
-        unawaited(
-          onboardingCubit.saveProfile(
-            gender: _gender,
-            dailyTargetMinutes: _targetMinutes,
-          ),
-        );
-      }
-    } else if (onboardingCubit != null) {
+      unawaited(
+        onboardingCubit.saveProfile(
+          gender: _gender,
+          dailyTargetMinutes: _targetMinutes,
+        ),
+      );
+    } else {
       unawaited(onboardingCubit.skipOnboarding());
     }
     Navigator.of(context).pop();

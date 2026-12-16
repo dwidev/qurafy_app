@@ -1839,7 +1839,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i796.RejectGroupInvitationUseCase>(),
       ),
     );
-    gh.lazySingleton<_i320.OnboardingProfileCubit>(
+    gh.factory<_i320.OnboardingProfileCubit>(
       () => _i320.OnboardingProfileCubit(
         gh<_i545.IsOnboardingProfileDoneUseCase>(),
         gh<_i754.MarkOnboardingProfileDoneUseCase>(),

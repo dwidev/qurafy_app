@@ -66,12 +66,8 @@ class _LoginPageState extends State<LoginPage> {
     if (!mounted) return;
     // Perkenalan profil tampil sekali sebelum promo Pro, jadi user Free
     // melihatnya tepat setelah masuk tanpa tertahan paywall.
-    final onboardingCubit = getIt.isRegistered<OnboardingProfileCubit>()
-        ? getIt<OnboardingProfileCubit>()
-        : null;
-    final onboardingDone = onboardingCubit == null
-        ? true
-        : await onboardingCubit.checkIsDone();
+    final onboardingCubit = context.read<OnboardingProfileCubit>();
+    final onboardingDone = await onboardingCubit.checkIsDone();
     if (!mounted) return;
     if (!onboardingDone) {
       await OnboardingProfileOverlay.show(context, cubit: onboardingCubit);

@@ -1,3 +1,9 @@
+import 'package:qurafy_app/features/settings/domain/usecases/update_settings_use_case.dart';
+import 'package:qurafy_app/features/settings/domain/usecases/get_settings_use_case.dart';
+import 'package:qurafy_app/features/onboarding/domain/usecases/mark_onboarding_profile_done_use_case.dart';
+import 'package:qurafy_app/features/onboarding/domain/usecases/is_onboarding_profile_done_use_case.dart';
+import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_profile_cubit.dart';
+import 'package:qurafy_app/features/settings/presentation/cubit/user_profile_cubit.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
@@ -289,6 +295,19 @@ class _MyAppState extends State<MyApp> {
         ),
         BlocProvider(create: (_) => getIt<EntitlementCubit>()),
         BlocProvider.value(value: getIt<LocaleCubit>()),
+        BlocProvider(
+          create: (_) => UserProfileCubit(
+            getIt<GetSettingsUseCase>(),
+            getIt<UpdateSettingsUseCase>(),
+          ),
+        ),
+        BlocProvider(
+          create: (context) => OnboardingProfileCubit(
+            getIt<IsOnboardingProfileDoneUseCase>(),
+            getIt<MarkOnboardingProfileDoneUseCase>(),
+            context.read<UserProfileCubit>(),
+          ),
+        ),
       ],
       child: BlocListener<AuthBloc, AuthState>(
         // Saat keluar dari akun, kembalikan preferensi tamu — jangan biarkan
