@@ -5,7 +5,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
-import 'package:qurafy_app/features/settings/domain/entities/user_settings.dart';
+import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
+import 'package:qurafy_app/features/haid/domain/entities/haid_pause.dart';
+import 'package:qurafy_app/features/khatam/presentation/widgets/haid_finish_target_dialog.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
@@ -128,20 +130,114 @@ class HaidPreferencesEntryCard extends StatelessWidget {
 
 /// Sheet preferensi siklus dengan sakelar aktif hijau (`colors.accent`) untuk
 /// pengingat siklus dan pemberitahuan bacaan.
-class HaidPreferencesSheet extends StatelessWidget {
+class HaidPreferencesSheet extends StatefulWidget {
   final HaidCubit cubit;
 
   const HaidPreferencesSheet({super.key, required this.cubit});
 
-  void _updateSettings(
-    BuildContext context,
-    UserSettings Function(UserSettings current) update,
-  ) {
-    final settingsState = context.read<SettingsBloc>().state;
-    if (settingsState is! SettingsLoaded) return;
-    context.read<SettingsBloc>().add(
-      UpdateSettingsEvent(update(settingsState.settings)),
-    );
+  @override
+  State<HaidPreferencesSheet> createState() => _HaidPreferencesSheetState();
+}
+
+class _HaidPreferencesSheetState extends State<HaidPreferencesSheet> {
+  bool _settingsRequested = false;
+  bool? _pendingTrackerEnabled;
+  bool? _pendingQuranNotice;
+
+  HaidCubit get _cubit => widget.cubit;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Sakelar tidak boleh mati hanya karena settings belum termuat.
+    if (_settingsRequested) return;
+    _settingsRequested = true;
+    if (context.read<SettingsBloc>().state is! SettingsLoaded) {
+      context.read<SettingsBloc>().add(const LoadSettingsEvent());
+    }
+  }
+
+  Future<void> _onTrackerToggled(bool value) async {
+    if (!value && _cubit.state.isActive) {
+      final shiftDays = _cubit.state.activeDurationUntil(DateTime.now());
+      final adjustment = await HaidFinishTargetDialog.show(
+        context,
+        data: HaidFinishTargetDialogData(haidDays: shiftDays),
+      );
+      if (adjustment == null || !mounted) return;
+      final language = Localizations.localeOf(context).languageCode;
+      final ok = await _cubit.endHaid(switch (adjustment) {
+        HaidTargetAdjustment.keepOriginalTarget => HaidPlanAdjustment.keep,
+        HaidTargetAdjustment.shiftTarget => HaidPlanAdjustment.shift,
+      }, language: language);
+      if (!mounted) return;
+      if (!ok) {
+        QfSnackBar.error(context, context.l10n.haidFinishFailed);
+        return;
+      }
+      // Selesai haid sudah tersimpan; matikan tracker dan bersihkan state
+      // in-memory agar tidak ada panggilan API haid setelah nonaktif.
+      _cubit.reset();
+    }
+    _persistTrackerEnabled(value);
+  }
+
+  void _persistTrackerEnabled(bool value) {
+    final bloc = context.read<SettingsBloc>();
+    final settingsState = bloc.state;
+    if (settingsState is SettingsLoaded) {
+      final current = settingsState.settings;
+      bloc.add(
+        UpdateSettingsEvent(current.copyWith(haidEnabled: value)),
+      );
+      if (!value) {
+        _cubit.applySettings(
+          enabled: false,
+          quranNoticeEnabled: current.haidQuranNotice,
+          periodLengthDays: current.periodLengthDays,
+        );
+      }
+    } else {
+      _pendingTrackerEnabled = value;
+      bloc.add(const LoadSettingsEvent());
+    }
+  }
+
+  void _persistQuranNotice(bool value) {
+    final bloc = context.read<SettingsBloc>();
+    final settingsState = bloc.state;
+    if (settingsState is SettingsLoaded) {
+      bloc.add(
+        UpdateSettingsEvent(
+          settingsState.settings.copyWith(haidQuranNotice: value),
+        ),
+      );
+    } else {
+      _pendingQuranNotice = value;
+      bloc.add(const LoadSettingsEvent());
+    }
+  }
+
+  void _applyPending(SettingsLoaded loaded) {
+    final bloc = context.read<SettingsBloc>();
+    var next = loaded.settings;
+    var changed = false;
+    final pendingTracker = _pendingTrackerEnabled;
+    if (pendingTracker != null) {
+      _pendingTrackerEnabled = null;
+      next = next.copyWith(haidEnabled: pendingTracker);
+      changed = true;
+      if (!pendingTracker) {
+        _cubit.reset();
+      }
+    }
+    final pendingQuran = _pendingQuranNotice;
+    if (pendingQuran != null) {
+      _pendingQuranNotice = null;
+      next = next.copyWith(haidQuranNotice: pendingQuran);
+      changed = true;
+    }
+    if (changed) bloc.add(UpdateSettingsEvent(next));
   }
 
   @override
@@ -150,116 +246,124 @@ class HaidPreferencesSheet extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return SafeArea(
-      top: false,
-      child: BlocBuilder<HaidCubit, HaidState>(
-        bloc: cubit,
-        builder: (context, state) {
-          final settingsState = context.watch<SettingsBloc>().state;
-          final settings = settingsState is SettingsLoaded
-              ? settingsState.settings
-              : null;
-          final trackerEnabled = settings?.haidEnabled ?? state.enabled;
-          final quranNoticeEnabled =
-              settings?.haidQuranNotice ?? state.quranNoticeEnabled;
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              QurafySpacing.space5,
-              QurafySpacing.space3,
-              QurafySpacing.space5,
-              QurafySpacing.space6,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 36.0,
-                    height: 4.0,
-                    decoration: BoxDecoration(
-                      color: colors.edge,
-                      borderRadius: BorderRadius.circular(
-                        QurafySpacing.radiusPill,
+    return BlocListener<SettingsBloc, SettingsState>(
+      listenWhen: (previous, current) =>
+          current is SettingsLoaded &&
+          (current.saveError != null ||
+              _pendingTrackerEnabled != null ||
+              _pendingQuranNotice != null),
+      listener: (context, state) {
+        if (state is! SettingsLoaded) return;
+        if (state.saveError != null) {
+          QfSnackBar.error(
+            context,
+            state.saveError!.isEmpty ? l10n.errorGeneric : state.saveError!,
+          );
+          return;
+        }
+        _applyPending(state);
+      },
+      child: SafeArea(
+        top: false,
+        child: BlocBuilder<HaidCubit, HaidState>(
+          bloc: _cubit,
+          builder: (context, state) {
+            final settingsState = context.watch<SettingsBloc>().state;
+            final settings = settingsState is SettingsLoaded
+                ? settingsState.settings
+                : null;
+            final trackerEnabled = settings?.haidEnabled ?? state.enabled;
+            final quranNoticeEnabled =
+                settings?.haidQuranNotice ?? state.quranNoticeEnabled;
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                QurafySpacing.space5,
+                QurafySpacing.space3,
+                QurafySpacing.space5,
+                QurafySpacing.space6,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36.0,
+                      height: 4.0,
+                      decoration: BoxDecoration(
+                        color: colors.edge,
+                        borderRadius: BorderRadius.circular(
+                          QurafySpacing.radiusPill,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: QurafySpacing.space4),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.haidPreferencesTitle,
-                        style: typography.heading.copyWith(
-                          color: colors.ink,
-                          fontSize: 18.0,
-                          fontWeight: FontWeight.w600,
+                  const SizedBox(height: QurafySpacing.space4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.haidPreferencesTitle,
+                          style: typography.heading.copyWith(
+                            color: colors.ink,
+                            fontSize: 18.0,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: l10n.haidCloseSheet,
-                      onPressed: () => Navigator.of(context).pop(),
-                      constraints: const BoxConstraints(
-                        minWidth: 44.0,
-                        minHeight: 44.0,
+                      IconButton(
+                        tooltip: l10n.haidCloseSheet,
+                        onPressed: () => Navigator.of(context).pop(),
+                        constraints: const BoxConstraints(
+                          minWidth: 44.0,
+                          minHeight: 44.0,
+                        ),
+                        padding: EdgeInsets.zero,
+                        icon: Container(
+                          width: 36.0,
+                          height: 36.0,
+                          decoration: BoxDecoration(
+                            color: colors.edgeSoft,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            LucideIcons.x,
+                            size: 16.0,
+                            color: colors.ink,
+                          ),
+                        ),
                       ),
-                      padding: EdgeInsets.zero,
-                      icon: Container(
-                        width: 36.0,
-                        height: 36.0,
-                        decoration: BoxDecoration(
-                          color: colors.edgeSoft,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          LucideIcons.x,
-                          size: 16.0,
-                          color: colors.ink,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: QurafySpacing.space3),
-                _GreenPreferenceSwitchRow(
-                  switchKey: const ValueKey('haid_pref_enabled_switch'),
-                  title: l10n.haidEnableTitle,
-                  subtitle: l10n.haidEnableSubtitle,
-                  value: trackerEnabled,
-                  onChanged: settings == null
-                      ? null
-                      : (value) => _updateSettings(
-                          context,
-                          (current) => current.copyWith(haidEnabled: value),
-                        ),
-                ),
-                Divider(height: 1.0, color: colors.edgeSoft),
-                _GreenPreferenceSwitchRow(
-                  switchKey: const ValueKey('haid_pref_quran_switch'),
-                  title: l10n.haidQuranNoticeTitle,
-                  subtitle: l10n.haidQuranNoticeSubtitle,
-                  value: quranNoticeEnabled,
-                  onChanged: settings == null
-                      ? null
-                      : (value) => _updateSettings(
-                          context,
-                          (current) => current.copyWith(haidQuranNotice: value),
-                        ),
-                ),
-                Divider(height: 1.0, color: colors.edgeSoft),
-                _GreenPreferenceSwitchRow(
-                  switchKey: const ValueKey('haid_pref_reminders_switch'),
-                  title: l10n.haidReminderTitle,
-                  subtitle: l10n.haidReminderSubtitle,
-                  value: state.remindersEnabled,
-                  onChanged: cubit.setRemindersEnabled,
-                ),
-              ],
-            ),
-          );
-        },
+                    ],
+                  ),
+                  const SizedBox(height: QurafySpacing.space3),
+                  _GreenPreferenceSwitchRow(
+                    switchKey: const ValueKey('haid_pref_enabled_switch'),
+                    title: l10n.haidEnableTitle,
+                    subtitle: l10n.haidEnableSubtitle,
+                    value: trackerEnabled,
+                    onChanged: _onTrackerToggled,
+                  ),
+                  Divider(height: 1.0, color: colors.edgeSoft),
+                  _GreenPreferenceSwitchRow(
+                    switchKey: const ValueKey('haid_pref_quran_switch'),
+                    title: l10n.haidQuranNoticeTitle,
+                    subtitle: l10n.haidQuranNoticeSubtitle,
+                    value: quranNoticeEnabled,
+                    onChanged: _persistQuranNotice,
+                  ),
+                  Divider(height: 1.0, color: colors.edgeSoft),
+                  _GreenPreferenceSwitchRow(
+                    switchKey: const ValueKey('haid_pref_reminders_switch'),
+                    title: l10n.haidReminderTitle,
+                    subtitle: l10n.haidReminderSubtitle,
+                    value: state.remindersEnabled,
+                    onChanged: _cubit.setRemindersEnabled,
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
