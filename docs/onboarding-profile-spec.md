@@ -15,7 +15,7 @@
 | D1 | Target harian memakai satuan apa | **Menit/hari** (preset 10/20/30/45), disimpan satu angka | Garis putus-putus di Analitik ada di sumbu **durasi**; satuan lain butuh konversi dan akan tampil sebagai angka karangan |
 | D2 | Target harian mengalahkan khatam atau kalah | **Khatam menang saat rencana aktif**, target jadi cadangan | Supaya layar tidak menampilkan dua angka target yang berbeda |
 | D3 | Gender wajib diisi? | **Boleh dilewati**, tanpa penalti | Memaksa isi data identitas menurunkan konversi onboarding dan terasa menginterogasi |
-| D4 | Data haid disimpan di server? | **Tidak di fase pertama** — hanya di perangkat | Data kesehatan paling sensitif di aplikasi ini; sinkronisasi menambah kewajiban consent + deklarasi Data Safety |
+| D4 | Data haid disimpan di server? | **Tidak.** Server hanya menerima rentang tanggal yang dikecualikan, tanpa label haid (§7.6) | Data kesehatan paling sensitif di aplikasi ini; server cukup tahu "hari libur", tidak perlu tahu siklusnya |
 | D5 | Saat haid, akses baca Quran | **Pemberitahuan lembut**, bukan blokir | Ini wilayah khilafiyah; aplikasi tidak layak memutuskan untuk user |
 
 ---
@@ -360,10 +360,113 @@ dijeda sampai kamu menandai selesai". Teks eksplisit hanya bila user memilihnya.
 
 ### 7.5 Privasi
 
-- Data haid **tidak** masuk server, log, analytics, atau Crashlytics.
-- Tidak dikirim ke notifikasi push (backend tidak pernah tahu).
-- Kalau nanti disinkronkan: butuh consent eksplisit, enkripsi kolom, dan
+- Data siklus (panjang siklus, lama haid, riwayat) **tidak** masuk server, log,
+  analytics, atau Crashlytics.
+- Yang dikirim ke server hanya **rentang tanggal yang dikecualikan** — tanpa
+  alasan, tanpa label haid. Lihat §7.6.
+- Tidak dikirim ke notifikasi push.
+- Kalau nanti siklus disinkronkan: butuh consent eksplisit, enkripsi kolom, dan
   pembaruan Data Safety Play Console. Itu pekerjaan tersendiri.
+
+### 7.6 Hari dikecualikan — mekanisme yang dipilih
+
+**Keputusan pemilik produk, 14 Des 2026:** haid **tidak** memakai mode jeda.
+Mekanismenya terpisah: hari dikecualikan, dan tanggal target ikut bergeser.
+
+#### Kenapa bukan mode jeda
+
+| | Mode jeda (`plan_pauses`) | Hari dikecualikan |
+|---|---|---|
+| Batas paket | Gratis 3 hari / 2 kali; Pro 30 hari / 6 kali (`BR-PAUSE-5`) | Tidak memakai batas paket |
+| Sebab | User memilih berhenti | Keadaan yang datang sendiri |
+| Efek ke target | Target bergeser | Target bergeser |
+| Kesan | Fitur, ada kuotanya | Hak dasar, tidak boleh dikuotakan |
+
+Haid 5–7 hari, datang tiap bulan. Kalau memakai jeda, perempuan pengguna Gratis
+tidak bisa memakainya sama sekali — aturan yang dibuat untuk mencegah
+penyalahgunaan jeda, bukan untuk menagih ibadah orang.
+
+#### Bentuk data
+
+```sql
+-- +goose Up
+CREATE TABLE IF NOT EXISTS plan_excluded_days (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    plan_id UUID NOT NULL REFERENCES khatam_plans(id) ON DELETE CASCADE,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT ck_plan_excluded_range CHECK (end_date >= start_date),
+    CONSTRAINT ck_plan_excluded_length CHECK (end_date - start_date <= 13)
+);
+
+CREATE INDEX IF NOT EXISTS idx_plan_excluded_plan_id
+    ON plan_excluded_days(plan_id, start_date);
+```
+
+Tidak ada kolom `reason`. Server tidak perlu tahu ini haid, dan tidak boleh.
+
+#### Aturan
+
+1. **Tidak dihitung tertinggal.** Hari di dalam rentang berstatus `excluded`,
+   bukan `missed`.
+2. **Target bergeser sejumlah hari yang dikecualikan**, dihitung ulang dari
+   jadwal yang tersisa. Rumusnya sama dengan mode jeda (`shift_days`), supaya
+   dua mekanisme ini tidak punya aritmetika berbeda.
+3. **Rentetan dibekukan**, sama seperti `BR-PAUSE-7`. Sepekan haid tidak boleh
+   memutus rentetan yang sudah setahun.
+4. **Membaca tetap boleh** dan tetap mencatat progres; bacaan itu menggeser
+   posisi lanjutan seperti `BR-PAUSE-8`.
+5. **Boleh mundur maksimal 7 hari.** User sering baru menandai di hari kedua
+   atau ketiga. Hari yang sudah terlewat berubah dari `missed` menjadi
+   `excluded`, dan target ikut bergeser. Ini **berbeda** dari `BR-PAUSE-9`
+   yang bilang jadwal lampau tidak berubah — bedanya disengaja, karena di sini
+   hari itu memang tidak seharusnya ditagih.
+6. **Tidak menumpuk.** Rentang baru tidak boleh beririsan dengan rentang lain
+   pada rencana yang sama; kalau beririsan, gabungkan.
+7. **Tidak berlaku surut untuk jadwal yang sudah selesai.** Hari yang sudah
+   dibaca dan ditandai selesai tidak dibatalkan.
+
+#### API
+
+| Endpoint | Isi |
+|---|---|
+| `POST /api/v1/plans/{planId}/excluded-days` | `{ "startDate": "2026-12-12", "endDate": "2026-12-18" }` |
+| `DELETE /api/v1/plans/{planId}/excluded-days/{id}` | Batalkan pengecualian |
+
+`GET` rencana yang sudah ada (`overview`, `active`) menambah dua field:
+`excludedDays` (jumlah hari) dan `excludedRanges[]` agar aplikasi bisa
+menampilkannya tanpa menyimpan sendiri.
+
+#### Kapan dikirim
+
+| Kejadian | Aksi |
+|---|---|
+| User menekan "Haid mulai" di tracker | `POST` rentang mulai hari ini sampai prediksi selesai |
+| Prediksi belum dikonfirmasi | **Tidak ada** request; hanya pengingat yang mati |
+| User menekan "Haid selesai" lebih awal | `DELETE` lalu `POST` ulang rentang yang sebenarnya |
+| Rencana khatam dibuat setelahnya | Pengecualian hanya berlaku untuk rentang ke depan |
+
+Prediksi siklus **tidak pernah** menjadi dasar pergeseran target. Siklus tidak
+teratur, dan menggeser tanggal khatam orang karena tebakan yang tidak terjadi
+lebih buruk daripada meminta satu ketukan.
+
+#### Batas yang tetap ada
+
+- Satu rentang maksimal 14 hari (`ck_plan_excluded_length`). Ini penjaga salah
+  ketuk, bukan pembatas ibadah.
+- Total pergeseran per rencana tetap dibatasi 90 hari, sama dengan batas
+  pergeseran mode jeda, supaya rencana tidak bisa digeser tanpa akhir karena
+  salah tanda berulang.
+
+#### Yang harus diubah di app
+
+- `KhatamPlan` / `PlanOverview` menerima `excludedDays` dan `excludedRanges`.
+- Kalender rencana menampilkan hari itu dengan nada netral bertanda "dikecualikan"
+  — bukan hijau selesai, bukan merah terlewat.
+- Kartu rencana menampilkan satu baris saat ada pengecualian aktif:
+  "Dijeda otomatis 12–18 Des" — tanpa kata haid, karena beranda bisa terlihat
+  orang lain.
 
 ---
 
@@ -408,9 +511,12 @@ dijeda sampai kamu menandai selesai". Teks eksplisit hanya bila user memilihnya.
 | 7 | User lama (settings tanpa field baru) | `GET` mengembalikan `null`, app tidak crash |
 | 8 | `PATCH` `gender: "x"` atau target 500 menit | `400`, nilai lama tidak berubah |
 | 9 | Ubah target 20 → 45 menit di Pengaturan | Garis putus-putus pindah ke 45; "hari capai target" ikut memakai 45 |
-| 10 | Fase 3: tandai haid mulai | Pengingat salat berhenti; khatam dijeda; baca Quran menampilkan pemberitahuan lembut |
-| 11 | Fase 3: tandai selesai | Pengingat salat kembali; jeda khatam diakhiri |
-| 12 | Fase 3: hapus data haid dari perangkat | Tidak ada sisa di server, log, maupun analytics |
+| 10 | Fase 3: tandai haid mulai | Pengingat salat berhenti; hari-hari itu jadi `excluded` (bukan `missed`); target khatam bergeser; baca Quran menampilkan pemberitahuan lembut |
+| 11 | Fase 3: tandai selesai lebih awal | Rentang dikecualikan dipendekkan; sisa hari kembali ditagih |
+| 12 | Fase 3: tandai haid mundur 3 hari | Hari yang sudah terlewat berubah dari `missed` ke `excluded`, target bergeser |
+| 13 | Fase 3: rentang bertumpuk | Ditolak atau digabung; tidak ada dua rentang beririsan |
+| 14 | Fase 3: rentang > 14 hari | `400` — penjaga salah ketik |
+| 15 | Fase 3: hapus data haid dari perangkat | Siklus hilang dari perangkat; rentang yang sudah terkirim tetap ada di server tanpa label |
 
 ---
 
