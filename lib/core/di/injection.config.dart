@@ -115,6 +115,8 @@ import '../../features/haid/data/repositories/haid_repository_impl.dart'
 import '../../features/haid/domain/repositories/haid_repository.dart' as _i622;
 import '../../features/haid/domain/repositories/haid_status_reader.dart'
     as _i752;
+import '../../features/haid/domain/usecases/activate_haid_tracker_use_case.dart'
+    as _i492;
 import '../../features/haid/domain/usecases/create_haid_period_use_case.dart'
     as _i206;
 import '../../features/haid/domain/usecases/delete_haid_period_use_case.dart'
@@ -377,8 +379,6 @@ import '../../features/onboarding/presentation/cubit/onboarding_intro_cubit.dart
     as _i979;
 import '../../features/onboarding/presentation/cubit/onboarding_permission_cubit.dart'
     as _i563;
-import '../../features/onboarding/presentation/cubit/onboarding_profile_cubit.dart'
-    as _i320;
 import '../../features/prayer_time/data/datasources/adhan_settings_local_data_source.dart'
     as _i969;
 import '../../features/prayer_time/data/datasources/prayer_alarm_local_data_source.dart'
@@ -656,8 +656,8 @@ extension GetItInjectableX on _i174.GetIt {
   }) async {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final registerModule = _$RegisterModule();
-    final haidModule = _$HaidModule();
     final settingsModule = _$SettingsModule();
+    final haidModule = _$HaidModule();
     await gh.factoryAsync<_i460.SharedPreferences>(
       () => registerModule.sharedPreferences,
       preResolve: true,
@@ -1337,6 +1337,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i289.EntitlementLocalDataSource>(),
       ),
     );
+    gh.factory<_i492.ActivateHaidTrackerUseCase>(
+      () => _i492.ActivateHaidTrackerUseCase(
+        gh<_i1064.GetSettingsUseCase>(),
+        gh<_i932.UpdateSettingsUseCase>(),
+        gh<_i206.CreateHaidPeriodUseCase>(),
+      ),
+    );
     gh.factory<_i70.AnalyticsBloc>(
       () => _i70.AnalyticsBloc(
         gh<_i237.GetAnalyticsUseCase>(),
@@ -1515,15 +1522,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i628.InspirationDetailCubit>(
       () => _i628.InspirationDetailCubit(
         gh<_i253.GetInspirationCategoryUseCase>(),
-      ),
-    );
-    gh.lazySingleton<_i606.HaidCubit>(
-      () => _i606.HaidCubit(
-        gh<_i899.GetHaidPeriodsUseCase>(),
-        gh<_i389.GetHaidSummaryUseCase>(),
-        gh<_i206.CreateHaidPeriodUseCase>(),
-        gh<_i726.UpdateHaidPeriodUseCase>(),
-        gh<_i316.DeleteHaidPeriodUseCase>(),
       ),
     );
     gh.factory<_i140.ReminderPushBloc>(
@@ -1705,11 +1703,18 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i579.HabitRepository>(),
       ),
     );
-    gh.lazySingleton<_i752.HaidStatusReader>(
-      () => haidModule.haidStatusReader(gh<_i606.HaidCubit>()),
-    );
     gh.factory<_i556.UpdateUserTimezoneUseCase>(
       () => _i556.UpdateUserTimezoneUseCase(gh<_i377.UserTimezoneRepository>()),
+    );
+    gh.lazySingleton<_i606.HaidCubit>(
+      () => _i606.HaidCubit(
+        gh<_i899.GetHaidPeriodsUseCase>(),
+        gh<_i389.GetHaidSummaryUseCase>(),
+        gh<_i206.CreateHaidPeriodUseCase>(),
+        gh<_i726.UpdateHaidPeriodUseCase>(),
+        gh<_i316.DeleteHaidPeriodUseCase>(),
+        gh<_i492.ActivateHaidTrackerUseCase>(),
+      ),
     );
     gh.factory<_i216.GroupReadingSessionBloc>(
       () => _i216.GroupReadingSessionBloc(
@@ -1832,13 +1837,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i796.RejectGroupInvitationUseCase>(),
       ),
     );
-    gh.lazySingleton<_i320.OnboardingProfileCubit>(
-      () => _i320.OnboardingProfileCubit(
-        gh<_i545.IsOnboardingProfileDoneUseCase>(),
-        gh<_i754.MarkOnboardingProfileDoneUseCase>(),
-        gh<_i588.UserProfileCubit>(),
-      ),
-    );
     gh.factory<_i17.MushafPageCubit>(
       () => _i17.MushafPageCubit(
         gh<_i951.GetMushafPageUseCase>(),
@@ -1944,6 +1942,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i96.WeeklyRecapRepository>(),
       ),
     );
+    gh.lazySingleton<_i752.HaidStatusReader>(
+      () => haidModule.haidStatusReader(gh<_i606.HaidCubit>()),
+    );
     gh.factory<_i833.PurchaseCubit>(
       () => _i833.PurchaseCubit(
         gh<_i9.BillingService>(),
@@ -2023,6 +2024,6 @@ extension GetItInjectableX on _i174.GetIt {
 
 class _$RegisterModule extends _i291.RegisterModule {}
 
-class _$HaidModule extends _i725.HaidModule {}
-
 class _$SettingsModule extends _i407.SettingsModule {}
+
+class _$HaidModule extends _i725.HaidModule {}

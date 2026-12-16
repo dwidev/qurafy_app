@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:qurafy_app/features/haid/domain/entities/haid_period.dart';
 import 'package:qurafy_app/features/haid/domain/entities/haid_summary.dart';
 import 'package:qurafy_app/features/haid/domain/repositories/haid_repository.dart';
+import 'package:qurafy_app/features/settings/domain/entities/user_settings.dart';
+import 'package:qurafy_app/features/settings/domain/repositories/settings_repository.dart';
 
 /// Repository haid in-memory untuk test yang meniru kontrak API server.
 class FakeHaidRepository implements HaidRepository {
@@ -93,5 +95,19 @@ class FakeHaidRepository implements HaidRepository {
   void _record(String event) {
     if (fail) throw Exception('network down');
     events.add(event);
+  }
+}
+
+
+/// Settings repository in-memory untuk test aktivasi tracker haid.
+class FakeHaidSettingsRepository implements SettingsRepository {
+  UserSettings current = const UserSettings(theme: 'dark', language: 'id');
+
+  @override
+  Future<UserSettings> getSettings() async => current;
+
+  @override
+  Future<void> updateSettings(UserSettings settings) async {
+    current = settings;
   }
 }

@@ -17,6 +17,7 @@ import '../widgets/haid_chronicle_section.dart';
 import '../widgets/haid_hero_card.dart';
 import '../widgets/haid_metrics_strip.dart';
 import '../widgets/haid_preferences_sheet.dart';
+import '../widgets/haid_activation_overlay.dart';
 
 /// Halaman tracker haid dengan basis identitas visual Qurafy yang bersih dan
 /// aksen merah selektif khusus elemen siklus haid.
@@ -35,6 +36,8 @@ class HaidTrackerPage extends StatefulWidget {
 }
 
 class _HaidTrackerPageState extends State<HaidTrackerPage> {
+  bool _activationPrompted = false;
+
   HaidCubit? _resolveCubit() {
     if (widget.cubit != null) return widget.cubit;
     return getIt.isRegistered<HaidCubit>() ? getIt<HaidCubit>() : null;
@@ -98,7 +101,9 @@ class _HaidTrackerPageState extends State<HaidTrackerPage> {
                   color: colors.ink,
                 ),
               ),
-              onPressed: () => showHaidPreferencesSheet(context, cubit: cubit),
+              onPressed: cubit == null
+                  ? null
+                  : () => showHaidPreferencesSheet(context, cubit: cubit),
             ),
           ),
         ],
@@ -116,6 +121,23 @@ class _HaidTrackerPageState extends State<HaidTrackerPage> {
                   }
                   if (state.hasError && !hasData) {
                     return _HaidErrorState(onRetry: cubit.retry);
+                  }
+                  if (!state.enabled) {
+                    if (!_activationPrompted && !state.isLoading) {
+                      _activationPrompted = true;
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted && !cubit.isClosed) {
+                          unawaited(
+                            HaidActivationOverlay.show(context, cubit: cubit),
+                          );
+                        }
+                      });
+                    }
+                    return _HaidDisabledState(
+                      onActivate: () => unawaited(
+                        HaidActivationOverlay.show(context, cubit: cubit),
+                      ),
+                    );
                   }
 
                   return SingleChildScrollView(
@@ -265,6 +287,50 @@ class _HaidInlineError extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HaidDisabledState extends StatelessWidget {
+  const _HaidDisabledState({required this.onActivate});
+
+  final VoidCallback onActivate;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = context.colors;
+    final typography = context.typography;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(QurafySpacing.space5),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(LucideIcons.moon, size: 40.0, color: colors.muted),
+            const SizedBox(height: QurafySpacing.space4),
+            Text(
+              l10n.haidActivationTitle,
+              textAlign: TextAlign.center,
+              style: typography.heading.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colors.ink,
+              ),
+            ),
+            const SizedBox(height: QurafySpacing.space2),
+            Text(
+              l10n.haidActivationBody,
+              textAlign: TextAlign.center,
+              style: typography.body.copyWith(color: colors.muted),
+            ),
+            const SizedBox(height: QurafySpacing.space5),
+            QfButton(
+              label: l10n.haidActivationAction,
+              onPressed: onActivate,
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
@@ -8,12 +9,17 @@ import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/features/haid/domain/entities/haid_summary.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/create_haid_period_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/delete_haid_period_use_case.dart';
+import 'package:qurafy_app/features/haid/domain/usecases/activate_haid_tracker_use_case.dart';
+import 'package:qurafy_app/features/settings/domain/usecases/get_settings_use_case.dart';
+import 'package:qurafy_app/features/settings/domain/usecases/update_settings_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/get_haid_periods_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/get_haid_summary_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/update_haid_period_use_case.dart';
 import 'package:qurafy_app/features/haid/presentation/bloc/haid_cubit.dart';
 import 'package:qurafy_app/features/haid/presentation/pages/haid_tracker_page.dart';
 import 'package:qurafy_app/features/haid/presentation/widgets/haid_home_banner.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
 import 'package:qurafy_app/features/haid/presentation/widgets/haid_prompt_overlay.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
@@ -26,6 +32,11 @@ HaidCubit _createCubit(FakeHaidRepository repository) {
     CreateHaidPeriodUseCase(repository),
     UpdateHaidPeriodUseCase(repository),
     DeleteHaidPeriodUseCase(repository),
+    ActivateHaidTrackerUseCase(
+      GetSettingsUseCase(FakeHaidSettingsRepository()),
+      UpdateSettingsUseCase(FakeHaidSettingsRepository()),
+      CreateHaidPeriodUseCase(repository),
+    ),
   );
 }
 
@@ -36,7 +47,19 @@ Widget _wrap(
   bool dark = false,
   Locale locale = const Locale('id'),
 }) {
-  return MaterialApp(
+  return MultiBlocProvider(
+    providers: [
+      BlocProvider<SettingsBloc>(
+        create: (_) {
+          final fakeSettings = FakeHaidSettingsRepository();
+          return SettingsBloc(
+            GetSettingsUseCase(fakeSettings),
+            UpdateSettingsUseCase(fakeSettings),
+          )..add(LoadSettingsEvent());
+        },
+      ),
+    ],
+    child: MaterialApp(
     locale: locale,
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -49,6 +72,7 @@ Widget _wrap(
       child: inner!,
     ),
     home: child,
+  ),
   );
 }
 
@@ -131,7 +155,8 @@ void main() {
       tester,
     ) async {
       final failingRepository = FakeHaidRepository()..fail = true;
-      final failingCubit = _createCubit(failingRepository);
+      final failingCubit = _createCubit(failingRepository)
+        ..applySettings(enabled: true, quranNoticeEnabled: true);
       addTearDown(failingCubit.close);
 
       await tester.pumpWidget(_wrap(HaidTrackerPage(cubit: failingCubit)));
@@ -252,7 +277,9 @@ void main() {
           QurafyColors.light.onAccent,
         );
 
-        await tester.tap(find.byType(Switch).first);
+        await tester.tap(
+          find.byKey(const ValueKey('haid_pref_reminders_switch')),
+        );
         await tester.pumpAndSettle();
 
         expect(cubit.state.remindersEnabled, isTrue);

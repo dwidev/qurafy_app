@@ -7,6 +7,9 @@ import 'package:qurafy_app/features/haid/domain/usecases/delete_haid_period_use_
 import 'package:qurafy_app/features/haid/domain/usecases/get_haid_periods_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/get_haid_summary_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/update_haid_period_use_case.dart';
+import 'package:qurafy_app/features/haid/domain/usecases/activate_haid_tracker_use_case.dart';
+import 'package:qurafy_app/features/settings/domain/usecases/get_settings_use_case.dart';
+import 'package:qurafy_app/features/settings/domain/usecases/update_settings_use_case.dart';
 import 'package:qurafy_app/features/haid/presentation/bloc/haid_cubit.dart';
 import 'package:qurafy_app/features/haid/presentation/bloc/haid_state.dart';
 
@@ -24,6 +27,11 @@ void main() {
       CreateHaidPeriodUseCase(repository),
       UpdateHaidPeriodUseCase(repository),
       DeleteHaidPeriodUseCase(repository),
+      ActivateHaidTrackerUseCase(
+        GetSettingsUseCase(FakeHaidSettingsRepository()),
+        UpdateSettingsUseCase(FakeHaidSettingsRepository()),
+        CreateHaidPeriodUseCase(repository),
+      ),
     );
   });
 
