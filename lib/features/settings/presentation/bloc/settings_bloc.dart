@@ -60,7 +60,9 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       );
     }
     HaidPreviewStore.instance
-      ..setHaidEnabled(settings.haidEnabled)
+      // Tracker haid hanya untuk pengguna perempuan. Gender null/laki-laki
+      // memaksa mati walau server mengirim nilai lama `true`.
+      ..setHaidEnabled(settings.gender == 'female' && settings.haidEnabled)
       ..setQuranNoticeEnabled(settings.haidQuranNotice);
   }
 

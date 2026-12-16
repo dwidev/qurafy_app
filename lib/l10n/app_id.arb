@@ -2671,5 +2671,6 @@
   },
   "coreHeatmapStatusExcluded": "Dikecualikan",
   "analyticsLegendExcluded": "Dikecualikan",
-  "prayerJumuah": "Jumat"
+  "prayerJumuah": "Jumat",
+  "haidQuranNoticeBody": "Kamu sedang haid. Pengingat salat dan khatam dijeda; membaca Quran tetap boleh."
 }

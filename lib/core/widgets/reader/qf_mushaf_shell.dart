@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../localization/locale_cubit.dart';
+import '../../../features/haid/presentation/widgets/haid_quran_notice.dart';
 import '../../../features/quran/domain/entities/mushaf_page.dart';
 import '../../../features/quran/domain/entities/position.dart';
 import '../../../features/quran/domain/entities/verse.dart';
@@ -236,6 +237,9 @@ class QfMushafShellState extends State<QfMushafShell>
             _transformController.value = _zoomAnimation!.value;
           }
         });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) maybeShowHaidQuranNotice(context);
+    });
     _mushafCubit.loadPage(
       _activePage,
       recitationId: widget.recitationId,
