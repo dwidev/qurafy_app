@@ -8,7 +8,7 @@ import 'package:qurafy_app/core/widgets/cards/qf_plan_surface.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 import 'package:qurafy_app/features/haid/domain/entities/haid_summary.dart';
-import 'package:qurafy_app/features/haid/domain/services/haid_notification_center.dart';
+import 'package:qurafy_app/features/haid/presentation/services/haid_notification_center.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/end_haid_period_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/create_haid_period_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/delete_haid_period_use_case.dart';
@@ -222,9 +222,16 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Selesai haid'));
         await tester.pumpAndSettle();
-        expect(find.text('Sesuaikan rencana khatam'), findsOneWidget);
+        expect(find.text('Atur target khatam'), findsOneWidget);
 
-        await tester.tap(find.byKey(const ValueKey('haid_end_keep')));
+        await tester.tap(find.byKey(const ValueKey('haid_finish_option_keep')));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('haid_finish_confirm_button')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('haid_finish_confirm_button')),
+        );
         await tester.pumpAndSettle();
 
         expect(find.byType(QfPlanSurface), findsNothing);

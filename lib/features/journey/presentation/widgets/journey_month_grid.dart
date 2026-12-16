@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/haid_palette.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../analytics/presentation/widgets/qurafy_consistency_calendar.dart';
 import '../../domain/entities/calendar_month.dart';
@@ -51,14 +52,17 @@ class JourneyDayHeader extends StatelessWidget {
   }
 }
 
-/// Baris legenda dot indikator di dasar layar kalender — clean, subtle & modern.
+/// Baris legenda dot indikator di dasar layar kalender.
 class JourneyLegendFooter extends StatelessWidget {
-  const JourneyLegendFooter({super.key});
+  final bool showHaidLegend;
+
+  const JourneyLegendFooter({super.key, this.showHaidLegend = false});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final haidPalette = HaidPalette.of(context);
 
     return Container(
       decoration: BoxDecoration(
@@ -71,8 +75,11 @@ class JourneyLegendFooter extends StatelessWidget {
         ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 16.0,
+        runSpacing: 6.0,
         children: [
           _buildLegendItem(
             color: colors.accent,
@@ -80,20 +87,38 @@ class JourneyLegendFooter extends StatelessWidget {
             colors: colors,
             typography: typography,
           ),
-          const SizedBox(width: 18.0),
           _buildLegendItem(
             color: colors.accentDeep,
             label: context.l10n.journeyLegendGroup,
             colors: colors,
             typography: typography,
           ),
-          const SizedBox(width: 18.0),
           _buildLegendItem(
             color: colors.ink,
             label: context.l10n.journeyLegendHabit,
             colors: colors,
             typography: typography,
           ),
+          if (showHaidLegend)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  LucideIcons.droplet,
+                  size: 11.0,
+                  color: haidPalette.periodAccent,
+                ),
+                const SizedBox(width: 5.0),
+                Text(
+                  context.l10n.haidLegendPeriod,
+                  style: typography.caption.copyWith(
+                    fontSize: 11.0,
+                    fontWeight: FontWeight.w500,
+                    color: colors.muted,
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
     );
@@ -157,7 +182,11 @@ class JourneyWeeksGrid extends StatelessWidget {
     // Bila data bulan belum tiba (masih loading), tetap render grid tanggal
     // penuh; hanya penanda jadwal/chip yang kosong.
     final resolved = data ?? _emptyMonth(month);
-    final weeks = CalendarUiMapper.buildWeeks(month, resolved);
+    final weeks = CalendarUiMapper.buildWeeks(
+      month,
+      resolved,
+      haidDates: haidDates,
+    );
 
     return Container(
       color: colors.surface,
@@ -204,7 +233,6 @@ class JourneyWeeksGrid extends StatelessWidget {
                         day: day,
                         mark: _markFor(day.date, resolved),
                         isSelected: isSelected,
-                        isHaidDay: _isHaidDay(day.date),
                         onTap: !day.isCurrentMonth
                             ? null
                             : () => onDayTapped(day.date),
@@ -218,14 +246,6 @@ class JourneyWeeksGrid extends StatelessWidget {
         }).toList(),
       ),
     );
-  }
-
-  bool _isHaidDay(DateTime date) {
-    final key =
-        '${date.year.toString().padLeft(4, '0')}-'
-        '${date.month.toString().padLeft(2, '0')}-'
-        '${date.day.toString().padLeft(2, '0')}';
-    return haidDates.contains(key);
   }
 
   static CalendarDayMark? _markFor(DateTime date, CalendarMonth data) {
@@ -257,14 +277,12 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
   final CalendarDayData day;
   final CalendarDayMark? mark;
   final bool isSelected;
-  final bool isHaidDay;
   final VoidCallback? onTap;
 
   const _CleanArchitecturalDayCell({
     required this.day,
     required this.mark,
     this.isSelected = false,
-    this.isHaidDay = false,
     this.onTap,
   });
 
@@ -296,6 +314,8 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
     final habits = mark?.habits ?? const <CalendarHabit>[];
     final isToday = day.state == CalendarDayState.today;
     final isCompleted = day.state == CalendarDayState.completed;
+    final isHaidDay = day.state == CalendarDayState.haid;
+    final haidPalette = HaidPalette.of(context);
 
     final personalItem = schedules
         .where((s) => s.system == CalendarSystem.personalPlan)
@@ -373,21 +393,21 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
                       ),
               ),
 
-              if (isHaidDay)
-                Padding(
-                  padding: const EdgeInsets.only(top: 1.0),
-                  child: Icon(
-                    LucideIcons.droplet,
-                    key: const ValueKey('journey_haid_mark'),
-                    size: 11.0,
-                    color: colors.danger,
-                  ),
-                ),
-
               const SizedBox(height: 4.0),
 
               Expanded(
-                child: schedules.isEmpty
+                child: isHaidDay
+                    ? Column(
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        children: [
+                          _haidChip(
+                            context,
+                            haidPalette: haidPalette,
+                            typography: typography,
+                          ),
+                        ],
+                      )
+                    : schedules.isEmpty
                     ? const SizedBox.shrink()
                     : Column(
                         mainAxisAlignment: MainAxisAlignment.start,
@@ -453,6 +473,42 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
     return s.system == CalendarSystem.group
         ? context.l10n.journeyChipGroup
         : context.l10n.journeyChipKhatam;
+  }
+
+  Widget _haidChip(
+    BuildContext context, {
+    required HaidPalette haidPalette,
+    required dynamic typography,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 3.0, vertical: 2.0),
+      decoration: BoxDecoration(
+        color: haidPalette.periodSoft,
+        borderRadius: BorderRadius.circular(4.0),
+        border: Border.all(color: haidPalette.periodSoftBorder, width: 0.6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(LucideIcons.droplet, size: 9.0, color: haidPalette.periodAccent),
+          const SizedBox(width: 3.0),
+          Expanded(
+            child: Text(
+              context.l10n.haidLegendPeriod,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: typography.caption.copyWith(
+                fontSize: 9.0,
+                fontWeight: FontWeight.w600,
+                color: haidPalette.periodInk,
+                height: 1.1,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _chip(

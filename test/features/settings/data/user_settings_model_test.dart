@@ -11,7 +11,7 @@ void main() {
       expect(model.haidQuranNotice, isTrue);
       expect(model.gender, isNull);
       expect(model.dailyTargetMinutes, isNull);
-      expect(model.periodLengthDays, 6);
+      expect(model.periodLengthDays, 7);
     });
 
     test('membaca dan mengirim periodLengthDays', () {
@@ -28,7 +28,7 @@ void main() {
       expect(json.containsKey('dailyTargetMinutes'), isTrue);
       expect(json['haidEnabled'], isFalse);
       expect(json['haidQuranNotice'], isTrue);
-      expect(json['periodLengthDays'], 6);
+      expect(json['periodLengthDays'], 7);
     });
 
     test('copyWith bisa mengosongkan gender dan target', () {

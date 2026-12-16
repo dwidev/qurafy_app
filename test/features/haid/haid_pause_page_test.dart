@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/haid/domain/entities/haid_pause.dart';
 import 'package:qurafy_app/features/haid/presentation/bloc/haid_cubit.dart';
-import 'package:qurafy_app/features/haid/presentation/pages/haid_pause_page.dart';
+import 'package:qurafy_app/features/khatam/presentation/pages/haid_pause_page.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_overview.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
@@ -18,6 +19,11 @@ import 'haid_tracker_page_test.dart' show createHaidCubit;
 class _MockKhatamPlanBloc extends Mock implements KhatamPlanBloc {}
 
 void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('id');
+    await initializeDateFormatting('en');
+  });
+
   late FakeHaidRepository repository;
   late HaidCubit cubit;
   late _MockKhatamPlanBloc planBloc;
@@ -87,14 +93,15 @@ void main() {
     await tester.pumpWidget(wrap());
     await tester.pumpAndSettle();
 
-    expect(find.text('Haid Pause'), findsOneWidget);
+    expect(find.text('Haid dijeda'), findsWidgets);
     expect(find.text('Hari ke-3'), findsOneWidget);
-    expect(find.textContaining('Perkiraan selesai'), findsOneWidget);
+    expect(find.text('Mulai haid'), findsOneWidget);
+    expect(find.text('Perkiraan selesai'), findsOneWidget);
     expect(find.text('Selesai haid'), findsOneWidget);
-    expect(find.text('Buka tracker haid'), findsOneWidget);
+    expect(find.text('Tracker haid'), findsOneWidget);
     expect(find.text('Rencana Uji'), findsOneWidget);
-    expect(find.textContaining('7 dari 30 hari'), findsOneWidget);
-    expect(find.text('Sedang dijeda karena haid'), findsOneWidget);
+    expect(find.textContaining('Hari 7 dari 30 hari'), findsOneWidget);
+    expect(find.text('Target selesai'), findsOneWidget);
   });
 
   testWidgets('Selesai haid wajib memilih penyesuaian lalu mengirim pilihan', (
@@ -105,11 +112,16 @@ void main() {
 
     await tester.tap(find.text('Selesai haid'));
     await tester.pumpAndSettle();
-    expect(find.text('Sesuaikan rencana khatam'), findsOneWidget);
+    expect(find.text('Atur target khatam'), findsOneWidget);
     expect(find.text('Tetap target awal'), findsOneWidget);
     expect(find.text('Mundurkan target'), findsOneWidget);
 
-    await tester.tap(find.text('Mundurkan target'));
+    await tester.tap(find.byKey(const ValueKey('haid_finish_option_shift')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('haid_finish_confirm_button')),
+    );
+    await tester.tap(find.byKey(const ValueKey('haid_finish_confirm_button')));
     await tester.pumpAndSettle();
 
     expect(repository.lastPlanAdjustment, HaidPlanAdjustment.shift);
@@ -125,7 +137,10 @@ void main() {
 
     await tester.tap(find.text('Selesai haid'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Batal'));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('haid_finish_cancel_button')),
+    );
+    await tester.tap(find.byKey(const ValueKey('haid_finish_cancel_button')));
     await tester.pumpAndSettle();
 
     expect(repository.events, isEmpty);

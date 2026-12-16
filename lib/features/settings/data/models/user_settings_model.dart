@@ -66,7 +66,7 @@ class UserSettingsModel extends UserSettings {
       dailyTargetMinutes: (json['dailyTargetMinutes'] as num?)?.toInt(),
       haidEnabled: json['haidEnabled'] as bool? ?? false,
       haidQuranNotice: json['haidQuranNotice'] as bool? ?? true,
-      periodLengthDays: (json['periodLengthDays'] as num?)?.toInt() ?? 6,
+      periodLengthDays: (json['periodLengthDays'] as num?)?.toInt() ?? 7,
       updatedAt: rawUpdatedAt != null ? DateTime.tryParse(rawUpdatedAt) : null,
     );
   }

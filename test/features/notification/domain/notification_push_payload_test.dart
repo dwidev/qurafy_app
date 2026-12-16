@@ -36,12 +36,12 @@ void main() {
 
     test('push haid dengan periodId membuka Haid Pause', () {
       final payload = NotificationPushPayload.fromData(const {
-        'category': 'pencapaian',
-        'kind': 'haid_reminder',
-        'notificationId': 'n-haid',
+        'type': 'haid_pause',
         'periodId': 'period-1',
+        'deepLink': 'qurafy://haid/pause',
       });
 
+      expect(payload.isHaidPause, isTrue);
       final target = payload.target;
       expect(target, isA<HaidPauseTarget>());
       expect((target as HaidPauseTarget).periodId, 'period-1');

@@ -115,8 +115,6 @@ import '../../features/haid/data/repositories/haid_repository_impl.dart'
 import '../../features/haid/domain/repositories/haid_repository.dart' as _i622;
 import '../../features/haid/domain/repositories/haid_status_reader.dart'
     as _i752;
-import '../../features/haid/domain/services/haid_notification_center.dart'
-    as _i754;
 import '../../features/haid/domain/usecases/activate_haid_tracker_use_case.dart'
     as _i492;
 import '../../features/haid/domain/usecases/create_haid_period_use_case.dart'
@@ -133,6 +131,8 @@ import '../../features/haid/domain/usecases/update_haid_period_use_case.dart'
     as _i726;
 import '../../features/haid/haid_module.dart' as _i725;
 import '../../features/haid/presentation/bloc/haid_cubit.dart' as _i606;
+import '../../features/haid/presentation/services/haid_notification_center.dart'
+    as _i419;
 import '../../features/home/presentation/bloc/home_bloc.dart' as _i202;
 import '../../features/inspiration/data/datasources/inspiration_remote_data_source.dart'
     as _i21;
@@ -662,8 +662,8 @@ extension GetItInjectableX on _i174.GetIt {
   }) async {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final registerModule = _$RegisterModule();
-    final settingsModule = _$SettingsModule();
     final haidModule = _$HaidModule();
+    final settingsModule = _$SettingsModule();
     await gh.factoryAsync<_i460.SharedPreferences>(
       () => registerModule.sharedPreferences,
       preResolve: true,
@@ -757,9 +757,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i694.ShareCardImageService>(
       () => _i694.ShareCardImageService(),
     );
-    gh.lazySingleton<_i754.HaidNotificationCenter>(
+    gh.lazySingleton<_i419.HaidNotificationCenter>(
       () =>
-          _i754.HaidNotificationCenter(gh<_i569.SystemNotificationPresenter>()),
+          _i419.HaidNotificationCenter(gh<_i569.SystemNotificationPresenter>()),
     );
     gh.lazySingleton<_i637.KhatamNotificationCenter>(
       () => _i637.KhatamNotificationCenter(
@@ -1394,6 +1394,18 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i187.UpdateNotificationPreferencesUseCase>(),
       ),
     );
+    gh.lazySingleton<_i606.HaidCubit>(
+      () => _i606.HaidCubit(
+        gh<_i899.GetHaidPeriodsUseCase>(),
+        gh<_i389.GetHaidSummaryUseCase>(),
+        gh<_i206.CreateHaidPeriodUseCase>(),
+        gh<_i726.UpdateHaidPeriodUseCase>(),
+        gh<_i316.DeleteHaidPeriodUseCase>(),
+        gh<_i492.ActivateHaidTrackerUseCase>(),
+        gh<_i396.EndHaidPeriodUseCase>(),
+        gh<_i419.HaidNotificationCenter>(),
+      ),
+    );
     gh.factory<_i782.GetGroupRelaySlotVersesUseCase>(
       () => _i782.GetGroupRelaySlotVersesUseCase(gh<_i498.QuranRepository>()),
     );
@@ -1716,17 +1728,8 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i579.HabitRepository>(),
       ),
     );
-    gh.lazySingleton<_i606.HaidCubit>(
-      () => _i606.HaidCubit(
-        gh<_i899.GetHaidPeriodsUseCase>(),
-        gh<_i389.GetHaidSummaryUseCase>(),
-        gh<_i206.CreateHaidPeriodUseCase>(),
-        gh<_i726.UpdateHaidPeriodUseCase>(),
-        gh<_i316.DeleteHaidPeriodUseCase>(),
-        gh<_i492.ActivateHaidTrackerUseCase>(),
-        gh<_i396.EndHaidPeriodUseCase>(),
-        gh<_i754.HaidNotificationCenter>(),
-      ),
+    gh.lazySingleton<_i752.HaidStatusReader>(
+      () => haidModule.haidStatusReader(gh<_i606.HaidCubit>()),
     );
     gh.factory<_i556.UpdateUserTimezoneUseCase>(
       () => _i556.UpdateUserTimezoneUseCase(gh<_i377.UserTimezoneRepository>()),
@@ -1964,9 +1967,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i96.WeeklyRecapRepository>(),
       ),
     );
-    gh.lazySingleton<_i752.HaidStatusReader>(
-      () => haidModule.haidStatusReader(gh<_i606.HaidCubit>()),
-    );
     gh.factory<_i833.PurchaseCubit>(
       () => _i833.PurchaseCubit(
         gh<_i9.BillingService>(),
@@ -2046,6 +2046,6 @@ extension GetItInjectableX on _i174.GetIt {
 
 class _$RegisterModule extends _i291.RegisterModule {}
 
-class _$SettingsModule extends _i407.SettingsModule {}
-
 class _$HaidModule extends _i725.HaidModule {}
+
+class _$SettingsModule extends _i407.SettingsModule {}

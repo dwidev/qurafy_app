@@ -10,6 +10,7 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 
+import '../../domain/entities/haid_pause.dart';
 import '../bloc/haid_cubit.dart';
 import '../bloc/haid_state.dart';
 import '../widgets/haid_calendar_card.dart';
@@ -18,7 +19,7 @@ import '../widgets/haid_hero_card.dart';
 import '../widgets/haid_metrics_strip.dart';
 import '../widgets/haid_preferences_sheet.dart';
 import '../widgets/haid_activation_overlay.dart';
-import '../widgets/haid_end_adjustment_dialog.dart';
+import '../../../khatam/presentation/widgets/haid_finish_target_dialog.dart';
 
 /// Halaman tracker haid dengan basis identitas visual Qurafy yang bersih dan
 /// aksen merah selektif khusus elemen siklus haid.
@@ -53,15 +54,18 @@ class _HaidTrackerPageState extends State<HaidTrackerPage> {
   Future<void> _endHaid(HaidCubit cubit) async {
     if (cubit.state.isLoading) return;
     final shiftDays = cubit.state.activeDurationUntil(DateTime.now());
-    final adjustment = await HaidEndAdjustmentDialog.show(
+    final adjustment = await HaidFinishTargetDialog.show(
       context,
-      shiftDays: shiftDays,
+      data: HaidFinishTargetDialogData(haidDays: shiftDays),
     );
     if (adjustment == null || !mounted) return;
     final language = Localizations.localeOf(context).languageCode;
-    final ok = await cubit.endHaid(adjustment, language: language);
+    final ok = await cubit.endHaid(switch (adjustment) {
+      HaidTargetAdjustment.keepOriginalTarget => HaidPlanAdjustment.keep,
+      HaidTargetAdjustment.shiftTarget => HaidPlanAdjustment.shift,
+    }, language: language);
     if (!ok && mounted) {
-      QfSnackBar.error(context, context.l10n.haidEndAdjustmentFailed);
+      QfSnackBar.error(context, context.l10n.haidFinishFailed);
     }
   }
 

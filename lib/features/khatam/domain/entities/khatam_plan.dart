@@ -2,6 +2,7 @@
 
 import 'package:equatable/equatable.dart';
 
+import 'khatam_haid_pause.dart';
 import 'plan_pause.dart';
 import '../../../quran/domain/entities/position.dart';
 
@@ -21,6 +22,9 @@ class KhatamPlan extends Equatable {
   final bool isPaused;
   final DateTime? pausedUntil;
   final List<PlanPause> pauses;
+
+  /// Status Haid Pause turunan server selama periode haid terbuka.
+  final KhatamHaidPause? haidPause;
 
   final int? _targetDays;
   final int? _currentDay;
@@ -58,6 +62,7 @@ class KhatamPlan extends Equatable {
     this.isPaused = false,
     this.pausedUntil,
     this.pauses = const [],
+    this.haidPause,
     int? targetDays,
     int? currentDay,
     int? totalPages,
@@ -87,6 +92,7 @@ class KhatamPlan extends Equatable {
     bool? isPaused,
     DateTime? pausedUntil,
     List<PlanPause>? pauses,
+    KhatamHaidPause? haidPause,
     int? targetDays,
     int? currentDay,
     int? totalPages,
@@ -109,6 +115,7 @@ class KhatamPlan extends Equatable {
       isPaused: isPaused ?? this.isPaused,
       pausedUntil: pausedUntil ?? this.pausedUntil,
       pauses: pauses ?? this.pauses,
+      haidPause: haidPause ?? this.haidPause,
       targetDays: targetDays ?? _targetDays,
       currentDay: currentDay ?? _currentDay,
       totalPages: totalPages ?? _totalPages,
@@ -188,6 +195,7 @@ class KhatamPlan extends Equatable {
     isPaused,
     pausedUntil,
     pauses,
+    haidPause,
     _targetDays,
     _currentDay,
     _totalPages,

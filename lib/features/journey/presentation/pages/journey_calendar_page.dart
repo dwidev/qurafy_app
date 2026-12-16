@@ -489,7 +489,9 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
                                       },
                                     ),
                                   ),
-                                  const JourneyLegendFooter(),
+                                  JourneyLegendFooter(
+                                    showHaidLegend: haidDates.isNotEmpty,
+                                  ),
                                 ],
                               ),
                             ),

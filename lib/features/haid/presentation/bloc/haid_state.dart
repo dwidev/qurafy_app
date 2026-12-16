@@ -32,7 +32,7 @@ class HaidState extends Equatable {
     this.enabled = false,
     this.quranNoticeEnabled = true,
     this.remindersEnabled = false,
-    this.periodLengthDays = 6,
+    this.periodLengthDays = 7,
     this.promptDismissedOn,
     this.quranNoticeShownFor,
     this.errorMessage,
@@ -92,12 +92,21 @@ class HaidState extends Equatable {
         );
 
   /// Perkiraan selesai H = tanggal mulai + lama haid - 1.
-  DateTime? get estimatedEnd => activeStart == null
-      ? null
-      : HaidPauseCalculator.estimatedEnd(
-          startedOn: activeStart!,
-          periodLengthDays: periodLengthDays,
-        );
+  DateTime? get estimatedEnd {
+    final start = activeStart;
+    if (start == null) return null;
+    final active = activePeriod;
+    if (active?.expectedEndOn != null) return active!.expectedEndOn;
+    if (summary.activePeriodId != null &&
+        summary.activePeriodId == active?.id &&
+        summary.activeExpectedEndOn != null) {
+      return summary.activeExpectedEndOn;
+    }
+    return HaidPauseCalculator.estimatedEnd(
+      startedOn: start,
+      periodLengthDays: periodLengthDays,
+    );
+  }
 
   /// Durasi aktual haid bila [endedOn] dipakai untuk menutup siklus aktif.
   int activeDurationUntil(DateTime endedOn) {

@@ -20,9 +20,9 @@ import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
+import '../../../haid/domain/entities/haid_pause.dart';
 import '../../../haid/presentation/bloc/haid_cubit.dart';
 import '../../../haid/presentation/bloc/haid_state.dart';
-import '../../../haid/presentation/pages/haid_pause_page.dart';
 import '../../../milestone/domain/entities/milestone_trophy.dart';
 import '../../../milestone/presentation/milestone_unlock_presenter.dart';
 import '../../../milestone/presentation/widgets/trophy_reveal_dialog.dart';
@@ -32,6 +32,7 @@ import '../bloc/khatam_plan/khatam_plan_bloc.dart';
 import '../bloc/khatam_plan/khatam_plan_event.dart';
 import '../bloc/khatam_plan/khatam_plan_state.dart';
 import '../reader/khatam_schedule_completion.dart';
+import 'haid_pause_page.dart';
 import '../widgets/edit_plan_sheet.dart';
 import '../widgets/khatam_day_completed_share_overlay.dart';
 import '../widgets/khatam_empty_state.dart';
@@ -546,6 +547,10 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
           for (final s in overview?.schedules ?? const <KhatamSchedule>[])
             if (s.isCompleted) _dateKey(s.scheduledDate),
         };
+        final haidDateKeys = HaidPauseCalculator.haidDateKeys(
+          context.read<HaidCubit>().state.periods,
+          today: DateTime.now(),
+        );
 
         final heatmapDays = consistencyData.isNotEmpty
             ? consistencyData.asMap().entries.map((entry) {
@@ -554,6 +559,8 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                 QfHeatmapDayStatus status;
                 if (completedDateKeys.contains(c.date)) {
                   status = QfHeatmapDayStatus.completed;
+                } else if (haidDateKeys.contains(c.date)) {
+                  status = QfHeatmapDayStatus.haid;
                 } else {
                   switch (c.status) {
                     case 'completed':

@@ -6,7 +6,7 @@ import '../../domain/entities/haid_pause.dart';
 import '../../domain/entities/haid_period.dart';
 import '../../domain/entities/haid_summary.dart';
 import '../../domain/repositories/haid_status_reader.dart';
-import '../../domain/services/haid_notification_center.dart';
+import '../services/haid_notification_center.dart';
 import '../../domain/usecases/activate_haid_tracker_use_case.dart';
 import '../../domain/usecases/create_haid_period_use_case.dart';
 import '../../domain/usecases/delete_haid_period_use_case.dart';
@@ -100,6 +100,8 @@ class HaidCubit extends Cubit<HaidState> implements HaidStatusReader {
         status: HaidStatus.ready,
         periods: periods,
         summary: summary,
+        periodLengthDays:
+            summary!.periodLengthDays?.clamp(3, 10) ?? state.periodLengthDays,
         errorMessage: null,
       ),
     );
@@ -156,11 +158,28 @@ class HaidCubit extends Cubit<HaidState> implements HaidStatusReader {
     );
     if (isClosed || generation != _generation) return false;
     String? error;
-    result.fold((failure) => error = _failureMessage(failure.message), (_) {});
-    if (error != null) {
-      _emitFailure(error!);
+    HaidEndResult? ended;
+    result.fold(
+      (failure) => error = _failureMessage(failure.message),
+      (value) => ended = value,
+    );
+    if (error != null || ended == null) {
+      _emitFailure(error ?? _loadFailedMessage);
       return false;
     }
+    // Respons API sudah mengonfirmasi periode tertutup; simpan hasilnya ke
+    // state sebelum reload supaya kegagalan jaringan berikutnya tidak
+    // menahan pengguna di layar Haid Pause.
+    emit(
+      state.copyWith(
+        periods: [
+          for (final period in state.periods)
+            if (period.id == ended!.period.id) ended!.period else period,
+        ],
+        status: HaidStatus.loading,
+        errorMessage: null,
+      ),
+    );
     if (endedEarly) {
       await _notificationCenter.endedEarly(language: language);
     }
@@ -174,7 +193,7 @@ class HaidCubit extends Cubit<HaidState> implements HaidStatusReader {
     required DateTime start,
     required DateTime end,
   }) async {
-    if (cycle.id.isEmpty) {
+    if (!state.enabled || cycle.id.isEmpty) {
       _emitFailure(_loadFailedMessage);
       return false;
     }
@@ -199,7 +218,7 @@ class HaidCubit extends Cubit<HaidState> implements HaidStatusReader {
 
   /// Menghapus satu siklus lewat API lalu memuat ulang data.
   Future<bool> deleteCycle(HaidPeriod cycle) async {
-    if (cycle.id.isEmpty) {
+    if (!state.enabled || cycle.id.isEmpty) {
       _emitFailure(_loadFailedMessage);
       return false;
     }

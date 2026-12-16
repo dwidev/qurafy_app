@@ -8,6 +8,8 @@ class HaidSummaryModel extends HaidSummary {
     super.predictedStartFrom,
     super.predictedStartTo,
     super.activePeriodId,
+    super.periodLengthDays,
+    super.activeExpectedEndOn,
   });
 
   factory HaidSummaryModel.fromJson(Map<String, dynamic> json) {
@@ -18,6 +20,8 @@ class HaidSummaryModel extends HaidSummary {
       predictedStartFrom: _parseDate(json['predictedStartFrom']),
       predictedStartTo: _parseDate(json['predictedStartTo']),
       activePeriodId: json['activePeriodId'] as String?,
+      periodLengthDays: _toInt(json['periodLengthDays']),
+      activeExpectedEndOn: _parseDate(json['activeExpectedEndOn']),
     );
   }
 

@@ -1,25 +1,25 @@
 class EndHaidPeriodRequestModel {
   final String endedOn;
-  final String planAdjustment;
+  final String planChoice;
 
   const EndHaidPeriodRequestModel({
     required this.endedOn,
-    required this.planAdjustment,
+    required this.planChoice,
   });
 
   factory EndHaidPeriodRequestModel.fromDomain({
     required DateTime endedOn,
-    required String planAdjustment,
+    required String planChoice,
   }) {
     return EndHaidPeriodRequestModel(
       endedOn: _date(endedOn),
-      planAdjustment: planAdjustment,
+      planChoice: planChoice,
     );
   }
 
   Map<String, dynamic> toJson() => {
     'endedOn': endedOn,
-    'planAdjustment': planAdjustment,
+    'planChoice': planChoice,
   };
 
   static String _date(DateTime value) =>

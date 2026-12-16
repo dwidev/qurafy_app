@@ -10,7 +10,13 @@ import '../bloc/haid_cubit.dart';
 /// membuka reader. Tidak memblokir bacaan; preferensi `haidQuranNotice`
 /// mematikannya, dan tracker haid yang nonaktif juga menahan pemberitahuan.
 void maybeShowHaidQuranNotice(BuildContext context, {HaidCubit? cubit}) {
-  final resolved = cubit ?? context.read<HaidCubit>();
+  HaidCubit resolved;
+  try {
+    resolved = cubit ?? context.read<HaidCubit>();
+  } catch (_) {
+    // Pembaca bisa dirender di luar shell ber-provider (mis. test komponen).
+    return;
+  }
   if (!resolved.state.shouldShowQuranNotice) return;
   resolved.markQuranNoticeShown();
   QfMiniToast.show(

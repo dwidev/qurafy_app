@@ -1,6 +1,7 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import '../../features/notification/domain/entities/notification_category.dart';
+import '../../features/notification/domain/entities/notification_push_payload.dart';
 import '../../features/reminders/domain/entities/reminder_kind.dart';
 
 /// Extension pada [RemoteMessage] untuk membedakan jalur push Qurafy.
@@ -13,6 +14,11 @@ extension RemoteMessageX on RemoteMessage {
   /// Apakah pesan ini adalah pemberitahuan sistem (mutiara ayat atau pencapaian).
   bool get isSystemNotification =>
       data['category'] != null && data['category'].toString().trim().isNotEmpty;
+
+  /// Apakah pesan ini push pengingat Haid Pause hari H.
+  bool get isHaidPause =>
+      data['type'] == 'haid_pause' ||
+      data['deepLink'] == NotificationPushPayload.haidPauseDeepLink;
 
   /// Apakah pesan ini adalah peristiwa entitlement langganan.
   ///

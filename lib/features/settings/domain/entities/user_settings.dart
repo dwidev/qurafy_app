@@ -54,7 +54,7 @@ class UserSettings extends Equatable {
     this.dailyTargetMinutes,
     this.haidEnabled = false,
     this.haidQuranNotice = true,
-    this.periodLengthDays = 6,
+    this.periodLengthDays = 7,
   });
 
   UserSettings copyWith({

@@ -30,6 +30,12 @@ class NotificationPushPayload extends Equatable {
   /// untuk membuka halaman rekap pekan yang benar.
   final String? weekStart;
 
+  /// Tipe push khusus, mis. `haid_pause` untuk pengingat hari H.
+  final String? type;
+
+  /// Tautan dalam aplikasi dari server, mis. `qurafy://haid/pause`.
+  final String? deepLink;
+
   /// Periode haid yang dirujuk push pengingat hari H. Kehadirannya menandakan
   /// tujuan Haid Pause, terlepas dari kategori server.
   final String? periodId;
@@ -40,6 +46,8 @@ class NotificationPushPayload extends Equatable {
     this.notificationId,
     this.verseKey,
     this.weekStart,
+    this.type,
+    this.deepLink,
     this.periodId,
   });
 
@@ -50,6 +58,8 @@ class NotificationPushPayload extends Equatable {
       notificationId: data['notificationId'] as String?,
       verseKey: data['verseKey'] as String?,
       weekStart: data['weekStart'] as String?,
+      type: data['type'] as String?,
+      deepLink: data['deepLink'] as String?,
       periodId: data['periodId'] as String?,
     );
   }
@@ -57,11 +67,13 @@ class NotificationPushPayload extends Equatable {
   bool get hasNotificationId =>
       notificationId != null && notificationId!.isNotEmpty;
 
+  static const String haidPauseDeepLink = 'qurafy://haid/pause';
+
   bool get isHaidPause =>
-      (periodId != null && periodId!.isNotEmpty) ||
-      kind == 'haid' ||
+      type == 'haid_pause' ||
       kind == 'haid_pause' ||
-      kind == 'haid_reminder';
+      deepLink == haidPauseDeepLink ||
+      (periodId != null && periodId!.isNotEmpty);
 
   /// Tujuan yang dibuka saat pemberitahuan diketuk, diturunkan dengan aturan
   /// yang sama seperti baris pada daftar.
@@ -84,6 +96,8 @@ class NotificationPushPayload extends Equatable {
     notificationId,
     verseKey,
     weekStart,
+    type,
+    deepLink,
     periodId,
   ];
 }

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/features/haid/domain/entities/haid_pause.dart';
 import 'package:qurafy_app/features/haid/domain/entities/haid_summary.dart';
-import 'package:qurafy_app/features/haid/domain/services/haid_notification_center.dart';
+import 'package:qurafy_app/features/haid/presentation/services/haid_notification_center.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/end_haid_period_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/create_haid_period_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/delete_haid_period_use_case.dart';
@@ -158,6 +158,27 @@ void main() {
       expect(repository.lastPlanAdjustment, HaidPlanAdjustment.keep);
       verify(() => notificationCenter.endedEarly(language: 'id')).called(1);
     });
+
+    test(
+      'endHaid tidak menampilkan notifikasi bila tidak lebih cepat dari H',
+      () async {
+        repository.seedActive(
+          DateTime.now().subtract(const Duration(days: 10)),
+        );
+        cubit.applySettings(
+          enabled: true,
+          quranNoticeEnabled: true,
+          periodLengthDays: 6,
+        );
+        await cubit.load();
+
+        await cubit.endHaid(HaidPlanAdjustment.keep, language: 'id');
+
+        verifyNever(
+          () => notificationCenter.endedEarly(language: any(named: 'language')),
+        );
+      },
+    );
 
     test('updateCycle dan deleteCycle memanggil API lalu reload', () async {
       repository.seedCompleted(DateTime(2026, 11, 1), DateTime(2026, 11, 5));

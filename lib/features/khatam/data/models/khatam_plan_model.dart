@@ -1,6 +1,7 @@
 import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/plan_pause.dart';
+import '../../domain/entities/khatam_haid_pause.dart';
 import 'plan_pause_model.dart';
 import 'reading_position_model.dart';
 
@@ -18,6 +19,7 @@ class KhatamPlanModel extends KhatamPlan {
     super.isPaused = false,
     super.pausedUntil,
     super.pauses = const [],
+    super.haidPause,
     super.isFullKhatam,
     super.smartRecoveryCount = 0,
     super.lastSmartRecoveryAt,
@@ -37,6 +39,7 @@ class KhatamPlanModel extends KhatamPlan {
     bool? isPaused,
     DateTime? pausedUntil,
     List<PlanPause>? pauses,
+    KhatamHaidPause? haidPause,
     int? targetDays,
     int? currentDay,
     int? totalPages,
@@ -72,6 +75,7 @@ class KhatamPlanModel extends KhatamPlan {
       isPaused: isPaused ?? this.isPaused,
       pausedUntil: pausedUntil ?? this.pausedUntil,
       pauses: pauses ?? this.pauses,
+      haidPause: haidPause ?? this.haidPause,
       isFullKhatam: isFullKhatam ?? this.isFullKhatam,
       smartRecoveryCount: smartRecoveryCount ?? this.smartRecoveryCount,
       lastSmartRecoveryAt: clearLastSmartRecoveryAt
@@ -95,6 +99,27 @@ class KhatamPlanModel extends KhatamPlan {
     final pausedUntilStr = json['pausedUntil'] as String?;
     final lastSmartRecoveryAtStr = json['lastSmartRecoveryAt'] as String?;
     final pausesRaw = json['pauses'] as List<dynamic>? ?? const [];
+    KhatamHaidPause? haidPause;
+    final haidRaw = json['haidPause'];
+    if (haidRaw is Map<String, dynamic>) {
+      final startedOn = DateTime.tryParse(
+        haidRaw['startedOn'] as String? ?? '',
+      );
+      final expectedEndOn = DateTime.tryParse(
+        haidRaw['expectedEndOn'] as String? ?? '',
+      );
+      if (startedOn != null && expectedEndOn != null) {
+        haidPause = KhatamHaidPause(
+          periodId: haidRaw['periodId'] as String? ?? '',
+          startedOn: DateTime(startedOn.year, startedOn.month, startedOn.day),
+          expectedEndOn: DateTime(
+            expectedEndOn.year,
+            expectedEndOn.month,
+            expectedEndOn.day,
+          ),
+        );
+      }
+    }
     return KhatamPlanModel(
       id: json['id'] as String? ?? '',
       userId: json['userId'] as String? ?? '',
@@ -117,6 +142,7 @@ class KhatamPlanModel extends KhatamPlan {
           .whereType<Map<String, dynamic>>()
           .map(PlanPauseModel.fromJson)
           .toList(),
+      haidPause: haidPause,
       isFullKhatam: json['isFullKhatam'] as bool?,
       smartRecoveryCount: json['smartRecoveryCount'] as int? ?? 0,
       lastSmartRecoveryAt: lastSmartRecoveryAtStr != null
@@ -150,6 +176,12 @@ class KhatamPlanModel extends KhatamPlan {
       if (completed != null) 'completedDate': completed.toIso8601String(),
       'isPaused': isPaused,
       if (pausedUntil != null) 'pausedUntil': pausedUntil!.toIso8601String(),
+      if (haidPause != null)
+        'haidPause': {
+          'periodId': haidPause!.periodId,
+          'startedOn': KhatamPlan.dateKey(haidPause!.startedOn),
+          'expectedEndOn': KhatamPlan.dateKey(haidPause!.expectedEndOn),
+        },
       'pauses': pauses
           .map(
             (pause) => pause is PlanPauseModel

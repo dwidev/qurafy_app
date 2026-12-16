@@ -8,6 +8,7 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/extensions/remote_message_extension.dart';
 import '../../../../core/services/system_notification_presenter.dart';
 import '../../../../core/services/system_push_notification_service.dart';
+import '../../domain/entities/notification_category.dart';
 import '../../domain/entities/notification_push_payload.dart';
 import '../../domain/entities/notification_update.dart';
 import '../../domain/usecases/mark_notification_read_use_case.dart';
@@ -135,7 +136,7 @@ class NotificationPushBloc
   /// ulang di aplikasi akan menyimpang begitu kalimatnya berubah.
   Future<void> _onForegroundMessage(RemoteMessage message) async {
     if (message.isEntitlement) return;
-    if (!message.isSystemNotification) return;
+    if (!message.isSystemNotification && !message.isHaidPause) return;
 
     // Pesan yang tiba saat aplikasi tidak di depan sudah ditampilkan sistem
     // operasi. Merendernya lagi di sini menghasilkan dua kartu untuk satu
@@ -158,7 +159,9 @@ class NotificationPushBloc
     await _presenter.show(
       title: title,
       body: body,
-      category: payload.category,
+      category: message.isHaidPause
+          ? NotificationCategory.pencapaian
+          : payload.category,
       notificationId: payload.notificationId,
       verseKey: payload.verseKey,
     );

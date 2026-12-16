@@ -67,7 +67,7 @@ class HaidRepositoryImpl implements HaidRepository {
       id,
       EndHaidPeriodRequestModel.fromDomain(
         endedOn: endedOn,
-        planAdjustment: planAdjustment.wireValue,
+        planChoice: planAdjustment.wireValue,
       ),
     );
   }

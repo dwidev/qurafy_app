@@ -15,16 +15,14 @@ enum HaidPlanAdjustment {
   const HaidPlanAdjustment(this.wireValue);
 }
 
-/// Hasil API selesai haid: periode yang ditutup dan target rencana terbaru
-/// bila server mengirimkannya.
+/// Hasil API selesai haid: periode yang ditutup server.
 class HaidEndResult extends Equatable {
   final HaidPeriod period;
-  final DateTime? planTargetDate;
 
-  const HaidEndResult({required this.period, this.planTargetDate});
+  const HaidEndResult({required this.period});
 
   @override
-  List<Object?> get props => [period, planTargetDate];
+  List<Object?> get props => [period];
 }
 
 /// Perhitungan murni untuk halaman Haid Pause.
