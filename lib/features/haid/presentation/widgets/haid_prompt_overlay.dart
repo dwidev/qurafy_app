@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
-import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/overlays/qf_blur_overlay.dart';
@@ -61,9 +61,7 @@ class HaidPromptOverlay extends StatelessWidget {
 
   /// Menampilkan prompt; mengembalikan `true` bila pengguna menandai mulai.
   static Future<bool> show(BuildContext context, {HaidCubit? cubit}) async {
-    final resolved =
-        cubit ?? (getIt.isRegistered<HaidCubit>() ? getIt<HaidCubit>() : null);
-    if (resolved == null) return false;
+    final resolved = cubit ?? context.read<HaidCubit>();
     final answer = await QfBlurOverlay.show<bool>(
       context,
       semanticsLabel: context.l10n.haidPromptSemanticsLabel,

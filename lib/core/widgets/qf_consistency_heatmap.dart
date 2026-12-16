@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
-enum QfHeatmapDayStatus { completed, missed, upcoming, paused, excluded }
+enum QfHeatmapDayStatus { completed, missed, upcoming, paused }
 
 class QfHeatmapDay {
   final QfHeatmapDayStatus status;
@@ -418,15 +418,6 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
         inner = Icon(LucideIcons.pause, size: 8.5, color: colors.faint);
         break;
 
-      case QfHeatmapDayStatus.excluded:
-        bgColor = colors.edgeSoft;
-        border = Border.all(
-          color: colors.edge.withValues(alpha: isDark ? 0.5 : 0.8),
-          width: 1.0,
-        );
-        inner = Icon(LucideIcons.calendarOff, size: 8.5, color: colors.faint);
-        break;
-
       case QfHeatmapDayStatus.upcoming:
         if (day.isToday) {
           bgColor = colors.accentSoft;
@@ -531,10 +522,6 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
         break;
       case QfHeatmapDayStatus.paused:
         statusText = l10n.coreHeatmapStatusPaused;
-        statusColor = colors.muted;
-        break;
-      case QfHeatmapDayStatus.excluded:
-        statusText = l10n.coreHeatmapStatusExcluded;
         statusColor = colors.muted;
         break;
       case QfHeatmapDayStatus.upcoming:

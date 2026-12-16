@@ -73,12 +73,14 @@ class OnboardingProfileCubit extends Cubit<OnboardingProfileState> {
   Future<void> saveProfile({
     required String? gender,
     required int dailyTargetMinutes,
+    int? haidPeriodLengthDays,
   }) async {
     emit(const OnboardingProfileState(status: OnboardingProfileStatus.saving));
     final markResult = await _markDone(const NoParams());
     final profileResult = await _userProfile.saveProfile(
       gender: gender,
       dailyTargetMinutes: dailyTargetMinutes,
+      haidPeriodLengthDays: haidPeriodLengthDays,
     );
     if (isClosed) return;
     String? error;

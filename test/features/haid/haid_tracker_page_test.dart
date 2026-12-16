@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_plan_surface.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 import 'package:qurafy_app/features/haid/domain/entities/haid_summary.dart';
+import 'package:qurafy_app/features/haid/domain/services/haid_notification_center.dart';
+import 'package:qurafy_app/features/haid/domain/usecases/end_haid_period_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/create_haid_period_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/delete_haid_period_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/activate_haid_tracker_use_case.dart';
@@ -25,7 +28,13 @@ import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import 'fake_haid_repository.dart';
 
-HaidCubit _createCubit(FakeHaidRepository repository) {
+class _MockHaidNotificationCenter extends Mock
+    implements HaidNotificationCenter {}
+
+HaidCubit createHaidCubit(FakeHaidRepository repository) {
+  final notificationCenter = _MockHaidNotificationCenter();
+  when(() => notificationCenter.endedEarly(language: any(named: 'language')))
+      .thenAnswer((_) async {});
   return HaidCubit(
     GetHaidPeriodsUseCase(repository),
     GetHaidSummaryUseCase(repository),
@@ -37,6 +46,8 @@ HaidCubit _createCubit(FakeHaidRepository repository) {
       UpdateSettingsUseCase(FakeHaidSettingsRepository()),
       CreateHaidPeriodUseCase(repository),
     ),
+    EndHaidPeriodUseCase(repository),
+    notificationCenter,
   );
 }
 
@@ -60,19 +71,19 @@ Widget _wrap(
       ),
     ],
     child: MaterialApp(
-    locale: locale,
-    supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    theme: dark ? QurafyTheme.dark : QurafyTheme.light,
-    builder: (context, inner) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        textScaler: TextScaler.linear(textScale),
-        disableAnimations: disableAnimations,
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      theme: dark ? QurafyTheme.dark : QurafyTheme.light,
+      builder: (context, inner) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+          disableAnimations: disableAnimations,
+        ),
+        child: inner!,
       ),
-      child: inner!,
+      home: child,
     ),
-    home: child,
-  ),
   );
 }
 
@@ -99,7 +110,7 @@ void main() {
       predictedStartFrom: today.add(const Duration(days: 18)),
       predictedStartTo: today.add(const Duration(days: 22)),
     );
-    cubit = _createCubit(repository);
+    cubit = createHaidCubit(repository);
     cubit.applySettings(enabled: true, quranNoticeEnabled: true);
     await cubit.load();
   });
@@ -155,7 +166,7 @@ void main() {
       tester,
     ) async {
       final failingRepository = FakeHaidRepository()..fail = true;
-      final failingCubit = _createCubit(failingRepository)
+      final failingCubit = createHaidCubit(failingRepository)
         ..applySettings(enabled: true, quranNoticeEnabled: true);
       addTearDown(failingCubit.close);
 
@@ -210,6 +221,10 @@ void main() {
         await tester.tap(find.text('Mulai haid'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Selesai haid'));
+        await tester.pumpAndSettle();
+        expect(find.text('Sesuaikan rencana khatam'), findsOneWidget);
+
+        await tester.tap(find.byKey(const ValueKey('haid_end_keep')));
         await tester.pumpAndSettle();
 
         expect(find.byType(QfPlanSurface), findsNothing);

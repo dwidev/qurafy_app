@@ -9,7 +9,6 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
-import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/features/haid/presentation/bloc/haid_cubit.dart';
 import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_profile_cubit.dart';
 
@@ -268,9 +267,9 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
   void _finish({bool save = false}) {
     final onboardingCubit = _resolveCubit();
     if (save) {
-      if (_gender == 'female' && getIt.isRegistered<HaidCubit>()) {
+      if (_gender == 'female') {
         unawaited(
-          getIt<HaidCubit>().configureFromOnboarding(
+          context.read<HaidCubit>().configureFromOnboarding(
             periodDays: _haidDays,
             cycleDays: _cycleDays,
             lastStart: _lastStart,
@@ -281,6 +280,7 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
         onboardingCubit.saveProfile(
           gender: _gender,
           dailyTargetMinutes: _targetMinutes,
+          haidPeriodLengthDays: _haidDays,
         ),
       );
     } else {

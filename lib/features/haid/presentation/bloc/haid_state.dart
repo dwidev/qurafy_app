@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../domain/entities/haid_pause.dart';
 import '../../domain/entities/haid_period.dart';
 import '../../domain/entities/haid_summary.dart';
 
@@ -19,6 +20,7 @@ class HaidState extends Equatable {
   final bool enabled;
   final bool quranNoticeEnabled;
   final bool remindersEnabled;
+  final int periodLengthDays;
   final String? promptDismissedOn;
   final String? quranNoticeShownFor;
   final String? errorMessage;
@@ -30,6 +32,7 @@ class HaidState extends Equatable {
     this.enabled = false,
     this.quranNoticeEnabled = true,
     this.remindersEnabled = false,
+    this.periodLengthDays = 6,
     this.promptDismissedOn,
     this.quranNoticeShownFor,
     this.errorMessage,
@@ -42,6 +45,7 @@ class HaidState extends Equatable {
     bool? enabled,
     bool? quranNoticeEnabled,
     bool? remindersEnabled,
+    int? periodLengthDays,
     Object? promptDismissedOn = _unset,
     Object? quranNoticeShownFor = _unset,
     Object? errorMessage = _unset,
@@ -53,6 +57,7 @@ class HaidState extends Equatable {
       enabled: enabled ?? this.enabled,
       quranNoticeEnabled: quranNoticeEnabled ?? this.quranNoticeEnabled,
       remindersEnabled: remindersEnabled ?? this.remindersEnabled,
+      periodLengthDays: periodLengthDays ?? this.periodLengthDays,
       promptDismissedOn: identical(promptDismissedOn, _unset)
           ? this.promptDismissedOn
           : promptDismissedOn as String?,
@@ -81,7 +86,28 @@ class HaidState extends Equatable {
 
   int get activeDay => activeStart == null
       ? 0
-      : DateTime.now().difference(activeStart!).inDays + 1;
+      : HaidPauseCalculator.dayNumber(
+          startedOn: activeStart!,
+          today: DateTime.now(),
+        );
+
+  /// Perkiraan selesai H = tanggal mulai + lama haid - 1.
+  DateTime? get estimatedEnd => activeStart == null
+      ? null
+      : HaidPauseCalculator.estimatedEnd(
+          startedOn: activeStart!,
+          periodLengthDays: periodLengthDays,
+        );
+
+  /// Durasi aktual haid bila [endedOn] dipakai untuk menutup siklus aktif.
+  int activeDurationUntil(DateTime endedOn) {
+    final start = activeStart;
+    if (start == null) return 0;
+    return HaidPauseCalculator.actualDurationDays(
+      startedOn: start,
+      endedOn: endedOn,
+    );
+  }
 
   /// Siklus selesai, urut lama ke baru.
   List<HaidPeriod> get history {
@@ -166,6 +192,7 @@ class HaidState extends Equatable {
     enabled,
     quranNoticeEnabled,
     remindersEnabled,
+    periodLengthDays,
     promptDismissedOn,
     quranNoticeShownFor,
     errorMessage,

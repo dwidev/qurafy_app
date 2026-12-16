@@ -6029,20 +6029,6 @@
   "settingsRetry": "Try again",
   "settingsSaveFailed": "Couldn't save preferences.",
   "haidEnableTitle": "Enable period tracker",
-  "khatamStatusExcluded": "Excluded",
-  "khatamExcludedPausedAuto": "Paused automatically {start} – {end}.",
-  "@khatamExcludedPausedAuto": {
-    "placeholders": {
-      "start": {
-        "type": "String"
-      },
-      "end": {
-        "type": "String"
-      }
-    }
-  },
-  "coreHeatmapStatusExcluded": "Excluded",
-  "analyticsLegendExcluded": "Excluded",
   "prayerJumuah": "Jumu'ah",
   "haidQuranNoticeBody": "You're on your period. Prayer and khatam reminders are paused; reading the Quran is still allowed.",
   "haidLoadFailedTitle": "Couldn't load your cycle data",
@@ -6065,5 +6051,66 @@
   "haidActivationSetupBody": "Enter your period length, cycle length, and last period start date. You can change this anytime.",
   "haidActivationBack": "Back",
   "haidActivationConfirm": "Save & enable",
-  "haidActivationFailed": "Couldn't enable the tracker. Try again."
+  "haidActivationFailed": "Couldn't enable the tracker. Try again.",
+  "haidPauseTitle": "Haid Pause",
+  "haidPauseStartedOn": "Started {date}",
+  "@haidPauseStartedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "haidPauseEstimatedEnd": "Estimated end {date}",
+  "@haidPauseEstimatedEnd": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "haidPausePastEstimate": "The estimate has passed; mark it finished when your period stops.",
+  "haidPauseOpenTracker": "Open period tracker",
+  "haidPausePlanTitle": "Khatam plan",
+  "haidPausePlanPaused": "Paused because of your period",
+  "haidPausePlanProgress": "{done} of {total} days · {percent}%",
+  "@haidPausePlanProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "haidPausePlanTarget": "Target {date}",
+  "@haidPausePlanTarget": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "haidPauseNoPlan": "No active khatam plan yet.",
+  "haidEndAdjustmentTitle": "Adjust your khatam plan",
+  "haidEndAdjustmentBody": "Choose how your khatam target adjusts after your period ends.",
+  "haidEndAdjustmentKeepTitle": "Keep the original target",
+  "haidEndAdjustmentKeepBody": "Target stays; period days are off and the schedule after it follows the original dates.",
+  "haidEndAdjustmentShiftTitle": "Shift the target",
+  "haidEndAdjustmentShiftBody": "Target moves {days} days to match your period length, then the schedule is rebuilt.",
+  "@haidEndAdjustmentShiftBody": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "haidEndAdjustmentFailed": "Couldn't mark your period as finished. Try again.",
+  "haidNotifEndedEarlyTitle": "Alhamdulillah, your period has ended",
+  "haidNotifEndedEarlyBody": "You marked your period finished earlier. Your khatam plan is ready to continue — one page today already counts.",
+  "notifActionOpenHaidPause": "Open Haid Pause"
 }

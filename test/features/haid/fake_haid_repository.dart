@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:qurafy_app/features/haid/domain/entities/haid_pause.dart';
 import 'package:qurafy_app/features/haid/domain/entities/haid_period.dart';
 import 'package:qurafy_app/features/haid/domain/entities/haid_summary.dart';
 import 'package:qurafy_app/features/haid/domain/repositories/haid_repository.dart';
@@ -13,6 +14,8 @@ class FakeHaidRepository implements HaidRepository {
   HaidSummary summary = HaidSummary.empty;
   bool fail = false;
   Completer<void>? getPeriodsGate;
+  HaidPlanAdjustment? lastPlanAdjustment;
+  DateTime? lastEndedOn;
   int _nextId = 1;
 
   @override
@@ -68,6 +71,28 @@ class FakeHaidRepository implements HaidRepository {
   }
 
   @override
+  Future<HaidEndResult> endPeriod({
+    required String id,
+    required DateTime endedOn,
+    required HaidPlanAdjustment planAdjustment,
+  }) async {
+    _record('end');
+    lastEndedOn = dateOnly(endedOn);
+    lastPlanAdjustment = planAdjustment;
+    final index = periods.indexWhere((period) => period.id == id);
+    if (index < 0) throw StateError('period not found');
+    final current = periods[index];
+    final updated = HaidPeriod(
+      id: current.id,
+      startedOn: current.startedOn,
+      endedOn: dateOnly(endedOn),
+      note: current.note,
+    );
+    periods[index] = updated;
+    return HaidEndResult(period: updated);
+  }
+
+  @override
   Future<void> deletePeriod(String id) async {
     _record('delete');
     periods.removeWhere((period) => period.id == id);
@@ -97,7 +122,6 @@ class FakeHaidRepository implements HaidRepository {
     events.add(event);
   }
 }
-
 
 /// Settings repository in-memory untuk test aktivasi tracker haid.
 class FakeHaidSettingsRepository implements SettingsRepository {

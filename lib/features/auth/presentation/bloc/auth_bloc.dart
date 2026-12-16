@@ -1,10 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
-import '../../../../core/di/injection.dart';
 import '../../../../core/storage/qurafy_in_memory_cache_manager.dart';
 import '../../../../core/usecase/usecase.dart';
-import '../../../haid/presentation/bloc/haid_cubit.dart';
 import '../../domain/usecases/check_auth_status_use_case.dart';
 import '../../domain/usecases/get_current_user_use_case.dart';
 import '../../domain/usecases/logout_use_case.dart';
@@ -90,9 +88,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   /// verses, and calendar responses until the TTL expires.
   void _endSession(Emitter<AuthState> emit) {
     _cache.clear();
-    if (getIt.isRegistered<HaidCubit>()) {
-      getIt<HaidCubit>().reset();
-    }
     emit(const Unauthenticated());
   }
 }

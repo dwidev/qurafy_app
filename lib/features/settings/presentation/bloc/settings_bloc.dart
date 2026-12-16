@@ -3,7 +3,6 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/usecase/usecase.dart';
-import '../../../haid/presentation/bloc/haid_cubit.dart';
 import '../../domain/entities/user_settings.dart';
 import '../../domain/usecases/get_settings_use_case.dart';
 import '../../domain/usecases/update_settings_use_case.dart';
@@ -45,17 +44,11 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     });
   }
 
-  /// Menyebarkan gender dan preferensi haid ke cubit lintas fitur agar
-  /// penjadwal salat dan pengingat habit tidak perlu bergantung pada state bloc.
+  /// Menyebarkan profil ringkas ke cubit lintas fitur agar penjadwal salat dan
+  /// pengingat habit tidak perlu bergantung pada state bloc.
   void _applyLocal(UserSettings settings) {
     if (getIt.isRegistered<UserProfileCubit>()) {
       getIt<UserProfileCubit>().applyFromSettings(settings);
-    }
-    if (getIt.isRegistered<HaidCubit>()) {
-      getIt<HaidCubit>().applySettings(
-        enabled: settings.gender == 'female' && settings.haidEnabled,
-        quranNoticeEnabled: settings.haidQuranNotice,
-      );
     }
   }
 

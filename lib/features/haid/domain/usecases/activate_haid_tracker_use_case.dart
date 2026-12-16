@@ -47,7 +47,10 @@ class ActivateHaidTrackerUseCase {
       (failure) async => Left(failure),
       (current) async {
         final updateResult = await _updateSettings(
-          current.copyWith(haidEnabled: true),
+          current.copyWith(
+            haidEnabled: true,
+            periodLengthDays: params.periodDays.clamp(3, 10),
+          ),
         );
         return updateResult.fold<Future<Either<Failure, bool>>>(
           (failure) async => Left(failure),

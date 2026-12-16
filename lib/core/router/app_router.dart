@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
 
 import '../di/injection.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
@@ -51,9 +52,11 @@ import '../../features/quran/presentation/pages/quran_mushaf_page.dart';
 import '../../features/quran/presentation/pages/tajweed_info_page.dart';
 import '../../features/tafsir/presentation/pages/tafsir_page.dart';
 import '../data/quran_data.dart';
+import '../localization/locale_cubit.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
 import '../../features/prayer_time/presentation/pages/adhan_settings_page.dart';
 import '../../features/qibla/presentation/pages/qibla_page.dart';
+import '../../features/haid/presentation/pages/haid_pause_page.dart';
 import '../../features/haid/presentation/pages/haid_tracker_page.dart';
 import '../../features/settings/presentation/pages/reader_preferences_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
@@ -157,6 +160,7 @@ class AppRouter {
   static const String readerPreferencesPath = '/settings/reader-preferences';
   static const String adhanSettingsPath = '/settings/adhan';
   static const String haidTrackerPath = HaidTrackerPage.path;
+  static const String haidPausePath = HaidPausePage.path;
 
   /// Alat bantu di halaman Pengaturan.
   static const String qiblaPath = '/settings/qibla';
@@ -295,6 +299,18 @@ class AppRouter {
       GoRoute(
         path: adhanSettingsPath,
         builder: (context, state) => const AdhanSettingsPage(),
+      ),
+      GoRoute(
+        path: haidPausePath,
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<KhatamPlanBloc>()
+            ..add(
+              LoadActivePlanOverviewEvent(
+                language: context.read<LocaleCubit>().state.code,
+              ),
+            ),
+          child: const HaidPausePage(),
+        ),
       ),
       GoRoute(
         path: haidTrackerPath,

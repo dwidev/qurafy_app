@@ -115,12 +115,16 @@ import '../../features/haid/data/repositories/haid_repository_impl.dart'
 import '../../features/haid/domain/repositories/haid_repository.dart' as _i622;
 import '../../features/haid/domain/repositories/haid_status_reader.dart'
     as _i752;
+import '../../features/haid/domain/services/haid_notification_center.dart'
+    as _i754;
 import '../../features/haid/domain/usecases/activate_haid_tracker_use_case.dart'
     as _i492;
 import '../../features/haid/domain/usecases/create_haid_period_use_case.dart'
     as _i206;
 import '../../features/haid/domain/usecases/delete_haid_period_use_case.dart'
     as _i316;
+import '../../features/haid/domain/usecases/end_haid_period_use_case.dart'
+    as _i396;
 import '../../features/haid/domain/usecases/get_haid_periods_use_case.dart'
     as _i899;
 import '../../features/haid/domain/usecases/get_haid_summary_use_case.dart'
@@ -753,6 +757,10 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i694.ShareCardImageService>(
       () => _i694.ShareCardImageService(),
     );
+    gh.lazySingleton<_i754.HaidNotificationCenter>(
+      () =>
+          _i754.HaidNotificationCenter(gh<_i569.SystemNotificationPresenter>()),
+    );
     gh.lazySingleton<_i637.KhatamNotificationCenter>(
       () => _i637.KhatamNotificationCenter(
         gh<_i569.SystemNotificationPresenter>(),
@@ -1297,6 +1305,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i316.DeleteHaidPeriodUseCase>(
       () => _i316.DeleteHaidPeriodUseCase(gh<_i622.HaidRepository>()),
     );
+    gh.factory<_i396.EndHaidPeriodUseCase>(
+      () => _i396.EndHaidPeriodUseCase(gh<_i622.HaidRepository>()),
+    );
     gh.factory<_i899.GetHaidPeriodsUseCase>(
       () => _i899.GetHaidPeriodsUseCase(gh<_i622.HaidRepository>()),
     );
@@ -1705,9 +1716,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i579.HabitRepository>(),
       ),
     );
-    gh.factory<_i556.UpdateUserTimezoneUseCase>(
-      () => _i556.UpdateUserTimezoneUseCase(gh<_i377.UserTimezoneRepository>()),
-    );
     gh.lazySingleton<_i606.HaidCubit>(
       () => _i606.HaidCubit(
         gh<_i899.GetHaidPeriodsUseCase>(),
@@ -1716,7 +1724,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i726.UpdateHaidPeriodUseCase>(),
         gh<_i316.DeleteHaidPeriodUseCase>(),
         gh<_i492.ActivateHaidTrackerUseCase>(),
+        gh<_i396.EndHaidPeriodUseCase>(),
+        gh<_i754.HaidNotificationCenter>(),
       ),
+    );
+    gh.factory<_i556.UpdateUserTimezoneUseCase>(
+      () => _i556.UpdateUserTimezoneUseCase(gh<_i377.UserTimezoneRepository>()),
     );
     gh.factory<_i216.GroupReadingSessionBloc>(
       () => _i216.GroupReadingSessionBloc(

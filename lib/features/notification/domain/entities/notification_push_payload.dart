@@ -30,12 +30,17 @@ class NotificationPushPayload extends Equatable {
   /// untuk membuka halaman rekap pekan yang benar.
   final String? weekStart;
 
+  /// Periode haid yang dirujuk push pengingat hari H. Kehadirannya menandakan
+  /// tujuan Haid Pause, terlepas dari kategori server.
+  final String? periodId;
+
   const NotificationPushPayload({
     this.category,
     this.kind,
     this.notificationId,
     this.verseKey,
     this.weekStart,
+    this.periodId,
   });
 
   factory NotificationPushPayload.fromData(Map<String, dynamic> data) {
@@ -45,15 +50,24 @@ class NotificationPushPayload extends Equatable {
       notificationId: data['notificationId'] as String?,
       verseKey: data['verseKey'] as String?,
       weekStart: data['weekStart'] as String?,
+      periodId: data['periodId'] as String?,
     );
   }
 
   bool get hasNotificationId =>
       notificationId != null && notificationId!.isNotEmpty;
 
+  bool get isHaidPause =>
+      (periodId != null && periodId!.isNotEmpty) ||
+      kind == 'haid' ||
+      kind == 'haid_pause' ||
+      kind == 'haid_reminder';
+
   /// Tujuan yang dibuka saat pemberitahuan diketuk, diturunkan dengan aturan
   /// yang sama seperti baris pada daftar.
   NotificationTarget? get target {
+    if (isHaidPause) return HaidPauseTarget(periodId: periodId);
+
     final parsed = category;
     if (parsed == null) return null;
 
@@ -70,5 +84,6 @@ class NotificationPushPayload extends Equatable {
     notificationId,
     verseKey,
     weekStart,
+    periodId,
   ];
 }

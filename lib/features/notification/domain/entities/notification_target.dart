@@ -50,6 +50,16 @@ sealed class NotificationTarget extends Equatable {
   }
 }
 
+/// Halaman Haid Pause untuk push pengingat hari H.
+class HaidPauseTarget extends NotificationTarget {
+  final String? periodId;
+
+  const HaidPauseTarget({this.periodId});
+
+  @override
+  List<Object?> get props => [periodId];
+}
+
 /// Layar rencana khatam. Dipakai pemberitahuan pengingat dan pemberitahuan
 /// pencapaian — keduanya menunjuk ke pekerjaan membaca yang sama.
 class KhatamPlanTarget extends NotificationTarget {

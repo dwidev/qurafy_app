@@ -12,6 +12,8 @@ import '../../domain/entities/notification_target.dart';
 /// (`docs/notifications.md` §4.3).
 void openNotificationTarget(BuildContext context, NotificationTarget target) {
   switch (target) {
+    case HaidPauseTarget():
+      context.push(AppRouter.haidPausePath);
     case KhatamPlanTarget():
       // Rencana adalah salah satu tab shell, jadi perpindahan tab `go` yang
       // benar — `push` akan menumpuk layar di atas tab yang sedang terbuka.

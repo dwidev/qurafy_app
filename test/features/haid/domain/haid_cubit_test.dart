@@ -1,7 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/features/haid/domain/entities/haid_pause.dart';
 import 'package:qurafy_app/features/haid/domain/entities/haid_summary.dart';
+import 'package:qurafy_app/features/haid/domain/services/haid_notification_center.dart';
+import 'package:qurafy_app/features/haid/domain/usecases/end_haid_period_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/create_haid_period_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/delete_haid_period_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/get_haid_periods_use_case.dart';
@@ -15,12 +19,19 @@ import 'package:qurafy_app/features/haid/presentation/bloc/haid_state.dart';
 
 import '../fake_haid_repository.dart';
 
+class _MockHaidNotificationCenter extends Mock
+    implements HaidNotificationCenter {}
+
 void main() {
   late FakeHaidRepository repository;
+  late _MockHaidNotificationCenter notificationCenter;
   late HaidCubit cubit;
 
   setUp(() {
     repository = FakeHaidRepository();
+    notificationCenter = _MockHaidNotificationCenter();
+    when(() => notificationCenter.endedEarly(language: any(named: 'language')))
+        .thenAnswer((_) async {});
     cubit = HaidCubit(
       GetHaidPeriodsUseCase(repository),
       GetHaidSummaryUseCase(repository),
@@ -32,6 +43,8 @@ void main() {
         UpdateSettingsUseCase(FakeHaidSettingsRepository()),
         CreateHaidPeriodUseCase(repository),
       ),
+      EndHaidPeriodUseCase(repository),
+      notificationCenter,
     );
   });
 
@@ -47,7 +60,13 @@ void main() {
       expect(repository.events, isEmpty);
     });
 
+    test('load tidak memanggil API saat tracker belum aktif', () async {
+      await cubit.load();
+      expect(repository.events, isEmpty);
+    });
+
     test('memetakan periode dan prediksi dari summary server', () async {
+      cubit.applySettings(enabled: true, quranNoticeEnabled: true);
       repository.seedCompleted(DateTime(2026, 11, 1), DateTime(2026, 11, 5));
       repository.seedCompleted(DateTime(2026, 12, 1), DateTime(2026, 12, 5));
       repository.summary = HaidSummary(
@@ -110,23 +129,39 @@ void main() {
       expect(repository.periods.single.endedOn, isNull);
     });
 
-    test('endToday menutup periode lewat API lalu memuat ulang', () async {
+    test('endHaid menutup periode lewat API, memuat ulang, dan memberi notifikasi saat lebih cepat dari H', () async {
       cubit.applySettings(enabled: true, quranNoticeEnabled: true);
       await cubit.startToday();
       repository.events.clear();
 
-      final ended = await cubit.endToday();
+      final ended = await cubit.endHaid(
+        HaidPlanAdjustment.shift,
+        language: 'id',
+      );
 
       expect(ended, isTrue);
       expect(cubit.state.isActive, isFalse);
       expect(cubit.state.history, hasLength(1));
       expect(cubit.state.history.single.days, 1);
-      expect(repository.events, ['update', 'getPeriods', 'getSummary']);
+      expect(repository.events, ['end', 'getPeriods', 'getSummary']);
       expect(repository.periods.single.endedOn, isNotNull);
+      expect(repository.lastPlanAdjustment, HaidPlanAdjustment.shift);
+      verify(() => notificationCenter.endedEarly(language: 'id')).called(1);
+    });
+
+    test('endHaid meneruskan pilihan tetap target awal', () async {
+      cubit.applySettings(enabled: true, quranNoticeEnabled: true);
+      await cubit.startToday();
+
+      await cubit.endHaid(HaidPlanAdjustment.keep, language: 'id');
+
+      expect(repository.lastPlanAdjustment, HaidPlanAdjustment.keep);
+      verify(() => notificationCenter.endedEarly(language: 'id')).called(1);
     });
 
     test('updateCycle dan deleteCycle memanggil API lalu reload', () async {
       repository.seedCompleted(DateTime(2026, 11, 1), DateTime(2026, 11, 5));
+      cubit.applySettings(enabled: true, quranNoticeEnabled: true);
       await cubit.load();
       final cycle = cubit.state.history.single;
       repository.events.clear();
@@ -152,6 +187,7 @@ void main() {
 
     test('mutasi gagal tidak mengubah data dan menyimpan error', () async {
       repository.seedCompleted(DateTime(2026, 11, 1), DateTime(2026, 11, 5));
+      cubit.applySettings(enabled: true, quranNoticeEnabled: true);
       await cubit.load();
       final before = cubit.state.periods;
       repository.fail = true;
@@ -194,8 +230,8 @@ void main() {
         repository.summary = HaidSummary(
           predictedStartFrom: DateTime(today.year, today.month, today.day),
         );
-        await cubit.load();
         cubit.applySettings(enabled: true, quranNoticeEnabled: true);
+        await cubit.load();
 
         expect(cubit.state.isPromptDue, isTrue);
         cubit.dismissPrompt();
@@ -216,10 +252,12 @@ void main() {
       expect(repository.periods, hasLength(1));
       expect(repository.periods.single.endedOn, isNotNull);
       expect(cubit.state.enabled, isTrue);
+      expect(cubit.state.periodLengthDays, 6);
     });
 
     test('reset mengabaikan respons load yang masih berjalan', () async {
       repository.seedCompleted(DateTime(2026, 11, 1), DateTime(2026, 11, 5));
+      cubit.applySettings(enabled: true, quranNoticeEnabled: true);
       repository.getPeriodsGate = Completer<void>();
       final loading = cubit.load();
 

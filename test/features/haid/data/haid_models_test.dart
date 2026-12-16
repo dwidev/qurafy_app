@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/haid/data/models/haid_period_model.dart';
+import 'package:qurafy_app/features/haid/data/models/haid_end_result_model.dart';
 import 'package:qurafy_app/features/haid/data/models/requests/create_haid_period_request_model.dart';
+import 'package:qurafy_app/features/haid/data/models/requests/end_haid_period_request_model.dart';
 import 'package:qurafy_app/features/haid/data/models/requests/update_haid_period_request_model.dart';
 
 void main() {
@@ -46,6 +48,41 @@ void main() {
       ).toJson();
 
       expect(json, {'endedOn': '2026-12-06'});
+    });
+
+    test('selesai haid mengirim endedOn dan planAdjustment', () {
+      final json = EndHaidPeriodRequestModel.fromDomain(
+        endedOn: DateTime(2026, 12, 14),
+        planAdjustment: 'shift',
+      ).toJson();
+
+      expect(json, {'endedOn': '2026-12-14', 'planAdjustment': 'shift'});
+    });
+  });
+
+  group('HaidEndResultModel', () {
+    test('membaca periode dan target rencana terbaru dari respons', () {
+      final result = HaidEndResultModel.fromJson({
+        'period': {
+          'id': 'uuid-1',
+          'startedOn': '2026-12-10',
+          'endedOn': '2026-12-14',
+        },
+        'plan': {'targetDate': '2027-01-10'},
+      });
+
+      expect(result.period.id, 'uuid-1');
+      expect(result.period.endedOn, DateTime(2026, 12, 14));
+      expect(result.planTargetDate, DateTime(2027, 1, 10));
+    });
+
+    test('menolak respons tanpa periode', () {
+      expect(
+        () => HaidEndResultModel.fromJson({
+          'plan': {'targetDate': '2027-01-10'},
+        }),
+        throwsFormatException,
+      );
     });
   });
 }

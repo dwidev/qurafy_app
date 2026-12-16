@@ -137,12 +137,17 @@ class JourneyWeeksGrid extends StatelessWidget {
   final ValueChanged<DateTime> onDayTapped;
   final DateTime? selectedDate;
 
+  /// Tanggal haid (`yyyy-MM-dd`) dari tracker haid, untuk penanda merah di
+  /// kalender jejak tilawah. Komponen visual final menyusul dari branch UI.
+  final Set<String> haidDates;
+
   const JourneyWeeksGrid({
     super.key,
     required this.month,
     required this.data,
     required this.onDayTapped,
     this.selectedDate,
+    this.haidDates = const {},
   });
 
   @override
@@ -199,6 +204,7 @@ class JourneyWeeksGrid extends StatelessWidget {
                         day: day,
                         mark: _markFor(day.date, resolved),
                         isSelected: isSelected,
+                        isHaidDay: _isHaidDay(day.date),
                         onTap: !day.isCurrentMonth
                             ? null
                             : () => onDayTapped(day.date),
@@ -212,6 +218,14 @@ class JourneyWeeksGrid extends StatelessWidget {
         }).toList(),
       ),
     );
+  }
+
+  bool _isHaidDay(DateTime date) {
+    final key =
+        '${date.year.toString().padLeft(4, '0')}-'
+        '${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}';
+    return haidDates.contains(key);
   }
 
   static CalendarDayMark? _markFor(DateTime date, CalendarMonth data) {
@@ -243,12 +257,14 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
   final CalendarDayData day;
   final CalendarDayMark? mark;
   final bool isSelected;
+  final bool isHaidDay;
   final VoidCallback? onTap;
 
   const _CleanArchitecturalDayCell({
     required this.day,
     required this.mark,
     this.isSelected = false,
+    this.isHaidDay = false,
     this.onTap,
   });
 
@@ -356,6 +372,17 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
                         ),
                       ),
               ),
+
+              if (isHaidDay)
+                Padding(
+                  padding: const EdgeInsets.only(top: 1.0),
+                  child: Icon(
+                    LucideIcons.droplet,
+                    key: const ValueKey('journey_haid_mark'),
+                    size: 11.0,
+                    color: colors.danger,
+                  ),
+                ),
 
               const SizedBox(height: 4.0),
 
