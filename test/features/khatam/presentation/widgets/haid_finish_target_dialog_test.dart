@@ -202,5 +202,45 @@ void main() {
       expect(find.text('Tetap target awal'), findsOneWidget);
       expect(find.text('Mundurkan target'), findsOneWidget);
     });
+
+    testWidgets(
+      'option cards have no border and use right-to-left fade gradient',
+      (tester) async {
+        await tester.pumpWidget(_wrapHost(data: sampleData, onResult: (_) {}));
+
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+
+        BoxDecoration decorationFor(String keyName) {
+          final container = tester.widget<AnimatedContainer>(
+            find.descendant(
+              of: find.byKey(ValueKey(keyName)),
+              matching: find.byType(AnimatedContainer).first,
+            ),
+          );
+          return container.decoration! as BoxDecoration;
+        }
+
+        final unselectedKeep = decorationFor('haid_finish_option_keep');
+        expect(unselectedKeep.border, isNull);
+        final unselectedGradient = unselectedKeep.gradient! as LinearGradient;
+        expect(unselectedGradient.begin, Alignment.centerRight);
+        expect(unselectedGradient.end, Alignment.centerLeft);
+        expect(unselectedGradient.colors.first, unselectedGradient.colors.last);
+
+        await tester.tap(find.byKey(const ValueKey('haid_finish_option_keep')));
+        await tester.pumpAndSettle();
+
+        final selectedKeep = decorationFor('haid_finish_option_keep');
+        expect(selectedKeep.border, isNull);
+        final selectedGradient = selectedKeep.gradient! as LinearGradient;
+        expect(selectedGradient.begin, Alignment.centerRight);
+        expect(selectedGradient.end, Alignment.centerLeft);
+        expect(
+          selectedGradient.colors.first,
+          isNot(equals(selectedGradient.colors.last)),
+        );
+      },
+    );
   });
 }

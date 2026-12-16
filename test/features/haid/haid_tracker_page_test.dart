@@ -24,6 +24,7 @@ import 'package:qurafy_app/features/haid/presentation/widgets/haid_home_banner.d
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
 import 'package:qurafy_app/features/haid/presentation/widgets/haid_prompt_overlay.dart';
+import 'package:qurafy_app/features/haid/presentation/widgets/haid_quran_notice.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 import 'fake_haid_repository.dart';
@@ -394,10 +395,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Pengingat salat sedang dijeda'), findsNothing);
+      expect(find.text('Qadarullah, haid sedang berlangsung'), findsNothing);
     });
 
-    testWidgets('announces paused khatam plan discreetly without word haid', (
+    testWidgets('announces active haid with Qadarullah copy and pause note', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -408,11 +409,56 @@ void main() {
       await cubit.startToday();
       await tester.pumpAndSettle();
 
-      expect(find.text('Pengingat salat sedang dijeda'), findsOneWidget);
-      expect(find.text('Rencana khatam ikut dijeda'), findsOneWidget);
+      expect(find.text('Qadarullah, haid sedang berlangsung'), findsOneWidget);
+      expect(
+        find.text('Pengingat salat & rencana khatam dijeda'),
+        findsOneWidget,
+      );
       expect(find.text('Lihat'), findsOneWidget);
-      expect(find.textContaining('haid'), findsNothing);
-      expect(find.textContaining('Haid'), findsNothing);
+    });
+  });
+
+  group('maybeShowHaidQuranNotice', () {
+    testWidgets('shows toast every time reader opens while haid is active', (
+      tester,
+    ) async {
+      await cubit.startToday();
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () =>
+                      maybeShowHaidQuranNotice(context, cubit: cubit),
+                  child: const Text('open_reader'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('open_reader'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.textContaining('Kamu sedang haid.'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.textContaining('Kamu sedang haid.'), findsNothing);
+
+      await tester.tap(find.text('open_reader'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.textContaining('Kamu sedang haid.'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 3));
+      cubit.setQuranNoticeEnabled(false);
+
+      await tester.tap(find.text('open_reader'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.textContaining('Kamu sedang haid.'), findsNothing);
     });
   });
 

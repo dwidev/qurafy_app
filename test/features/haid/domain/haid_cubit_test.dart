@@ -223,17 +223,21 @@ void main() {
   });
 
   group('HaidCubit flags dan notice', () {
-    test('notice tampil sekali per siklus dan bisa dimatikan', () async {
-      cubit.applySettings(enabled: true, quranNoticeEnabled: true);
-      await cubit.startToday();
+    test(
+      'notice tetap aktif selama haid berjalan dan bisa dimatikan',
+      () async {
+        cubit.applySettings(enabled: true, quranNoticeEnabled: true);
+        await cubit.startToday();
 
-      expect(cubit.state.shouldShowQuranNotice, isTrue);
-      cubit.markQuranNoticeShown();
-      expect(cubit.state.shouldShowQuranNotice, isFalse);
+        expect(cubit.state.shouldShowQuranNotice, isTrue);
 
-      cubit.setQuranNoticeEnabled(false);
-      expect(cubit.state.shouldShowQuranNotice, isFalse);
-    });
+        cubit.setQuranNoticeEnabled(false);
+        expect(cubit.state.shouldShowQuranNotice, isFalse);
+
+        cubit.setQuranNoticeEnabled(true);
+        expect(cubit.state.shouldShowQuranNotice, isTrue);
+      },
+    );
 
     test('notice tidak tampil saat tracker mati', () async {
       cubit.applySettings(enabled: true, quranNoticeEnabled: true);

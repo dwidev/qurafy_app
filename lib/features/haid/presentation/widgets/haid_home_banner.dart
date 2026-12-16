@@ -12,11 +12,12 @@ import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import '../bloc/haid_cubit.dart';
 import '../bloc/haid_state.dart';
 
-/// Satu baris tenang di beranda saat jeda siklus sedang berjalan.
+/// Satu baris tenang di beranda saat haid sedang berlangsung.
 ///
-/// Sengaja tanpa kata "haid" karena layar beranda dapat terlihat orang lain.
-/// Memakai tanda cincin-jeda ringkas yang terhubung dengan motif dial pada
-/// halaman tracker, dan menghilang sepenuhnya saat tidak aktif.
+/// Menampilkan pemberitahuan bernuansa "Qadarullah" bahwa haid sedang berjalan
+/// beserta status jeda pengingat, memakai tanda cincin-jeda ringkas yang
+/// terhubung dengan motif dial pada halaman tracker, dan menghilang sepenuhnya
+/// saat tidak aktif.
 class HaidHomeBanner extends StatelessWidget {
   final HaidCubit? cubit;
 
@@ -100,7 +101,7 @@ class HaidHomeBanner extends StatelessWidget {
 }
 
 /// Tanda cincin-jeda tenang berukuran 28dp yang menggabungkan motif busur
-/// siklus dan dua garis jeda tipis tanpa kata sensitif maupun ikon generik.
+/// siklus dan dua garis jeda tipis.
 class _PausedCycleMark extends StatelessWidget {
   final Color edgeColor;
   final Color accentColor;

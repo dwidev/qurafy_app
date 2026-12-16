@@ -296,8 +296,47 @@ class _HaidFinishTargetDialogState extends State<HaidFinishTargetDialog> {
   }
 }
 
-/// Kartu opsi pilihan tunggal monokrom dengan indikator radio tegas dan
-/// dukungan aksesibilitas `Semantics`.
+/// Membentuk gradasi horizontal kanan ke kiri (sisi kanan tegas, sisi kiri
+/// memudar lembut) dengan dua warna agar interpolasi [AnimatedContainer]
+/// selalu mulus tanpa kedip.
+LinearGradient _rightToLeftFadeGradient({
+  required Color rightColor,
+  required Color leftColor,
+}) {
+  return LinearGradient(
+    begin: Alignment.centerRight,
+    end: Alignment.centerLeft,
+    colors: [rightColor, leftColor],
+  );
+}
+
+/// Gradasi hijau Qurafy kanan ke kiri untuk kartu opsi target yang terpilih,
+/// adaptif pada mode terang dan gelap dengan token warna desain.
+LinearGradient _selectedOptionGradient(BuildContext context) {
+  final colors = context.colors;
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  return _rightToLeftFadeGradient(
+    rightColor: Color.alphaBlend(
+      colors.accent.withValues(alpha: isDark ? 0.28 : 0.22),
+      colors.surface,
+    ),
+    leftColor: Color.alphaBlend(
+      colors.accent.withValues(alpha: isDark ? 0.05 : 0.03),
+      colors.surface,
+    ),
+  );
+}
+
+/// Permukaan lembut tanpa border untuk kartu opsi yang belum terpilih, tetap
+/// memakai `LinearGradient` dua warna kanan ke kiri agar transisi
+/// [AnimatedContainer] ke keadaan aktif berlangsung mulus.
+LinearGradient _unselectedOptionGradient(BuildContext context) {
+  final base = context.colors.edgeSoft;
+  return _rightToLeftFadeGradient(rightColor: base, leftColor: base);
+}
+
+/// Kartu opsi pilihan tunggal tanpa border dengan gradasi kanan ke kiri saat
+/// terpilih, indikator radio tegas, dan dukungan aksesibilitas `Semantics`.
 class _TargetOptionCard extends StatelessWidget {
   final String title;
   final String description;
@@ -321,7 +360,7 @@ class _TargetOptionCard extends StatelessWidget {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final duration = reduceMotion
         ? Duration.zero
-        : const Duration(milliseconds: 150);
+        : const Duration(milliseconds: 180);
     final radius = BorderRadius.circular(16.0);
 
     return Semantics(
@@ -332,12 +371,10 @@ class _TargetOptionCard extends StatelessWidget {
         duration: duration,
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
-          color: isSelected ? colors.edgeSoft : colors.surface,
+          gradient: isSelected
+              ? _selectedOptionGradient(context)
+              : _unselectedOptionGradient(context),
           borderRadius: radius,
-          border: Border.all(
-            color: isSelected ? colors.ink : colors.edge,
-            width: isSelected ? 1.5 : 1.0,
-          ),
         ),
         child: Material(
           color: Colors.transparent,
@@ -354,7 +391,10 @@ class _TargetOptionCard extends StatelessWidget {
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(top: 2.0),
-                      child: _MonochromeRadioDot(isSelected: isSelected),
+                      child: _OptionRadioDot(
+                        isSelected: isSelected,
+                        duration: duration,
+                      ),
                     ),
                     const SizedBox(width: QurafySpacing.space3),
                     Expanded(
@@ -374,7 +414,7 @@ class _TargetOptionCard extends StatelessWidget {
                           Text(
                             description,
                             style: typography.caption.copyWith(
-                              color: colors.muted,
+                              color: isSelected ? colors.body : colors.muted,
                               fontSize: 12.5,
                               height: 1.45,
                             ),
@@ -397,24 +437,28 @@ class _TargetOptionCard extends StatelessWidget {
   }
 }
 
-/// Penanda pilihan tunggal monokrom yang menyesuaikan warna tinta tema aktif.
-class _MonochromeRadioDot extends StatelessWidget {
+/// Penanda pilihan tunggal yang mengikuti warna aksen saat terpilih dan
+/// netral saat tidak terpilih.
+class _OptionRadioDot extends StatelessWidget {
   final bool isSelected;
+  final Duration duration;
 
-  const _MonochromeRadioDot({required this.isSelected});
+  const _OptionRadioDot({required this.isSelected, required this.duration});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Container(
+    return AnimatedContainer(
+      duration: duration,
+      curve: Curves.easeOutCubic,
       width: 20.0,
       height: 20.0,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: isSelected ? colors.ink : Colors.transparent,
+        color: isSelected ? colors.accent : Colors.transparent,
         border: Border.all(
-          color: isSelected ? colors.ink : colors.muted,
+          color: isSelected ? colors.accent : colors.muted,
           width: 1.5,
         ),
       ),
@@ -425,7 +469,7 @@ class _MonochromeRadioDot extends StatelessWidget {
                 height: 7.0,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: colors.surface,
+                  color: colors.onAccent,
                 ),
               ),
             )

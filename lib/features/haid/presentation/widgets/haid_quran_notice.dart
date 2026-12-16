@@ -6,19 +6,20 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_mini_toast.dart';
 import '../bloc/haid_cubit.dart';
 
-/// Menampilkan pemberitahuan lembut sekali per siklus haid saat pengguna
-/// membuka reader. Tidak memblokir bacaan; preferensi `haidQuranNotice`
-/// mematikannya, dan tracker haid yang nonaktif juga menahan pemberitahuan.
+/// Menampilkan pemberitahuan lembut setiap kali pengguna membuka reader selama
+/// periode haid aktif.
+///
+/// Tidak memblokir bacaan; preferensi `haidQuranNotice` mematikannya, tracker
+/// haid yang nonaktif juga menahan pemberitahuan, dan pemanggilan di luar
+/// shell ber-provider (mis. test komponen) diabaikan dengan aman.
 void maybeShowHaidQuranNotice(BuildContext context, {HaidCubit? cubit}) {
   HaidCubit resolved;
   try {
     resolved = cubit ?? context.read<HaidCubit>();
   } catch (_) {
-    // Pembaca bisa dirender di luar shell ber-provider (mis. test komponen).
     return;
   }
   if (!resolved.state.shouldShowQuranNotice) return;
-  resolved.markQuranNoticeShown();
   QfMiniToast.show(
     context,
     context.l10n.haidQuranNoticeBody,
