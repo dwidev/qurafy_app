@@ -171,9 +171,8 @@ class _HomePageViewState extends State<_HomePageView>
       settingsBloc.add(const LoadSettingsEvent());
     }
 
-    // Prompt siklus haid diperiksa sekali saat beranda pertama kali tampil.
-    // Dummy: sumbernya HaidPreviewStore; saat disambungkan, ganti dengan
-    // pengecekan tanggal prediksi + status hari ini.
+    // Prompt siklus haid diperiksa sekali saat beranda pertama kali tampil;
+    // sumber status dan prediksinya adalah API lewat HaidPreviewStore.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (HaidPreviewStore.instance.isPromptDue) {

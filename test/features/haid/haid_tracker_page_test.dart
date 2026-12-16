@@ -11,6 +11,8 @@ import 'package:qurafy_app/features/haid/presentation/widgets/haid_home_banner.d
 import 'package:qurafy_app/features/haid/presentation/widgets/haid_prompt_overlay.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
+import 'fake_haid_periods_api.dart';
+
 Widget _wrap(
   Widget child, {
   double textScale = 1.0,
@@ -35,9 +37,33 @@ Widget _wrap(
 }
 
 void main() {
+  late FakeHaidPeriodsApi api;
+
   setUp(() {
-    HaidPreviewStore.instance.resetForTest();
-    HaidPreviewStore.instance.setHaidEnabled(true);
+    final store = HaidPreviewStore.instance;
+    store.resetForTest();
+    api = FakeHaidPeriodsApi();
+    final now = DateTime.now();
+    api.seedCompleted(
+      now.subtract(const Duration(days: 38)),
+      now.subtract(const Duration(days: 33)),
+    );
+    api.seedCompleted(
+      now.subtract(const Duration(days: 10)),
+      now.subtract(const Duration(days: 5)),
+    );
+    api.summary = {
+      'averageCycleDays': 28,
+      'averagePeriodDays': 6,
+      'predictedStartFrom': FakeHaidPeriodsApi.date(
+        now.add(const Duration(days: 18)),
+      ),
+      'predictedStartTo': FakeHaidPeriodsApi.date(
+        now.add(const Duration(days: 22)),
+      ),
+    };
+    store.apiOverride = api;
+    store.setHaidEnabled(true);
   });
 
   group('HaidTrackerPage', () {
@@ -284,7 +310,7 @@ void main() {
       await tester.pumpWidget(_wrap(const Scaffold(body: HaidHomeBanner())));
       await tester.pumpAndSettle();
 
-      HaidPreviewStore.instance.startToday();
+      await HaidPreviewStore.instance.startToday();
       await tester.pumpAndSettle();
 
       expect(find.text('Pengingat salat sedang dijeda'), findsOneWidget);

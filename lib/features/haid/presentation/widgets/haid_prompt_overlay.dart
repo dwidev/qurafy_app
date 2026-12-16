@@ -65,7 +65,7 @@ class HaidPromptOverlay extends StatelessWidget {
     );
     final store = HaidPreviewStore.instance;
     if (answer == true) {
-      store.startToday();
+      await store.startToday();
     } else {
       store.dismissPrompt();
     }
