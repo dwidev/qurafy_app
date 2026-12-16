@@ -14,6 +14,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qurafy_app/core/constants/app_identity.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+
+import 'features/haid/domain/haid_preview_store.dart';
+
 import 'package:qurafy_app/core/errors/crashlytics_reporter.dart';
 import 'package:qurafy_app/core/localization/app_language.dart';
 import 'package:qurafy_app/core/localization/locale_cubit.dart';
@@ -142,6 +145,7 @@ Future<void> main() async {
     ],
   );
 
+  await HaidPreviewStore.instance.init();
   runApp(const MyApp());
 }
 

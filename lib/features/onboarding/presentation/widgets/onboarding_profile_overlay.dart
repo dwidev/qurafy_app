@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,8 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
+import 'package:qurafy_app/features/haid/domain/haid_preview_store.dart';
+import 'package:qurafy_app/features/onboarding/domain/onboarding_profile_store.dart';
 
 /// Batas nilai numerik pada langkah target bacaan dan langkah siklus haid agar
 /// masukan pengguna tetap berada dalam rentang yang diterima backend.
@@ -250,11 +253,32 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
 
   bool get _canGoBack => _stepIndex > 0;
 
-  void _finish() => Navigator.of(context).pop();
+  void _finish({bool save = false}) {
+    if (save) {
+      if (_gender == 'female') {
+        unawaited(
+          HaidPreviewStore.instance.configureFromOnboarding(
+            periodDays: _haidDays,
+            cycleDays: _cycleDays,
+            lastStart: _lastStart,
+          ),
+        );
+      }
+      unawaited(
+        OnboardingProfileStore.save(
+          gender: _gender,
+          dailyTargetMinutes: _targetMinutes,
+        ),
+      );
+    } else {
+      unawaited(OnboardingProfileStore.markDone());
+    }
+    Navigator.of(context).pop();
+  }
 
   void _advance() {
     if (_isLastStep) {
-      _finish();
+      _finish(save: true);
       return;
     }
     setState(() {
@@ -408,7 +432,7 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
                       Flexible(
                         child: _OverlayTextAction(
                           label: l10n.onboardingProfileSkip,
-                          onPressed: _finish,
+                          onPressed: () => _finish(),
                         ),
                       ),
                     ],

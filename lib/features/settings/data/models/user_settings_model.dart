@@ -17,6 +17,8 @@ class UserSettingsModel extends UserSettings {
     super.showTajweed,
     super.mushafTheme,
     super.language,
+    super.gender,
+    super.dailyTargetMinutes,
     this.updatedAt,
   });
 
@@ -57,6 +59,8 @@ class UserSettingsModel extends UserSettings {
       language: json['language'] == null
           ? null
           : AppLanguage.fromServerCode(json['language'] as String?).serverCode,
+      gender: json['gender'] as String?,
+      dailyTargetMinutes: (json['dailyTargetMinutes'] as num?)?.toInt(),
       updatedAt: rawUpdatedAt != null ? DateTime.tryParse(rawUpdatedAt) : null,
     );
   }
@@ -81,6 +85,8 @@ class UserSettingsModel extends UserSettings {
       'showTajweed': showTajweed,
       'mushafTheme': mushafTheme,
       if (language != null) 'language': language,
+      if (gender != null) 'gender': gender,
+      if (dailyTargetMinutes != null) 'dailyTargetMinutes': dailyTargetMinutes,
     };
   }
 }

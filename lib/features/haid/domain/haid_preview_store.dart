@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/storage/qurafy_preference_store.dart';
 
 /// Satu siklus haid yang sudah dicatat.
 class HaidCycle {
@@ -10,32 +14,130 @@ class HaidCycle {
   int get days => end.difference(start).inDays + 1;
 }
 
-/// Sumber data sementara untuk layar haid.
+/// Penyimpanan lokal siklus haid (tidak dikirim ke server).
 ///
-/// Isinya dummy dan hanya hidup di memori: dipakai supaya alur dan tampilan
-/// bisa ditinjau sebelum penyambungan ke API server untuk sinkronisasi akun.
-/// Semua layar mendengarkan instance yang sama ([instance]) supaya menekan
-/// "Mulai haid" di halaman tracker langsung terlihat di beranda dalam sesi
-/// yang sama.
-///
-/// Ganti seluruh kelas ini dengan repositori API server saat penyambungan data;
-/// jangan menambah logika bisnis di sini.
+/// Data disimpan di preferensi perangkat yang dikecualikan dari backup; siklus
+/// dan prediksi dihitung lokal. Semua layar mendengarkan instance yang sama
+/// ([instance]) supaya status di tracker, prompt beranda, dan banner sinkron.
 class HaidPreviewStore extends ChangeNotifier {
   HaidPreviewStore._();
 
   static final HaidPreviewStore instance = HaidPreviewStore._();
 
   static const int defaultCycleLength = 28;
+  static const String _historyKey = 'haid_cycles_v1';
+  static const String _activeStartKey = 'haid_active_start_v1';
+  static const String _promptDismissedKey = 'haid_prompt_dismissed_on_v1';
+  static const String _remindersKey = 'haid_reminders_enabled_v1';
+  static const String _quranNoticeKey = 'haid_quran_notice_enabled_v1';
+  static const String _cycleLengthKey = 'haid_cycle_length_v1';
+  static const String _periodLengthKey = 'haid_period_length_v1';
+  static const String _lastStartKey = 'haid_last_start_v1';
+
+  QurafyPreferenceStore? get _prefs =>
+      getIt.isRegistered<QurafyPreferenceStore>()
+      ? getIt<QurafyPreferenceStore>()
+      : null;
+
+  int? _configuredCycleDays;
+  DateTime? _configuredLastStart;
+  String? _promptDismissedOn;
+
+  /// Memuat siklus tersimpan. Dipanggil sekali saat startup.
+  Future<void> init() async {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    _history.clear();
+    final raw = prefs.read<String>(_historyKey);
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final list = jsonDecode(raw) as List<dynamic>;
+        for (final item in list.whereType<Map<String, dynamic>>()) {
+          final start = DateTime.tryParse(item['start'] as String? ?? '');
+          final end = DateTime.tryParse(item['end'] as String? ?? '');
+          if (start != null && end != null) {
+            _history.add(HaidCycle(start: start, end: end));
+          }
+        }
+      } catch (_) {
+        // Data rusak diabaikan; mulai dari riwayat kosong.
+      }
+    }
+    final activeRaw = prefs.read<String>(_activeStartKey);
+    _activeStart = activeRaw != null ? DateTime.tryParse(activeRaw) : null;
+    _isActive = _activeStart != null;
+    _promptDismissedOn = prefs.read<String>(_promptDismissedKey);
+    _remindersEnabled = prefs.read<bool>(_remindersKey) ?? false;
+    _quranNoticeEnabled = prefs.read<bool>(_quranNoticeKey) ?? true;
+    _configuredCycleDays = prefs.read<int>(_cycleLengthKey);
+    final lastStartRaw = prefs.read<String>(_lastStartKey);
+    _configuredLastStart = lastStartRaw != null
+        ? DateTime.tryParse(lastStartRaw)
+        : null;
+    notifyListeners();
+  }
+
+  void _persist() {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    prefs.write(
+      _historyKey,
+      jsonEncode([
+        for (final cycle in _history)
+          {
+            'start': cycle.start.toIso8601String(),
+            'end': cycle.end.toIso8601String(),
+          },
+      ]),
+    );
+    if (_activeStart == null) {
+      prefs.remove(_activeStartKey);
+    } else {
+      prefs.write(_activeStartKey, _activeStart!.toIso8601String());
+    }
+    if (_promptDismissedOn != null) {
+      prefs.write(_promptDismissedKey, _promptDismissedOn!);
+    }
+    prefs.write(_remindersKey, _remindersEnabled);
+    prefs.write(_quranNoticeKey, _quranNoticeEnabled);
+  }
+
+  /// Menyimpan default siklus dari langkah onboarding perempuan.
+  Future<void> configureFromOnboarding({
+    required int periodDays,
+    required int cycleDays,
+    required DateTime lastStart,
+  }) async {
+    final prefs = _prefs;
+    _configuredCycleDays = cycleDays.clamp(21, 40);
+    _configuredLastStart = DateTime(
+      lastStart.year,
+      lastStart.month,
+      lastStart.day,
+    );
+    await prefs?.write(_cycleLengthKey, _configuredCycleDays);
+    await prefs?.write(_periodLengthKey, periodDays.clamp(3, 10));
+    await prefs?.write(_lastStartKey, _configuredLastStart!.toIso8601String());
+    notifyListeners();
+  }
 
   bool _isActive = false;
   DateTime? _activeStart;
 
-  /// Apakah prompt "hari ini mulai haid?" perlu ditampilkan di beranda.
-  /// Dummy: mulai `true` supaya overlay langsung terlihat saat halaman beranda
-  /// dibuka; setelah dijawab menjadi `false`.
-  bool _isPromptDue = true;
+  /// Prompt "Hari ini mulai haid?" muncul saat hari perkiraan tiba, belum
+  /// dijawab hari ini, dan tidak sedang haid.
+  bool get isPromptDue {
+    if (_isActive) return false;
+    final predicted = predictedNextStart;
+    if (predicted == null) return false;
+    final today = DateTime.now();
+    final due = _calendarDayDiff(predicted, today) >= 0;
+    if (!due) return false;
+    return _promptDismissedOn != _dateKey(today);
+  }
 
-  bool get isPromptDue => _isPromptDue;
+  String _dateKey(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
   /// Apakah rencana khatam sedang dijeda otomatis karena haid. Dummy: mengikuti
   /// status haid, karena aturannya memang begitu.
@@ -68,18 +170,32 @@ class HaidPreviewStore extends ChangeNotifier {
   /// Rata-rata jarak antar-awal siklus. Dihitung dari riwayat; kalau belum ada
   /// dua siklus, dipakai 28 hari.
   int get averageCycleDays {
-    if (_history.length < 2) return defaultCycleLength;
-    var total = 0;
-    for (var i = 1; i < _history.length; i++) {
-      total += _history[i].start.difference(_history[i - 1].start).inDays;
+    if (_history.length >= 2) {
+      final sorted = [..._history]..sort((a, b) => a.start.compareTo(b.start));
+      var total = 0;
+      for (var i = 1; i < sorted.length; i++) {
+        total += sorted[i].start.difference(sorted[i - 1].start).inDays;
+      }
+      final avg = (total / (sorted.length - 1)).round();
+      return avg.clamp(21, 40);
     }
-    return (total / (_history.length - 1)).round();
+    return _configuredCycleDays ?? defaultCycleLength;
   }
 
-  /// Perkiraan awal siklus berikutnya; `null` selama sedang haid.
+  /// Perkiraan awal siklus berikutnya; `null` selama sedang haid atau belum
+  /// ada dasar prediksi (riwayat < 2 dan onboarding tidak mengisi siklus).
   DateTime? get predictedNextStart {
-    if (_isActive || _history.isEmpty) return null;
-    return _history.last.start.add(Duration(days: averageCycleDays));
+    if (_isActive) return null;
+    final base = _history.isNotEmpty
+        ? (_history.reduce((a, b) => a.start.isAfter(b.start) ? a : b).start)
+        : _configuredLastStart;
+    if (base == null) return null;
+    if (_history.length < 2 && _configuredCycleDays == null) return null;
+    return DateTime(
+      base.year,
+      base.month,
+      base.day,
+    ).add(Duration(days: averageCycleDays));
   }
 
   /// Hari siklus yang sedang dijalani (1-indexed), baik saat sedang haid
@@ -136,24 +252,37 @@ class HaidPreviewStore extends ChangeNotifier {
 
   void startToday() {
     if (_isActive) return;
+    final now = DateTime.now();
     _isActive = true;
-    _activeStart = DateTime.now();
-    _isPromptDue = false;
+    _activeStart = DateTime(now.year, now.month, now.day);
+    _promptDismissedOn = _dateKey(now);
+    _persist();
     notifyListeners();
   }
 
   /// Jawaban "belum" pada prompt beranda: tidak menggeser apa pun.
   void dismissPrompt() {
-    if (!_isPromptDue) return;
-    _isPromptDue = false;
+    _promptDismissedOn = _dateKey(DateTime.now());
+    _persist();
     notifyListeners();
   }
 
   void endToday() {
     if (!_isActive || _activeStart == null) return;
-    _history.add(HaidCycle(start: _activeStart!, end: DateTime.now()));
+    final now = DateTime.now();
+    final end = DateTime(now.year, now.month, now.day);
+    _history.add(
+      HaidCycle(
+        start: _activeStart!,
+        end: end.isBefore(_activeStart!) ? _activeStart! : end,
+      ),
+    );
+    if (_history.length > 24) {
+      _history.removeRange(0, _history.length - 24);
+    }
     _isActive = false;
     _activeStart = null;
+    _persist();
     notifyListeners();
   }
 
@@ -163,24 +292,37 @@ class HaidPreviewStore extends ChangeNotifier {
   void resetForTest() {
     _isActive = false;
     _activeStart = null;
-    _isPromptDue = true;
+    _promptDismissedOn = null;
+    _configuredCycleDays = null;
+    _configuredLastStart = null;
     _remindersEnabled = false;
     _quranNoticeEnabled = true;
     _history
       ..clear()
       ..addAll(_defaultHistory());
+    final prefs = _prefs;
+    if (prefs != null) {
+      prefs.remove(_historyKey);
+      prefs.remove(_activeStartKey);
+      prefs.remove(_promptDismissedKey);
+      prefs.remove(_cycleLengthKey);
+      prefs.remove(_periodLengthKey);
+      prefs.remove(_lastStartKey);
+    }
     notifyListeners();
   }
 
   void setRemindersEnabled(bool value) {
     if (_remindersEnabled == value) return;
     _remindersEnabled = value;
+    _persist();
     notifyListeners();
   }
 
   void setQuranNoticeEnabled(bool value) {
     if (_quranNoticeEnabled == value) return;
     _quranNoticeEnabled = value;
+    _persist();
     notifyListeners();
   }
 }
