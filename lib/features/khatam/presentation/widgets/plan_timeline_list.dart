@@ -953,11 +953,16 @@ class _LastSessionChipState extends State<_LastSessionChip> {
   }
 
   ReadingSession? _lastSession() {
-    final source = widget.schedule.sessions.isNotEmpty
+    final List<ReadingSession> source = widget.schedule.sessions.isNotEmpty
         ? widget.schedule.sessions
         : (_fetchedSessions ?? const <ReadingSession>[]);
-    if (source.isEmpty) return null;
-    return source.reduce((a, b) => a.startedAt.isAfter(b.startedAt) ? a : b);
+    ReadingSession? latest;
+    for (final session in source) {
+      if (latest == null || session.startedAt.isAfter(latest.startedAt)) {
+        latest = session;
+      }
+    }
+    return latest;
   }
 
   @override
