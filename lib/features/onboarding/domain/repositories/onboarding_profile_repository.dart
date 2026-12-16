@@ -1,9 +1,9 @@
 /// Kontrak status perkenalan profil setelah login.
 ///
-/// Implementasi menyimpan flag selesai di preferensi lokal lewat lapisan data;
-/// domain hanya mengenal status abstrak ini.
+/// Flag selesai disimpan per akun (userId) lewat lapisan data; domain hanya
+/// mengenal status abstrak ini.
 abstract class OnboardingProfileRepository {
-  Future<bool> isProfileOnboardingDone();
+  Future<bool> isProfileOnboardingDone(String userId);
 
-  Future<void> markProfileOnboardingDone();
+  Future<void> markProfileOnboardingDone(String userId);
 }

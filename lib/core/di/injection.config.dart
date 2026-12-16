@@ -1534,16 +1534,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i989.KhatamGroupRepository>(),
       ),
     );
-    gh.factory<_i545.IsOnboardingProfileDoneUseCase>(
-      () => _i545.IsOnboardingProfileDoneUseCase(
-        gh<_i828.OnboardingProfileRepository>(),
-      ),
-    );
-    gh.factory<_i754.MarkOnboardingProfileDoneUseCase>(
-      () => _i754.MarkOnboardingProfileDoneUseCase(
-        gh<_i828.OnboardingProfileRepository>(),
-      ),
-    );
     gh.factory<_i628.InspirationDetailCubit>(
       () => _i628.InspirationDetailCubit(
         gh<_i253.GetInspirationCategoryUseCase>(),
@@ -1855,13 +1845,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i796.RejectGroupInvitationUseCase>(),
       ),
     );
-    gh.factory<_i320.OnboardingProfileCubit>(
-      () => _i320.OnboardingProfileCubit(
-        gh<_i545.IsOnboardingProfileDoneUseCase>(),
-        gh<_i754.MarkOnboardingProfileDoneUseCase>(),
-        gh<_i588.UserProfileCubit>(),
-      ),
-    );
     gh.factory<_i17.MushafPageCubit>(
       () => _i17.MushafPageCubit(
         gh<_i951.GetMushafPageUseCase>(),
@@ -1974,6 +1957,18 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i75.GetCurrentUserUseCase>(),
       ),
     );
+    gh.factory<_i545.IsOnboardingProfileDoneUseCase>(
+      () => _i545.IsOnboardingProfileDoneUseCase(
+        gh<_i828.OnboardingProfileRepository>(),
+        gh<_i75.GetCurrentUserUseCase>(),
+      ),
+    );
+    gh.factory<_i754.MarkOnboardingProfileDoneUseCase>(
+      () => _i754.MarkOnboardingProfileDoneUseCase(
+        gh<_i828.OnboardingProfileRepository>(),
+        gh<_i75.GetCurrentUserUseCase>(),
+      ),
+    );
     gh.factory<_i442.SplashBloc>(
       () => _i442.SplashBloc(
         gh<_i126.GetQuranMetadataUseCase>(),
@@ -2038,6 +2033,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i765.PrayerAlarmScheduler>(),
         gh<_i289.AdhanAudioService>(),
         gh<_i290.ChapterAudioHandler>(),
+      ),
+    );
+    gh.factory<_i320.OnboardingProfileCubit>(
+      () => _i320.OnboardingProfileCubit(
+        gh<_i545.IsOnboardingProfileDoneUseCase>(),
+        gh<_i754.MarkOnboardingProfileDoneUseCase>(),
+        gh<_i588.UserProfileCubit>(),
       ),
     );
     return this;

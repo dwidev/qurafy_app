@@ -11,19 +11,46 @@ import 'package:qurafy_app/features/settings/domain/usecases/get_settings_use_ca
 import 'package:qurafy_app/features/settings/domain/usecases/update_settings_use_case.dart';
 import 'package:qurafy_app/features/settings/presentation/cubit/user_profile_cubit.dart';
 import 'package:qurafy_app/core/storage/qurafy_preference_store.dart';
+import 'package:qurafy_app/features/auth/domain/entities/auth_token.dart';
+import 'package:qurafy_app/features/auth/domain/entities/user.dart';
+import 'package:qurafy_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:qurafy_app/features/auth/domain/usecases/get_current_user_use_case.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _FakeAuthRepository implements AuthRepository {
+  @override
+  Future<User?> getCurrentUser() async =>
+      const User(id: 'user-1', firebaseUid: 'fb', name: 'A', email: 'a@x');
+
+  @override
+  Future<bool> isAuthenticated() async => true;
+
+  @override
+  Future<User> signInWithGoogle() => throw UnimplementedError();
+
+  @override
+  Future<AuthToken> refreshToken(String refreshToken) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> logout() async {}
+}
+
+GetCurrentUserUseCase _currentUser() =>
+    GetCurrentUserUseCase(_FakeAuthRepository());
+
 class _FakeOnboardingRepository implements OnboardingProfileRepository {
-  bool done = false;
+  final Set<String> doneUserIds = {};
   int markCalls = 0;
 
   @override
-  Future<bool> isProfileOnboardingDone() async => done;
+  Future<bool> isProfileOnboardingDone(String userId) async =>
+      doneUserIds.contains(userId);
 
   @override
-  Future<void> markProfileOnboardingDone() async {
+  Future<void> markProfileOnboardingDone(String userId) async {
     markCalls++;
-    done = true;
+    doneUserIds.add(userId);
   }
 }
 
@@ -42,14 +69,14 @@ class _FakeSettingsRepository implements SettingsRepository {
 }
 
 class _TestLocalDataSource implements OnboardingProfileLocalDataSource {
-  bool done = false;
+  final Set<String> doneUserIds = {};
 
   @override
-  Future<bool> readDone() async => done;
+  Future<bool> readDone(String userId) async => doneUserIds.contains(userId);
 
   @override
-  Future<void> writeDone() async {
-    done = true;
+  Future<void> writeDone(String userId) async {
+    doneUserIds.add(userId);
   }
 }
 
@@ -67,8 +94,8 @@ void main() {
       UpdateSettingsUseCase(settingsRepository),
     );
     cubit = OnboardingProfileCubit(
-      IsOnboardingProfileDoneUseCase(onboardingRepository),
-      MarkOnboardingProfileDoneUseCase(onboardingRepository),
+      IsOnboardingProfileDoneUseCase(onboardingRepository, _currentUser()),
+      MarkOnboardingProfileDoneUseCase(onboardingRepository, _currentUser()),
       profileCubit,
     );
   });
@@ -83,7 +110,7 @@ void main() {
       expect(await cubit.checkIsDone(), isFalse);
       expect(cubit.state.isRequired, isTrue);
 
-      onboardingRepository.done = true;
+      onboardingRepository.doneUserIds.add('user-1');
 
       expect(await cubit.checkIsDone(), isTrue);
       expect(cubit.state.isDone, isTrue);
@@ -93,7 +120,7 @@ void main() {
       await cubit.skipOnboarding();
 
       expect(onboardingRepository.markCalls, 1);
-      expect(onboardingRepository.done, isTrue);
+      expect(onboardingRepository.doneUserIds, contains('user-1'));
       expect(cubit.state.isDone, isTrue);
     });
 
@@ -106,7 +133,7 @@ void main() {
           haidPeriodLengthDays: 8,
         );
 
-        expect(onboardingRepository.done, isTrue);
+        expect(onboardingRepository.doneUserIds, contains('user-1'));
         expect(settingsRepository.lastUpdated?.gender, 'female');
         expect(settingsRepository.lastUpdated?.dailyTargetMinutes, 30);
         expect(settingsRepository.lastUpdated?.haidEnabled, isTrue);
@@ -127,24 +154,26 @@ void main() {
         QurafyPreferenceStore(prefs),
       );
 
-      expect(await dataSource.readDone(), isFalse);
+      expect(await dataSource.readDone('user-1'), isFalse);
 
-      await dataSource.writeDone();
+      await dataSource.writeDone('user-1');
 
-      expect(await dataSource.readDone(), isTrue);
+      expect(await dataSource.readDone('user-1'), isTrue);
       expect(
-        prefs.getBool(OnboardingProfileLocalDataSourceImpl.doneKey),
+        prefs.getBool(OnboardingProfileLocalDataSourceImpl.doneKeyFor('user-1')),
         isTrue,
       );
+      expect(await dataSource.readDone('user-2'), isFalse);
     });
 
     test('repository meneruskan baca tulis flag ke datasource', () async {
       final dataSource = _TestLocalDataSource();
       final repository = OnboardingProfileRepositoryImpl(dataSource);
 
-      expect(await repository.isProfileOnboardingDone(), isFalse);
-      await repository.markProfileOnboardingDone();
-      expect(await repository.isProfileOnboardingDone(), isTrue);
+      expect(await repository.isProfileOnboardingDone('user-1'), isFalse);
+      await repository.markProfileOnboardingDone('user-1');
+      expect(await repository.isProfileOnboardingDone('user-1'), isTrue);
+      expect(await repository.isProfileOnboardingDone('user-2'), isFalse);
     });
   });
 }

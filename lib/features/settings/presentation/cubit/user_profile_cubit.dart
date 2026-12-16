@@ -39,6 +39,13 @@ class UserProfileCubit extends Cubit<UserProfile> implements UserProfileReader {
     emit(next);
   }
 
+  /// Logout / ganti akun: buang profil pengguna sebelumnya dari memori agar
+  /// akun berikutnya tidak membawa gender/target (dan flag turunannya).
+  void reset() {
+    if (state == const UserProfile()) return;
+    emit(const UserProfile());
+  }
+
   /// Menyimpan gender dan target ke server lewat usecase settings. State
   /// dioptimalkan lebih dulu supaya efek profil (mis. Jumat) langsung berlaku
   /// tanpa menunggu jaringan.

@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/features/auth/domain/entities/auth_token.dart';
+import 'package:qurafy_app/features/auth/domain/entities/user.dart';
+import 'package:qurafy_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:qurafy_app/features/auth/domain/usecases/get_current_user_use_case.dart';
 import 'package:qurafy_app/features/onboarding/domain/repositories/onboarding_profile_repository.dart';
 import 'package:qurafy_app/features/onboarding/domain/usecases/is_onboarding_profile_done_use_case.dart';
 import 'package:qurafy_app/features/onboarding/domain/usecases/mark_onboarding_profile_done_use_case.dart';
@@ -14,15 +18,35 @@ import 'package:qurafy_app/features/settings/domain/usecases/update_settings_use
 import 'package:qurafy_app/features/settings/presentation/cubit/user_profile_cubit.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
+class _TestAuthRepository implements AuthRepository {
+  @override
+  Future<User?> getCurrentUser() async =>
+      const User(id: 'user-1', firebaseUid: 'fb', name: 'A', email: 'a@x');
+
+  @override
+  Future<bool> isAuthenticated() async => true;
+
+  @override
+  Future<User> signInWithGoogle() => throw UnimplementedError();
+
+  @override
+  Future<AuthToken> refreshToken(String refreshToken) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> logout() async {}
+}
+
 class _TestOnboardingRepository implements OnboardingProfileRepository {
-  bool done = false;
+  final Set<String> doneUserIds = {};
 
   @override
-  Future<bool> isProfileOnboardingDone() async => done;
+  Future<bool> isProfileOnboardingDone(String userId) async =>
+      doneUserIds.contains(userId);
 
   @override
-  Future<void> markProfileOnboardingDone() async {
-    done = true;
+  Future<void> markProfileOnboardingDone(String userId) async {
+    doneUserIds.add(userId);
   }
 }
 
@@ -43,8 +67,14 @@ Widget _withOnboardingProvider(Widget app) {
   final settingsRepo = _TestSettingsRepository();
   return BlocProvider<OnboardingProfileCubit>(
     create: (_) => OnboardingProfileCubit(
-      IsOnboardingProfileDoneUseCase(onboardingRepo),
-      MarkOnboardingProfileDoneUseCase(onboardingRepo),
+      IsOnboardingProfileDoneUseCase(
+        onboardingRepo,
+        GetCurrentUserUseCase(_TestAuthRepository()),
+      ),
+      MarkOnboardingProfileDoneUseCase(
+        onboardingRepo,
+        GetCurrentUserUseCase(_TestAuthRepository()),
+      ),
       UserProfileCubit(
         GetSettingsUseCase(settingsRepo),
         UpdateSettingsUseCase(settingsRepo),

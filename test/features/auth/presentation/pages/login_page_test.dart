@@ -16,6 +16,7 @@ import 'package:qurafy_app/features/auth/domain/entities/user.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:qurafy_app/features/auth/presentation/pages/login_page.dart';
 import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_profile_cubit.dart';
+import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_profile_state.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement_snapshot.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
@@ -95,11 +96,30 @@ void main() {
     );
   }
 
-  Widget appWithRouter(GoRouter router, EntitlementCubit entitlementCubit) =>
-      MultiBlocProvider(
+  Widget appWithRouter(
+    GoRouter router,
+    EntitlementCubit entitlementCubit, {
+    OnboardingProfileCubit? onboardingCubit,
+  }) {
+    final onboarding = onboardingCubit ?? MockOnboardingProfileCubit();
+    when(() => onboarding.stream).thenAnswer((_) => const Stream.empty());
+    when(() => onboarding.state).thenReturn(const OnboardingProfileState());
+    if (onboardingCubit == null) {
+      when(() => onboarding.checkIsDone()).thenAnswer((_) async => true);
+      when(() => onboarding.skipOnboarding()).thenAnswer((_) async {});
+      when(
+        () => onboarding.saveProfile(
+          gender: any(named: 'gender'),
+          dailyTargetMinutes: any(named: 'dailyTargetMinutes'),
+          haidPeriodLengthDays: any(named: 'haidPeriodLengthDays'),
+        ),
+      ).thenAnswer((_) async {});
+    }
+    return MultiBlocProvider(
         providers: [
           BlocProvider<AuthBloc>.value(value: authBloc),
           BlocProvider<EntitlementCubit>.value(value: entitlementCubit),
+          BlocProvider<OnboardingProfileCubit>.value(value: onboarding),
         ],
         child: localizedTestApp(
           null,
@@ -107,6 +127,7 @@ void main() {
           theme: QurafyTheme.light,
         ),
       );
+  }
 
   GoRouter buildRouter() => GoRouter(
     initialLocation: AppRouter.loginPath,
@@ -140,7 +161,13 @@ void main() {
       when(() => onboardingCubit.skipOnboarding()).thenAnswer((_) async {});
       getIt.registerSingleton<OnboardingProfileCubit>(onboardingCubit);
 
-      await tester.pumpWidget(appWithRouter(buildRouter(), entitlementCubit));
+      await tester.pumpWidget(
+        appWithRouter(
+          buildRouter(),
+          entitlementCubit,
+          onboardingCubit: onboardingCubit,
+        ),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump(const Duration(milliseconds: 400));

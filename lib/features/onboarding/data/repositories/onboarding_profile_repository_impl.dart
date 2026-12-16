@@ -10,8 +10,10 @@ class OnboardingProfileRepositoryImpl implements OnboardingProfileRepository {
   const OnboardingProfileRepositoryImpl(this._localDataSource);
 
   @override
-  Future<bool> isProfileOnboardingDone() => _localDataSource.readDone();
+  Future<bool> isProfileOnboardingDone(String userId) =>
+      _localDataSource.readDone(userId);
 
   @override
-  Future<void> markProfileOnboardingDone() => _localDataSource.writeDone();
+  Future<void> markProfileOnboardingDone(String userId) =>
+      _localDataSource.writeDone(userId);
 }

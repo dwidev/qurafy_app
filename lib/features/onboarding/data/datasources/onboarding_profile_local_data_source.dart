@@ -3,23 +3,30 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/storage/qurafy_preference_store.dart';
 
 abstract class OnboardingProfileLocalDataSource {
-  Future<bool> readDone();
+  Future<bool> readDone(String userId);
 
-  Future<void> writeDone();
+  Future<void> writeDone(String userId);
 }
 
 @LazySingleton(as: OnboardingProfileLocalDataSource)
 class OnboardingProfileLocalDataSourceImpl
     implements OnboardingProfileLocalDataSource {
-  static const String doneKey = 'onboarding_profile_done';
+  /// Flag selesai per akun, bukan per perangkat.
+  static String doneKeyFor(String userId) => 'onboarding_profile_done_$userId';
 
   final QurafyPreferenceStore _prefs;
 
   const OnboardingProfileLocalDataSourceImpl(this._prefs);
 
   @override
-  Future<bool> readDone() async => _prefs.read<bool>(doneKey) ?? false;
+  Future<bool> readDone(String userId) async {
+    if (userId.isEmpty) return false;
+    return _prefs.read<bool>(doneKeyFor(userId)) ?? false;
+  }
 
   @override
-  Future<void> writeDone() => _prefs.write<bool>(doneKey, true);
+  Future<void> writeDone(String userId) async {
+    if (userId.isEmpty) return;
+    await _prefs.write<bool>(doneKeyFor(userId), true);
+  }
 }
