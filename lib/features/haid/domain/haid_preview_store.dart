@@ -9,10 +9,11 @@ import 'package:qurafy_app/core/storage/qurafy_preference_store.dart';
 
 /// Satu siklus haid yang sudah dicatat.
 class HaidCycle {
+  final String? id;
   final DateTime start;
   final DateTime end;
 
-  const HaidCycle({required this.start, required this.end});
+  const HaidCycle({this.id, required this.start, required this.end});
 
   int get days => end.difference(start).inDays + 1;
 }
@@ -89,6 +90,7 @@ class HaidPreviewStore extends ChangeNotifier {
         } else {
           completed.add(
             HaidCycle(
+              id: id,
               start: DateTime(start.year, start.month, start.day),
               end: DateTime(end.year, end.month, end.day),
             ),
@@ -410,6 +412,69 @@ class HaidPreviewStore extends ChangeNotifier {
     } catch (_) {
       // Offline: cache lokal dipertahankan.
     }
+  }
+
+  /// Ubah tanggal satu siklus lewat PATCH /me/haid/periods/{id}.
+  Future<void> updateCycle(
+    HaidCycle cycle, {
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final client = _client;
+    if (client != null && cycle.id != null) {
+      await client.patch(
+        ApiEndpoints.haidPeriod(cycle.id!),
+        data: {'startedOn': _d(start), 'endedOn': _d(end)},
+      );
+    }
+    final index = _history.indexWhere(
+      (item) => item.id == cycle.id && item.start == cycle.start,
+    );
+    if (index >= 0) {
+      _history[index] = HaidCycle(
+        id: cycle.id,
+        start: DateTime(start.year, start.month, start.day),
+        end: DateTime(end.year, end.month, end.day),
+      );
+      _persist();
+      notifyListeners();
+    }
+    if (client != null) await refresh();
+  }
+
+  /// Hapus satu siklus lewat DELETE /me/haid/periods/{id}.
+  Future<void> deleteCycle(HaidCycle cycle) async {
+    final client = _client;
+    if (client != null && cycle.id != null) {
+      await client.delete(ApiEndpoints.haidPeriod(cycle.id!));
+    }
+    _history.removeWhere(
+      (item) => item.id == cycle.id && item.start == cycle.start,
+    );
+    _persist();
+    notifyListeners();
+    if (client != null) await refresh();
+  }
+
+  /// Logout: hapus cache lokal siklus (server tetap sumber kebenaran).
+  void clearForLogout() {
+    _history.clear();
+    _activeStart = null;
+    _activeId = null;
+    _isActive = false;
+    _predictedFrom = null;
+    _predictedTo = null;
+    _promptDismissedOn = null;
+    final prefs = _prefs;
+    if (prefs != null) {
+      prefs.remove(_historyKey);
+      prefs.remove(_activeStartKey);
+      prefs.remove('haid_active_id_v1');
+      prefs.remove(_promptDismissedKey);
+      prefs.remove('haid_pred_from_v1');
+      prefs.remove('haid_pred_to_v1');
+    }
+    notifyListeners();
   }
 
   /// Mengembalikan seluruh keadaan ke awal. Hanya untuk test — di aplikasi
