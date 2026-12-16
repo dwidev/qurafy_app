@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_field_surface.dart';
 
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
+import '../../domain/entities/reading_session.dart';
+import '../../domain/usecases/get_reading_sessions_use_case.dart';
 import '../../domain/entities/plan_pause.dart';
 import 'reflection_badge.dart';
 import 'reflection_history_dialog.dart';
@@ -323,42 +326,10 @@ class PlanTimelineList extends StatelessWidget {
                 ],
               ),
 
-              // "Terakhir dibaca ..." untuk hari terlewat yang sempat dibaca sebagian.
-              if (hasPartialProgress) ...[
+              // Ringkasan sesi terakhir untuk hari terlewat yang sempat dibaca.
+              if (isMissed && schedule.hasSessions) ...[
                 const SizedBox(height: 10.0),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10.0,
-                    vertical: 5.0,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.edgeSoft.withValues(
-                      alpha: isDark ? 0.6 : 0.8,
-                    ),
-                    borderRadius: BorderRadius.circular(8.0),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.arrowRight,
-                        size: 12.0,
-                        color: colors.muted,
-                      ),
-                      const SizedBox(width: 5.0),
-                      Text(
-                        context.l10n.khatamLastRead(
-                          schedule.formattedLastReadPosition ?? '',
-                        ),
-                        style: typography.caption.copyWith(
-                          color: colors.muted,
-                          fontSize: 11.0,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                _LastSessionChip(schedule: schedule),
               ],
 
               const SizedBox(height: 12.0),
@@ -937,6 +908,96 @@ class _SwipeShareSurfaceState extends State<_SwipeShareSurface>
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Chip ringkasan sesi terakhir pada kartu hari terlewat.
+///
+/// Bila daftar `sessions` sudah ikut di payload, range dihitung langsung.
+/// Bila hanya ada `sessionSummary` (kontrak list schedules saat ini), riwayat
+/// sesi diambil sekali lewat endpoint sessions dengan fallback "Terakhir
+/// dibaca {posisi}" supaya kartu tidak pernah kosong.
+class _LastSessionChip extends StatefulWidget {
+  final KhatamSchedule schedule;
+
+  const _LastSessionChip({required this.schedule});
+
+  @override
+  State<_LastSessionChip> createState() => _LastSessionChipState();
+}
+
+class _LastSessionChipState extends State<_LastSessionChip> {
+  List<ReadingSession>? _fetchedSessions;
+
+  @override
+  void initState() {
+    super.initState();
+    final schedule = widget.schedule;
+    if (schedule.sessions.isEmpty) {
+      _fetchSessions(schedule.id);
+    }
+  }
+
+  Future<void> _fetchSessions(String scheduleId) async {
+    if (scheduleId.isEmpty) return;
+    final result = await getIt<GetReadingSessionsUseCase>()(
+      GetReadingSessionsParams.personal(scheduleId: scheduleId),
+    );
+    final sessions = result.fold<List<ReadingSession>?>(
+      (_) => null,
+      (value) => value,
+    );
+    if (!mounted || sessions == null) return;
+    setState(() => _fetchedSessions = sessions);
+  }
+
+  ReadingSession? _lastSession() {
+    final source = widget.schedule.sessions.isNotEmpty
+        ? widget.schedule.sessions
+        : (_fetchedSessions ?? const <ReadingSession>[]);
+    if (source.isEmpty) return null;
+    return source.reduce((a, b) => a.startedAt.isAfter(b.startedAt) ? a : b);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final isDark = context.theme.brightness == Brightness.dark;
+    final lastSession = _lastSession();
+    final lastRead = widget.schedule.formattedLastReadPosition;
+    if (lastSession == null && lastRead == null) {
+      return const SizedBox.shrink();
+    }
+
+    final label = lastSession != null
+        ? context.l10n.khatamLastSession(lastSession.formattedVerseRange)
+        : context.l10n.khatamLastRead(lastRead!);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5.0),
+      decoration: BoxDecoration(
+        color: colors.edgeSoft.withValues(alpha: isDark ? 0.6 : 0.8),
+        borderRadius: BorderRadius.circular(8.0),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(LucideIcons.arrowRight, size: 12.0, color: colors.muted),
+          const SizedBox(width: 5.0),
+          Flexible(
+            child: Text(
+              label,
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 11.0,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

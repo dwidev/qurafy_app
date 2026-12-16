@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/data/quran_data.dart';
 import '../../../../core/utils/reading_duration.dart';
 import '../../../milestone/domain/entities/milestone_overlay.dart';
 import '../../../quran/domain/entities/position.dart';
@@ -44,6 +45,27 @@ class ReadingSession extends Equatable {
 
   /// Menit untuk ditampilkan — sudah dibulatkan server, tanpa konversi lokal.
   int get durationMinutes => duration.minutes;
+
+  /// Rentang ayat sesi, mis. `Ar-Ra'd 10 → 28`.
+  String get formattedVerseRange {
+    final startSurahName = startPosition.surahNameId.isNotEmpty
+        ? startPosition.surahNameId
+        : (startPosition.surah >= 1 && startPosition.surah <= 114
+              ? quranSurahs[startPosition.surah - 1].name
+              : 'Al-Fatihah');
+    final endSurahName = endPosition.surahNameId.isNotEmpty
+        ? endPosition.surahNameId
+        : (endPosition.surah >= 1 && endPosition.surah <= 114
+              ? quranSurahs[endPosition.surah - 1].name
+              : startSurahName);
+    final startVerse = startPosition.verse > 0 ? startPosition.verse : 1;
+    final endVerse = endPosition.verse > 0 ? endPosition.verse : 1;
+    final isSameSurah =
+        startPosition.surah == endPosition.surah ||
+        startSurahName == endSurahName;
+    if (isSameSurah) return '$startSurahName $startVerse → $endVerse';
+    return '$startSurahName $startVerse → $endSurahName $endVerse';
+  }
 
   @override
   List<Object?> get props => [
