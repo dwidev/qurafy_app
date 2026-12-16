@@ -86,6 +86,75 @@
   "onboardingPermissionActionAllowNotification": "Allow notifications",
   "onboardingPermissionActionOpenSettings": "Open Settings",
   "onboardingPermissionActionSkipNotification": "Skip notifications",
+  "onboardingProfileSemanticsLabel": "Profile introduction",
+  "onboardingProfileSkip": "Skip",
+  "onboardingProfileBack": "Back",
+  "onboardingProfileNext": "Next",
+  "onboardingProfileStart": "Get started",
+  "onboardingProfileTargetTitle": "Daily reading target",
+  "onboardingProfileTargetBody": "Sets the target line in Analytics and your daily reminder.",
+  "onboardingProfileMinutesPerDay": "minutes a day",
+  "onboardingProfileTargetDecrease": "Lower the target",
+  "onboardingProfileTargetIncrease": "Raise the target",
+  "onboardingProfileGenderTitle": "Gender",
+  "onboardingProfileGenderBody": "Used to adjust prayer guidance and the features you get.",
+  "onboardingProfileGenderMale": "Male",
+  "onboardingProfileGenderMaleNote": "Friday prayer replaces Dhuhr on Fridays",
+  "onboardingProfileGenderFemale": "Female",
+  "onboardingProfileGenderFemaleNote": "Cycle tracking setup comes next",
+  "onboardingProfileGenderUndisclosed": "Prefer not to say",
+  "onboardingProfileGenderUndisclosedNote": "Standard guidance, changeable later",
+  "onboardingProfileHaidTitle": "Cycle tracking",
+  "onboardingProfileHaidBody": "Used to pause your khatam plan and prayer reminders automatically, so cycle days never count as missed days.",
+  "onboardingProfileHaidLength": "Cycle days",
+  "onboardingProfileHaidLengthDecrease": "Fewer days",
+  "onboardingProfileHaidLengthIncrease": "More days",
+  "onboardingProfileCycleLength": "Cycle length",
+  "onboardingProfileCycleDecrease": "Shorter cycle",
+  "onboardingProfileCycleIncrease": "Longer cycle",
+  "onboardingProfileHaidLastStart": "Last cycle started",
+  "onboardingProfileHaidNote": "Changeable any time in Settings.",
+  "onboardingProfileMinuteShort": "{minutes} min",
+  "@onboardingProfileMinuteShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingProfileStepProgress": "Step {current} of {total}",
+  "@onboardingProfileStepProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingProfileDays": "{count} days",
+  "@onboardingProfileDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingProfileDateFormat": "{day}/{month}/{year}",
+  "@onboardingProfileDateFormat": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
   "onboardingPermissionLocationRequiredNote": "Location is required to continue. Open Settings to turn it on.",
   "onboardingPermissionOpenSettingsHint": "Tap to open app settings",
   "onboardingPermissionRequestHint": "Tap to request this permission",
@@ -5747,5 +5816,232 @@
   "reminderQuietEndInvalid": "Quiet hours end time is invalid.",
   "reminderQuietHoursSame": "Start and end times can't be the same.",
   "focusDndWillSilence": "Notifications will be silenced when the reading session begins.",
-  "focusDndSilenced": "Notifications are silenced during the reading session."
+  "focusDndSilenced": "Notifications are silenced during the reading session.",
+  "settingsHaidTracker": "Cycle tracker",
+  "haidTitle": "Cycle tracker",
+  "haidStatusActive": "On your cycle",
+  "haidStatusInactive": "Not on your cycle",
+  "haidStatusActiveBody": "Day {day}. Prayer reminders and your khatam plan are paused.",
+  "@haidStatusActiveBody": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "haidStatusInactiveBody": "No cycles logged yet. Log day one to start estimates.",
+  "haidActionStart": "Start period",
+  "haidActionEnd": "End period",
+  "haidSectionCycle": "Cycle",
+  "haidNextPrediction": "Next estimate",
+  "haidPredictionAround": "around {date}",
+  "@haidPredictionAround": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "haidPredictionUnknown": "Not yet",
+  "haidAverageCycle": "Average cycle",
+  "haidDaysCount": "{count} days",
+  "@haidDaysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "haidSectionHistory": "History",
+  "haidHistoryRange": "{start} – {end}",
+  "@haidHistoryRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "haidSectionSettings": "Settings",
+  "haidReminderTitle": "Remind me next cycle",
+  "haidReminderSubtitle": "Notification without the word haid",
+  "haidQuranNoticeTitle": "Notice while reading the Quran",
+  "haidQuranNoticeSubtitle": "Once, and can be turned off",
+  "haidBannerTitle": "Prayer reminders are paused",
+  "haidBannerSubtitle": "Tap to manage",
+  "haidStatusInactivePredicted": "Next cycle estimated around {date}",
+  "haidCycleDay": "Day {day} of {total}",
+  "haidCycleDayActive": "Day {day}",
+  "haidPromptSemanticsLabel": "Cycle confirmation",
+  "haidPromptTitle": "Did your cycle start today?",
+  "haidPromptBody": "Prayer reminders and khatam plan pause automatically.",
+  "haidPromptYes": "Yes, it started",
+  "haidPromptNo": "Not yet",
+  "haidBannerSubtitlePaused": "Khatam plan is also paused",
+  "haidDialDayPrefix": "Day",
+  "haidDialOfTotal": "of {total}",
+  "haidDialPausedTag": "Paused",
+  "haidMetricEstimatedStart": "Next estimate",
+  "haidMetricAveragePeriod": "Period length",
+  "haidMetricStartedOn": "Started on",
+  "haidMetricUnavailable": "Not yet",
+  "haidChronicleHeading": "Logged cycles",
+  "haidChronicleCount": "{count} logged",
+  "haidChronicleEmpty": "No cycles logged yet.",
+  "haidPreferencesTitle": "Notifications & reading",
+  "haidPreferencesAction": "Adjust",
+  "haidPreferencesAllOn": "Cycle reminder and reading notice on",
+  "haidPreferencesReminderOnly": "Cycle reminder on",
+  "haidPreferencesQuranOnly": "Reading notice on",
+  "haidPreferencesAllOff": "All notifications off",
+  "haidBannerAction": "View",
+  "haidPromptMeta": "{date} · {days}-day cycle",
+  "haidDaysUntil": "in {days} days",
+  "haidDueToday": "Estimated today",
+  "haidOverdueDays": "{days} days past estimate",
+  "haidCalendarHeading": "Cycle calendar",
+  "haidCalendarToday": "Today",
+  "haidCalendarPrevMonth": "Previous month",
+  "haidCalendarNextMonth": "Next month",
+  "haidLegendPeriod": "Period",
+  "haidLegendPredicted": "Estimated",
+  "haidLegendToday": "Today",
+  "haidPhaseRibbonStart": "Day 1",
+  "haidPhaseRibbonEnd": "Day {total}",
+  "@haidPhaseRibbonEnd": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "haidActiveTypicalDuration": "Usually {days} days",
+  "@haidActiveTypicalDuration": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "haidPausePrayerTag": "Prayer paused",
+  "haidPauseKhatamTag": "Khatam paused",
+  "haidChronicleInterval": "{days}-day cycle",
+  "@haidChronicleInterval": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "haidChronicleEmptyHint": "Mark day one of your cycle to start tracking your pattern.",
+  "haidStatusNoEstimate": "No estimate yet",
+  "haidCloseSheet": "Close",
+  "@haidStatusInactivePredicted": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@haidCycleDay": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@haidCycleDayActive": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "@haidDialOfTotal": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@haidChronicleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@haidPromptMeta": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@haidDaysUntil": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@haidOverdueDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "haidEditAction": "Edit",
+  "haidDeleteAction": "Delete",
+  "haidDeleteTitle": "Delete cycle entry?",
+  "haidDeleteMessage": "This entry is removed permanently and cannot be restored.",
+  "haidEditTitle": "Edit cycle range",
+  "haidEditStart": "Start",
+  "haidEditEnd": "End",
+  "haidEditInvalidRange": "The end date cannot be before the start date.",
+  "haidSaveFailed": "Couldn't save the cycle change.",
+  "haidDeleteFailed": "Couldn't delete the cycle entry.",
+  "settingsSectionProfile": "Profile",
+  "settingsGender": "Gender",
+  "settingsGenderMale": "Male",
+  "settingsGenderFemale": "Female",
+  "settingsGenderUnspecified": "Prefer not to say",
+  "settingsDailyTarget": "Daily target",
+  "settingsMinutesValue": "{minutes} min",
+  "@settingsMinutesValue": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsMinutesHint": "Minutes per day",
+  "settingsMinutesRange": "Enter 5 to 240 minutes.",
+  "settingsRetry": "Try again",
+  "settingsSaveFailed": "Couldn't save preferences.",
+  "haidEnableTitle": "Enable period tracker",
+  "khatamStatusExcluded": "Excluded",
+  "khatamExcludedPausedAuto": "Paused automatically {start} – {end}.",
+  "@khatamExcludedPausedAuto": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "coreHeatmapStatusExcluded": "Excluded",
+  "analyticsLegendExcluded": "Excluded",
+  "prayerJumuah": "Jumu'ah"
 }

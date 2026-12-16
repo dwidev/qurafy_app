@@ -30,6 +30,10 @@ class SettingsRepositoryImpl implements SettingsRepository {
       showTajweed: settings.showTajweed,
       mushafTheme: settings.mushafTheme,
       language: settings.language,
+      gender: settings.gender,
+      dailyTargetMinutes: settings.dailyTargetMinutes,
+      haidEnabled: settings.haidEnabled,
+      haidQuranNotice: settings.haidQuranNotice,
     );
     return _remoteDataSource.updateSettings(model);
   }

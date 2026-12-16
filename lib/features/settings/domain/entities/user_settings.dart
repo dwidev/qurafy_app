@@ -24,6 +24,16 @@ class UserSettings extends Equatable {
   /// pemanggil tidak boleh menganggapnya sebagai pilihan pengguna.
   final String? language;
 
+  /// Profil hasil onboarding: `male`/`female`/null dan target menit harian.
+  final String? gender;
+  final int? dailyTargetMinutes;
+
+  /// Tracker haid aktif. Default server `false`.
+  final bool haidEnabled;
+
+  /// Pemberitahuan bacaan Quran saat haid.
+  final bool haidQuranNotice;
+
   const UserSettings({
     this.userId = '',
     this.theme = 'light',
@@ -36,6 +46,10 @@ class UserSettings extends Equatable {
     this.showTajweed = false,
     this.mushafTheme = 'classic',
     this.language,
+    this.gender,
+    this.dailyTargetMinutes,
+    this.haidEnabled = false,
+    this.haidQuranNotice = true,
   });
 
   UserSettings copyWith({
@@ -50,6 +64,12 @@ class UserSettings extends Equatable {
     bool? showTajweed,
     String? mushafTheme,
     String? language,
+    String? gender,
+    int? dailyTargetMinutes,
+    bool? haidEnabled,
+    bool? haidQuranNotice,
+    bool clearGender = false,
+    bool clearDailyTargetMinutes = false,
   }) {
     return UserSettings(
       userId: userId ?? this.userId,
@@ -63,6 +83,12 @@ class UserSettings extends Equatable {
       showTajweed: showTajweed ?? this.showTajweed,
       mushafTheme: mushafTheme ?? this.mushafTheme,
       language: language ?? this.language,
+      gender: clearGender ? null : (gender ?? this.gender),
+      dailyTargetMinutes: clearDailyTargetMinutes
+          ? null
+          : (dailyTargetMinutes ?? this.dailyTargetMinutes),
+      haidEnabled: haidEnabled ?? this.haidEnabled,
+      haidQuranNotice: haidQuranNotice ?? this.haidQuranNotice,
     );
   }
 
@@ -79,5 +105,9 @@ class UserSettings extends Equatable {
     showTajweed,
     mushafTheme,
     language,
+    gender,
+    dailyTargetMinutes,
+    haidEnabled,
+    haidQuranNotice,
   ];
 }

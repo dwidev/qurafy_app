@@ -33,6 +33,7 @@ import '../widgets/edit_plan_sheet.dart';
 import '../widgets/khatam_day_completed_share_overlay.dart';
 import '../widgets/khatam_empty_state.dart';
 import '../widgets/khatam_progress_card.dart';
+import '../utils/plan_formatters.dart';
 import '../widgets/missed_schedule_banner.dart';
 import '../widgets/pause_overlay_view.dart';
 import '../widgets/pause_plan_sheet.dart';
@@ -508,6 +509,8 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
         final scheduleStatus = schedule != null
             ? (schedule.isCompleted
                   ? l10n.khatamStatusCompleted
+                  : schedule.isExcluded
+                  ? l10n.khatamStatusExcluded
                   : schedule.isMissed
                   ? l10n.khatamStatusMissed
                   : l10n.khatamStatusToday)
@@ -541,6 +544,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                       break;
                     case 'paused':
                       status = QfHeatmapDayStatus.paused;
+                      break;
+                    case 'excluded':
+                      status = QfHeatmapDayStatus.excluded;
                       break;
                     case 'today':
                     case 'upcoming':
@@ -969,12 +975,59 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                       const SizedBox(height: 12),
                                     ],
 
+                                    // 6b. Rencana dijeda otomatis karena
+                                    // hari yang dikecualikan (mis. haid).
+                                    if (plan.activeExcludedRange() != null) ...[
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 12.0,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              LucideIcons.calendarOff,
+                                              size: 15.0,
+                                              color: context.colors.muted,
+                                            ),
+                                            const SizedBox(width: 8.0),
+                                            Expanded(
+                                              child: Text(
+                                                l10n.khatamExcludedPausedAuto(
+                                                  formatLocalizedDayMonth(
+                                                    context,
+                                                    plan
+                                                        .activeExcludedRange()!
+                                                        .startDate,
+                                                  ),
+                                                  formatLocalizedDayMonth(
+                                                    context,
+                                                    plan
+                                                        .activeExcludedRange()!
+                                                        .endDate,
+                                                  ),
+                                                ),
+                                                style: context
+                                                    .typography
+                                                    .caption
+                                                    .copyWith(
+                                                      fontSize: 13.0,
+                                                      color:
+                                                          context.colors.muted,
+                                                    ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+
                                     // 7. Timeline List
                                     PlanTimelineList(
                                       schedules: paginatedList,
                                       currentScheduleId: schedule?.id,
                                       emptyMessage: emptyMsg,
                                       pauses: plan.pauses,
+                                      plan: plan,
                                       onShareSchedule: _shareSchedule,
                                     ),
 

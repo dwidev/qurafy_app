@@ -26,6 +26,7 @@ class PrayerAlarmPlanner {
     required AdhanSettings settings,
     required DateTime now,
     int maxAlarms = 60,
+    bool Function(DateTime date)? isExcluded,
   }) {
     if (!settings.enabled) return const [];
 
@@ -34,6 +35,7 @@ class PrayerAlarmPlanner {
 
     for (var dayIndex = 0; dayIndex < dayCount; dayIndex++) {
       final prayerTimes = days[dayIndex];
+      if (isExcluded?.call(prayerTimes.dzuhur) ?? false) continue;
       for (final prayer in AdhanSettings.fivePrayers) {
         if (!settings.activePrayers.contains(prayer)) continue;
 

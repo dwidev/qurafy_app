@@ -17,6 +17,10 @@ class UserSettingsModel extends UserSettings {
     super.showTajweed,
     super.mushafTheme,
     super.language,
+    super.gender,
+    super.dailyTargetMinutes,
+    super.haidEnabled,
+    super.haidQuranNotice,
     this.updatedAt,
   });
 
@@ -57,6 +61,10 @@ class UserSettingsModel extends UserSettings {
       language: json['language'] == null
           ? null
           : AppLanguage.fromServerCode(json['language'] as String?).serverCode,
+      gender: json['gender'] as String?,
+      dailyTargetMinutes: (json['dailyTargetMinutes'] as num?)?.toInt(),
+      haidEnabled: json['haidEnabled'] as bool? ?? false,
+      haidQuranNotice: json['haidQuranNotice'] as bool? ?? true,
       updatedAt: rawUpdatedAt != null ? DateTime.tryParse(rawUpdatedAt) : null,
     );
   }
@@ -81,6 +89,10 @@ class UserSettingsModel extends UserSettings {
       'showTajweed': showTajweed,
       'mushafTheme': mushafTheme,
       if (language != null) 'language': language,
+      'gender': gender,
+      'dailyTargetMinutes': dailyTargetMinutes,
+      'haidEnabled': haidEnabled,
+      'haidQuranNotice': haidQuranNotice,
     };
   }
 }

@@ -15,6 +15,8 @@ import '../../../../core/widgets/quran_marquee.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/localization/locale_cubit.dart';
 import '../../../legal/presentation/pages/legal_page.dart';
+import '../../../onboarding/domain/onboarding_profile_store.dart';
+import '../../../onboarding/presentation/widgets/onboarding_profile_overlay.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../subscription/presentation/pro_promo_gate.dart';
 import '../bloc/auth_bloc.dart';
@@ -61,6 +63,12 @@ class _LoginPageState extends State<LoginPage> {
       language: getIt<LocaleCubit>().state.code,
       activeUserId: authState is Authenticated ? authState.user.id : null,
     );
+    if (!mounted) return;
+    // Perkenalan profil tampil sekali sebelum promo Pro, jadi user Free
+    // melihatnya tepat setelah masuk tanpa tertahan paywall.
+    if (!OnboardingProfileStore.isDone) {
+      await OnboardingProfileOverlay.show(context);
+    }
     if (!mounted) return;
     context.go(AppRouter.destinationAfterAuth(entitlement));
   }

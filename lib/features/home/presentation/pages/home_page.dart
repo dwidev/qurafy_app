@@ -6,6 +6,9 @@ import 'package:intl/intl.dart';
 import '../../../../core/design_system/habit_icon.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
+import '../../../haid/domain/haid_preview_store.dart';
+import '../../../haid/presentation/widgets/haid_home_banner.dart';
+import '../../../haid/presentation/widgets/haid_prompt_overlay.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/localization/locale_cubit.dart';
@@ -167,6 +170,16 @@ class _HomePageViewState extends State<_HomePageView>
     if (settingsBloc.state is! SettingsLoaded) {
       settingsBloc.add(const LoadSettingsEvent());
     }
+
+    // Prompt siklus haid diperiksa sekali saat beranda pertama kali tampil.
+    // Dummy: sumbernya HaidPreviewStore; saat disambungkan, ganti dengan
+    // pengecekan tanggal prediksi + status hari ini.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (HaidPreviewStore.instance.isPromptDue) {
+        HaidPromptOverlay.show(context);
+      }
+    });
   }
 
   @override
@@ -325,6 +338,7 @@ class _HomePageViewState extends State<_HomePageView>
                   hasPlan: showsPlanSection,
                   hasGroup: showsGroupSection,
                   emptyState: emptyState,
+                  haidBanner: const HaidHomeBanner(),
                   shortcutSection: DashboardShortcutCards(
                     date: now,
                     habits: _habitPreview(

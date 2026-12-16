@@ -1,4 +1,5 @@
 import 'package:injectable/injectable.dart';
+import 'package:qurafy_app/features/haid/domain/haid_preview_store.dart';
 import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
 
 import '../../../../core/usecase/usecase.dart';
@@ -35,6 +36,7 @@ class LogoutUseCase extends UseCase<void, NoParams> {
 
   @override
   Future<void> processCall(NoParams params) async {
+    HaidPreviewStore.instance.clearForLogout();
     _khatamRepository.clearCache();
     await _khatamWidgetData.clear();
     await _khatamGroupWidgetData.clear();

@@ -20,10 +20,16 @@ class SettingsLoading extends SettingsState {
 class SettingsLoaded extends SettingsState {
   final UserSettings settings;
 
-  const SettingsLoaded(this.settings);
+  /// Pesan gagal saat menyimpan. `null` bila semua tersimpan.
+  final String? saveError;
+
+  /// Nilai yang gagal disimpan; dipakai tombol "Coba lagi".
+  final UserSettings? failedSettings;
+
+  const SettingsLoaded(this.settings, {this.saveError, this.failedSettings});
 
   @override
-  List<Object?> get props => [settings];
+  List<Object?> get props => [settings, saveError, failedSettings];
 }
 
 class SettingsError extends SettingsState {

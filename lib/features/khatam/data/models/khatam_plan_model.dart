@@ -1,4 +1,5 @@
 import '../../../quran/domain/entities/position.dart';
+import '../../domain/entities/khatam_excluded_range.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/plan_pause.dart';
 import 'plan_pause_model.dart';
@@ -21,6 +22,8 @@ class KhatamPlanModel extends KhatamPlan {
     super.isFullKhatam,
     super.smartRecoveryCount = 0,
     super.lastSmartRecoveryAt,
+    super.excludedDays = 0,
+    super.excludedRanges = const [],
   });
 
   @override
@@ -45,6 +48,8 @@ class KhatamPlanModel extends KhatamPlan {
     int? smartRecoveryCount,
     DateTime? lastSmartRecoveryAt,
     bool clearLastSmartRecoveryAt = false,
+    int? excludedDays,
+    List<KhatamExcludedRange>? excludedRanges,
   }) {
     return KhatamPlanModel(
       id: id ?? this.id,
@@ -77,6 +82,8 @@ class KhatamPlanModel extends KhatamPlan {
       lastSmartRecoveryAt: clearLastSmartRecoveryAt
           ? null
           : (lastSmartRecoveryAt ?? this.lastSmartRecoveryAt),
+      excludedDays: excludedDays ?? this.excludedDays,
+      excludedRanges: excludedRanges ?? this.excludedRanges,
     );
   }
 
@@ -95,6 +102,24 @@ class KhatamPlanModel extends KhatamPlan {
     final pausedUntilStr = json['pausedUntil'] as String?;
     final lastSmartRecoveryAtStr = json['lastSmartRecoveryAt'] as String?;
     final pausesRaw = json['pauses'] as List<dynamic>? ?? const [];
+    final excludedDays = (json['excludedDays'] as num?)?.toInt() ?? 0;
+    final excludedRanges =
+        (json['excludedRanges'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map((raw) {
+              final start = DateTime.tryParse(
+                raw['startDate'] as String? ?? '',
+              );
+              final end = DateTime.tryParse(raw['endDate'] as String? ?? '');
+              if (start == null || end == null) return null;
+              return KhatamExcludedRange(
+                id: raw['id'] as String? ?? '',
+                startDate: start,
+                endDate: end,
+              );
+            })
+            .whereType<KhatamExcludedRange>()
+            .toList();
 
     return KhatamPlanModel(
       id: json['id'] as String? ?? '',
@@ -123,6 +148,8 @@ class KhatamPlanModel extends KhatamPlan {
       lastSmartRecoveryAt: lastSmartRecoveryAtStr != null
           ? DateTime.tryParse(lastSmartRecoveryAtStr)
           : null,
+      excludedDays: excludedDays,
+      excludedRanges: excludedRanges,
     );
   }
 
@@ -165,6 +192,15 @@ class KhatamPlanModel extends KhatamPlan {
                   ).toJson(),
           )
           .toList(),
+      'excludedDays': excludedDays,
+      'excludedRanges': [
+        for (final range in excludedRanges)
+          {
+            'id': range.id,
+            'startDate': KhatamPlan.dateKey(range.startDate),
+            'endDate': KhatamPlan.dateKey(range.endDate),
+          },
+      ],
     };
   }
 }

@@ -188,5 +188,21 @@ void main() {
       );
       expect(PrayerAlarmPlanner.isPlayable(null, scheduledAt), isFalse);
     });
+
+    test('melewati hari yang dikecualikan', () {
+      final excludedDay = start.add(const Duration(days: 1));
+      final alarms = PrayerAlarmPlanner.plan(
+        days: week(start, days: 2),
+        settings: const AdhanSettings(enabled: true),
+        now: now,
+        isExcluded: (date) =>
+            date.year == excludedDay.year &&
+            date.month == excludedDay.month &&
+            date.day == excludedDay.day,
+      );
+
+      expect(alarms, hasLength(5));
+      expect(alarms.every((alarm) => alarm.time.day == start.day), isTrue);
+    });
   });
 }

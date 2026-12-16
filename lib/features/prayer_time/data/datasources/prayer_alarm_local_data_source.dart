@@ -11,7 +11,9 @@ import '../../../../core/services/base_notification_presenter.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../domain/entities/adhan_settings.dart';
 import '../../domain/entities/prayer_alarm.dart';
-import '../../domain/entities/prayer_schedule.dart' show PrayerType;
+import '../../../onboarding/domain/onboarding_profile_store.dart';
+import '../../domain/entities/prayer_schedule.dart'
+    show PrayerSchedule, PrayerType;
 import '../../domain/repositories/prayer_alarm_scheduler.dart';
 
 /// Penjadwal notifikasi waktu sholat.
@@ -80,7 +82,7 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
         prayerPayloadKey: alarm.prayer.name,
         'scheduledAt': alarm.time.millisecondsSinceEpoch,
       });
-      final prayerName = _localizedPrayerName(l10n, alarm.prayer);
+      final prayerName = _localizedPrayerName(l10n, alarm.prayer, alarm.time);
       final title = l10n.prayerAlarmTitle(prayerName, _clock(alarm.time));
       final body = l10n.prayerAlarmBody(prayerName, locationName);
 
@@ -307,7 +309,14 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
     }
   }
 
-  String _localizedPrayerName(AppLocalizations l10n, PrayerType type) {
+  String _localizedPrayerName(
+    AppLocalizations l10n,
+    PrayerType type,
+    DateTime date,
+  ) {
+    if (PrayerSchedule.isJumuah(type, date, OnboardingProfileStore.gender)) {
+      return l10n.prayerJumuah;
+    }
     return switch (type) {
       PrayerType.subuh => l10n.prayerFajr,
       PrayerType.terbit => l10n.prayerSunrise,

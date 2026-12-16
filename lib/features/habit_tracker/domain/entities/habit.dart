@@ -258,6 +258,16 @@ class Habit extends Equatable {
     progressPerDay: progressPerDay ?? this.progressPerDay,
   );
 
+  /// Habit puasa dikenali dari judulnya karena skema belum punya penanda
+  /// khusus. Dipakai untuk melewatkan pengingat saat haid aktif.
+  bool get isFasting {
+    final text = title.toLowerCase();
+    return text.contains('puasa') ||
+        text.contains('fasting') ||
+        text.contains('shaum') ||
+        text.contains('sawm');
+  }
+
   /// Hitungan pada [date] untuk mode [increment]. `0` bila belum ada.
   int progressOn(DateTime date) => progressPerDay[_key(date)] ?? 0;
 

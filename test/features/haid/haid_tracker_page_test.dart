@@ -1,0 +1,384 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/core/design_system/colors.dart';
+import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_plan_surface.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
+
+import 'package:qurafy_app/features/haid/domain/haid_preview_store.dart';
+import 'package:qurafy_app/features/haid/presentation/pages/haid_tracker_page.dart';
+import 'package:qurafy_app/features/haid/presentation/widgets/haid_home_banner.dart';
+import 'package:qurafy_app/features/haid/presentation/widgets/haid_prompt_overlay.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+
+Widget _wrap(
+  Widget child, {
+  double textScale = 1.0,
+  bool disableAnimations = false,
+  bool dark = false,
+  Locale locale = const Locale('id'),
+}) {
+  return MaterialApp(
+    locale: locale,
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    theme: dark ? QurafyTheme.dark : QurafyTheme.light,
+    builder: (context, inner) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(
+        textScaler: TextScaler.linear(textScale),
+        disableAnimations: disableAnimations,
+      ),
+      child: inner!,
+    ),
+    home: child,
+  );
+}
+
+void main() {
+  setUp(HaidPreviewStore.instance.resetForTest);
+
+  group('HaidTrackerPage', () {
+    testWidgets(
+      'inactive state uses neutral Qurafy surfaces with concise start button, calendar, and chronicle cards',
+      (tester) async {
+        await tester.pumpWidget(_wrap(const HaidTrackerPage()));
+        await tester.pumpAndSettle();
+
+        final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+        expect(scaffold.backgroundColor, QurafyColors.light.paper);
+
+        final heroSurface = tester.widget<QfSurfaceCard>(
+          find.byType(QfSurfaceCard).first,
+        );
+        expect(heroSurface.gradient, isNull);
+        expect(heroSurface.border, isNull);
+
+        expect(find.text('Tidak sedang haid'), findsOneWidget);
+        expect(find.text('Mulai haid'), findsOneWidget);
+        expect(find.text('Durasi haid'), findsOneWidget);
+        expect(find.text('Kalender siklus'), findsOneWidget);
+        expect(
+          find.textContaining('Perkiraan haid berikutnya'),
+          findsOneWidget,
+        );
+        expect(find.byType(QfPlanSurface), findsNothing);
+        expect(find.byType(Switch), findsNothing);
+
+        await tester.scrollUntilVisible(find.text('Catatan siklus'), 150.0);
+        expect(find.text('Catatan siklus'), findsOneWidget);
+        expect(find.text('2 tercatat'), findsOneWidget);
+        expect(find.text('Jarak 28 hari'), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.text('Notifikasi & bacaan'),
+          150.0,
+        );
+        expect(find.textContaining('Data siklus disimpan'), findsNothing);
+        expect(find.textContaining('tersinkronisasi'), findsNothing);
+        expect(
+          find.textContaining('hanya disimpan di perangkat'),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'starting period switches to Qurafy dark QfPlanSurface hero, pause tags, and concise end button',
+      (tester) async {
+        await tester.pumpWidget(_wrap(const HaidTrackerPage()));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Mulai haid'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(QfPlanSurface), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('haid_active_plan_surface')),
+          findsOneWidget,
+        );
+        expect(find.text('Sedang haid'), findsOneWidget);
+        expect(find.text('Jeda aktif'), findsOneWidget);
+        expect(find.text('Hari ke-1'), findsOneWidget);
+        expect(find.text('Salat dijeda'), findsOneWidget);
+        expect(find.text('Khatam dijeda'), findsOneWidget);
+        expect(find.text('Selesai haid'), findsOneWidget);
+        expect(find.text('Mulai dicatat'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'ending period returns to light hero and appends chronicle card',
+      (tester) async {
+        await tester.pumpWidget(_wrap(const HaidTrackerPage()));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Mulai haid'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Selesai haid'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(QfPlanSurface), findsNothing);
+        expect(
+          find.byKey(const ValueKey('haid_active_plan_surface')),
+          findsNothing,
+        );
+        expect(find.text('Tidak sedang haid'), findsOneWidget);
+
+        await tester.scrollUntilVisible(find.text('3 tercatat'), 150.0);
+        expect(find.text('1 hari'), findsOneWidget);
+        expect(find.text('3 tercatat'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'calendar navigates months and offers return-to-today control',
+      (tester) async {
+        await tester.pumpWidget(_wrap(const HaidTrackerPage()));
+        await tester.pumpAndSettle();
+
+        await tester.scrollUntilVisible(find.text('Kalender siklus'), 150.0);
+        expect(find.byType(TextButton), findsNothing);
+
+        await tester.tap(find.byTooltip('Bulan berikutnya'));
+        await tester.pumpAndSettle();
+
+        expect(find.widgetWithText(TextButton, 'Hari ini'), findsOneWidget);
+
+        await tester.tap(find.widgetWithText(TextButton, 'Hari ini'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(TextButton), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'preferences sheet uses green brand active switches and updates summary',
+      (tester) async {
+        await tester.pumpWidget(_wrap(const HaidTrackerPage()));
+        await tester.pumpAndSettle();
+
+        final store = HaidPreviewStore.instance;
+        expect(store.remindersEnabled, isFalse);
+        expect(store.quranNoticeEnabled, isTrue);
+
+        await tester.scrollUntilVisible(
+          find.text('Notifikasi & bacaan'),
+          180.0,
+        );
+        expect(find.text('Pemberitahuan bacaan aktif'), findsOneWidget);
+
+        await tester.tap(find.text('Notifikasi & bacaan'));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('Data siklus disimpan'), findsNothing);
+        expect(find.textContaining('tersinkronisasi'), findsNothing);
+
+        final firstSwitch = tester.widget<Switch>(find.byType(Switch).first);
+        expect(
+          firstSwitch.trackColor?.resolve({WidgetState.selected}),
+          QurafyColors.light.accent,
+        );
+        expect(
+          firstSwitch.thumbColor?.resolve({WidgetState.selected}),
+          QurafyColors.light.onAccent,
+        );
+
+        await tester.tap(find.byType(Switch).first);
+        await tester.pumpAndSettle();
+
+        expect(store.remindersEnabled, isTrue);
+
+        await tester.tap(find.byTooltip('Tutup'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Pengingat siklus dan bacaan aktif'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'renders cleanly in dark mode across inactive and active states',
+      (tester) async {
+        await tester.pumpWidget(_wrap(const HaidTrackerPage(), dark: true));
+        await tester.pumpAndSettle();
+
+        final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+        expect(scaffold.backgroundColor, QurafyColors.dark.paper);
+        expect(tester.takeException(), isNull);
+        expect(find.text('Tidak sedang haid'), findsOneWidget);
+
+        await tester.tap(find.text('Mulai haid'));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(QfPlanSurface), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('haid_active_plan_surface')),
+          findsOneWidget,
+        );
+        expect(find.text('Sedang haid'), findsOneWidget);
+      },
+    );
+
+    testWidgets('renders localized concise labels in English locale', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(const HaidTrackerPage(), locale: const Locale('en')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cycle tracker'), findsOneWidget);
+      expect(find.text('Not on your cycle'), findsOneWidget);
+      expect(find.text('Start period'), findsOneWidget);
+      expect(find.text('Cycle calendar'), findsOneWidget);
+
+      await tester.tap(find.text('Start period'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('End period'), findsOneWidget);
+    });
+
+    testWidgets(
+      'holds at 320dp with 1.3x text scale and reduced motion in both states',
+      (tester) async {
+        tester.view.physicalSize = const Size(320.0 * 2, 568.0 * 2);
+        tester.view.devicePixelRatio = 2.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          _wrap(
+            const HaidTrackerPage(),
+            textScale: 1.3,
+            disableAnimations: true,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Mulai haid'), findsOneWidget);
+
+        await tester.ensureVisible(find.text('Mulai haid'));
+        await tester.tap(find.text('Mulai haid'));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Selesai haid'), findsOneWidget);
+      },
+    );
+  });
+
+  group('HaidHomeBanner', () {
+    testWidgets('is invisible when no cycle is active', (tester) async {
+      await tester.pumpWidget(_wrap(const Scaffold(body: HaidHomeBanner())));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pengingat salat sedang dijeda'), findsNothing);
+    });
+
+    testWidgets('announces paused khatam plan discreetly without word haid', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_wrap(const Scaffold(body: HaidHomeBanner())));
+      await tester.pumpAndSettle();
+
+      HaidPreviewStore.instance.startToday();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pengingat salat sedang dijeda'), findsOneWidget);
+      expect(find.text('Rencana khatam ikut dijeda'), findsOneWidget);
+      expect(find.text('Lihat'), findsOneWidget);
+      expect(find.textContaining('haid'), findsNothing);
+      expect(find.textContaining('Haid'), findsNothing);
+    });
+  });
+
+  group('HaidPromptOverlay', () {
+    testWidgets('show() records not-yet answer without starting cycle', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => HaidPromptOverlay.show(context),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hari ini mulai haid?'), findsOneWidget);
+
+      await tester.tap(find.text('Belum'));
+      await tester.pumpAndSettle();
+
+      final store = HaidPreviewStore.instance;
+      expect(store.isActive, isFalse);
+      expect(store.isPromptDue, isFalse);
+    });
+
+    testWidgets('yes pauses the khatam plan through show()', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => HaidPromptOverlay.show(context),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ya, mulai haid'));
+      await tester.pumpAndSettle();
+
+      final store = HaidPreviewStore.instance;
+      expect(store.isActive, isTrue);
+      expect(store.isPlanPaused, isTrue);
+      expect(store.isPromptDue, isFalse);
+    });
+
+    testWidgets('holds at 320dp with 1.3x text scale', (tester) async {
+      tester.view.physicalSize = const Size(320.0 * 2, 568.0 * 2);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => HaidPromptOverlay.show(context),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+          textScale: 1.3,
+          disableAnimations: true,
+        ),
+      );
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Hari ini mulai haid?'), findsOneWidget);
+      expect(find.text('Ya, mulai haid'), findsOneWidget);
+      expect(find.text('Belum'), findsOneWidget);
+    });
+  });
+}

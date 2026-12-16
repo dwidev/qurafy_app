@@ -96,6 +96,10 @@ class KhatamSchedule extends Equatable {
   bool get isUpcoming => status == 'upcoming';
   bool get isPausedDay => isPaused || status == 'paused';
 
+  /// Hari yang dikecualikan server (mis. haid). Bukan hari gagal, jadi UI
+  /// menampilkannya netral dan tidak menagih bacaan.
+  bool get isExcluded => status == 'excluded';
+
   bool get hasSessions =>
       (sessionSummary != null && sessionSummary!.sessionCount > 0) ||
       sessions.isNotEmpty;
