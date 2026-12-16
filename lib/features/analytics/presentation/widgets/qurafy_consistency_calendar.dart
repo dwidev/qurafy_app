@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/haid_palette.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
@@ -19,6 +20,7 @@ enum CalendarDayState {
   today,
   paused,
   excluded,
+  haid,
 }
 
 class CalendarDayData {
@@ -200,6 +202,15 @@ class QurafyConsistencyCalendar extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
+    final haidPalette = HaidPalette.of(context);
+    final hasHaidDays = weeks.any(
+      (week) => week.any(
+        (day) =>
+            day.isCurrentMonth &&
+            (day.state == CalendarDayState.haid ||
+                day.state == CalendarDayState.excluded),
+      ),
+    );
 
     final daysOfWeek = List.generate(
       7,
@@ -355,16 +366,17 @@ class QurafyConsistencyCalendar extends StatelessWidget {
                 marker: _LegendMarker.ring,
               ),
               _LegendSpec(color: colors.edge, label: l10n.analyticsLegendEmpty),
-              if (showPausedLegend) ...[
+              if (showPausedLegend)
                 _LegendSpec(
                   color: colors.edge,
                   label: l10n.analyticsLegendPaused,
                 ),
+              if (hasHaidDays)
                 _LegendSpec(
-                  color: colors.edge,
-                  label: l10n.analyticsLegendExcluded,
+                  color: haidPalette.periodAccent,
+                  label: l10n.analyticsLegendHaid,
+                  marker: _LegendMarker.haidIcon,
                 ),
-              ],
             ],
           ),
 
@@ -604,23 +616,37 @@ class QurafyConsistencyCalendar extends StatelessWidget {
         );
 
       case CalendarDayState.excluded:
-        return SizedBox(
-          width: size,
-          height: size,
-          child: Center(
-            child: Icon(
-              LucideIcons.calendarOff,
-              size: 11.0,
-              color: colors.faint,
-            ),
-          ),
+      case CalendarDayState.haid:
+        return Builder(
+          builder: (context) {
+            final haidPalette = HaidPalette.of(context);
+            return Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                color: haidPalette.periodSoft,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: haidPalette.periodSoftBorder,
+                  width: 1.0,
+                ),
+              ),
+              child: Center(
+                child: Icon(
+                  LucideIcons.droplet,
+                  size: 14.0,
+                  color: haidPalette.periodAccent,
+                ),
+              ),
+            );
+          },
         );
     }
   }
 }
 
 /// Bentuk penanda pada satu butir [LegendGrid].
-enum _LegendMarker { filled, hollow, ring }
+enum _LegendMarker { filled, hollow, ring, haidIcon }
 
 /// Satu butir legenda: warna + label + bentuk penanda.
 class _LegendSpec {
@@ -678,15 +704,38 @@ class _LegendGrid extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
+    if (spec.marker == _LegendMarker.haidIcon) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(LucideIcons.droplet, size: 11.0, color: spec.color),
+          const SizedBox(width: 6.0),
+          Flexible(
+            child: Text(
+              spec.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 11.0,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     final fill = switch (spec.marker) {
       _LegendMarker.filled => spec.color,
       _LegendMarker.hollow => spec.color.withValues(alpha: 0.35),
       _LegendMarker.ring => Colors.transparent,
+      _LegendMarker.haidIcon => Colors.transparent,
     };
     final border = switch (spec.marker) {
       _LegendMarker.filled => null,
       _LegendMarker.hollow => Border.all(color: spec.color, width: 1.0),
       _LegendMarker.ring => Border.all(color: spec.color, width: 1.5),
+      _LegendMarker.haidIcon => null,
     };
 
     return Row(

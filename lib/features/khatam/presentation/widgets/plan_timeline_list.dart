@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qurafy_app/core/design_system/haid_palette.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
@@ -471,23 +472,28 @@ class PlanTimelineList extends StatelessWidget {
       );
     }
 
-    // Hari yang dikecualikan juga bukan hari gagal: label netral.
     if (isExcluded) {
+      final haidPalette = HaidPalette.of(context);
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2.5),
         decoration: BoxDecoration(
-          color: colors.edgeSoft.withValues(alpha: isDark ? 0.6 : 0.75),
+          color: haidPalette.periodSoft,
           borderRadius: BorderRadius.circular(6.0),
+          border: Border.all(color: haidPalette.periodSoftBorder, width: 0.8),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.calendarOff, size: 10.0, color: colors.muted),
+            Icon(
+              LucideIcons.droplet,
+              size: 10.0,
+              color: haidPalette.periodAccent,
+            ),
             const SizedBox(width: 3.5),
             Text(
-              context.l10n.khatamStatusExcluded,
+              context.l10n.haidPausePlanStatusBadge,
               style: typography.caption.copyWith(
-                color: colors.muted,
+                color: haidPalette.periodInk,
                 fontSize: 10.0,
                 fontWeight: FontWeight.w600,
               ),
