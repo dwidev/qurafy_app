@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../../onboarding/domain/onboarding_profile_store.dart';
 import '../../domain/entities/prayer_schedule.dart';
 
 abstract class PrayerTimeState extends Equatable {
@@ -23,11 +22,13 @@ class PrayerTimeLoaded extends PrayerTimeState {
   final PrayerSchedule schedule;
   final PrayerType? previewPrayer;
   final DateTime lastUpdated;
+  final String? gender;
 
   const PrayerTimeLoaded({
     required this.schedule,
     this.previewPrayer,
     required this.lastUpdated,
+    this.gender,
   });
 
   PrayerType get activePrayer =>
@@ -52,6 +53,7 @@ class PrayerTimeLoaded extends PrayerTimeState {
         l10n,
         previewPrayer!,
         schedule.getTimeFor(previewPrayer!),
+        gender,
       );
       final remaining = schedule.getRemainingFormattedUntil(
         previewPrayer!,
@@ -63,6 +65,7 @@ class PrayerTimeLoaded extends PrayerTimeState {
       l10n,
       schedule.nextPrayerName,
       schedule.nextPrayerTime,
+      gender,
     );
     return l10n.prayerCountdownTo(schedule.countdownFormatted, nextName);
   }
@@ -71,8 +74,9 @@ class PrayerTimeLoaded extends PrayerTimeState {
     AppLocalizations l10n,
     PrayerType type,
     DateTime date,
+    String? gender,
   ) {
-    if (PrayerSchedule.isJumuah(type, date, OnboardingProfileStore.gender)) {
+    if (PrayerSchedule.isJumuah(type, date, gender)) {
       return l10n.prayerJumuah;
     }
     return switch (type) {
@@ -89,13 +93,10 @@ class PrayerTimeLoaded extends PrayerTimeState {
     AppLocalizations l10n,
     String raw,
     DateTime nextTime,
+    String? gender,
   ) {
     if (raw == 'Dzuhur' &&
-        PrayerSchedule.isJumuah(
-          PrayerType.dzuhur,
-          nextTime,
-          OnboardingProfileStore.gender,
-        )) {
+        PrayerSchedule.isJumuah(PrayerType.dzuhur, nextTime, gender)) {
       return l10n.prayerJumuah;
     }
     return switch (raw) {
@@ -113,6 +114,7 @@ class PrayerTimeLoaded extends PrayerTimeState {
     PrayerSchedule? schedule,
     PrayerType? Function()? previewPrayer,
     DateTime? lastUpdated,
+    String? gender,
   }) {
     return PrayerTimeLoaded(
       schedule: schedule ?? this.schedule,
@@ -120,11 +122,12 @@ class PrayerTimeLoaded extends PrayerTimeState {
           ? previewPrayer()
           : this.previewPrayer,
       lastUpdated: lastUpdated ?? this.lastUpdated,
+      gender: gender ?? this.gender,
     );
   }
 
   @override
-  List<Object?> get props => [schedule, previewPrayer, lastUpdated];
+  List<Object?> get props => [schedule, previewPrayer, lastUpdated, gender];
 }
 
 class PrayerTimeError extends PrayerTimeState {

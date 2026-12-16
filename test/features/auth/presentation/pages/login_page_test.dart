@@ -15,6 +15,7 @@ import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:qurafy_app/features/auth/domain/entities/user.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:qurafy_app/features/auth/presentation/pages/login_page.dart';
+import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_profile_cubit.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement_snapshot.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
@@ -24,6 +25,9 @@ import '../../../../support/localized_test_app.dart';
 import '../../../subscription/helpers/entitlement_test_helpers.dart';
 
 class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
+
+class MockOnboardingProfileCubit extends Mock
+    implements OnboardingProfileCubit {}
 
 /// Server yang tidak pernah menjawab — menguji batas tunggu gerbang promo.
 class _HangingEntitlementRepository extends FakeEntitlementRepository {
@@ -74,6 +78,9 @@ void main() {
     if (getIt.isRegistered<EntitlementCubit>()) {
       getIt.unregister<EntitlementCubit>();
     }
+    if (getIt.isRegistered<OnboardingProfileCubit>()) {
+      getIt.unregister<OnboardingProfileCubit>();
+    }
   });
 
   /// Membangun [EntitlementCubit] nyata dengan status awal [EntitlementInitial]
@@ -122,6 +129,34 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
   }
+
+  testWidgets(
+    'onboarding profil tampil sekali setelah login lalu bisa dilewati',
+    (tester) async {
+      final entitlementCubit = buildEntitlementForTest(proEntitlement);
+      await entitlementCubit.start(language: 'id');
+      final onboardingCubit = MockOnboardingProfileCubit();
+      when(() => onboardingCubit.checkIsDone()).thenAnswer((_) async => false);
+      when(() => onboardingCubit.skipOnboarding()).thenAnswer((_) async {});
+      getIt.registerSingleton<OnboardingProfileCubit>(onboardingCubit);
+
+      await tester.pumpWidget(appWithRouter(buildRouter(), entitlementCubit));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Target bacaan harian'), findsOneWidget);
+      expect(find.text('HALAMAN_BERANDA'), findsNothing);
+
+      await tester.tap(find.text('Lewati'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('HALAMAN_BERANDA'), findsOneWidget);
+      verify(() => onboardingCubit.checkIsDone()).called(1);
+      verify(() => onboardingCubit.skipOnboarding()).called(1);
+    },
+  );
 
   testWidgets('pengguna Pro langsung ke beranda, promo tidak tampil', (
     tester,

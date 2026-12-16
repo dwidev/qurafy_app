@@ -10,7 +10,7 @@ import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/features/haid/presentation/bloc/haid_cubit.dart';
-import 'package:qurafy_app/features/onboarding/domain/onboarding_profile_store.dart';
+import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_profile_cubit.dart';
 
 /// Batas nilai numerik pada langkah target bacaan dan langkah siklus haid agar
 /// masukan pengguna tetap berada dalam rentang yang diterima backend.
@@ -139,7 +139,9 @@ LinearGradient _inactivePlainGradient(BuildContext context) {
 /// tanpa kotak modal penuh sehingga layar di baliknya tetap hadir secara halus.
 /// Pilihan masih hidup di state lokal sampai disambungkan ke endpoint settings.
 class OnboardingProfileOverlay extends StatefulWidget {
-  const OnboardingProfileOverlay({super.key});
+  final OnboardingProfileCubit? cubit;
+
+  const OnboardingProfileOverlay({super.key, this.cubit});
 
   static const double _backdropBlurSigma = 18.0;
   static const double _lightScrimAlpha = 0.88;
@@ -147,7 +149,15 @@ class OnboardingProfileOverlay extends StatefulWidget {
 
   /// Menampilkan overlay non-dismissible dengan latar blur adaptif mengikuti
   /// tema aplikasi yang sedang aktif.
-  static Future<void> show(BuildContext context) {
+  static Future<void> show(
+    BuildContext context, {
+    OnboardingProfileCubit? cubit,
+  }) {
+    final resolved =
+        cubit ??
+        (getIt.isRegistered<OnboardingProfileCubit>()
+            ? getIt<OnboardingProfileCubit>()
+            : null);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final semanticsLabel = context.l10n.onboardingProfileSemanticsLabel;
 
@@ -166,7 +176,7 @@ class OnboardingProfileOverlay extends StatefulWidget {
           scopesRoute: true,
           explicitChildNodes: true,
           label: semanticsLabel,
-          child: const OnboardingProfileOverlay(),
+          child: OnboardingProfileOverlay(cubit: resolved),
         ),
       ),
       transitionBuilder: (dialogContext, animation, _, dialogChild) {
@@ -254,7 +264,15 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
 
   bool get _canGoBack => _stepIndex > 0;
 
+  OnboardingProfileCubit? _resolveCubit() {
+    if (widget.cubit != null) return widget.cubit;
+    return getIt.isRegistered<OnboardingProfileCubit>()
+        ? getIt<OnboardingProfileCubit>()
+        : null;
+  }
+
   void _finish({bool save = false}) {
+    final onboardingCubit = _resolveCubit();
     if (save) {
       if (_gender == 'female' && getIt.isRegistered<HaidCubit>()) {
         unawaited(
@@ -265,14 +283,16 @@ class _OnboardingProfileOverlayState extends State<OnboardingProfileOverlay> {
           ),
         );
       }
-      unawaited(
-        OnboardingProfileStore.save(
-          gender: _gender,
-          dailyTargetMinutes: _targetMinutes,
-        ),
-      );
-    } else {
-      unawaited(OnboardingProfileStore.markDone());
+      if (onboardingCubit != null) {
+        unawaited(
+          onboardingCubit.saveProfile(
+            gender: _gender,
+            dailyTargetMinutes: _targetMinutes,
+          ),
+        );
+      }
+    } else if (onboardingCubit != null) {
+      unawaited(onboardingCubit.skipOnboarding());
     }
     Navigator.of(context).pop();
   }

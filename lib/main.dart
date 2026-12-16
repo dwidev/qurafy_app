@@ -52,6 +52,7 @@ import 'package:qurafy_app/features/prayer_time/domain/repositories/prayer_alarm
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/adhan_bloc.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/adhan_event.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
+import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_event.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
@@ -195,6 +196,7 @@ class _MyAppState extends State<MyApp> {
   late final TimezoneChangeHandler _timezoneChangeHandler;
   late final StreamSubscription<HaidState> _haidSubscription;
   late bool _lastHaidActive;
+  String? _lastSettingsGender;
 
   @override
   void initState() {
@@ -299,15 +301,25 @@ class _MyAppState extends State<MyApp> {
         },
         child: BlocListener<SettingsBloc, SettingsState>(
           // Bahasa server hanya dipakai sebagai nilai awal saat perangkat
-          // belum punya pilihan sendiri (lihat LocaleCubit).
+          // belum punya pilihan sendiri (lihat LocaleCubit). Perubahan gender
+          // menyegarkan label Jumat dan alarm salat.
           listenWhen: (previous, current) =>
               current is SettingsLoaded &&
               (previous is! SettingsLoaded ||
-                  previous.settings.language != current.settings.language),
+                  previous.settings.language != current.settings.language ||
+                  previous.settings.gender != current.settings.gender),
           listener: (context, state) {
-            if (state is SettingsLoaded) {
-              getIt<LocaleCubit>().adoptServerLanguage(state.settings.language);
-            }
+            if (state is! SettingsLoaded) return;
+            getIt<LocaleCubit>().adoptServerLanguage(state.settings.language);
+            if (_lastSettingsGender == state.settings.gender) return;
+            _lastSettingsGender = state.settings.gender;
+            final language = getIt<LocaleCubit>().state.code;
+            context.read<AdhanBloc>().add(
+              AdhanLoadRequested(language: language),
+            );
+            context.read<PrayerTimeBloc>().add(
+              const LoadPrayerTimeEvent(forceRefresh: true),
+            );
           },
           child: BlocBuilder<SettingsBloc, SettingsState>(
             buildWhen: (prev, curr) =>
