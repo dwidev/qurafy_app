@@ -28,6 +28,12 @@ class UserSettings extends Equatable {
   final String? gender;
   final int? dailyTargetMinutes;
 
+  /// Tracker haid aktif. Default server `false`.
+  final bool haidEnabled;
+
+  /// Pemberitahuan bacaan Quran saat haid.
+  final bool haidQuranNotice;
+
   const UserSettings({
     this.userId = '',
     this.theme = 'light',
@@ -42,6 +48,8 @@ class UserSettings extends Equatable {
     this.language,
     this.gender,
     this.dailyTargetMinutes,
+    this.haidEnabled = false,
+    this.haidQuranNotice = true,
   });
 
   UserSettings copyWith({
@@ -58,6 +66,10 @@ class UserSettings extends Equatable {
     String? language,
     String? gender,
     int? dailyTargetMinutes,
+    bool? haidEnabled,
+    bool? haidQuranNotice,
+    bool clearGender = false,
+    bool clearDailyTargetMinutes = false,
   }) {
     return UserSettings(
       userId: userId ?? this.userId,
@@ -71,8 +83,12 @@ class UserSettings extends Equatable {
       showTajweed: showTajweed ?? this.showTajweed,
       mushafTheme: mushafTheme ?? this.mushafTheme,
       language: language ?? this.language,
-      gender: gender ?? this.gender,
-      dailyTargetMinutes: dailyTargetMinutes ?? this.dailyTargetMinutes,
+      gender: clearGender ? null : (gender ?? this.gender),
+      dailyTargetMinutes: clearDailyTargetMinutes
+          ? null
+          : (dailyTargetMinutes ?? this.dailyTargetMinutes),
+      haidEnabled: haidEnabled ?? this.haidEnabled,
+      haidQuranNotice: haidQuranNotice ?? this.haidQuranNotice,
     );
   }
 
@@ -91,5 +107,7 @@ class UserSettings extends Equatable {
     language,
     gender,
     dailyTargetMinutes,
+    haidEnabled,
+    haidQuranNotice,
   ];
 }

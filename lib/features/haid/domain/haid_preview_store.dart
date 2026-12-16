@@ -37,6 +37,7 @@ class HaidPreviewStore extends ChangeNotifier {
   static const String _cycleLengthKey = 'haid_cycle_length_v1';
   static const String _periodLengthKey = 'haid_period_length_v1';
   static const String _lastStartKey = 'haid_last_start_v1';
+  static const String _enabledKey = 'haid_enabled_v1';
 
   QurafyPreferenceStore? get _prefs =>
       getIt.isRegistered<QurafyPreferenceStore>()
@@ -133,7 +134,9 @@ class HaidPreviewStore extends ChangeNotifier {
           final start = DateTime.tryParse(item['start'] as String? ?? '');
           final end = DateTime.tryParse(item['end'] as String? ?? '');
           if (start != null && end != null) {
-            _history.add(HaidCycle(start: start, end: end));
+            _history.add(
+              HaidCycle(id: item['id'] as String?, start: start, end: end),
+            );
           }
         }
       } catch (_) {
@@ -143,6 +146,7 @@ class HaidPreviewStore extends ChangeNotifier {
     final activeRaw = prefs.read<String>(_activeStartKey);
     _activeStart = activeRaw != null ? DateTime.tryParse(activeRaw) : null;
     _isActive = _activeStart != null;
+    _haidEnabled = prefs.read<bool>(_enabledKey) ?? true;
     _promptDismissedOn = prefs.read<String>(_promptDismissedKey);
     _remindersEnabled = prefs.read<bool>(_remindersKey) ?? false;
     _quranNoticeEnabled = prefs.read<bool>(_quranNoticeKey) ?? true;
@@ -168,6 +172,7 @@ class HaidPreviewStore extends ChangeNotifier {
       jsonEncode([
         for (final cycle in _history)
           {
+            if (cycle.id != null) 'id': cycle.id,
             'start': cycle.start.toIso8601String(),
             'end': cycle.end.toIso8601String(),
           },
@@ -183,6 +188,7 @@ class HaidPreviewStore extends ChangeNotifier {
     }
     prefs.write(_remindersKey, _remindersEnabled);
     prefs.write(_quranNoticeKey, _quranNoticeEnabled);
+    prefs.write(_enabledKey, _haidEnabled);
     if (_activeId != null) prefs.write('haid_active_id_v1', _activeId!);
     if (_predictedFrom != null) {
       prefs.write('haid_pred_from_v1', _d(_predictedFrom!));
@@ -213,6 +219,7 @@ class HaidPreviewStore extends ChangeNotifier {
 
   bool _isActive = false;
   DateTime? _activeStart;
+  bool _haidEnabled = true;
 
   /// Prompt "Hari ini mulai haid?" muncul saat hari perkiraan tiba, belum
   /// dijawab hari ini, dan tidak sedang haid.
@@ -233,7 +240,10 @@ class HaidPreviewStore extends ChangeNotifier {
   /// status haid, karena aturannya memang begitu.
   bool get isPlanPaused => _isActive;
 
-  bool get isActive => _isActive;
+  /// Tracker haid menyala (preferensi `haidEnabled` dari server).
+  bool get haidEnabled => _haidEnabled;
+
+  bool get isActive => _haidEnabled && _isActive;
   DateTime? get activeStart => _activeStart;
 
   /// Hari ke berapa haid yang sedang berjalan (1 = hari pertama).
@@ -465,8 +475,10 @@ class HaidPreviewStore extends ChangeNotifier {
     _predictedFrom = null;
     _predictedTo = null;
     _promptDismissedOn = null;
+    _haidEnabled = true;
     final prefs = _prefs;
     if (prefs != null) {
+      prefs.remove(_enabledKey);
       prefs.remove(_historyKey);
       prefs.remove(_activeStartKey);
       prefs.remove('haid_active_id_v1');
@@ -491,6 +503,7 @@ class HaidPreviewStore extends ChangeNotifier {
     _predictedTo = null;
     _remindersEnabled = false;
     _quranNoticeEnabled = true;
+    _haidEnabled = true;
     _history
       ..clear()
       ..addAll(_defaultHistory());
@@ -509,6 +522,13 @@ class HaidPreviewStore extends ChangeNotifier {
   void setRemindersEnabled(bool value) {
     if (_remindersEnabled == value) return;
     _remindersEnabled = value;
+    _persist();
+    notifyListeners();
+  }
+
+  void setHaidEnabled(bool value) {
+    if (_haidEnabled == value) return;
+    _haidEnabled = value;
     _persist();
     notifyListeners();
   }

@@ -35,6 +35,16 @@ class OnboardingProfileStore {
     required String? gender,
     required int dailyTargetMinutes,
   }) async {
+    await updateLocal(gender: gender, dailyTargetMinutes: dailyTargetMinutes);
+    unawaited(_syncSettings(gender: gender, minutes: dailyTargetMinutes));
+  }
+
+  /// Menulis profil ke cache lokal saja, tanpa PATCH. Dipakai saat preferensi
+  /// datang dari server supaya pembaca lokal (mis. penjadwal salat) ikut segar.
+  static Future<void> updateLocal({
+    required String? gender,
+    required int dailyTargetMinutes,
+  }) async {
     final prefs = _prefs;
     await prefs?.write(doneKey, true);
     if (gender == null) {
@@ -43,7 +53,6 @@ class OnboardingProfileStore {
       await prefs?.write(genderKey, gender);
     }
     await prefs?.write(dailyTargetKey, dailyTargetMinutes);
-    unawaited(_syncSettings(gender: gender, minutes: dailyTargetMinutes));
   }
 
   static Future<void> _syncSettings({
@@ -68,6 +77,8 @@ class OnboardingProfileStore {
         language: current.language,
         gender: gender,
         dailyTargetMinutes: minutes,
+        haidEnabled: gender == 'female',
+        haidQuranNotice: current.haidQuranNotice,
       );
       await repository.updateSettings(model);
     } catch (_) {

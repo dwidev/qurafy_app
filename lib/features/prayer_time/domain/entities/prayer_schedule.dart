@@ -40,6 +40,12 @@ class PrayerSchedule extends Equatable {
     return '${minutes}m';
   }
 
+  /// Dzuhur tampil sebagai "Jumat" bagi pengguna laki-laki pada hari Jumat.
+  static bool isJumuah(PrayerType type, DateTime date, String? gender) =>
+      type == PrayerType.dzuhur &&
+      gender == 'male' &&
+      date.weekday == DateTime.friday;
+
   static String getPrayerName(PrayerType type) {
     switch (type) {
       case PrayerType.subuh:

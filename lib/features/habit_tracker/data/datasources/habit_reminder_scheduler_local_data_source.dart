@@ -10,6 +10,7 @@ import '../../../../core/constants/storage_keys.dart';
 import '../../../../core/localization/localized_copy.dart';
 import '../../../../core/services/base_notification_presenter.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../haid/domain/haid_preview_store.dart';
 import '../../domain/entities/habit.dart';
 import '../../domain/entities/habit_reminder.dart';
 import '../../domain/repositories/habit_reminder_scheduler.dart';
@@ -90,12 +91,14 @@ class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
     await _prefs.remove(StorageKeys.habitReminderIds);
   }
 
-  bool _hasReminder(Habit habit, DateTime now) =>
-      !habit.isPrayer &&
-      habit.status == HabitStatus.active &&
-      habit.source == HabitSource.manual &&
-      !habit.isUpcomingOn(now) &&
-      habit.reminder?.enabled == true;
+  bool _hasReminder(Habit habit, DateTime now) {
+    if (habit.isFasting && HaidPreviewStore.instance.isActive) return false;
+    return !habit.isPrayer &&
+        habit.status == HabitStatus.active &&
+        habit.source == HabitSource.manual &&
+        !habit.isUpcomingOn(now) &&
+        habit.reminder?.enabled == true;
+  }
 
   Future<void> _schedule(
     FlutterLocalNotificationsPlugin plugin,

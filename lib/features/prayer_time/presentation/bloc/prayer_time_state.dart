@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../onboarding/domain/onboarding_profile_store.dart';
 import '../../domain/entities/prayer_schedule.dart';
 
 abstract class PrayerTimeState extends Equatable {
@@ -47,18 +48,33 @@ class PrayerTimeLoaded extends PrayerTimeState {
   /// Mengembalikan teks hitung mundur sholat berikutnya sesuai bahasa aktif.
   String? localizedPreviewInfo(AppLocalizations l10n) {
     if (previewPrayer != null) {
-      final name = _localizedPrayerType(l10n, previewPrayer!);
+      final name = _localizedPrayerType(
+        l10n,
+        previewPrayer!,
+        schedule.getTimeFor(previewPrayer!),
+      );
       final remaining = schedule.getRemainingFormattedUntil(
         previewPrayer!,
         lastUpdated,
       );
       return l10n.prayerCountdownTo(remaining, name);
     }
-    final nextName = _localizedNextPrayerName(l10n, schedule.nextPrayerName);
+    final nextName = _localizedNextPrayerName(
+      l10n,
+      schedule.nextPrayerName,
+      schedule.nextPrayerTime,
+    );
     return l10n.prayerCountdownTo(schedule.countdownFormatted, nextName);
   }
 
-  static String _localizedPrayerType(AppLocalizations l10n, PrayerType type) {
+  String _localizedPrayerType(
+    AppLocalizations l10n,
+    PrayerType type,
+    DateTime date,
+  ) {
+    if (PrayerSchedule.isJumuah(type, date, OnboardingProfileStore.gender)) {
+      return l10n.prayerJumuah;
+    }
     return switch (type) {
       PrayerType.subuh => l10n.prayerFajr,
       PrayerType.terbit => l10n.prayerSunrise,
@@ -69,7 +85,19 @@ class PrayerTimeLoaded extends PrayerTimeState {
     };
   }
 
-  static String _localizedNextPrayerName(AppLocalizations l10n, String raw) {
+  static String _localizedNextPrayerName(
+    AppLocalizations l10n,
+    String raw,
+    DateTime nextTime,
+  ) {
+    if (raw == 'Dzuhur' &&
+        PrayerSchedule.isJumuah(
+          PrayerType.dzuhur,
+          nextTime,
+          OnboardingProfileStore.gender,
+        )) {
+      return l10n.prayerJumuah;
+    }
     return switch (raw) {
       'Subuh' => l10n.prayerFajr,
       'Terbit' => l10n.prayerSunrise,

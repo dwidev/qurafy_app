@@ -38,7 +38,10 @@ class CalendarUiMapper {
       return CalendarDayState.upcoming;
     }
 
-    final allDone = schedules.every(_isDone);
+    final activeSchedules = schedules.where((s) => !_isExcluded(s)).toList();
+    if (activeSchedules.isEmpty) return CalendarDayState.excluded;
+
+    final allDone = activeSchedules.every(_isDone);
     if (allDone) return CalendarDayState.completed;
 
     final hasToday = schedules.any(_isToday);
@@ -59,6 +62,8 @@ class CalendarUiMapper {
   static bool _isToday(CalendarDayMarkSchedule s) => s.status == 'today';
 
   static bool _isMissed(CalendarDayMarkSchedule s) => s.status == 'missed';
+
+  static bool _isExcluded(CalendarDayMarkSchedule s) => s.status == 'excluded';
 
   static bool _isPaused(CalendarDayMarkSchedule s) => s.status == 'paused';
 

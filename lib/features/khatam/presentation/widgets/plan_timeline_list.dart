@@ -6,6 +6,7 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_field_surface.dart';
 
+import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
 import '../../domain/entities/plan_pause.dart';
 import 'reflection_badge.dart';
@@ -21,6 +22,9 @@ class PlanTimelineList extends StatelessWidget {
   /// ditandai netral "Dijeda" — bukan "Terlewat", karena jeda bukan kegagalan.
   final List<PlanPause> pauses;
 
+  /// Rencana induk, dipakai membaca hari yang dikecualikan (mis. haid).
+  final KhatamPlan? plan;
+
   /// Aksi bagikan untuk hari yang sudah selesai. `null` → tombol tidak tampil.
   final void Function(KhatamSchedule schedule)? onShareSchedule;
 
@@ -30,6 +34,7 @@ class PlanTimelineList extends StatelessWidget {
     this.currentScheduleId,
     this.emptyMessage,
     this.pauses = const [],
+    this.plan,
     this.onShareSchedule,
   });
 
@@ -81,6 +86,11 @@ class PlanTimelineList extends StatelessWidget {
             (schedule.status == 'paused' ||
                 _isPausedDay(schedule.scheduledDate));
 
+        final isExcludedDay =
+            !isCompleted &&
+            (schedule.isExcluded ||
+                (plan?.isExcludedOn(schedule.scheduledDate) ?? false));
+
         // Pembatas "Masuk Juz X" sebelum card yang memasuki juz baru.
         final currStartJuz = schedule.startPosition.juz;
         final prevEndJuz = index > 0 ? schedules[index - 1].endPosition.juz : 0;
@@ -116,6 +126,7 @@ class PlanTimelineList extends StatelessWidget {
                 isCompleted: isCompleted,
                 isMissed: isMissed,
                 isPaused: isPausedDay,
+                isExcluded: isExcludedDay,
                 colors: colors,
                 typography: typography,
                 isDark: isDark,
@@ -190,6 +201,7 @@ class PlanTimelineList extends StatelessWidget {
     required bool isCompleted,
     required bool isMissed,
     required bool isPaused,
+    required bool isExcluded,
     required QurafyColors colors,
     required QurafyTypography typography,
     required bool isDark,
@@ -202,7 +214,8 @@ class PlanTimelineList extends StatelessWidget {
         ? context.l10n.khatamJuzRange(startJuz, endJuz)
         : (startJuz > 0 ? context.l10n.khatamJuzNumber(startJuz) : null);
 
-    final isUpcoming = !isCompleted && !isMissed && !isToday && !isPaused;
+    final isUpcoming =
+        !isCompleted && !isMissed && !isToday && !isPaused && !isExcluded;
     final hasPartialProgress =
         isMissed && schedule.formattedLastReadPosition != null;
 
@@ -301,6 +314,7 @@ class PlanTimelineList extends StatelessWidget {
                     isCompleted: isCompleted,
                     isMissed: isMissed,
                     isPaused: isPaused,
+                    isExcluded: isExcluded,
                     isUpcoming: isUpcoming,
                     colors: colors,
                     typography: typography,
@@ -419,6 +433,7 @@ class PlanTimelineList extends StatelessWidget {
     required bool isCompleted,
     required bool isMissed,
     required bool isPaused,
+    required bool isExcluded,
     required bool isUpcoming,
     required dynamic colors,
     required dynamic typography,
@@ -478,6 +493,32 @@ class PlanTimelineList extends StatelessWidget {
                 color: colors.ink,
                 fontSize: 10.0,
                 fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Hari yang dikecualikan juga bukan hari gagal: label netral.
+    if (isExcluded) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2.5),
+        decoration: BoxDecoration(
+          color: colors.edgeSoft.withValues(alpha: isDark ? 0.6 : 0.75),
+          borderRadius: BorderRadius.circular(6.0),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(LucideIcons.calendarOff, size: 10.0, color: colors.muted),
+            const SizedBox(width: 3.5),
+            Text(
+              context.l10n.khatamStatusExcluded,
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 10.0,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],

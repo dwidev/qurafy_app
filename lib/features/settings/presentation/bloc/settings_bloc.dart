@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/usecase/usecase.dart';
+import '../../../haid/domain/haid_preview_store.dart';
+import '../../../onboarding/domain/onboarding_profile_store.dart';
 import '../../domain/entities/user_settings.dart';
 import '../../domain/usecases/get_settings_use_case.dart';
 import '../../domain/usecases/update_settings_use_case.dart';
@@ -36,10 +40,28 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   ) async {
     emit(const SettingsLoading());
     final result = await _getSettings(const NoParams());
-    result.fold(
-      (failure) => emit(const SettingsLoaded(UserSettings())),
-      (settings) => emit(SettingsLoaded(settings)),
-    );
+    result.fold((failure) => emit(SettingsError(failure.message)), (settings) {
+      _applyLocal(settings);
+      emit(SettingsLoaded(settings));
+    });
+  }
+
+  /// Menyebarkan gender dan preferensi haid ke pembaca lokal agar penjadwal
+  /// salat dan pengingat habit tidak perlu bergantung pada state bloc.
+  void _applyLocal(UserSettings settings) {
+    final minutes = settings.dailyTargetMinutes;
+    if (minutes != null || settings.gender != null) {
+      unawaited(
+        OnboardingProfileStore.updateLocal(
+          gender: settings.gender,
+          dailyTargetMinutes:
+              minutes ?? OnboardingProfileStore.dailyTargetMinutes,
+        ),
+      );
+    }
+    HaidPreviewStore.instance
+      ..setHaidEnabled(settings.haidEnabled)
+      ..setQuranNoticeEnabled(settings.haidQuranNotice);
   }
 
   Future<void> _onUpdateSettings(
@@ -52,7 +74,23 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       return;
     }
 
+    final previous = state is SettingsLoaded
+        ? (state as SettingsLoaded).settings
+        : const UserSettings();
     emit(SettingsLoaded(event.settings));
-    await _updateSettings(event.settings);
+    final result = await _updateSettings(event.settings);
+    result.fold(
+      (failure) => emit(
+        SettingsLoaded(
+          previous,
+          saveError: failure.message,
+          failedSettings: event.settings,
+        ),
+      ),
+      (_) {
+        _applyLocal(event.settings);
+        emit(SettingsLoaded(event.settings));
+      },
+    );
   }
 }

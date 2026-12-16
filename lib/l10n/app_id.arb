@@ -2626,5 +2626,49 @@
   "haidChronicleInterval": "Jarak {days} hari",
   "haidChronicleEmptyHint": "Tandai hari pertama haid untuk mulai merekam pola siklusmu.",
   "haidStatusNoEstimate": "Belum ada perkiraan",
-  "haidCloseSheet": "Tutup"
+  "haidCloseSheet": "Tutup",
+  "haidEditAction": "Ubah",
+  "haidDeleteAction": "Hapus",
+  "haidDeleteTitle": "Hapus catatan siklus?",
+  "haidDeleteMessage": "Catatan ini dihapus permanen dan tidak bisa dikembalikan.",
+  "haidEditTitle": "Ubah rentang siklus",
+  "haidEditStart": "Mulai",
+  "haidEditEnd": "Selesai",
+  "haidEditInvalidRange": "Tanggal selesai tidak boleh sebelum tanggal mulai.",
+  "haidSaveFailed": "Gagal menyimpan perubahan siklus.",
+  "haidDeleteFailed": "Gagal menghapus catatan siklus.",
+  "settingsSectionProfile": "Profil",
+  "settingsGender": "Jenis kelamin",
+  "settingsGenderMale": "Laki-laki",
+  "settingsGenderFemale": "Perempuan",
+  "settingsGenderUnspecified": "Tidak menjawab",
+  "settingsDailyTarget": "Target harian",
+  "settingsMinutesValue": "{minutes} menit",
+  "@settingsMinutesValue": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsMinutesHint": "Menit per hari",
+  "settingsMinutesRange": "Isi 5 sampai 240 menit.",
+  "settingsRetry": "Coba lagi",
+  "settingsSaveFailed": "Gagal menyimpan preferensi.",
+  "haidEnableTitle": "Aktifkan tracker haid",
+  "khatamStatusExcluded": "Dikecualikan",
+  "khatamExcludedPausedAuto": "Dijeda otomatis {start} – {end}.",
+  "@khatamExcludedPausedAuto": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "coreHeatmapStatusExcluded": "Dikecualikan",
+  "analyticsLegendExcluded": "Dikecualikan",
+  "prayerJumuah": "Jumat"
 }

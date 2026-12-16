@@ -51,6 +51,63 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
     if (authState is! Authenticated && authState is! AuthLoading) {
       context.read<AuthBloc>().add(const AuthCheckRequested());
     }
+    if (authState is Authenticated) {
+      context.read<SettingsBloc>().add(const LoadSettingsEvent());
+    }
+  }
+
+  void _showGenderPicker(BuildContext context, UserSettings settings) {
+    final l10n = context.l10n;
+    final options = <(String, String?)>[
+      (l10n.settingsGenderMale, 'male'),
+      (l10n.settingsGenderFemale, 'female'),
+      (l10n.settingsGenderUnspecified, null),
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final option in options)
+              ListTile(
+                title: Text(option.$1),
+                trailing: settings.gender == option.$2
+                    ? Icon(
+                        Icons.check_circle,
+                        color: sheetContext.colors.accent,
+                      )
+                    : null,
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  context.read<SettingsBloc>().add(
+                    UpdateSettingsEvent(
+                      option.$2 == null
+                          ? settings.copyWith(clearGender: true)
+                          : settings.copyWith(gender: option.$2),
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showTargetMinutesPicker(
+    BuildContext context,
+    UserSettings settings,
+  ) async {
+    final custom = await showDialog<int>(
+      context: context,
+      builder: (_) =>
+          _TargetMinutesDialog(initial: settings.dailyTargetMinutes ?? 20),
+    );
+    if (custom == null || !context.mounted) return;
+    context.read<SettingsBloc>().add(
+      UpdateSettingsEvent(settings.copyWith(dailyTargetMinutes: custom)),
+    );
   }
 
   String _getThemeLabel(BuildContext context, String theme) {
@@ -242,6 +299,10 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
           QfLoadingDialog.hide(context);
           context.go(AppRouter.loginPath);
         }
+        if (state is Authenticated &&
+            context.read<SettingsBloc>().state is! SettingsLoaded) {
+          context.read<SettingsBloc>().add(const LoadSettingsEvent());
+        }
       },
       builder: (context, authState) {
         final userName =
@@ -263,6 +324,12 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
             final settings = settingsState is SettingsLoaded
                 ? settingsState.settings
                 : const UserSettings();
+            final saveError = settingsState is SettingsLoaded
+                ? settingsState.saveError
+                : null;
+            final loadError = settingsState is SettingsError
+                ? settingsState.message
+                : null;
 
             final currentFontTitle = ReaderPreferencesConstants.getFontTitle(
               settings.arabicFontFamily,
@@ -298,6 +365,23 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       ),
                       const SizedBox(height: QurafySpacing.space4),
 
+                      if (loadError != null || saveError != null) ...[
+                        _SettingsErrorBanner(
+                          message: loadError ?? saveError!,
+                          onRetry: () {
+                            final failed = settingsState is SettingsLoaded
+                                ? settingsState.failedSettings
+                                : null;
+                            context.read<SettingsBloc>().add(
+                              failed != null
+                                  ? UpdateSettingsEvent(failed)
+                                  : const LoadSettingsEvent(),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: QurafySpacing.space4),
+                      ],
+
                       // 2. Profile Card (termasuk baris Qurafy Pro — satu
                       // kartu utuh, bukan dua tile terpisah).
                       BlocBuilder<EntitlementCubit, EntitlementState>(
@@ -323,6 +407,33 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                         onSeeAll: () {
                           context.push(AppRouter.milestonesPath);
                         },
+                      ),
+                      const SizedBox(height: QurafySpacing.space4 + 4),
+
+                      QfSectionLabel(l10n.settingsSectionProfile),
+                      const SizedBox(height: QurafySpacing.space1),
+                      SettingsGroup(
+                        children: [
+                          SettingsItem(
+                            icon: LucideIcons.user,
+                            title: l10n.settingsGender,
+                            trailingText: switch (settings.gender) {
+                              'male' => l10n.settingsGenderMale,
+                              'female' => l10n.settingsGenderFemale,
+                              _ => l10n.settingsGenderUnspecified,
+                            },
+                            onTap: () => _showGenderPicker(context, settings),
+                          ),
+                          SettingsItem(
+                            icon: LucideIcons.target,
+                            title: l10n.settingsDailyTarget,
+                            trailingText: l10n.settingsMinutesValue(
+                              settings.dailyTargetMinutes ?? 20,
+                            ),
+                            onTap: () =>
+                                _showTargetMinutesPicker(context, settings),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: QurafySpacing.space4 + 4),
 
@@ -367,6 +478,34 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                             onTap: () {
                               context.push(AppRouter.haidTrackerPath);
                             },
+                          ),
+                          SettingsItem(
+                            icon: LucideIcons.calendarHeart,
+                            title: l10n.haidEnableTitle,
+                            trailingWidget: Switch(
+                              value: settings.haidEnabled,
+                              onChanged: (value) {
+                                context.read<SettingsBloc>().add(
+                                  UpdateSettingsEvent(
+                                    settings.copyWith(haidEnabled: value),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          SettingsItem(
+                            icon: LucideIcons.bookOpen,
+                            title: l10n.haidQuranNoticeTitle,
+                            trailingWidget: Switch(
+                              value: settings.haidQuranNotice,
+                              onChanged: (value) {
+                                context.read<SettingsBloc>().add(
+                                  UpdateSettingsEvent(
+                                    settings.copyWith(haidQuranNotice: value),
+                                  ),
+                                );
+                              },
+                            ),
                           ),
                         ],
                       ),
@@ -498,6 +637,129 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
           },
         );
       },
+    );
+  }
+}
+
+/// Baris peringatan saat memuat atau menyimpan preferensi gagal, dengan aksi
+/// coba lagi. Server tetap sumber kebenaran, jadi nilai lokal tidak dipaksa.
+class _SettingsErrorBanner extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+
+  const _SettingsErrorBanner({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final l10n = context.l10n;
+
+    return Container(
+      padding: const EdgeInsets.all(QurafySpacing.space3),
+      decoration: BoxDecoration(
+        border: Border.all(color: colors.edgeSoft),
+        borderRadius: BorderRadius.circular(14.0),
+      ),
+      child: Row(
+        children: [
+          Icon(LucideIcons.alertCircle, size: 18.0, color: colors.danger),
+          const SizedBox(width: QurafySpacing.space2),
+          Expanded(
+            child: Text(
+              message.isEmpty ? l10n.settingsSaveFailed : message,
+              style: typography.caption.copyWith(
+                fontSize: 13.0,
+                color: colors.body,
+              ),
+            ),
+          ),
+          TextButton(onPressed: onRetry, child: Text(l10n.settingsRetry)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Dialog angka target menit harian (5–240). Nilai di luar rentang ditolak.
+class _TargetMinutesDialog extends StatefulWidget {
+  final int initial;
+
+  const _TargetMinutesDialog({required this.initial});
+
+  @override
+  State<_TargetMinutesDialog> createState() => _TargetMinutesDialogState();
+}
+
+class _TargetMinutesDialogState extends State<_TargetMinutesDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial.toString(),
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  int? get _value {
+    final parsed = int.tryParse(_controller.text.trim());
+    if (parsed == null || parsed < 5 || parsed > 240) return null;
+    return parsed;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return AlertDialog(
+      backgroundColor: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16.0),
+        side: BorderSide(color: colors.edgeSoft),
+      ),
+      title: Text(
+        l10n.settingsDailyTarget,
+        style: typography.body.copyWith(
+          fontSize: 18.0,
+          fontWeight: FontWeight.w600,
+          color: colors.ink,
+        ),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _controller,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(hintText: l10n.settingsMinutesHint),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: QurafySpacing.space2),
+          Text(
+            l10n.settingsMinutesRange,
+            style: typography.caption.copyWith(
+              fontSize: 12.0,
+              color: colors.muted,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.commonCancel),
+        ),
+        TextButton(
+          onPressed: _value == null
+              ? null
+              : () => Navigator.of(context).pop(_value),
+          child: Text(l10n.coreSaveLabel),
+        ),
+      ],
     );
   }
 }

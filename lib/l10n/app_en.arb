@@ -5991,5 +5991,49 @@
         "type": "int"
       }
     }
-  }
+  },
+  "haidEditAction": "Edit",
+  "haidDeleteAction": "Delete",
+  "haidDeleteTitle": "Delete cycle entry?",
+  "haidDeleteMessage": "This entry is removed permanently and cannot be restored.",
+  "haidEditTitle": "Edit cycle range",
+  "haidEditStart": "Start",
+  "haidEditEnd": "End",
+  "haidEditInvalidRange": "The end date cannot be before the start date.",
+  "haidSaveFailed": "Couldn't save the cycle change.",
+  "haidDeleteFailed": "Couldn't delete the cycle entry.",
+  "settingsSectionProfile": "Profile",
+  "settingsGender": "Gender",
+  "settingsGenderMale": "Male",
+  "settingsGenderFemale": "Female",
+  "settingsGenderUnspecified": "Prefer not to say",
+  "settingsDailyTarget": "Daily target",
+  "settingsMinutesValue": "{minutes} min",
+  "@settingsMinutesValue": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsMinutesHint": "Minutes per day",
+  "settingsMinutesRange": "Enter 5 to 240 minutes.",
+  "settingsRetry": "Try again",
+  "settingsSaveFailed": "Couldn't save preferences.",
+  "haidEnableTitle": "Enable period tracker",
+  "khatamStatusExcluded": "Excluded",
+  "khatamExcludedPausedAuto": "Paused automatically {start} – {end}.",
+  "@khatamExcludedPausedAuto": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "coreHeatmapStatusExcluded": "Excluded",
+  "analyticsLegendExcluded": "Excluded",
+  "prayerJumuah": "Jumu'ah"
 }

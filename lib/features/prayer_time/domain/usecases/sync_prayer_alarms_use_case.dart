@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/usecase/usecase.dart';
+import '../../../haid/domain/haid_preview_store.dart';
 import '../entities/adhan_settings.dart';
 import '../repositories/prayer_alarm_scheduler.dart';
 import '../repositories/prayer_time_repository.dart';
@@ -42,10 +43,25 @@ class SyncPrayerAlarmsUseCase extends UseCase<void, SyncPrayerAlarmsParams> {
     final days = await _prayerRepository.getPrayerWeekSchedule(
       days: PrayerAlarmPlanner.maxDays,
     );
+    final now = DateTime.now();
+    final haid = HaidPreviewStore.instance;
+    final haidStart = haid.isActive ? haid.activeStart : null;
     final alarms = PrayerAlarmPlanner.plan(
       days: days,
       settings: params.settings,
-      now: DateTime.now(),
+      now: now,
+      isExcluded: haidStart == null
+          ? null
+          : (date) {
+              final day = DateTime(date.year, date.month, date.day);
+              final today = DateTime(now.year, now.month, now.day);
+              final start = DateTime(
+                haidStart.year,
+                haidStart.month,
+                haidStart.day,
+              );
+              return !day.isBefore(start) && !day.isAfter(today);
+            },
     );
 
     await _scheduler.schedule(

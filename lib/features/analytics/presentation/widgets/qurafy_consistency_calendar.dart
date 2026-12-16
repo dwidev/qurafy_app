@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
@@ -10,7 +11,15 @@ import '../../../../core/widgets/cards/qf_surface_card.dart';
 /// `partial` dikirim server untuk hari yang **ada tilawahnya tapi target
 /// harian belum tercapai**, jadi ia sengaja dibedakan dari `missed` (tanpa
 /// bacaan sama sekali).
-enum CalendarDayState { completed, partial, missed, upcoming, today, paused }
+enum CalendarDayState {
+  completed,
+  partial,
+  missed,
+  upcoming,
+  today,
+  paused,
+  excluded,
+}
 
 class CalendarDayData {
   final int dayNumber;
@@ -346,11 +355,16 @@ class QurafyConsistencyCalendar extends StatelessWidget {
                 marker: _LegendMarker.ring,
               ),
               _LegendSpec(color: colors.edge, label: l10n.analyticsLegendEmpty),
-              if (showPausedLegend)
+              if (showPausedLegend) ...[
                 _LegendSpec(
                   color: colors.edge,
                   label: l10n.analyticsLegendPaused,
                 ),
+                _LegendSpec(
+                  color: colors.edge,
+                  label: l10n.analyticsLegendExcluded,
+                ),
+              ],
             ],
           ),
 
@@ -585,6 +599,19 @@ class QurafyConsistencyCalendar extends StatelessWidget {
                 color: colors.edge,
                 shape: BoxShape.circle,
               ),
+            ),
+          ),
+        );
+
+      case CalendarDayState.excluded:
+        return SizedBox(
+          width: size,
+          height: size,
+          child: Center(
+            child: Icon(
+              LucideIcons.calendarOff,
+              size: 11.0,
+              color: colors.faint,
             ),
           ),
         );

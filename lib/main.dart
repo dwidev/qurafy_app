@@ -192,10 +192,12 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   late final AppLifecycleListener _lifecycleListener;
   late final TimezoneChangeHandler _timezoneChangeHandler;
+  late bool _lastHaidActive = HaidPreviewStore.instance.isActive;
 
   @override
   void initState() {
     super.initState();
+    HaidPreviewStore.instance.addListener(_onHaidChanged);
     _timezoneChangeHandler = TimezoneChangeHandler(
       readPlatformZone: () async =>
           (await FlutterTimezone.getLocalTimezone()).identifier,
@@ -207,8 +209,25 @@ class _MyAppState extends State<MyApp> {
 
   @override
   void dispose() {
+    HaidPreviewStore.instance.removeListener(_onHaidChanged);
     _lifecycleListener.dispose();
     super.dispose();
+  }
+
+  /// Saat status haid berubah, alarm salat dan pengingat habit disusun ulang:
+  /// salat dan habit puasa dilewati selama haid aktif.
+  Future<void> _onHaidChanged() async {
+    final active = HaidPreviewStore.instance.isActive;
+    if (active == _lastHaidActive) return;
+    _lastHaidActive = active;
+
+    final language = getIt<LocaleCubit>().state.code;
+    try {
+      getIt<AdhanBloc>().add(AdhanLoadRequested(language: language));
+    } catch (error) {
+      debugPrint('[haid] gagal menjadwalkan ulang alarm sholat: $error');
+    }
+    await _resyncHabitReminders(language);
   }
 
   void _onResume() {
