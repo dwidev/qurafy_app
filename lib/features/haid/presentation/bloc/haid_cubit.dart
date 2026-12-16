@@ -5,6 +5,7 @@ import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/haid_period.dart';
 import '../../domain/entities/haid_summary.dart';
 import '../../domain/repositories/haid_status_reader.dart';
+import '../../domain/usecases/activate_haid_tracker_use_case.dart';
 import '../../domain/usecases/create_haid_period_use_case.dart';
 import '../../domain/usecases/delete_haid_period_use_case.dart';
 import '../../domain/usecases/get_haid_periods_use_case.dart';
@@ -27,6 +28,7 @@ class HaidCubit extends Cubit<HaidState> implements HaidStatusReader {
   final CreateHaidPeriodUseCase _createPeriod;
   final UpdateHaidPeriodUseCase _updatePeriod;
   final DeleteHaidPeriodUseCase _deletePeriod;
+  final ActivateHaidTrackerUseCase _activateTracker;
 
   int _generation = 0;
 
@@ -36,6 +38,7 @@ class HaidCubit extends Cubit<HaidState> implements HaidStatusReader {
     this._createPeriod,
     this._updatePeriod,
     this._deletePeriod,
+    this._activateTracker,
   ) : super(const HaidState());
 
   @override
@@ -216,6 +219,33 @@ class HaidCubit extends Cubit<HaidState> implements HaidStatusReader {
       _emitFailure(error!);
       return false;
     }
+    return _reloadAfterMutation();
+  }
+
+  /// Mengaktifkan tracker di server dan mencatat periode awal bila tanggal
+  /// dipilih, lalu memuat ulang data tracker.
+  Future<bool> activateTracker({
+    required int periodDays,
+    required int cycleDays,
+    DateTime? lastStart,
+  }) async {
+    final generation = ++_generation;
+    emit(state.copyWith(status: HaidStatus.loading, errorMessage: null));
+    final result = await _activateTracker(
+      ActivateHaidTrackerParams(
+        periodDays: periodDays,
+        cycleDays: cycleDays,
+        lastStart: lastStart,
+      ),
+    );
+    if (isClosed || generation != _generation) return false;
+    String? error;
+    result.fold((failure) => error = _failureMessage(failure.message), (_) {});
+    if (error != null) {
+      _emitFailure(error!);
+      return false;
+    }
+    emit(state.copyWith(enabled: true, errorMessage: null));
     return _reloadAfterMutation();
   }
 

@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
+import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/network/error/failures.dart';
 import '../../../../core/usecase/usecase.dart';

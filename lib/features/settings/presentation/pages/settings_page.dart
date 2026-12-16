@@ -472,43 +472,17 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                               context.push(AppRouter.adhanSettingsPath);
                             },
                           ),
-                          if (settings.gender == 'female') ...[
+                          if (settings.gender == 'female')
                             SettingsItem(
                               icon: LucideIcons.moon,
                               title: l10n.settingsHaidTracker,
+                              trailingText: settings.haidEnabled
+                                  ? l10n.haidStatusEnabled
+                                  : l10n.haidStatusDisabled,
                               onTap: () {
                                 context.push(AppRouter.haidTrackerPath);
                               },
                             ),
-                            SettingsItem(
-                              icon: LucideIcons.calendarHeart,
-                              title: l10n.haidEnableTitle,
-                              trailingWidget: Switch(
-                                value: settings.haidEnabled,
-                                onChanged: (value) {
-                                  context.read<SettingsBloc>().add(
-                                    UpdateSettingsEvent(
-                                      settings.copyWith(haidEnabled: value),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                            SettingsItem(
-                              icon: LucideIcons.bookOpen,
-                              title: l10n.haidQuranNoticeTitle,
-                              trailingWidget: Switch(
-                                value: settings.haidQuranNotice,
-                                onChanged: (value) {
-                                  context.read<SettingsBloc>().add(
-                                    UpdateSettingsEvent(
-                                      settings.copyWith(haidQuranNotice: value),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                       const SizedBox(height: QurafySpacing.space4 + 4),

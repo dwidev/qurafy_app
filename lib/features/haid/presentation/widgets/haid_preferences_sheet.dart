@@ -3,9 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
+import 'package:qurafy_app/features/settings/domain/entities/user_settings.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
 
 import '../bloc/haid_cubit.dart';
 import '../bloc/haid_state.dart';
@@ -14,11 +17,8 @@ import '../bloc/haid_state.dart';
 /// dengan permukaan netral khas Qurafy serta sakelar aktif hijau brand Qurafy.
 Future<void> showHaidPreferencesSheet(
   BuildContext context, {
-  HaidCubit? cubit,
+  required HaidCubit cubit,
 }) {
-  final resolved =
-      cubit ?? (getIt.isRegistered<HaidCubit>() ? getIt<HaidCubit>() : null);
-  if (resolved == null) return Future.value();
   final colors = context.colors;
   return showModalBottomSheet<void>(
     context: context,
@@ -27,7 +27,7 @@ Future<void> showHaidPreferencesSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24.0)),
     ),
-    builder: (_) => HaidPreferencesSheet(cubit: resolved),
+    builder: (_) => HaidPreferencesSheet(cubit: cubit),
   );
 }
 
@@ -133,6 +133,17 @@ class HaidPreferencesSheet extends StatelessWidget {
 
   const HaidPreferencesSheet({super.key, required this.cubit});
 
+  void _updateSettings(
+    BuildContext context,
+    UserSettings Function(UserSettings current) update,
+  ) {
+    final settingsState = context.read<SettingsBloc>().state;
+    if (settingsState is! SettingsLoaded) return;
+    context.read<SettingsBloc>().add(
+      UpdateSettingsEvent(update(settingsState.settings)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -144,6 +155,13 @@ class HaidPreferencesSheet extends StatelessWidget {
       child: BlocBuilder<HaidCubit, HaidState>(
         bloc: cubit,
         builder: (context, state) {
+          final settingsState = context.watch<SettingsBloc>().state;
+          final settings = settingsState is SettingsLoaded
+              ? settingsState.settings
+              : null;
+          final trackerEnabled = settings?.haidEnabled ?? state.enabled;
+          final quranNoticeEnabled =
+              settings?.haidQuranNotice ?? state.quranNoticeEnabled;
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(
               QurafySpacing.space5,
@@ -206,17 +224,38 @@ class HaidPreferencesSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: QurafySpacing.space3),
                 _GreenPreferenceSwitchRow(
+                  switchKey: const ValueKey('haid_pref_enabled_switch'),
+                  title: l10n.haidEnableTitle,
+                  subtitle: l10n.haidEnableSubtitle,
+                  value: trackerEnabled,
+                  onChanged: settings == null
+                      ? null
+                      : (value) => _updateSettings(
+                          context,
+                          (current) => current.copyWith(haidEnabled: value),
+                        ),
+                ),
+                Divider(height: 1.0, color: colors.edgeSoft),
+                _GreenPreferenceSwitchRow(
+                  switchKey: const ValueKey('haid_pref_quran_switch'),
+                  title: l10n.haidQuranNoticeTitle,
+                  subtitle: l10n.haidQuranNoticeSubtitle,
+                  value: quranNoticeEnabled,
+                  onChanged: settings == null
+                      ? null
+                      : (value) => _updateSettings(
+                          context,
+                          (current) =>
+                              current.copyWith(haidQuranNotice: value),
+                        ),
+                ),
+                Divider(height: 1.0, color: colors.edgeSoft),
+                _GreenPreferenceSwitchRow(
+                  switchKey: const ValueKey('haid_pref_reminders_switch'),
                   title: l10n.haidReminderTitle,
                   subtitle: l10n.haidReminderSubtitle,
                   value: state.remindersEnabled,
                   onChanged: cubit.setRemindersEnabled,
-                ),
-                Divider(height: 1.0, color: colors.edgeSoft),
-                _GreenPreferenceSwitchRow(
-                  title: l10n.haidQuranNoticeTitle,
-                  subtitle: l10n.haidQuranNoticeSubtitle,
-                  value: state.quranNoticeEnabled,
-                  onChanged: cubit.setQuranNoticeEnabled,
                 ),
               ],
             ),
@@ -228,12 +267,14 @@ class HaidPreferencesSheet extends StatelessWidget {
 }
 
 class _GreenPreferenceSwitchRow extends StatelessWidget {
+  final Key? switchKey;
   final String title;
   final String subtitle;
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
 
   const _GreenPreferenceSwitchRow({
+    this.switchKey,
     required this.title,
     required this.subtitle,
     required this.value,
@@ -276,6 +317,7 @@ class _GreenPreferenceSwitchRow extends StatelessWidget {
           ),
           const SizedBox(width: QurafySpacing.space3),
           Switch(
+            key: switchKey,
             value: value,
             onChanged: onChanged,
             thumbColor: WidgetStateProperty.resolveWith((states) {
