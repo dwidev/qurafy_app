@@ -1676,6 +1676,7 @@
   "khatamJuzEnter": "Masuk Juz {juz}",
   "khatamJuzRange": "Juz {start}–{end}",
   "khatamLastAyahUpper": "AYAT TERAKHIR",
+  "khatamLastSession": "Sesi terakhir {range}",
   "khatamLastRead": "Terakhir dibaca {position}",
   "khatamLessThan15Sec": "< 15 dtk",
   "khatamMetricEstimateUpper": "ESTIMASI",
