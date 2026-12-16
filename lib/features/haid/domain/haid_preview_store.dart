@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/constants/api_endpoints.dart';
+import 'package:qurafy_app/core/network/dio_client.dart';
 import 'package:qurafy_app/core/storage/qurafy_preference_store.dart';
 
 /// Satu siklus haid yang sudah dicatat.
@@ -42,6 +45,78 @@ class HaidPreviewStore extends ChangeNotifier {
   int? _configuredCycleDays;
   DateTime? _configuredLastStart;
   String? _promptDismissedOn;
+  String? _activeId;
+  DateTime? _predictedFrom;
+  DateTime? _predictedTo;
+  int? _remoteAverageCycle;
+  int? _remoteAveragePeriod;
+
+  DioClient? get _client =>
+      getIt.isRegistered<DioClient>() ? getIt<DioClient>() : null;
+
+  String _d(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+  Map<String, dynamic>? _dataOf(dynamic response) {
+    final raw = response.data;
+    if (raw is! Map<String, dynamic>) return null;
+    final data = raw['data'];
+    return data is Map<String, dynamic> ? data : raw;
+  }
+
+  /// Muat dari cache lalu segarkan dari server (sumber kebenaran DB).
+  Future<void> refresh() async {
+    final client = _client;
+    if (client == null) return;
+    try {
+      final response = await client.get(ApiEndpoints.haidPeriods);
+      final data = _dataOf(response);
+      if (data == null) return;
+      final periods = (data['periods'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>();
+      final completed = <HaidCycle>[];
+      String? activeId;
+      DateTime? activeStart;
+      for (final p in periods) {
+        final start = DateTime.tryParse((p['startedOn'] as String?) ?? '');
+        if (start == null) continue;
+        final endRaw = p['endedOn'] as String?;
+        final end = endRaw != null ? DateTime.tryParse(endRaw) : null;
+        final id = p['id'] as String?;
+        if (end == null) {
+          activeId = id;
+          activeStart = DateTime(start.year, start.month, start.day);
+        } else {
+          completed.add(
+            HaidCycle(
+              start: DateTime(start.year, start.month, start.day),
+              end: DateTime(end.year, end.month, end.day),
+            ),
+          );
+        }
+      }
+      completed.sort((a, b) => a.start.compareTo(b.start));
+      _history
+        ..clear()
+        ..addAll(completed);
+      _isActive = activeStart != null;
+      _activeStart = activeStart;
+      _activeId = activeId;
+      final summary = data['summary'];
+      if (summary is Map<String, dynamic>) {
+        _remoteAverageCycle = (summary['averageCycleDays'] as num?)?.toInt();
+        _remoteAveragePeriod = (summary['averagePeriodDays'] as num?)?.toInt();
+        final fromRaw = summary['predictedStartFrom'] as String?;
+        final toRaw = summary['predictedStartTo'] as String?;
+        _predictedFrom = fromRaw != null ? DateTime.tryParse(fromRaw) : null;
+        _predictedTo = toRaw != null ? DateTime.tryParse(toRaw) : null;
+      }
+      _persist();
+      notifyListeners();
+    } catch (_) {
+      // Offline: tetap pakai cache lokal.
+    }
+  }
 
   /// Memuat siklus tersimpan. Dipanggil sekali saat startup.
   Future<void> init() async {
@@ -70,11 +145,17 @@ class HaidPreviewStore extends ChangeNotifier {
     _remindersEnabled = prefs.read<bool>(_remindersKey) ?? false;
     _quranNoticeEnabled = prefs.read<bool>(_quranNoticeKey) ?? true;
     _configuredCycleDays = prefs.read<int>(_cycleLengthKey);
+    _activeId = prefs.read<String>('haid_active_id_v1');
+    final pf = prefs.read<String>('haid_pred_from_v1');
+    final pt = prefs.read<String>('haid_pred_to_v1');
+    _predictedFrom = pf != null ? DateTime.tryParse(pf) : null;
+    _predictedTo = pt != null ? DateTime.tryParse(pt) : null;
     final lastStartRaw = prefs.read<String>(_lastStartKey);
     _configuredLastStart = lastStartRaw != null
         ? DateTime.tryParse(lastStartRaw)
         : null;
     notifyListeners();
+    await refresh();
   }
 
   void _persist() {
@@ -100,6 +181,13 @@ class HaidPreviewStore extends ChangeNotifier {
     }
     prefs.write(_remindersKey, _remindersEnabled);
     prefs.write(_quranNoticeKey, _quranNoticeEnabled);
+    if (_activeId != null) prefs.write('haid_active_id_v1', _activeId!);
+    if (_predictedFrom != null) {
+      prefs.write('haid_pred_from_v1', _d(_predictedFrom!));
+    }
+    if (_predictedTo != null) {
+      prefs.write('haid_pred_to_v1', _d(_predictedTo!));
+    }
   }
 
   /// Menyimpan default siklus dari langkah onboarding perempuan.
@@ -179,13 +267,14 @@ class HaidPreviewStore extends ChangeNotifier {
       final avg = (total / (sorted.length - 1)).round();
       return avg.clamp(21, 40);
     }
-    return _configuredCycleDays ?? defaultCycleLength;
+    return _remoteAverageCycle ?? _configuredCycleDays ?? defaultCycleLength;
   }
 
   /// Perkiraan awal siklus berikutnya; `null` selama sedang haid atau belum
   /// ada dasar prediksi (riwayat < 2 dan onboarding tidak mengisi siklus).
   DateTime? get predictedNextStart {
     if (_isActive) return null;
+    if (_predictedFrom != null) return _predictedFrom;
     final base = _history.isNotEmpty
         ? (_history.reduce((a, b) => a.start.isAfter(b.start) ? a : b).start)
         : _configuredLastStart;
@@ -212,6 +301,7 @@ class HaidPreviewStore extends ChangeNotifier {
 
   /// Rata-rata durasi haid dari riwayat; kembali ke 6 hari bila belum ada data.
   int get averagePeriodDays {
+    if (_remoteAveragePeriod != null) return _remoteAveragePeriod!;
     if (_history.isEmpty) return 6;
     var total = 0;
     for (final cycle in _history) {
@@ -258,6 +348,21 @@ class HaidPreviewStore extends ChangeNotifier {
     _promptDismissedOn = _dateKey(now);
     _persist();
     notifyListeners();
+    unawaited(_createRemote(_activeStart!, null));
+  }
+
+  Future<void> _createRemote(DateTime start, DateTime? end) async {
+    final client = _client;
+    if (client == null) return;
+    try {
+      await client.post(
+        ApiEndpoints.haidPeriods,
+        data: {'startedOn': _d(start), if (end != null) 'endedOn': _d(end)},
+      );
+      await refresh();
+    } catch (_) {
+      // Offline: cache lokal dipertahankan; refresh berikutnya menyelaraskan.
+    }
   }
 
   /// Jawaban "belum" pada prompt beranda: tidak menggeser apa pun.
@@ -284,6 +389,27 @@ class HaidPreviewStore extends ChangeNotifier {
     _activeStart = null;
     _persist();
     notifyListeners();
+    final id = _activeId;
+    _activeId = null;
+    if (id != null && _client != null) {
+      unawaited(_endRemote(id, end));
+    } else {
+      unawaited(_createRemote(_history.last.start, end));
+    }
+  }
+
+  Future<void> _endRemote(String id, DateTime end) async {
+    final client = _client;
+    if (client == null) return;
+    try {
+      await client.patch(
+        ApiEndpoints.haidPeriod(id),
+        data: {'endedOn': _d(end)},
+      );
+      await refresh();
+    } catch (_) {
+      // Offline: cache lokal dipertahankan.
+    }
   }
 
   /// Mengembalikan seluruh keadaan ke awal. Hanya untuk test — di aplikasi
@@ -295,6 +421,9 @@ class HaidPreviewStore extends ChangeNotifier {
     _promptDismissedOn = null;
     _configuredCycleDays = null;
     _configuredLastStart = null;
+    _activeId = null;
+    _predictedFrom = null;
+    _predictedTo = null;
     _remindersEnabled = false;
     _quranNoticeEnabled = true;
     _history
