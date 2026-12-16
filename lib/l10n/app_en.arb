@@ -6044,5 +6044,8 @@
   "coreHeatmapStatusExcluded": "Excluded",
   "analyticsLegendExcluded": "Excluded",
   "prayerJumuah": "Jumu'ah",
-  "haidQuranNoticeBody": "You're on your period. Prayer and khatam reminders are paused; reading the Quran is still allowed."
+  "haidQuranNoticeBody": "You're on your period. Prayer and khatam reminders are paused; reading the Quran is still allowed.",
+  "haidLoadFailedTitle": "Couldn't load your cycle data",
+  "haidLoadFailedBody": "Check your connection and try again. Cycle data comes from the server only.",
+  "haidRetryAction": "Try again"
 }

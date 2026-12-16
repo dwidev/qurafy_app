@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/usecase/usecase.dart';
-import '../../../haid/domain/haid_preview_store.dart';
+import '../../../haid/domain/repositories/haid_status_reader.dart';
 import '../entities/adhan_settings.dart';
 import '../repositories/prayer_alarm_scheduler.dart';
 import '../repositories/prayer_time_repository.dart';
@@ -30,8 +30,13 @@ class SyncPrayerAlarmsParams extends Equatable {
 class SyncPrayerAlarmsUseCase extends UseCase<void, SyncPrayerAlarmsParams> {
   final PrayerTimeRepository _prayerRepository;
   final PrayerAlarmScheduler _scheduler;
+  final HaidStatusReader _haidStatus;
 
-  const SyncPrayerAlarmsUseCase(this._prayerRepository, this._scheduler);
+  const SyncPrayerAlarmsUseCase(
+    this._prayerRepository,
+    this._scheduler,
+    this._haidStatus,
+  );
 
   @override
   Future<void> processCall(SyncPrayerAlarmsParams params) async {
@@ -44,8 +49,7 @@ class SyncPrayerAlarmsUseCase extends UseCase<void, SyncPrayerAlarmsParams> {
       days: PrayerAlarmPlanner.maxDays,
     );
     final now = DateTime.now();
-    final haid = HaidPreviewStore.instance;
-    final haidStart = haid.isActive ? haid.activeStart : null;
+    final haidStart = _haidStatus.isActive ? _haidStatus.activeStart : null;
     final alarms = PrayerAlarmPlanner.plan(
       days: days,
       settings: params.settings,

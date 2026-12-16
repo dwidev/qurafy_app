@@ -5,11 +5,29 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_plan_surface.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
-import 'package:qurafy_app/features/haid/domain/haid_preview_store.dart';
+import 'package:qurafy_app/features/haid/domain/entities/haid_summary.dart';
+import 'package:qurafy_app/features/haid/domain/usecases/create_haid_period_use_case.dart';
+import 'package:qurafy_app/features/haid/domain/usecases/delete_haid_period_use_case.dart';
+import 'package:qurafy_app/features/haid/domain/usecases/get_haid_periods_use_case.dart';
+import 'package:qurafy_app/features/haid/domain/usecases/get_haid_summary_use_case.dart';
+import 'package:qurafy_app/features/haid/domain/usecases/update_haid_period_use_case.dart';
+import 'package:qurafy_app/features/haid/presentation/bloc/haid_cubit.dart';
 import 'package:qurafy_app/features/haid/presentation/pages/haid_tracker_page.dart';
 import 'package:qurafy_app/features/haid/presentation/widgets/haid_home_banner.dart';
 import 'package:qurafy_app/features/haid/presentation/widgets/haid_prompt_overlay.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+
+import 'fake_haid_repository.dart';
+
+HaidCubit _createCubit(FakeHaidRepository repository) {
+  return HaidCubit(
+    GetHaidPeriodsUseCase(repository),
+    GetHaidSummaryUseCase(repository),
+    CreateHaidPeriodUseCase(repository),
+    UpdateHaidPeriodUseCase(repository),
+    DeleteHaidPeriodUseCase(repository),
+  );
+}
 
 Widget _wrap(
   Widget child, {
@@ -35,16 +53,40 @@ Widget _wrap(
 }
 
 void main() {
-  setUp(() {
-    HaidPreviewStore.instance.resetForTest();
-    HaidPreviewStore.instance.setHaidEnabled(true);
+  late FakeHaidRepository repository;
+  late HaidCubit cubit;
+
+  setUp(() async {
+    repository = FakeHaidRepository();
+    final now = DateTime.now();
+    repository.seedCompleted(
+      now.subtract(const Duration(days: 38)),
+      now.subtract(const Duration(days: 33)),
+    );
+    repository.seedCompleted(
+      now.subtract(const Duration(days: 10)),
+      now.subtract(const Duration(days: 5)),
+    );
+    final today = DateTime(now.year, now.month, now.day);
+    repository.summary = HaidSummary(
+      completedPeriods: 2,
+      averageCycleDays: 28,
+      averagePeriodDays: 6,
+      predictedStartFrom: today.add(const Duration(days: 18)),
+      predictedStartTo: today.add(const Duration(days: 22)),
+    );
+    cubit = _createCubit(repository);
+    cubit.applySettings(enabled: true, quranNoticeEnabled: true);
+    await cubit.load();
   });
+
+  tearDown(() => cubit.close());
 
   group('HaidTrackerPage', () {
     testWidgets(
       'inactive state uses neutral Qurafy surfaces with concise start button, calendar, and chronicle cards',
       (tester) async {
-        await tester.pumpWidget(_wrap(const HaidTrackerPage()));
+        await tester.pumpWidget(_wrap(HaidTrackerPage(cubit: cubit)));
         await tester.pumpAndSettle();
 
         final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
@@ -85,10 +127,35 @@ void main() {
       },
     );
 
+    testWidgets('failed load shows error state with working retry', (
+      tester,
+    ) async {
+      final failingRepository = FakeHaidRepository()..fail = true;
+      final failingCubit = _createCubit(failingRepository);
+      addTearDown(failingCubit.close);
+
+      await tester.pumpWidget(_wrap(HaidTrackerPage(cubit: failingCubit)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gagal memuat data haid'), findsOneWidget);
+      expect(find.text('Coba lagi'), findsOneWidget);
+
+      failingRepository.fail = false;
+      failingRepository.seedCompleted(
+        DateTime.now().subtract(const Duration(days: 10)),
+        DateTime.now().subtract(const Duration(days: 5)),
+      );
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gagal memuat data haid'), findsNothing);
+      expect(find.text('Tidak sedang haid'), findsOneWidget);
+    });
+
     testWidgets(
       'starting period switches to Qurafy dark QfPlanSurface hero, pause tags, and concise end button',
       (tester) async {
-        await tester.pumpWidget(_wrap(const HaidTrackerPage()));
+        await tester.pumpWidget(_wrap(HaidTrackerPage(cubit: cubit)));
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Mulai haid'));
@@ -112,7 +179,7 @@ void main() {
     testWidgets(
       'ending period returns to light hero and appends chronicle card',
       (tester) async {
-        await tester.pumpWidget(_wrap(const HaidTrackerPage()));
+        await tester.pumpWidget(_wrap(HaidTrackerPage(cubit: cubit)));
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Mulai haid'));
@@ -136,7 +203,7 @@ void main() {
     testWidgets(
       'calendar navigates months and offers return-to-today control',
       (tester) async {
-        await tester.pumpWidget(_wrap(const HaidTrackerPage()));
+        await tester.pumpWidget(_wrap(HaidTrackerPage(cubit: cubit)));
         await tester.pumpAndSettle();
 
         await tester.scrollUntilVisible(find.text('Kalender siklus'), 150.0);
@@ -157,12 +224,11 @@ void main() {
     testWidgets(
       'preferences sheet uses green brand active switches and updates summary',
       (tester) async {
-        await tester.pumpWidget(_wrap(const HaidTrackerPage()));
+        await tester.pumpWidget(_wrap(HaidTrackerPage(cubit: cubit)));
         await tester.pumpAndSettle();
 
-        final store = HaidPreviewStore.instance;
-        expect(store.remindersEnabled, isFalse);
-        expect(store.quranNoticeEnabled, isTrue);
+        expect(cubit.state.remindersEnabled, isFalse);
+        expect(cubit.state.quranNoticeEnabled, isTrue);
 
         await tester.scrollUntilVisible(
           find.text('Notifikasi & bacaan'),
@@ -189,7 +255,7 @@ void main() {
         await tester.tap(find.byType(Switch).first);
         await tester.pumpAndSettle();
 
-        expect(store.remindersEnabled, isTrue);
+        expect(cubit.state.remindersEnabled, isTrue);
 
         await tester.tap(find.byTooltip('Tutup'));
         await tester.pumpAndSettle();
@@ -201,7 +267,9 @@ void main() {
     testWidgets(
       'renders cleanly in dark mode across inactive and active states',
       (tester) async {
-        await tester.pumpWidget(_wrap(const HaidTrackerPage(), dark: true));
+        await tester.pumpWidget(
+          _wrap(HaidTrackerPage(cubit: cubit), dark: true),
+        );
         await tester.pumpAndSettle();
 
         final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
@@ -226,7 +294,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _wrap(const HaidTrackerPage(), locale: const Locale('en')),
+        _wrap(HaidTrackerPage(cubit: cubit), locale: const Locale('en')),
       );
       await tester.pumpAndSettle();
 
@@ -250,7 +318,7 @@ void main() {
 
         await tester.pumpWidget(
           _wrap(
-            const HaidTrackerPage(),
+            HaidTrackerPage(cubit: cubit),
             textScale: 1.3,
             disableAnimations: true,
           ),
@@ -272,7 +340,9 @@ void main() {
 
   group('HaidHomeBanner', () {
     testWidgets('is invisible when no cycle is active', (tester) async {
-      await tester.pumpWidget(_wrap(const Scaffold(body: HaidHomeBanner())));
+      await tester.pumpWidget(
+        _wrap(Scaffold(body: HaidHomeBanner(cubit: cubit))),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Pengingat salat sedang dijeda'), findsNothing);
@@ -281,10 +351,12 @@ void main() {
     testWidgets('announces paused khatam plan discreetly without word haid', (
       tester,
     ) async {
-      await tester.pumpWidget(_wrap(const Scaffold(body: HaidHomeBanner())));
+      await tester.pumpWidget(
+        _wrap(Scaffold(body: HaidHomeBanner(cubit: cubit))),
+      );
       await tester.pumpAndSettle();
 
-      HaidPreviewStore.instance.startToday();
+      await cubit.startToday();
       await tester.pumpAndSettle();
 
       expect(find.text('Pengingat salat sedang dijeda'), findsOneWidget);
@@ -305,7 +377,8 @@ void main() {
             builder: (context) => Scaffold(
               body: Center(
                 child: TextButton(
-                  onPressed: () => HaidPromptOverlay.show(context),
+                  onPressed: () =>
+                      HaidPromptOverlay.show(context, cubit: cubit),
                   child: const Text('open'),
                 ),
               ),
@@ -321,9 +394,8 @@ void main() {
       await tester.tap(find.text('Belum'));
       await tester.pumpAndSettle();
 
-      final store = HaidPreviewStore.instance;
-      expect(store.isActive, isFalse);
-      expect(store.isPromptDue, isFalse);
+      expect(cubit.state.isActive, isFalse);
+      expect(cubit.state.isPromptDue, isFalse);
     });
 
     testWidgets('yes pauses the khatam plan through show()', (tester) async {
@@ -333,7 +405,8 @@ void main() {
             builder: (context) => Scaffold(
               body: Center(
                 child: TextButton(
-                  onPressed: () => HaidPromptOverlay.show(context),
+                  onPressed: () =>
+                      HaidPromptOverlay.show(context, cubit: cubit),
                   child: const Text('open'),
                 ),
               ),
@@ -347,10 +420,9 @@ void main() {
       await tester.tap(find.text('Ya, mulai haid'));
       await tester.pumpAndSettle();
 
-      final store = HaidPreviewStore.instance;
-      expect(store.isActive, isTrue);
-      expect(store.isPlanPaused, isTrue);
-      expect(store.isPromptDue, isFalse);
+      expect(cubit.state.isActive, isTrue);
+      expect(cubit.state.isPlanPaused, isTrue);
+      expect(cubit.state.isPromptDue, isFalse);
     });
 
     testWidgets('holds at 320dp with 1.3x text scale', (tester) async {
@@ -364,7 +436,8 @@ void main() {
             builder: (context) => Scaffold(
               body: Center(
                 child: TextButton(
-                  onPressed: () => HaidPromptOverlay.show(context),
+                  onPressed: () =>
+                      HaidPromptOverlay.show(context, cubit: cubit),
                   child: const Text('open'),
                 ),
               ),

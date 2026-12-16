@@ -3,28 +3,28 @@ import 'package:flutter/material.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
-import '../../domain/haid_preview_store.dart';
+import '../bloc/haid_state.dart';
 import 'haid_date_formatter.dart';
 
 /// Dua metrik ringkas siklus yang diletakkan terbuka dengan garis pemisah
 /// netral khas Qurafy agar ritme halaman tetap lega dan variatif.
 class HaidMetricsStrip extends StatelessWidget {
-  final HaidPreviewStore store;
+  final HaidState state;
 
-  const HaidMetricsStrip({super.key, required this.store});
+  const HaidMetricsStrip({super.key, required this.state});
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
-    final rightLabel = store.isActive
+    final rightLabel = state.isActive
         ? l10n.haidMetricStartedOn
         : l10n.haidMetricAveragePeriod;
-    final rightValue = store.isActive && store.activeStart != null
-        ? HaidDateFormatter.dayMonth(context, store.activeStart!)
-        : store.history.isEmpty
+    final rightValue = state.isActive && state.activeStart != null
+        ? HaidDateFormatter.dayMonth(context, state.activeStart!)
+        : state.history.isEmpty
         ? l10n.haidMetricUnavailable
-        : l10n.haidDaysCount(store.averagePeriodDays);
+        : l10n.haidDaysCount(state.averagePeriodDays);
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -44,7 +44,7 @@ class HaidMetricsStrip extends StatelessWidget {
             Expanded(
               child: _MetricColumn(
                 label: l10n.haidAverageCycle,
-                value: l10n.haidDaysCount(store.averageCycleDays),
+                value: l10n.haidDaysCount(state.averageCycleDays),
               ),
             ),
             VerticalDivider(

@@ -17,6 +17,7 @@ class ApiEndpoints {
   static const String subscriptionPlans = '/api/v1/subscriptions/plans';
   static const String subscriptionVerify = '/api/v1/subscriptions/verify';
   static const String haidPeriods = '/api/v1/me/haid/periods';
+  static const String haidSummary = '/api/v1/me/haid/summary';
   static String haidPeriod(String id) => '/api/v1/me/haid/periods/$id';
   static const String subscriptionHistory = '/api/v1/me/subscriptions/history';
 

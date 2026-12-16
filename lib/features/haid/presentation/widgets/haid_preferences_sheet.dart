@@ -1,15 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
+import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
-import '../../domain/haid_preview_store.dart';
+import '../bloc/haid_cubit.dart';
+import '../bloc/haid_state.dart';
 
 /// Membuka bottom sheet preferensi notifikasi dan pemberitahuan bacaan siklus
 /// dengan permukaan netral khas Qurafy serta sakelar aktif hijau brand Qurafy.
-Future<void> showHaidPreferencesSheet(BuildContext context) {
+Future<void> showHaidPreferencesSheet(
+  BuildContext context, {
+  HaidCubit? cubit,
+}) {
+  final resolved =
+      cubit ?? (getIt.isRegistered<HaidCubit>() ? getIt<HaidCubit>() : null);
+  if (resolved == null) return Future.value();
   final colors = context.colors;
   return showModalBottomSheet<void>(
     context: context,
@@ -18,28 +27,28 @@ Future<void> showHaidPreferencesSheet(BuildContext context) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24.0)),
     ),
-    builder: (_) => const HaidPreferencesSheet(),
+    builder: (_) => HaidPreferencesSheet(cubit: resolved),
   );
 }
 
 /// Baris pintu masuk menuju pengaturan notifikasi & pemberitahuan bacaan.
 class HaidPreferencesEntryCard extends StatelessWidget {
-  final HaidPreviewStore store;
+  final HaidState state;
   final VoidCallback onTap;
 
   const HaidPreferencesEntryCard({
     super.key,
-    required this.store,
+    required this.state,
     required this.onTap,
   });
 
   String _summaryText(BuildContext context) {
     final l10n = context.l10n;
-    if (store.remindersEnabled && store.quranNoticeEnabled) {
+    if (state.remindersEnabled && state.quranNoticeEnabled) {
       return l10n.haidPreferencesAllOn;
     }
-    if (store.remindersEnabled) return l10n.haidPreferencesReminderOnly;
-    if (store.quranNoticeEnabled) return l10n.haidPreferencesQuranOnly;
+    if (state.remindersEnabled) return l10n.haidPreferencesReminderOnly;
+    if (state.quranNoticeEnabled) return l10n.haidPreferencesQuranOnly;
     return l10n.haidPreferencesAllOff;
   }
 
@@ -120,20 +129,21 @@ class HaidPreferencesEntryCard extends StatelessWidget {
 /// Sheet preferensi siklus dengan sakelar aktif hijau (`colors.accent`) untuk
 /// pengingat siklus dan pemberitahuan bacaan.
 class HaidPreferencesSheet extends StatelessWidget {
-  const HaidPreferencesSheet({super.key});
+  final HaidCubit cubit;
+
+  const HaidPreferencesSheet({super.key, required this.cubit});
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
-    final store = HaidPreviewStore.instance;
 
     return SafeArea(
       top: false,
-      child: AnimatedBuilder(
-        animation: store,
-        builder: (context, _) {
+      child: BlocBuilder<HaidCubit, HaidState>(
+        bloc: cubit,
+        builder: (context, state) {
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(
               QurafySpacing.space5,
@@ -198,15 +208,15 @@ class HaidPreferencesSheet extends StatelessWidget {
                 _GreenPreferenceSwitchRow(
                   title: l10n.haidReminderTitle,
                   subtitle: l10n.haidReminderSubtitle,
-                  value: store.remindersEnabled,
-                  onChanged: store.setRemindersEnabled,
+                  value: state.remindersEnabled,
+                  onChanged: cubit.setRemindersEnabled,
                 ),
                 Divider(height: 1.0, color: colors.edgeSoft),
                 _GreenPreferenceSwitchRow(
                   title: l10n.haidQuranNoticeTitle,
                   subtitle: l10n.haidQuranNoticeSubtitle,
-                  value: store.quranNoticeEnabled,
-                  onChanged: store.setQuranNoticeEnabled,
+                  value: state.quranNoticeEnabled,
+                  onChanged: cubit.setQuranNoticeEnabled,
                 ),
               ],
             ),

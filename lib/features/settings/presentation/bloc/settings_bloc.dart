@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/di/injection.dart';
 import '../../../../core/usecase/usecase.dart';
-import '../../../haid/domain/haid_preview_store.dart';
+import '../../../haid/presentation/bloc/haid_cubit.dart';
 import '../../../onboarding/domain/onboarding_profile_store.dart';
 import '../../domain/entities/user_settings.dart';
 import '../../domain/usecases/get_settings_use_case.dart';
@@ -59,11 +60,12 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
         ),
       );
     }
-    HaidPreviewStore.instance
-      // Tracker haid hanya untuk pengguna perempuan. Gender null/laki-laki
-      // memaksa mati walau server mengirim nilai lama `true`.
-      ..setHaidEnabled(settings.gender == 'female' && settings.haidEnabled)
-      ..setQuranNoticeEnabled(settings.haidQuranNotice);
+    if (getIt.isRegistered<HaidCubit>()) {
+      getIt<HaidCubit>().applySettings(
+        enabled: settings.gender == 'female' && settings.haidEnabled,
+        quranNoticeEnabled: settings.haidQuranNotice,
+      );
+    }
   }
 
   Future<void> _onUpdateSettings(

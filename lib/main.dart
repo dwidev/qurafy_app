@@ -4,6 +4,7 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:overlay_support/overlay_support.dart';
 
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -15,7 +16,8 @@ import 'package:qurafy_app/core/constants/app_identity.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 
-import 'features/haid/domain/haid_preview_store.dart';
+import 'package:qurafy_app/features/haid/presentation/bloc/haid_cubit.dart';
+import 'package:qurafy_app/features/haid/presentation/bloc/haid_state.dart';
 
 import 'package:qurafy_app/core/errors/crashlytics_reporter.dart';
 import 'package:qurafy_app/core/localization/app_language.dart';
@@ -145,7 +147,6 @@ Future<void> main() async {
     ],
   );
 
-  await HaidPreviewStore.instance.init();
   runApp(const MyApp());
 }
 
@@ -192,12 +193,19 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   late final AppLifecycleListener _lifecycleListener;
   late final TimezoneChangeHandler _timezoneChangeHandler;
-  late bool _lastHaidActive = HaidPreviewStore.instance.isActive;
+  late final StreamSubscription<HaidState> _haidSubscription;
+  late bool _lastHaidActive;
 
   @override
   void initState() {
     super.initState();
-    HaidPreviewStore.instance.addListener(_onHaidChanged);
+    final haidCubit = getIt<HaidCubit>();
+    _lastHaidActive = haidCubit.state.isActive;
+    _haidSubscription = haidCubit.stream.listen((state) {
+      if (state.isActive == _lastHaidActive) return;
+      _lastHaidActive = state.isActive;
+      unawaited(_onHaidChanged());
+    });
     _timezoneChangeHandler = TimezoneChangeHandler(
       readPlatformZone: () async =>
           (await FlutterTimezone.getLocalTimezone()).identifier,
@@ -209,7 +217,7 @@ class _MyAppState extends State<MyApp> {
 
   @override
   void dispose() {
-    HaidPreviewStore.instance.removeListener(_onHaidChanged);
+    unawaited(_haidSubscription.cancel());
     _lifecycleListener.dispose();
     super.dispose();
   }
@@ -217,10 +225,6 @@ class _MyAppState extends State<MyApp> {
   /// Saat status haid berubah, alarm salat dan pengingat habit disusun ulang:
   /// salat dan habit puasa dilewati selama haid aktif.
   Future<void> _onHaidChanged() async {
-    final active = HaidPreviewStore.instance.isActive;
-    if (active == _lastHaidActive) return;
-    _lastHaidActive = active;
-
     final language = getIt<LocaleCubit>().state.code;
     try {
       getIt<AdhanBloc>().add(AdhanLoadRequested(language: language));
