@@ -35,7 +35,10 @@ Widget _wrap(
 }
 
 void main() {
-  setUp(HaidPreviewStore.instance.resetForTest);
+  setUp(() {
+    HaidPreviewStore.instance.resetForTest();
+    HaidPreviewStore.instance.setHaidEnabled(true);
+  });
 
   group('HaidTrackerPage', () {
     testWidgets(

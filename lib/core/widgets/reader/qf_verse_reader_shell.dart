@@ -7,6 +7,7 @@ import 'package:scroll_to_index/scroll_to_index.dart';
 
 import '../../localization/locale_cubit.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
+import '../../../features/haid/presentation/widgets/haid_quran_notice.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_event.dart';
 import '../../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../../features/auth/presentation/bloc/auth_state.dart';
@@ -257,6 +258,9 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
 
     widget.session?.addListener(_onSessionChanged);
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) maybeShowHaidQuranNotice(context);
+    });
   }
 
   @override

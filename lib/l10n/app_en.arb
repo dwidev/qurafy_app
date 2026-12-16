@@ -6043,5 +6043,6 @@
   },
   "coreHeatmapStatusExcluded": "Excluded",
   "analyticsLegendExcluded": "Excluded",
-  "prayerJumuah": "Jumu'ah"
+  "prayerJumuah": "Jumu'ah",
+  "haidQuranNoticeBody": "You're on your period. Prayer and khatam reminders are paused; reading the Quran is still allowed."
 }
