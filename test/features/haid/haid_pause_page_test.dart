@@ -93,7 +93,8 @@ void main() {
     await tester.pumpWidget(wrap());
     await tester.pumpAndSettle();
 
-    expect(find.text('Haid dijeda'), findsWidgets);
+    expect(find.text('Khatam plan dijeda'), findsWidgets);
+    expect(find.text('Haid dijeda'), findsNothing);
     expect(find.text('Hari ke-3'), findsOneWidget);
     expect(find.text('Mulai haid'), findsOneWidget);
     expect(find.text('Perkiraan selesai'), findsOneWidget);

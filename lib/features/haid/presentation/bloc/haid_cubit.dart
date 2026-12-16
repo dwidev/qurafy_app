@@ -346,13 +346,6 @@ class HaidCubit extends Cubit<HaidState> implements HaidStatusReader {
     emit(state.copyWith(promptDismissedOn: _dateKey(DateTime.now())));
   }
 
-  /// Tandai pemberitahuan siklus aktif sudah tampil pada sesi ini.
-  void markQuranNoticeShown() {
-    final start = state.activeStart;
-    if (start == null) return;
-    emit(state.copyWith(quranNoticeShownFor: _dateKey(start)));
-  }
-
   /// Mengosongkan state memori saat logout.
   void reset() {
     _generation++;

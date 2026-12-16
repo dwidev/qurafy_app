@@ -87,7 +87,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(QfPlanSurface), findsOneWidget);
-        expect(find.text('Haid dijeda'), findsWidgets);
+        expect(find.text('Khatam plan dijeda'), findsWidgets);
+        expect(find.text('Haid dijeda'), findsNothing);
         expect(find.text('Rencana dijeda'), findsOneWidget);
         expect(find.text('Hari ke-3'), findsOneWidget);
         expect(find.text('Mulai haid'), findsOneWidget);
@@ -216,7 +217,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Haid Pause'), findsWidgets);
+      expect(find.text('Khatam plan paused'), findsWidgets);
+      expect(find.text('Haid Pause'), findsNothing);
       expect(find.text('Plan paused'), findsOneWidget);
       expect(find.text('Day 3'), findsOneWidget);
       expect(find.text('End period'), findsOneWidget);

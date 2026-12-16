@@ -10,7 +10,7 @@ enum HaidStatus { initial, loading, ready, failure }
 ///
 /// Semua angka prediksi berasal dari [summary] server. [enabled] dan
 /// [quranNoticeEnabled] berasal dari `GET/PATCH /settings`, bukan preferensi
-/// perangkat. Penanda prompt dan notice hanya hidup di memori sesi ini.
+/// perangkat. Penanda prompt hanya hidup di memori sesi ini.
 class HaidState extends Equatable {
   static const Object _unset = Object();
 
@@ -22,7 +22,6 @@ class HaidState extends Equatable {
   final bool remindersEnabled;
   final int periodLengthDays;
   final String? promptDismissedOn;
-  final String? quranNoticeShownFor;
   final String? errorMessage;
 
   const HaidState({
@@ -34,7 +33,6 @@ class HaidState extends Equatable {
     this.remindersEnabled = false,
     this.periodLengthDays = 7,
     this.promptDismissedOn,
-    this.quranNoticeShownFor,
     this.errorMessage,
   });
 
@@ -47,7 +45,6 @@ class HaidState extends Equatable {
     bool? remindersEnabled,
     int? periodLengthDays,
     Object? promptDismissedOn = _unset,
-    Object? quranNoticeShownFor = _unset,
     Object? errorMessage = _unset,
   }) {
     return HaidState(
@@ -61,9 +58,6 @@ class HaidState extends Equatable {
       promptDismissedOn: identical(promptDismissedOn, _unset)
           ? this.promptDismissedOn
           : promptDismissedOn as String?,
-      quranNoticeShownFor: identical(quranNoticeShownFor, _unset)
-          ? this.quranNoticeShownFor
-          : quranNoticeShownFor as String?,
       errorMessage: identical(errorMessage, _unset)
           ? this.errorMessage
           : errorMessage as String?,
@@ -173,14 +167,10 @@ class HaidState extends Equatable {
     return promptDismissedOn != _dateKey(today);
   }
 
-  bool get shouldShowQuranNotice {
-    final start = activeStart;
-    return enabled &&
-        quranNoticeEnabled &&
-        isActive &&
-        start != null &&
-        quranNoticeShownFor != _dateKey(start);
-  }
+  /// Benar selama tracker aktif, preferensi notice menyala, dan ada periode
+  /// haid yang sedang berlangsung sehingga toast tampil tiap membuka reader.
+  bool get shouldShowQuranNotice =>
+      enabled && quranNoticeEnabled && isActive && activeStart != null;
 
   int _calendarDayDiff(DateTime from, DateTime to) {
     final a = DateTime(from.year, from.month, from.day);
@@ -203,7 +193,6 @@ class HaidState extends Equatable {
     remindersEnabled,
     periodLengthDays,
     promptDismissedOn,
-    quranNoticeShownFor,
     errorMessage,
   ];
 }
