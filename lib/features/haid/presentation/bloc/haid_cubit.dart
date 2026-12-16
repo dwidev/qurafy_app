@@ -314,6 +314,20 @@ class HaidCubit extends Cubit<HaidState> implements HaidStatusReader {
     final nextLength = periodLengthDays == null
         ? state.periodLengthDays
         : periodLengthDays.clamp(3, 10);
+    if (!enabled) {
+      // Non-perempuan / tracker nonaktif: buang seluruh riwayat haid dari
+      // state agar tidak terbawa setelah ganti akun atau mematikan tracker.
+      _generation++;
+      if (!isClosed) {
+        emit(
+          HaidState(
+            quranNoticeEnabled: quranNoticeEnabled,
+            periodLengthDays: nextLength,
+          ),
+        );
+      }
+      return;
+    }
     if (state.enabled == enabled &&
         state.quranNoticeEnabled == quranNoticeEnabled &&
         state.periodLengthDays == nextLength) {
