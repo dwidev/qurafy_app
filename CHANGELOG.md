@@ -5,6 +5,13 @@ Versi mengikuti `version:` di `pubspec.yaml` (`X.Y.Z+N`), dan tag git selalu `v<
 
 ## [Unreleased]
 
+## [1.0.0+11] - belum dirilis
+
+Onboarding profil (target bacaan harian, gender, efek Jumat), tracker haid
+dengan data di server (prompt hari haid, edit/hapus siklus, pengingat salat
+dan puasa berhenti saat haid, rencana khatam terjeda/target bergeser), serta
+kartu jadwal Terlewat menampilkan rentang sesi terakhir.
+
 ## [1.0.0+6] - belum dirilis
 
 Build uji IAP (paket prod, backend UAT) dengan perbaikan login Google: `serverClientId`
