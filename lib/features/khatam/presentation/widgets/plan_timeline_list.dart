@@ -219,8 +219,6 @@ class PlanTimelineList extends StatelessWidget {
 
     final isUpcoming =
         !isCompleted && !isMissed && !isToday && !isPaused && !isExcluded;
-    final hasPartialProgress =
-        isMissed && schedule.formattedLastReadPosition != null;
 
     // Warna aksen status (titik + emblem).
     final statusColor = isCompleted
