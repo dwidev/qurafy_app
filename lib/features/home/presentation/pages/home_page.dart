@@ -30,7 +30,6 @@ import '../../../reminders/presentation/widgets/reminder_push_listener.dart';
 import '../../../notification/presentation/widgets/notification_push_listener.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_event.dart';
-import '../../../settings/presentation/bloc/settings_state.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../subscription/presentation/cubit/entitlement_state.dart';
 import '../../../subscription/presentation/widgets/entitlement_listener.dart';
