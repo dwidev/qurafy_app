@@ -1,15 +1,13 @@
-import 'dart:async';
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../haid/presentation/bloc/haid_cubit.dart';
-import '../../../onboarding/domain/onboarding_profile_store.dart';
 import '../../domain/entities/user_settings.dart';
 import '../../domain/usecases/get_settings_use_case.dart';
 import '../../domain/usecases/update_settings_use_case.dart';
+import '../cubit/user_profile_cubit.dart';
 import 'settings_event.dart';
 import 'settings_state.dart';
 
@@ -47,18 +45,11 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     });
   }
 
-  /// Menyebarkan gender dan preferensi haid ke pembaca lokal agar penjadwal
-  /// salat dan pengingat habit tidak perlu bergantung pada state bloc.
+  /// Menyebarkan gender dan preferensi haid ke cubit lintas fitur agar
+  /// penjadwal salat dan pengingat habit tidak perlu bergantung pada state bloc.
   void _applyLocal(UserSettings settings) {
-    final minutes = settings.dailyTargetMinutes;
-    if (minutes != null || settings.gender != null) {
-      unawaited(
-        OnboardingProfileStore.updateLocal(
-          gender: settings.gender,
-          dailyTargetMinutes:
-              minutes ?? OnboardingProfileStore.dailyTargetMinutes,
-        ),
-      );
+    if (getIt.isRegistered<UserProfileCubit>()) {
+      getIt<UserProfileCubit>().applyFromSettings(settings);
     }
     if (getIt.isRegistered<HaidCubit>()) {
       getIt<HaidCubit>().applySettings(

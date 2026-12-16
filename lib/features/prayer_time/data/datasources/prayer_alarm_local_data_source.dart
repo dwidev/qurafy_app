@@ -9,9 +9,9 @@ import 'package:timezone/timezone.dart' as tz;
 import '../../../../core/localization/localized_copy.dart';
 import '../../../../core/services/base_notification_presenter.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../settings/domain/repositories/user_profile_reader.dart';
 import '../../domain/entities/adhan_settings.dart';
 import '../../domain/entities/prayer_alarm.dart';
-import '../../../onboarding/domain/onboarding_profile_store.dart';
 import '../../domain/entities/prayer_schedule.dart'
     show PrayerSchedule, PrayerType;
 import '../../domain/repositories/prayer_alarm_scheduler.dart';
@@ -25,6 +25,10 @@ import '../../domain/repositories/prayer_alarm_scheduler.dart';
 /// alarm dijadwalkan ulang sebagai notifikasi senyap alih-alih hilang.
 @LazySingleton(as: PrayerAlarmScheduler)
 class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
+  final UserProfileReader _profileReader;
+
+  PrayerAlarmLocalDataSource(this._profileReader);
+
   static const String adhanChannelId = 'qurafy_prayer_adhan';
   static const String vibrateChannelId = 'qurafy_prayer_vibrate';
   static const String silentChannelId = 'qurafy_prayer_silent';
@@ -314,7 +318,7 @@ class PrayerAlarmLocalDataSource implements PrayerAlarmScheduler {
     PrayerType type,
     DateTime date,
   ) {
-    if (PrayerSchedule.isJumuah(type, date, OnboardingProfileStore.gender)) {
+    if (PrayerSchedule.isJumuah(type, date, _profileReader.gender)) {
       return l10n.prayerJumuah;
     }
     return switch (type) {

@@ -1,4 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
@@ -9,9 +10,38 @@ import 'package:qurafy_app/features/prayer_time/domain/usecases/get_prayer_sched
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_event.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_state.dart';
+import 'package:qurafy_app/features/settings/domain/repositories/user_profile_reader.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 class MockGetPrayerScheduleUseCase extends Mock
     implements GetPrayerScheduleUseCase {}
+
+class _FakeUserProfileReader implements UserProfileReader {
+  @override
+  final String? gender;
+
+  @override
+  int get dailyTargetMinutes => 20;
+
+  const _FakeUserProfileReader(this.gender);
+}
+
+PrayerSchedule _fridaySchedule() {
+  final date = DateTime(2026, 9, 11);
+  return PrayerSchedule(
+    locationName: 'Jakarta, ID',
+    subuh: DateTime(date.year, date.month, date.day, 4, 35),
+    terbit: DateTime(date.year, date.month, date.day, 5, 50),
+    dzuhur: DateTime(date.year, date.month, date.day, 11, 55),
+    ashar: DateTime(date.year, date.month, date.day, 15, 10),
+    maghrib: DateTime(date.year, date.month, date.day, 17, 55),
+    isya: DateTime(date.year, date.month, date.day, 19, 5),
+    nextPrayer: PrayerType.dzuhur,
+    nextPrayerName: 'Dzuhur',
+    nextPrayerTime: DateTime(date.year, date.month, date.day, 11, 55),
+    timeRemainingToNext: const Duration(hours: 1, minutes: 55),
+  );
+}
 
 void main() {
   late MockGetPrayerScheduleUseCase mockUseCase;
@@ -45,6 +75,41 @@ void main() {
     test('initial state is PrayerTimeInitial', () {
       expect(bloc.state, const PrayerTimeInitial());
     });
+
+    test('gender male pada hari Jumat menampilkan Jumuah', () async {
+      final l10n = await AppLocalizations.delegate.load(const Locale('id'));
+      final schedule = _fridaySchedule();
+      final maleState = PrayerTimeLoaded(
+        schedule: schedule,
+        lastUpdated: schedule.dzuhur.subtract(const Duration(hours: 1)),
+        gender: 'male',
+      );
+      final femaleState = PrayerTimeLoaded(
+        schedule: schedule,
+        lastUpdated: schedule.dzuhur.subtract(const Duration(hours: 1)),
+        gender: 'female',
+      );
+
+      expect(maleState.localizedPreviewInfo(l10n), contains('Jumat'));
+      expect(femaleState.localizedPreviewInfo(l10n), contains('Dzuhur'));
+    });
+
+    blocTest<PrayerTimeBloc, PrayerTimeState>(
+      'meneruskan gender dari UserProfileReader ke state',
+      build: () {
+        when(() => mockUseCase(const NoParams()))
+            .thenAnswer((_) async => Right(_fridaySchedule()));
+        return PrayerTimeBloc(
+          mockUseCase,
+          const _FakeUserProfileReader('male'),
+        );
+      },
+      act: (bloc) => bloc.add(const LoadPrayerTimeEvent()),
+      expect: () => [
+        const PrayerTimeLoading(),
+        isA<PrayerTimeLoaded>().having((s) => s.gender, 'gender', 'male'),
+      ],
+    );
 
     blocTest<PrayerTimeBloc, PrayerTimeState>(
       'emits [PrayerTimeLoading, PrayerTimeLoaded] on successful LoadPrayerTimeEvent',

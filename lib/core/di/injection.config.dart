@@ -347,16 +347,26 @@ import '../../features/notification/presentation/bloc/notification_preferences_b
     as _i1050;
 import '../../features/notification/presentation/bloc/notification_push_bloc.dart'
     as _i414;
+import '../../features/onboarding/data/datasources/onboarding_profile_local_data_source.dart'
+    as _i67;
 import '../../features/onboarding/data/datasources/user_timezone_remote_data_source.dart'
     as _i689;
 import '../../features/onboarding/data/repositories/onboarding_permission_repository_impl.dart'
     as _i1064;
+import '../../features/onboarding/data/repositories/onboarding_profile_repository_impl.dart'
+    as _i232;
 import '../../features/onboarding/data/repositories/user_timezone_repository_impl.dart'
     as _i1046;
 import '../../features/onboarding/domain/repositories/onboarding_permission_repository.dart'
     as _i665;
+import '../../features/onboarding/domain/repositories/onboarding_profile_repository.dart'
+    as _i828;
 import '../../features/onboarding/domain/repositories/user_timezone_repository.dart'
     as _i377;
+import '../../features/onboarding/domain/usecases/is_onboarding_profile_done_use_case.dart'
+    as _i545;
+import '../../features/onboarding/domain/usecases/mark_onboarding_profile_done_use_case.dart'
+    as _i754;
 import '../../features/onboarding/domain/usecases/resolve_device_timezone_use_case.dart'
     as _i791;
 import '../../features/onboarding/domain/usecases/sync_device_timezone_use_case.dart'
@@ -367,6 +377,8 @@ import '../../features/onboarding/presentation/cubit/onboarding_intro_cubit.dart
     as _i979;
 import '../../features/onboarding/presentation/cubit/onboarding_permission_cubit.dart'
     as _i563;
+import '../../features/onboarding/presentation/cubit/onboarding_profile_cubit.dart'
+    as _i320;
 import '../../features/prayer_time/data/datasources/adhan_settings_local_data_source.dart'
     as _i969;
 import '../../features/prayer_time/data/datasources/prayer_alarm_local_data_source.dart'
@@ -523,6 +535,8 @@ import '../../features/settings/data/repositories/settings_repository_impl.dart'
     as _i955;
 import '../../features/settings/domain/repositories/settings_repository.dart'
     as _i674;
+import '../../features/settings/domain/repositories/user_profile_reader.dart'
+    as _i855;
 import '../../features/settings/domain/usecases/get_settings_use_case.dart'
     as _i1064;
 import '../../features/settings/domain/usecases/update_settings_use_case.dart'
@@ -530,6 +544,9 @@ import '../../features/settings/domain/usecases/update_settings_use_case.dart'
 import '../../features/settings/presentation/bloc/reciters/reciters_cubit.dart'
     as _i672;
 import '../../features/settings/presentation/bloc/settings_bloc.dart' as _i585;
+import '../../features/settings/presentation/cubit/user_profile_cubit.dart'
+    as _i588;
+import '../../features/settings/settings_module.dart' as _i407;
 import '../../features/share_card/presentation/bloc/share_card_session_cubit.dart'
     as _i540;
 import '../../features/share_card/presentation/bloc/share_card_tool_settings_cubit.dart'
@@ -640,6 +657,7 @@ extension GetItInjectableX on _i174.GetIt {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final registerModule = _$RegisterModule();
     final haidModule = _$HaidModule();
+    final settingsModule = _$SettingsModule();
     await gh.factoryAsync<_i460.SharedPreferences>(
       () => registerModule.sharedPreferences,
       preResolve: true,
@@ -761,9 +779,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i997.QiblaLocalDataSource>(
       () => _i997.QiblaLocalDataSourceImpl(gh<_i669.LocationService>()),
     );
-    gh.lazySingleton<_i765.PrayerAlarmScheduler>(
-      () => _i92.PrayerAlarmLocalDataSource(),
-    );
     gh.lazySingleton<_i491.QiblaCompassDataSource>(
       () => const _i491.QiblaCompassDataSourceImpl(),
     );
@@ -817,6 +832,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i910.MediaSettingsRepository>(
       () => _i48.MediaSettingsRepositoryImpl(gh<_i670.QurafyPreferenceStore>()),
+    );
+    gh.lazySingleton<_i67.OnboardingProfileLocalDataSource>(
+      () => _i67.OnboardingProfileLocalDataSourceImpl(
+        gh<_i670.QurafyPreferenceStore>(),
+      ),
     );
     gh.lazySingleton<_i692.FirebaseAuthRemoteDataSource>(
       () => _i692.FirebaseAuthRemoteDataSourceImpl(
@@ -1007,9 +1027,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i689.UserTimezoneRemoteDataSource>(
       () => _i689.UserTimezoneRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
-    gh.factory<_i806.PrayerTimeBloc>(
-      () => _i806.PrayerTimeBloc(gh<_i175.GetPrayerScheduleUseCase>()),
-    );
     gh.lazySingleton<_i504.MilestoneRepository>(
       () =>
           _i131.MilestoneRepositoryImpl(gh<_i247.MilestoneRemoteDataSource>()),
@@ -1154,6 +1171,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i972.PlaybackHistoryCubit>(
       () => _i972.PlaybackHistoryCubit(gh<_i902.PlaybackHistoryRepository>()),
     );
+    gh.lazySingleton<_i828.OnboardingProfileRepository>(
+      () => _i232.OnboardingProfileRepositoryImpl(
+        gh<_i67.OnboardingProfileLocalDataSource>(),
+      ),
+    );
     gh.lazySingleton<_i622.HaidRepository>(
       () => _i391.HaidRepositoryImpl(gh<_i801.HaidRemoteDataSource>()),
     );
@@ -1172,6 +1194,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i701.ReleaseFocusLockUseCase>(),
         gh<_i360.ReconcileFocusLockUseCase>(),
         gh<_i261.OpenFocusLockPermissionSettingsUseCase>(),
+      ),
+    );
+    gh.factory<_i806.PrayerTimeBloc>(
+      () => _i806.PrayerTimeBloc(
+        gh<_i175.GetPrayerScheduleUseCase>(),
+        gh<_i855.UserProfileReader>(),
       ),
     );
     gh.factory<_i998.DecryptReflectionUseCase>(
@@ -1290,6 +1318,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i932.UpdateSettingsUseCase>(
       () => _i932.UpdateSettingsUseCase(gh<_i674.SettingsRepository>()),
+    );
+    gh.lazySingleton<_i588.UserProfileCubit>(
+      () => _i588.UserProfileCubit(
+        gh<_i1064.GetSettingsUseCase>(),
+        gh<_i932.UpdateSettingsUseCase>(),
+      ),
     );
     gh.factory<_i585.SettingsBloc>(
       () => _i585.SettingsBloc(
@@ -1466,6 +1500,16 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i206.GetScheduleShareSummaryUseCase(
         gh<_i652.KhatamRepository>(),
         gh<_i989.KhatamGroupRepository>(),
+      ),
+    );
+    gh.factory<_i545.IsOnboardingProfileDoneUseCase>(
+      () => _i545.IsOnboardingProfileDoneUseCase(
+        gh<_i828.OnboardingProfileRepository>(),
+      ),
+    );
+    gh.factory<_i754.MarkOnboardingProfileDoneUseCase>(
+      () => _i754.MarkOnboardingProfileDoneUseCase(
+        gh<_i828.OnboardingProfileRepository>(),
       ),
     );
     gh.factory<_i628.InspirationDetailCubit>(
@@ -1707,13 +1751,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i206.GetScheduleShareSummaryUseCase>(),
       ),
     );
-    gh.factory<_i917.SyncPrayerAlarmsUseCase>(
-      () => _i917.SyncPrayerAlarmsUseCase(
-        gh<_i568.PrayerTimeRepository>(),
-        gh<_i765.PrayerAlarmScheduler>(),
-        gh<_i752.HaidStatusReader>(),
-      ),
-    );
     gh.factoryParam<
       _i70.GroupMemberAnalyticsBloc,
       _i70.GroupMemberAnalyticsParams,
@@ -1738,6 +1775,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i678.GetGroupAnalyticsUseCase>(),
         gh<_i33.WatchGroupSessionCreatedUseCase>(),
       ),
+    );
+    gh.lazySingleton<_i855.UserProfileReader>(
+      () => settingsModule.userProfileReader(gh<_i588.UserProfileCubit>()),
     );
     gh.factory<_i489.CheckAuthStatusUseCase>(
       () => _i489.CheckAuthStatusUseCase(gh<_i787.AuthRepository>()),
@@ -1770,17 +1810,6 @@ extension GetItInjectableX on _i174.GetIt {
       (param1, _) =>
           _i415.GroupSettingsBloc(param1, gh<_i860.UpdateGroupUseCase>()),
     );
-    gh.factory<_i260.AdhanBloc>(
-      () => _i260.AdhanBloc(
-        gh<_i272.GetAdhanSettingsUseCase>(),
-        gh<_i315.SaveAdhanSettingsUseCase>(),
-        gh<_i917.SyncPrayerAlarmsUseCase>(),
-        gh<_i943.GetPrayerWeekScheduleUseCase>(),
-        gh<_i765.PrayerAlarmScheduler>(),
-        gh<_i289.AdhanAudioService>(),
-        gh<_i290.ChapterAudioHandler>(),
-      ),
-    );
     gh.factory<_i201.ReminderSettingsBloc>(
       () => _i201.ReminderSettingsBloc(
         gh<_i19.GetRemindersUseCase>(),
@@ -1801,6 +1830,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i796.GetMyInvitationsUseCase>(),
         gh<_i796.AcceptGroupInvitationUseCase>(),
         gh<_i796.RejectGroupInvitationUseCase>(),
+      ),
+    );
+    gh.lazySingleton<_i320.OnboardingProfileCubit>(
+      () => _i320.OnboardingProfileCubit(
+        gh<_i545.IsOnboardingProfileDoneUseCase>(),
+        gh<_i754.MarkOnboardingProfileDoneUseCase>(),
+        gh<_i588.UserProfileCubit>(),
       ),
     );
     gh.factory<_i17.MushafPageCubit>(
@@ -1946,11 +1982,21 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i513.SetHabitEntryUseCase>(),
       ),
     );
+    gh.lazySingleton<_i765.PrayerAlarmScheduler>(
+      () => _i92.PrayerAlarmLocalDataSource(gh<_i855.UserProfileReader>()),
+    );
     gh.factory<_i476.CompleteScheduleUseCase>(
       () => _i476.CompleteScheduleUseCase(
         gh<_i652.KhatamRepository>(),
         gh<_i590.ReflectionCipherService>(),
         gh<_i75.GetCurrentUserUseCase>(),
+      ),
+    );
+    gh.factory<_i917.SyncPrayerAlarmsUseCase>(
+      () => _i917.SyncPrayerAlarmsUseCase(
+        gh<_i568.PrayerTimeRepository>(),
+        gh<_i765.PrayerAlarmScheduler>(),
+        gh<_i752.HaidStatusReader>(),
       ),
     );
     gh.factory<_i78.TodayScheduleBloc>(
@@ -1960,6 +2006,17 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i448.CreateReadingSessionUseCase>(),
       ),
     );
+    gh.factory<_i260.AdhanBloc>(
+      () => _i260.AdhanBloc(
+        gh<_i272.GetAdhanSettingsUseCase>(),
+        gh<_i315.SaveAdhanSettingsUseCase>(),
+        gh<_i917.SyncPrayerAlarmsUseCase>(),
+        gh<_i943.GetPrayerWeekScheduleUseCase>(),
+        gh<_i765.PrayerAlarmScheduler>(),
+        gh<_i289.AdhanAudioService>(),
+        gh<_i290.ChapterAudioHandler>(),
+      ),
+    );
     return this;
   }
 }
@@ -1967,3 +2024,5 @@ extension GetItInjectableX on _i174.GetIt {
 class _$RegisterModule extends _i291.RegisterModule {}
 
 class _$HaidModule extends _i725.HaidModule {}
+
+class _$SettingsModule extends _i407.SettingsModule {}
