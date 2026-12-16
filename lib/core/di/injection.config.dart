@@ -379,6 +379,8 @@ import '../../features/onboarding/presentation/cubit/onboarding_intro_cubit.dart
     as _i979;
 import '../../features/onboarding/presentation/cubit/onboarding_permission_cubit.dart'
     as _i563;
+import '../../features/onboarding/presentation/cubit/onboarding_profile_cubit.dart'
+    as _i320;
 import '../../features/prayer_time/data/datasources/adhan_settings_local_data_source.dart'
     as _i969;
 import '../../features/prayer_time/data/datasources/prayer_alarm_local_data_source.dart'
@@ -1835,6 +1837,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i796.GetMyInvitationsUseCase>(),
         gh<_i796.AcceptGroupInvitationUseCase>(),
         gh<_i796.RejectGroupInvitationUseCase>(),
+      ),
+    );
+    gh.lazySingleton<_i320.OnboardingProfileCubit>(
+      () => _i320.OnboardingProfileCubit(
+        gh<_i545.IsOnboardingProfileDoneUseCase>(),
+        gh<_i754.MarkOnboardingProfileDoneUseCase>(),
+        gh<_i588.UserProfileCubit>(),
       ),
     );
     gh.factory<_i17.MushafPageCubit>(

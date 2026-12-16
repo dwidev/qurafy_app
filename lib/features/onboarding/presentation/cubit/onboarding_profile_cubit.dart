@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
 
 import '../../../../core/usecase/usecase.dart';
 import '../../../settings/presentation/cubit/user_profile_cubit.dart';
@@ -11,6 +12,7 @@ import 'onboarding_profile_state.dart';
 /// Status selesai dibaca dan ditulis lewat usecase (data layer lokal), sedang
 /// gender dan target disimpan lewat [UserProfileCubit] yang memakai usecase
 /// settings.
+@lazySingleton
 class OnboardingProfileCubit extends Cubit<OnboardingProfileState> {
   final IsOnboardingProfileDoneUseCase _isDone;
   final MarkOnboardingProfileDoneUseCase _markDone;
