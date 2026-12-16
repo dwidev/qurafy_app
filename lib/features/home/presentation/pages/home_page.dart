@@ -30,8 +30,8 @@ import '../../../prayer_time/presentation/bloc/prayer_time_state.dart';
 import '../../../reminders/presentation/widgets/reminder_push_listener.dart';
 import '../../../notification/presentation/widgets/notification_push_listener.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
-import '../../../settings/presentation/bloc/settings_event.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
+import '../../../settings/presentation/bloc/settings_event.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../subscription/presentation/cubit/entitlement_state.dart';
 import '../../../subscription/presentation/widgets/entitlement_listener.dart';
@@ -169,22 +169,47 @@ class _HomePageViewState extends State<_HomePageView>
       prayerBloc.add(const LoadPrayerTimeEvent());
     }
 
+    // Selalu muat ulang settings saat HomePage mount: setelah logout state
+    // SettingsBloc berisi preferensi tamu (SettingsLoaded), sehingga cek
+    // "state is! SettingsLoaded" membuat login berikutnya tidak pernah memuat
+    // settings user (gender/haidEnabled) dan banner haid hilang.
     final settingsBloc = context.read<SettingsBloc>();
-    if (settingsBloc.state is! SettingsLoaded) {
-      settingsBloc.add(const LoadSettingsEvent());
+    settingsBloc.add(const LoadSettingsEvent());
+
+    unawaited(_loadHaidAndPrompt(settingsBloc));
+  }
+
+  bool _haidPromptShowing = false;
+
+  /// Memuat data haid setelah settings user (bukan preferensi tamu) selesai
+  /// dimuat, dan hanya untuk gender perempuan + haidEnabled. User lain tidak
+  /// memanggil API haid sama sekali.
+  Future<void> _loadHaidAndPrompt(SettingsBloc settingsBloc) async {
+    final SettingsState loadedState;
+    try {
+      loadedState = await settingsBloc.stream
+          .firstWhere(
+            (state) =>
+                state is SettingsLoaded && state.settings.userId.isNotEmpty,
+          )
+          .timeout(const Duration(seconds: 10));
+    } catch (_) {
+      return;
     }
+    if (loadedState is! SettingsLoaded) return;
+    final settings = loadedState.settings;
+    if (settings.gender != 'female' || !settings.haidEnabled) return;
+    if (!mounted) return;
 
     final haidCubit = context.read<HaidCubit>();
-    if (haidCubit.state.enabled &&
-        haidCubit.state.status == HaidStatus.initial) {
-      unawaited(haidCubit.load());
+    if (haidCubit.state.status == HaidStatus.initial) {
+      await haidCubit.load();
     }
+    if (!mounted) return;
     if (haidCubit.state.isPromptDue) {
       unawaited(_maybeShowHaidPrompt(haidCubit.state));
     }
   }
-
-  bool _haidPromptShowing = false;
 
   /// Menampilkan prompt siklus sekali saat perkiraan hari ini tiba.
   Future<void> _maybeShowHaidPrompt(HaidState state) async {
