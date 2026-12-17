@@ -407,15 +407,20 @@ class _GreenPreferenceSwitchRow extends StatelessWidget {
             value: value,
             onChanged: onChanged,
             thumbColor: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.disabled)) return colors.muted;
               if (states.contains(WidgetState.selected)) return colors.onAccent;
               return colors.muted;
             }),
             trackColor: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.disabled)) {
+                return colors.edgeSoft;
+              }
               if (states.contains(WidgetState.selected)) return colors.accent;
               return colors.edgeSoft;
             }),
             trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-              if (states.contains(WidgetState.selected)) {
+              if (states.contains(WidgetState.selected) &&
+                  !states.contains(WidgetState.disabled)) {
                 return Colors.transparent;
               }
               return colors.edge;
