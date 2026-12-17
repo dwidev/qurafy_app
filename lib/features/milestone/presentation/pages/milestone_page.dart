@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/errors/error_category.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
@@ -26,16 +25,26 @@ import '../widgets/milestone_trophy_tile.dart';
 /// gelap: hierarki dibawa ukuran lencana, tipografi, dan ruang.
 ///
 /// Angka berasal dari `GET /api/v1/milestones` (§13.2), bukan konstanta lokal.
-class MilestonePage extends StatelessWidget {
+class MilestonePage extends StatefulWidget {
   const MilestonePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => getIt<MilestoneCubit>()..load(),
-      child: const _MilestonePageView(),
-    );
+  State<MilestonePage> createState() => _MilestonePageState();
+}
+
+class _MilestonePageState extends State<MilestonePage> {
+  bool _loaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loaded) return;
+    _loaded = true;
+    context.read<MilestoneCubit>().load();
   }
+
+  @override
+  Widget build(BuildContext context) => const _MilestonePageView();
 }
 
 class _MilestonePageView extends StatelessWidget {

@@ -20,6 +20,7 @@ import 'package:qurafy_app/core/di/injection.dart';
 
 import 'package:qurafy_app/features/haid/presentation/bloc/haid_cubit.dart';
 import 'package:qurafy_app/features/haid/presentation/bloc/haid_state.dart';
+import 'package:qurafy_app/features/milestone/presentation/cubit/milestone_cubit.dart';
 
 import 'package:qurafy_app/core/errors/crashlytics_reporter.dart';
 import 'package:qurafy_app/core/localization/app_language.dart';
@@ -284,6 +285,7 @@ class _MyAppState extends State<MyApp> {
         BlocProvider(create: (_) => getIt<UserProfileCubit>()),
         BlocProvider(create: (_) => getIt<OnboardingProfileCubit>()),
         BlocProvider.value(value: getIt<HaidCubit>()),
+        BlocProvider(create: (_) => getIt<MilestoneCubit>()),
       ],
       child: BlocListener<HaidCubit, HaidState>(
         listenWhen: (previous, current) =>
@@ -302,6 +304,7 @@ class _MyAppState extends State<MyApp> {
             if (state is Unauthenticated) {
               context.read<HaidCubit>().reset();
               context.read<UserProfileCubit>().reset();
+              context.read<MilestoneCubit>().reset();
               context.read<SettingsBloc>().add(const UseGuestSettingsEvent());
               getIt<HabitReminderScheduler>().cancelAll();
             } else if (state is Authenticated) {
@@ -309,6 +312,7 @@ class _MyAppState extends State<MyApp> {
               // haid/profil lama dibuang sebelum settings akun baru dimuat.
               context.read<HaidCubit>().reset();
               context.read<UserProfileCubit>().reset();
+              context.read<MilestoneCubit>().reset();
               context.read<SettingsBloc>().add(const LoadSettingsEvent());
             }
           },

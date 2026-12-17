@@ -20,17 +20,20 @@ class MockGetMilestonesUseCase extends Mock implements GetMilestonesUseCase {}
 void main() {
   late MockGetMilestonesUseCase useCase;
   late EntitlementCubit entitlementCubit;
+  late MilestoneCubit milestoneCubit;
 
   setUp(() {
     useCase = MockGetMilestonesUseCase();
     when(() => useCase(const NoParams()))
         .thenAnswer((_) async => const Right(MilestoneProgress()));
 
-    getIt.registerFactory<MilestoneCubit>(() => MilestoneCubit(useCase));
+    milestoneCubit = MilestoneCubit(useCase);
+    getIt.registerFactory<MilestoneCubit>(() => milestoneCubit);
     entitlementCubit = buildEntitlementCubit(FakeEntitlementRepository());
   });
 
   tearDown(() async {
+    await milestoneCubit.close();
     await entitlementCubit.close();
     if (getIt.isRegistered<MilestoneCubit>()) {
       getIt.unregister<MilestoneCubit>();
@@ -43,6 +46,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
+          BlocProvider<MilestoneCubit>.value(value: milestoneCubit),
           BlocProvider<EntitlementCubit>.value(value: entitlementCubit),
         ],
         child: MaterialApp(
