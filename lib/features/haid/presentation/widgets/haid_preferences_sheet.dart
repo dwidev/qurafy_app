@@ -44,10 +44,6 @@ class HaidPreferencesEntryCard extends StatelessWidget {
 
   String _summaryText(BuildContext context) {
     final l10n = context.l10n;
-    if (state.remindersEnabled && state.quranNoticeEnabled) {
-      return l10n.haidPreferencesAllOn;
-    }
-    if (state.remindersEnabled) return l10n.haidPreferencesReminderOnly;
     if (state.quranNoticeEnabled) return l10n.haidPreferencesQuranOnly;
     return l10n.haidPreferencesAllOff;
   }
@@ -333,14 +329,6 @@ class _HaidPreferencesSheetState extends State<HaidPreferencesSheet> {
                     subtitle: l10n.haidQuranNoticeSubtitle,
                     value: quranNoticeEnabled,
                     onChanged: _persistQuranNotice,
-                  ),
-                  Divider(height: 1.0, color: colors.edgeSoft),
-                  _GreenPreferenceSwitchRow(
-                    switchKey: const ValueKey('haid_pref_reminders_switch'),
-                    title: l10n.haidReminderTitle,
-                    subtitle: l10n.haidReminderSubtitle,
-                    value: state.remindersEnabled,
-                    onChanged: _cubit.setRemindersEnabled,
                   ),
                 ],
               ),

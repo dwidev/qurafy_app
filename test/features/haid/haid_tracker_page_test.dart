@@ -275,7 +275,6 @@ void main() {
         await tester.pumpWidget(_wrap(HaidTrackerPage(cubit: cubit)));
         await tester.pumpAndSettle();
 
-        expect(cubit.state.remindersEnabled, isFalse);
         expect(cubit.state.quranNoticeEnabled, isTrue);
 
         await tester.scrollUntilVisible(
@@ -300,17 +299,16 @@ void main() {
           QurafyColors.light.onAccent,
         );
 
-        await tester.tap(
+        expect(
           find.byKey(const ValueKey('haid_pref_reminders_switch')),
+          findsNothing,
         );
-        await tester.pumpAndSettle();
-
-        expect(cubit.state.remindersEnabled, isTrue);
+        expect(find.text('Ingatkan haid berikutnya'), findsNothing);
 
         await tester.tap(find.byTooltip('Tutup'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Pengingat siklus dan bacaan aktif'), findsOneWidget);
+        expect(find.text('Pemberitahuan bacaan aktif'), findsOneWidget);
       },
     );
 

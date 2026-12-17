@@ -19,7 +19,6 @@ class HaidState extends Equatable {
   final HaidSummary summary;
   final bool enabled;
   final bool quranNoticeEnabled;
-  final bool remindersEnabled;
   final int periodLengthDays;
   final String? promptDismissedOn;
   final String? errorMessage;
@@ -30,7 +29,6 @@ class HaidState extends Equatable {
     this.summary = HaidSummary.empty,
     this.enabled = false,
     this.quranNoticeEnabled = true,
-    this.remindersEnabled = false,
     this.periodLengthDays = 7,
     this.promptDismissedOn,
     this.errorMessage,
@@ -42,7 +40,6 @@ class HaidState extends Equatable {
     HaidSummary? summary,
     bool? enabled,
     bool? quranNoticeEnabled,
-    bool? remindersEnabled,
     int? periodLengthDays,
     Object? promptDismissedOn = _unset,
     Object? errorMessage = _unset,
@@ -53,7 +50,6 @@ class HaidState extends Equatable {
       summary: summary ?? this.summary,
       enabled: enabled ?? this.enabled,
       quranNoticeEnabled: quranNoticeEnabled ?? this.quranNoticeEnabled,
-      remindersEnabled: remindersEnabled ?? this.remindersEnabled,
       periodLengthDays: periodLengthDays ?? this.periodLengthDays,
       promptDismissedOn: identical(promptDismissedOn, _unset)
           ? this.promptDismissedOn
@@ -190,7 +186,6 @@ class HaidState extends Equatable {
     summary,
     enabled,
     quranNoticeEnabled,
-    remindersEnabled,
     periodLengthDays,
     promptDismissedOn,
     errorMessage,

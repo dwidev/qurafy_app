@@ -342,12 +342,6 @@ class HaidCubit extends Cubit<HaidState> implements HaidStatusReader {
     );
   }
 
-  /// Sakelar pengingat siklus hanya hidup di memori sesi ini.
-  void setRemindersEnabled(bool value) {
-    if (state.remindersEnabled == value) return;
-    emit(state.copyWith(remindersEnabled: value));
-  }
-
   /// Pemberitahuan bacaan mengikuti preferensi settings; perubahan dari sheet
   /// berlaku untuk sesi ini sampai settings server dimuat ulang.
   void setQuranNoticeEnabled(bool value) {
