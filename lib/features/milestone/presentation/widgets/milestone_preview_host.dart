@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/design_system/spacing.dart';
-import '../../../../core/di/injection.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../domain/entities/milestone_trophy.dart';
@@ -28,66 +27,75 @@ class MilestonePreviewHost extends StatefulWidget {
 }
 
 class _MilestonePreviewHostState extends State<MilestonePreviewHost> {
-  late final MilestoneCubit _cubit;
+  MilestoneCubit? _cubit;
   StreamSubscription<List<String>>? _codesSubscription;
   EntitlementCubit? _entitlementCubit;
-
-  @override
-  void initState() {
-    super.initState();
-    _cubit = getIt<MilestoneCubit>()..load();
-  }
+  bool _loadRequested = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Lencana yang baru terbuka dari pembelian/refresh entitlement disisipkan
-    // ke state yang sudah ada; tidak ada fetch ulang /milestones.
+    final cubit = context.read<MilestoneCubit>();
+    if (identical(_cubit, cubit)) return;
+    _cubit = cubit;
+    _loadRequested = false;
+
     final entitlementCubit = context.read<EntitlementCubit?>();
-    if (identical(_entitlementCubit, entitlementCubit)) return;
-    _codesSubscription?.cancel();
-    _entitlementCubit = entitlementCubit;
-    _codesSubscription = entitlementCubit?.newlyUnlockedCodes.listen(
-      _cubit.mergeUnlockedCodes,
-    );
+    if (!identical(_entitlementCubit, entitlementCubit)) {
+      _codesSubscription?.cancel();
+      _entitlementCubit = entitlementCubit;
+      _codesSubscription = entitlementCubit?.newlyUnlockedCodes.listen(
+        cubit.mergeUnlockedCodes,
+      );
+    }
+
+    if (!_loadRequested && cubit.state is MilestoneInitial) {
+      _loadRequested = true;
+      cubit.load();
+    }
   }
 
   @override
   void dispose() {
     _codesSubscription?.cancel();
-    _cubit.close();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<MilestoneCubit>.value(
-      value: _cubit,
-      child: BlocBuilder<MilestoneCubit, MilestoneState>(
-        builder: (context, state) {
-          if (state is MilestoneInitial || state is MilestoneLoading) {
-            return const _MilestonePreviewSkeleton();
-          }
-          if (state is! MilestoneLoaded) return const SizedBox.shrink();
+    final cubit = context.read<MilestoneCubit>();
+    return BlocConsumer<MilestoneCubit, MilestoneState>(
+      listener: (context, state) {
+        // Reset saat logout/ganti akun mengembalikan state ke Initial; muat
+        // ulang supaya angka akun baru tidak menunggu layar dibuka ulang.
+        if (state is MilestoneInitial) {
+          _loadRequested = true;
+          cubit.load();
+        }
+      },
+      builder: (context, state) {
+        if (state is MilestoneInitial || state is MilestoneLoading) {
+          return const _MilestonePreviewSkeleton();
+        }
+        if (state is! MilestoneLoaded) return const SizedBox.shrink();
 
-          final progress = state.progress;
-          final unlockedCodes = progress.unlockedSpecialCodes;
-          final unlockedTitles = {
-            for (final trophy in kSpecialTrophies)
-              if (trophy.code != null && unlockedCodes.contains(trophy.code))
-                trophy.title,
-          };
+        final progress = state.progress;
+        final unlockedCodes = progress.unlockedSpecialCodes;
+        final unlockedTitles = {
+          for (final trophy in kSpecialTrophies)
+            if (trophy.code != null && unlockedCodes.contains(trophy.code))
+              trophy.title,
+        };
 
-          return MilestonePreviewCard(
-            juzCompleted: progress.juzCompleted,
-            schedulesCompleted: progress.schedulesCompleted,
-            khatamCount: progress.khatamCount,
-            currentStreak: progress.longestStreakDays,
-            unlockedSpecialTitles: unlockedTitles,
-            onSeeAll: widget.onSeeAll,
-          );
-        },
-      ),
+        return MilestonePreviewCard(
+          juzCompleted: progress.juzCompleted,
+          schedulesCompleted: progress.schedulesCompleted,
+          khatamCount: progress.khatamCount,
+          currentStreak: progress.longestStreakDays,
+          unlockedSpecialTitles: unlockedTitles,
+          onSeeAll: widget.onSeeAll,
+        );
+      },
     );
   }
 }

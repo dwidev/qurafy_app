@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/errors/error_category.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/qf_error_view.dart';
@@ -18,16 +17,26 @@ import '../widgets/milestone_trophy_tile.dart';
 /// Rak di layar Pencapaian hanya menampilkan enam trofi di sekitar progres;
 /// halaman ini menyimpan tangga lengkapnya supaya tidak ada pencapaian yang
 /// hilang dari pandangan. Angka berasal dari `GET /api/v1/milestones` (§13.2).
-class MilestoneActivityPage extends StatelessWidget {
+class MilestoneActivityPage extends StatefulWidget {
   const MilestoneActivityPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => getIt<MilestoneCubit>()..load(),
-      child: const _MilestoneActivityPageView(),
-    );
+  State<MilestoneActivityPage> createState() => _MilestoneActivityPageState();
+}
+
+class _MilestoneActivityPageState extends State<MilestoneActivityPage> {
+  bool _loaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loaded) return;
+    _loaded = true;
+    context.read<MilestoneCubit>().load();
   }
+
+  @override
+  Widget build(BuildContext context) => const _MilestoneActivityPageView();
 }
 
 class _MilestoneActivityPageView extends StatelessWidget {
