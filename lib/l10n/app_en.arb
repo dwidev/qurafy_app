@@ -5865,8 +5865,6 @@
     }
   },
   "haidSectionSettings": "Settings",
-  "haidReminderTitle": "Remind me next cycle",
-  "haidReminderSubtitle": "Notification without the word haid",
   "haidQuranNoticeTitle": "Notice while reading the Quran",
   "haidQuranNoticeSubtitle": "Every time the Quran opens, can be turned off",
   "haidBannerTitle": "Qadarullah, your period is underway",
@@ -5892,8 +5890,6 @@
   "haidChronicleEmpty": "No cycles logged yet.",
   "haidPreferencesTitle": "Notifications & reading",
   "haidPreferencesAction": "Adjust",
-  "haidPreferencesAllOn": "Cycle reminder and reading notice on",
-  "haidPreferencesReminderOnly": "Cycle reminder on",
   "haidPreferencesQuranOnly": "Reading notice on",
   "haidPreferencesAllOff": "All notifications off",
   "haidBannerAction": "View",
