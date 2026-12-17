@@ -1,11 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
-import 'package:qurafy_app/features/haid/domain/entities/haid_pause.dart';
 import 'package:qurafy_app/features/haid/domain/entities/haid_summary.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/activate_haid_tracker_use_case.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/create_haid_period_use_case.dart';
@@ -31,13 +28,12 @@ class _MockNotificationCenter extends Mock
     implements HaidNotificationCenter {}
 
 class _SettingsRepo implements SettingsRepository {
-  _SettingsRepo(this.current, {this.gate});
+  _SettingsRepo(this.current);
 
   UserSettings current;
-  final Completer<UserSettings>? gate;
 
   @override
-  Future<UserSettings> getSettings() async => gate?.future ?? current;
+  Future<UserSettings> getSettings() async => current;
 
   @override
   Future<void> updateSettings(UserSettings settings) async {
@@ -116,76 +112,7 @@ void main() {
     ),
   );
 
-  testWidgets('sakelar tracker tetap bisa diubah saat settings belum selesai '
-      'dimuat', (tester) async {
-    tester.view.physicalSize = const Size(1000, 1600);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    final pending = Completer<UserSettings>();
-    final gateSettings = SettingsBloc(
-      GetSettingsUseCase(_SettingsRepo(const UserSettings(), gate: pending)),
-      UpdateSettingsUseCase(_SettingsRepo(const UserSettings())),
-    )..add(const LoadSettingsEvent());
-    addTearDown(() {
-      if (!pending.isCompleted) pending.complete(const UserSettings());
-    });
-
-    await tester.pumpWidget(
-      MultiBlocProvider(
-        providers: [BlocProvider<SettingsBloc>.value(value: gateSettings)],
-        child: MaterialApp(
-          locale: const Locale('id'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          theme: QurafyTheme.light,
-          home: Scaffold(body: HaidPreferencesSheet(cubit: cubit)),
-        ),
-      ),
-    );
-    await tester.pump();
-
-    final first = tester.widget<Switch>(find.byType(Switch).first);
-    expect(first.onChanged, isNotNull);
-  });
-
-  testWidgets('selesai haid dulu lalu haidEnabled=false setelah pilih target', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1000, 1600);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    final periodsBefore = haidRepo.events.where((e) => e == 'getPeriods').length;
-    await tester.pumpWidget(wrap(HaidPreferencesSheet(cubit: cubit)));
-    await tester.pumpAndSettle();
-
-    await tester.tap(
-      find.byKey(const ValueKey('haid_pref_enabled_switch')),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Atur target khatam'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('haid_finish_option_keep')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('haid_finish_confirm_button')));
-    await tester.pumpAndSettle();
-
-    expect(haidRepo.events, contains('end'));
-    expect(haidRepo.lastPlanAdjustment, HaidPlanAdjustment.keep);
-    expect(settingsRepo.current.haidEnabled, isFalse);
-    expect(cubit.state.enabled, isFalse);
-    expect(cubit.state.isActive, isFalse);
-
-    final periodsAfter = haidRepo.events.where((e) => e == 'getPeriods').length;
-    await tester.pump(const Duration(seconds: 1));
-    expect(
-      haidRepo.events.where((e) => e == 'getPeriods').length,
-      periodsAfter,
-      reason: 'tidak ada panggilan API haid setelah tracker nonaktif',
-    );
-    expect(periodsAfter, greaterThan(periodsBefore));
-  });
-
-  testWidgets('batal pilih target: tracker tetap aktif dan settings tetap', (
+  testWidgets('sakelar tracker disabled saat haid aktif; tap tidak mengakhiri haid', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1000, 1600);
@@ -194,17 +121,36 @@ void main() {
     await tester.pumpWidget(wrap(HaidPreferencesSheet(cubit: cubit)));
     await tester.pumpAndSettle();
 
-    await tester.tap(
+    final switchWidget = tester.widget<Switch>(
       find.byKey(const ValueKey('haid_pref_enabled_switch')),
     );
-    await tester.pumpAndSettle();
-    expect(find.text('Atur target khatam'), findsOneWidget);
+    expect(switchWidget.onChanged, isNull);
+    expect(cubit.state.isActive, isTrue);
 
-    await tester.tap(find.text('Batal'));
+    await tester.tap(
+      find.byKey(const ValueKey('haid_pref_enabled_switch')),
+      warnIfMissed: false,
+    );
     await tester.pumpAndSettle();
 
+    expect(find.text('Atur target khatam'), findsNothing);
     expect(haidRepo.events, isNot(contains('end')));
     expect(settingsRepo.current.haidEnabled, isTrue);
     expect(cubit.state.isActive, isTrue);
+  });
+
+  testWidgets('sakelar quran notice tetap aktif saat haid berlangsung', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(wrap(HaidPreferencesSheet(cubit: cubit)));
+    await tester.pumpAndSettle();
+
+    final quranSwitch = tester.widget<Switch>(
+      find.byKey(const ValueKey('haid_pref_quran_switch')),
+    );
+    expect(quranSwitch.onChanged, isNotNull);
   });
 }
