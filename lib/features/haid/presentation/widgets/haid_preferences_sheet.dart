@@ -6,8 +6,6 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
-import 'package:qurafy_app/features/haid/domain/entities/haid_pause.dart';
-import 'package:qurafy_app/features/khatam/presentation/widgets/haid_finish_target_dialog.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
@@ -158,25 +156,8 @@ class _HaidPreferencesSheetState extends State<HaidPreferencesSheet> {
   }
 
   Future<void> _onTrackerToggled(bool value) async {
-    if (!value && _cubit.state.isActive) {
-      final shiftDays = _cubit.state.activeDurationUntil(DateTime.now());
-      final adjustment = await HaidFinishTargetDialog.show(
-        context,
-        data: HaidFinishTargetDialogData(haidDays: shiftDays),
-      );
-      if (adjustment == null || !mounted) return;
-      final language = Localizations.localeOf(context).languageCode;
-      final ok = await _cubit.endHaid(switch (adjustment) {
-        HaidTargetAdjustment.keepOriginalTarget => HaidPlanAdjustment.keep,
-        HaidTargetAdjustment.shiftTarget => HaidPlanAdjustment.shift,
-      }, language: language);
-      if (!mounted) return;
-      if (!ok) {
-        QfSnackBar.error(context, context.l10n.haidFinishFailed);
-        return;
-      }
-      // Selesai haid sudah tersimpan; matikan tracker dan bersihkan state
-      // in-memory agar tidak ada panggilan API haid setelah nonaktif.
+    if (_cubit.state.isActive) return;
+    if (!value) {
       _cubit.reset();
     }
     _persistTrackerEnabled(value);
@@ -341,7 +322,9 @@ class _HaidPreferencesSheetState extends State<HaidPreferencesSheet> {
                     title: l10n.haidEnableTitle,
                     subtitle: l10n.haidEnableSubtitle,
                     value: trackerEnabled,
-                    onChanged: _onTrackerToggled,
+                    // Saat haid aktif, hanya tombol Selesai haid yang boleh
+                    // mengakhiri haid; sakelar ini di-disable.
+                    onChanged: state.isActive ? null : _onTrackerToggled,
                   ),
                   Divider(height: 1.0, color: colors.edgeSoft),
                   _GreenPreferenceSwitchRow(
