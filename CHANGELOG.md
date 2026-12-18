@@ -5,6 +5,16 @@ Versi mengikuti `version:` di `pubspec.yaml` (`X.Y.Z+N`), dan tag git selalu `v<
 
 ## [Unreleased]
 
+## [1.0.0+13] - belum dirilis
+
+Rilis perdana Qurafy: onboarding profil, tracker haid server (Haid Pause,
+pilihan target khatam), pencapaian reaktif + seluruh redesign badge milestone
+(Juz, Khatam emas, Activity, Istiqamah, Special, Qurafy Pro), perbaikan
+keamanan app (logout membersihkan draft/zikir/history, iOS Keychain
+this-device, WebView legal allowlist), binding IAP Apple, serta penghapusan
+izin foreground location geolocator; FocusGuardService ditunda ke rilis
+berikutnya.
+
 ## [1.0.0+12] - belum dirilis
 
 Rilis produksi pertama Qurafy.
