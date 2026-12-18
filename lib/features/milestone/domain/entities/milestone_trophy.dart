@@ -24,7 +24,7 @@ enum TrophyShape {
   /// Anyaman ketupat emas berornamen bulan-bintang: lencana Khatam Ramadan.
   ketupatKhatam,
 
-  /// Lambang perisai bermahkota emas 24K dengan dial oniks dalam khusus Anggota Pro.
+  /// Koin emas 24K ber-bezel fluted dengan cincin relief, untaian laurel, dan mahkota tengah khusus Anggota Pro.
   sovereign,
 
   /// Medali emas bermahkota khusus tangga Khatam ke-1 hingga ke-10.
@@ -32,6 +32,18 @@ enum TrophyShape {
 
   /// Lencana khas keluarga Juz (mushaf dan rub-el-hizb) bertingkat level 1–7.
   juz,
+
+  /// Medali bingkai perunggu-emas generasi awal yang memuat logo Qurafy di tengah.
+  pioneerMedallion,
+
+  /// Lencana cakrawala fajar dengan matahari terbit, bulan sabit tipis, dan awan hangat.
+  dawnHorizon,
+
+  /// Lencana lentera malam membulat dengan cahaya hangat, bulan sabit, dan bintang.
+  nightLantern,
+
+  /// Permata berfaset emas berbingkai bezel berkilau dengan ikon hati-tangan untuk Pendukung Qurafy.
+  supporterGem,
 }
 
 /// Tingkat kelangkaan trofi.
@@ -521,7 +533,7 @@ const List<MilestoneTrophy> kSpecialTrophies = [
   MilestoneTrophy(
     target: 2026,
     tier: TrophyTier.mythic,
-    shape: TrophyShape.shamsa,
+    shape: TrophyShape.pioneerMedallion,
     imageAsset: 'assets/logo.png',
     label: '2026',
     title: 'Perintis Qurafy',
@@ -543,7 +555,7 @@ const List<MilestoneTrophy> kSpecialTrophies = [
   MilestoneTrophy(
     target: 1,
     tier: TrophyTier.epic,
-    shape: TrophyShape.lantern,
+    shape: TrophyShape.dawnHorizon,
     icon: LucideIcons.sunMedium,
     label: 'Fajar',
     title: 'Penjaga Fajar',
@@ -554,7 +566,7 @@ const List<MilestoneTrophy> kSpecialTrophies = [
   MilestoneTrophy(
     target: 1,
     tier: TrophyTier.epic,
-    shape: TrophyShape.mihrab,
+    shape: TrophyShape.nightLantern,
     icon: LucideIcons.sparkles,
     label: 'Malam',
     title: 'Penjaga Malam',
@@ -575,7 +587,7 @@ const List<MilestoneTrophy> kSpecialTrophies = [
   MilestoneTrophy(
     target: 1,
     tier: TrophyTier.legendary,
-    shape: TrophyShape.gem,
+    shape: TrophyShape.supporterGem,
     icon: LucideIcons.heartHandshake,
     label: 'Pendukung',
     title: 'Pendukung Qurafy',

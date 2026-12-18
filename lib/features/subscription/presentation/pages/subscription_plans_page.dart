@@ -766,8 +766,9 @@ class _UnifiedPlansContent extends StatelessWidget {
   }
 }
 
-/// Kartu `QfPlanSurface` tunggal yang menampilkan lencana perisai bermahkota
-/// emas 24K `Anggota Pro` (`TrophyShape.sovereign`) saat pertama kali berlangganan.
+/// Kartu `QfPlanSurface` tunggal yang menampilkan lencana koin emas 24K
+/// `Anggota Pro` (`TrophyShape.sovereign`) via `QfProMedalBadge` bersama saat
+/// pertama kali berlangganan.
 class _ExclusiveProTrophyBanner extends StatefulWidget {
   const _ExclusiveProTrophyBanner();
 
@@ -926,9 +927,13 @@ class _GoldGradientExclusiveBadge extends StatelessWidget {
   }
 }
 
-/// Medali koin emas bergelombang halus (`sovereign`) yang berputar 3D satu
-/// putaran penuh pada sumbu Y dan memantulkan sapuan kilau cahaya.
+/// Medali koin emas bergelombang halus (`sovereign`) melalui [QfProMedalBadge]
+/// bersama yang berputar 3D satu putaran penuh pada sumbu Y dan memantulkan
+/// sapuan kilau cahaya dengan kotak rasio `52:60` agar tidak terpotong.
 class _SpinningSovereignProMedal extends StatelessWidget {
+  static const double _medalSize = 54.0;
+  static const double _medalHeight = _medalSize * 60.0 / 52.0;
+
   final double progress;
 
   const _SpinningSovereignProMedal({required this.progress});
@@ -943,7 +948,7 @@ class _SpinningSovereignProMedal extends StatelessWidget {
         0.28 * Curves.easeOutBack.transform((progress / 0.62).clamp(0.0, 1.0));
     final shine = ((progress - 0.54) / 0.46).clamp(0.0, 1.0);
 
-    Widget medal = const QfProMedalBadge(size: 54.0);
+    Widget medal = const QfProMedalBadge(size: _medalSize);
     if (shine > 0.0 && shine < 1.0) {
       medal = ShaderMask(
         blendMode: BlendMode.srcATop,
@@ -962,8 +967,8 @@ class _SpinningSovereignProMedal extends StatelessWidget {
     }
 
     return SizedBox(
-      width: 54.0,
-      height: 58.0,
+      width: _medalSize,
+      height: _medalHeight,
       child: Transform.scale(
         scale: scale,
         child: Transform(

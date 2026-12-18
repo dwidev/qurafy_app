@@ -10,13 +10,14 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/theme.dart';
-import '../../../../core/design_system/trophy_palette.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
+import '../../../milestone/domain/entities/milestone_trophy.dart';
+import '../../../milestone/presentation/widgets/trophy_badge.dart';
 import '../../data/datasources/billing_service.dart';
 import '../cubit/purchase_cubit.dart';
 import '../cubit/purchase_state.dart';
@@ -660,8 +661,9 @@ class _ExclusiveBadgeBannerState extends State<_ExclusiveBadgeBanner>
   }
 }
 
-/// Medali permata emas yang mekar, berputar 3D satu putaran penuh pada sumbu Y,
-/// lalu memantulkan sapuan kilau cahaya tanpa latar sinar tambahan.
+/// Medali permata emas bersama (`TrophyBadge` untuk `supporter_qurafy`) yang
+/// mekar, berputar 3D satu putaran penuh pada sumbu Y, lalu memantulkan sapuan
+/// kilau cahaya tanpa latar sinar tambahan.
 class _SpinningGoldMedal extends StatelessWidget {
   final double progress;
 
@@ -676,8 +678,20 @@ class _SpinningGoldMedal extends StatelessWidget {
         0.72 +
         0.28 * Curves.easeOutBack.transform((progress / 0.62).clamp(0.0, 1.0));
     final shine = ((progress - 0.54) / 0.46).clamp(0.0, 1.0);
+    final trophy = milestoneTrophyByCode('supporter_qurafy')!;
 
-    Widget medal = const _GoldSupporterGemMedal();
+    Widget medal = TrophyBadge(
+      target: trophy.target,
+      tier: trophy.tier,
+      achieved: true,
+      size: 48.0,
+      shape: trophy.shape,
+      icon: trophy.icon,
+      customLabel: trophy.customLabel,
+      imageAsset: trophy.imageAsset,
+      crownCount: trophy.crownCount,
+      juzLevel: trophy.juzLevel,
+    );
     if (shine > 0.0 && shine < 1.0) {
       medal = ShaderMask(
         blendMode: BlendMode.srcATop,
@@ -710,129 +724,6 @@ class _SpinningGoldMedal extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Pratinjau medali permata emas (`TrophyTier.legendary` gem) selaras dengan
-/// lencana `Pendukung Qurafy` di halaman Pencapaian.
-class _GoldSupporterGemMedal extends StatelessWidget {
-  const _GoldSupporterGemMedal();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 48.0,
-      height: 55.0,
-      child: CustomPaint(
-        painter: const _GoldSupporterGemPainter(),
-        child: Center(
-          child: Icon(
-            LucideIcons.heartHandshake,
-            size: 17.5,
-            color: Colors.white,
-            shadows: [
-              Shadow(
-                color: Colors.black.withValues(alpha: 0.55),
-                offset: const Offset(0.0, 1.0),
-                blurRadius: 2.5,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Pelukis siluet permata berfaset emas dengan palet resmi `TrophyPalette.legendary`.
-class _GoldSupporterGemPainter extends CustomPainter {
-  const _GoldSupporterGemPainter();
-
-  Path _gemPath(Size size, {double inset = 0.0}) {
-    final sx = size.width / 52.0;
-    final sy = size.height / 60.0;
-    return Path()
-      ..moveTo((18.0 + inset * 0.4) * sx, (5.0 + inset) * sy)
-      ..lineTo((34.0 - inset * 0.4) * sx, (5.0 + inset) * sy)
-      ..lineTo((47.0 - inset) * sx, (17.0 + inset * 0.5) * sy)
-      ..lineTo((47.0 - inset) * sx, (43.0 - inset * 0.5) * sy)
-      ..lineTo((34.0 - inset * 0.4) * sx, (55.0 - inset) * sy)
-      ..lineTo((18.0 + inset * 0.4) * sx, (55.0 - inset) * sy)
-      ..lineTo((5.0 + inset) * sx, (43.0 - inset * 0.5) * sy)
-      ..lineTo((5.0 + inset) * sx, (17.0 + inset * 0.5) * sy)
-      ..close();
-  }
-
-  void _drawSparkle(Canvas canvas, Offset center, double radius) {
-    final path = Path()
-      ..moveTo(center.dx, center.dy - radius)
-      ..quadraticBezierTo(center.dx, center.dy, center.dx + radius, center.dy)
-      ..quadraticBezierTo(center.dx, center.dy, center.dx, center.dy + radius)
-      ..quadraticBezierTo(center.dx, center.dy, center.dx - radius, center.dy)
-      ..quadraticBezierTo(center.dx, center.dy, center.dx, center.dy - radius)
-      ..close();
-    canvas.drawPath(path, Paint()..color = TrophyPalette.legendaryRim);
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final outer = _gemPath(size);
-    final inner = _gemPath(size, inset: 5.5);
-    final rect = Offset.zero & size;
-
-    final fillPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [TrophyPalette.legendaryStart, TrophyPalette.legendaryEnd],
-      ).createShader(rect);
-    canvas.drawPath(outer, fillPaint);
-
-    final rimPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.25
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          TrophyPalette.legendaryRim,
-          TrophyPalette.legendaryStart.withValues(alpha: 0.35),
-        ],
-      ).createShader(rect);
-    canvas.drawPath(outer, rimPaint);
-
-    final facetPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.85
-      ..color = TrophyPalette.legendaryRim.withValues(alpha: 0.42);
-    canvas.drawPath(inner, facetPaint);
-
-    final sx = size.width / 52.0;
-    final sy = size.height / 60.0;
-    canvas.drawLine(
-      Offset(5.0 * sx, 17.0 * sy),
-      Offset(10.5 * sx, 19.8 * sy),
-      facetPaint,
-    );
-    canvas.drawLine(
-      Offset(47.0 * sx, 17.0 * sy),
-      Offset(41.5 * sx, 19.8 * sy),
-      facetPaint,
-    );
-    canvas.drawLine(
-      Offset(47.0 * sx, 43.0 * sy),
-      Offset(41.5 * sx, 40.2 * sy),
-      facetPaint,
-    );
-    canvas.drawLine(
-      Offset(5.0 * sx, 43.0 * sy),
-      Offset(10.5 * sx, 40.2 * sy),
-      facetPaint,
-    );
-    _drawSparkle(canvas, Offset(39.0 * sx, 15.5 * sy), 2.4 * sx);
-  }
-
-  @override
-  bool shouldRepaint(covariant _GoldSupporterGemPainter oldDelegate) => false;
 }
 
 /// Kisi dua kolom responsif untuk pilihan nominal yang bebas potong teks pada

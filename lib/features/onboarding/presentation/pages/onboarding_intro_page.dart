@@ -10,7 +10,6 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
-import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_permission_cubit.dart';
 import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_permission_state.dart';
 import 'package:qurafy_app/features/onboarding/presentation/widgets/onboarding_permission_overlay.dart';
@@ -890,7 +889,7 @@ class _BadgeRailState extends State<_BadgeRail> with TickerProviderStateMixin {
     _RailSpec(build: (size) => _trophyByCode('streak_10', size)),
     _RailSpec(build: (size) => _trophyByCode('streak_30', size)),
     _RailSpec(build: (size) => _trophyByCode('streak_50', size)),
-    _RailSpec(build: (size) => QfProMedalBadge(size: size)),
+    _RailSpec(build: (size) => _trophyByCode('first_pro_member', size)),
     _RailSpec(
       build: (size) => TrophyBadge(
         target: 1,

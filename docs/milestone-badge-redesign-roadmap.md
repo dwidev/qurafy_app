@@ -31,7 +31,7 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 | Activity | 17 (1–1000) | 1–75 perisai common; 100 oktagon; 150/200 oktagon; 250/300 rosette; 400 bintang; 500 mahkota; 600 dome; 700 mihrab; 800 lantern; 900 shamsa; 1000 tripleCrown | Bentuk legendary campur; `activity_1000` meminjam tripleCrown milik keluarga Khatam |
 | Streak | 5 (10–100) | default per tier (perlu dicek detail) | Berpotensi kembar di beberapa level |
 | Khatam | 10 (1–10) | `khatamCrown` emas, jumlah mahkota = N | Selesai di PR #170 (menunggu merge) |
-| Special | 7 | ketupat & ketupatKhatam (Ramadan), lantern/mihrab/gem generik, Perintis pakai `assets/logo.png` | Perlu penyatuan bahasa visual; Perintis paling tidak konsisten |
+| Special | 7 | `pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`, `ketupat`, `supporterGem`, `sovereign` (dipoles halus) | Selesai di Fase 2 untuk 4 redesain (`supporterGem` menggantikan `supporterRibbon` sesuai koreksi CEO) + ketupat + polish halus Anggota Pro/`sovereign` (bentuk tetap koin fluted bezel + laurel + crown) |
 
 ## Fase 0 — Fondasi & guardrail (1 PR kecil, sebelum redesign massal) — SELESAI
 
@@ -64,30 +64,33 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 - [x] Inventaris dan guardrail test diperbarui (`badge_guardrail_test.dart`,
   `milestone_trophy_test.dart`, `trophy_badge_test.dart`).
 
-## Fase 2 — Special trophies
+## Fase 2 — Special trophies — SELESAI
 
-**Masalah:** Perintis memakai logo aset; Fajar/Malam/Pendukung memakai ikon
-Lucide generik di bentuk yang sama dengan keluarga lain; ingin terasa
-"koleksi langka" yang istimewa.
-
-**Rancangan:**
-- **Perintis Qurafy** (`pioneer_qurafy`): bingkai custom (bukan logo polos)
-  dengan aksen emas/perunggu, tetap memuat identitas logo Qurafy.
-- **Penjaga Fajar** (`dawn_guard`): cakrawala + matahari terbit + bulan sabit,
-  warna fajar hangat.
-- **Penjaga Malam** (`night_guard`): lentera + bintang, palette malam tenang.
-- **Pendukung Qurafy** (`supporter_qurafy`): pita/hati/medali custom, nuansa
-  apresiasi hangat.
-- **Khatam Ramadan** & **Ramadan**: sudah selesai (ketupat); pertahankan.
-- **First Pro Member** (`first_pro_member`): cek jika muncul di UI; samakan
-  bahasa visual jika perlu.
-- Pastikan urutan grid 3 kolom Koleksi Langka rapi untuk caption panjang.
-
-**Acceptance:** semua badge special punya siluet custom yang berbeda dari
-keluarga juz/activity/streak/khatam; golden test; tidak ada aset logo polos
-tanpa bingkai.
-
-**Estimasi:** 1–2 task agy + 1 PR.
+- [x] **Perintis Qurafy** (`pioneer_qurafy`): bentuk custom `pioneerMedallion`
+  berupa medali kompas-barok perunggu-emas berujung pita zamrud, bintang
+  perintis puncak, dan sumur kameo porselen yang membingkai `assets/logo.png`
+  secara elegan (tidak lagi logo polos di atas `shamsa` generik).
+- [x] **Penjaga Fajar** (`dawn_guard`): bentuk custom `dawnHorizon` berupa
+  jendela cakrawala berbingkai emas-mawar dengan matahari terbit bersinar
+  lembut, bulan sabit tipis fajar, dan bantalan awan hangat.
+- [x] **Penjaga Malam** (`night_guard`): bentuk custom `nightLantern` berupa
+  lentera malam membulat bergantung dengan cahaya lilin hangat, bulan sabit,
+  dan bintang pada palet malam tenang yang tetap jelas saat terkunci.
+- [x] **Pendukung Qurafy** (`supporter_qurafy`): bentuk custom `supporterGem`
+  (menggantikan `supporterRibbon` yang dihapus sesuai koreksi CEO) — kembali ke
+  konsep permata emas + ikon `LucideIcons.heartHandshake` yang dipoles bergaya
+  emerald-cut berfaset 8 sisi dengan bingkai bezel bercakar, meja tengah kontras,
+  dan kilau bintang adaptif. Halaman `Dukung Qurafy` (`SupportQurafyPage`) kini
+  memakai `TrophyBadge` bersama sehingga tampil identik di seluruh permukaan.
+- [x] **Anggota Pro** (`first_pro_member`): **dipoles halus** sesuai arahan CEO dengan **mempertahankan siluet & identitas inti** `sovereign` (koin emas 24K ber-bezel fluted + cincin relief bertingkat + untaian laurel + ikon `LucideIcons.crown` di tengah, tier `legendary`, label `'Pro'`, judul `'Anggota Pro'` tetap). Peningkatan mencakup ukiran alur bezel 20-gelombang, gradasi/bevel emas, sumur medali kontras untuk mahkota tengah, daun laurel berpasangan + kait bawah, kilau bintang adaptif light/dark, skala detail adaptif untuk ukuran kecil (16–30 px), serta kondisi locked light/dark yang lebih rapi di 48–64 px. Seluruh permukaan Qurafy Pro kini diselaraskan memakai `sovereign` bersama melalui `TrophyBadge` dan `QfProMedalBadge` (painter koin lama `_QfProMedalPainter` dihapus): banner medali Pro `SubscriptionPlansPage` (54 px), rel *start journey* `OnboardingIntroPage` (`first_pro_member`), paywall analitik `AnalyticsPaywallOverlay` (30 px), dan lencana profil Pengaturan (`ProfileCard`, 16 px); radiance legendary tetap dipertahankan.
+- [x] **Khatam Ramadan** & **Ramadan** (`ketupatKhatam` / `ketupat`):
+  dipertahankan utuh apa adanya.
+- [x] Radiance di `TrophyRevealDialog` / `TrophyRevealBadge` disesuaikan tier
+  (epic fajar/malam, mythic perintis, legendary pendukung/pro) dan konsisten
+  di reveal, share card, hero card, serta onboarding intro.
+- [x] Inventaris dan guardrail test diperbarui (`docs/milestone-badge-inventory.md`,
+  `badge_guardrail_test.dart`, `milestone_trophy_test.dart`,
+  `trophy_badge_test.dart`).
 
 ## Fase 3 — Activity & Streak
 

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 
 void main() {
@@ -132,22 +133,48 @@ void main() {
     );
 
     expect(proMember.isSpecial, isTrue);
+    expect(proMember.label, 'Pro');
     expect(proMember.title, 'Anggota Pro');
     expect(proMember.tier, TrophyTier.legendary);
     expect(proMember.shape, TrophyShape.sovereign);
+    expect(proMember.icon, LucideIcons.crown);
     expect(proMember.description, isNotEmpty);
   });
 
-  test('koleksi langka memuat lencana Pendukung Qurafy berbentuk permata', () {
+  test('koleksi langka memuat lencana Pendukung Qurafy berbentuk permata emas dengan ikon hati-tangan', () {
     final supporter = kSpecialTrophies.firstWhere(
       (t) => t.code == 'supporter_qurafy',
     );
 
     expect(supporter.isSpecial, isTrue);
+    expect(supporter.label, 'Pendukung');
     expect(supporter.title, 'Pendukung Qurafy');
     expect(supporter.tier, TrophyTier.legendary);
-    expect(supporter.shape, TrophyShape.gem);
+    expect(supporter.shape, TrophyShape.supporterGem);
+    expect(supporter.icon, LucideIcons.heartHandshake);
     expect(supporter.description, isNotEmpty);
+  });
+
+  test('koleksi langka memuat bentuk custom unik untuk Perintis, Penjaga Fajar, dan Penjaga Malam', () {
+    final pioneer = milestoneTrophyByCode('pioneer_qurafy')!;
+    final dawn = milestoneTrophyByCode('dawn_guard')!;
+    final night = milestoneTrophyByCode('night_guard')!;
+
+    expect(pioneer.isSpecial, isTrue);
+    expect(pioneer.tier, TrophyTier.mythic);
+    expect(pioneer.shape, TrophyShape.pioneerMedallion);
+    expect(pioneer.imageAsset, 'assets/logo.png');
+    expect(pioneer.title, 'Perintis Qurafy');
+
+    expect(dawn.isSpecial, isTrue);
+    expect(dawn.tier, TrophyTier.epic);
+    expect(dawn.shape, TrophyShape.dawnHorizon);
+    expect(dawn.title, 'Penjaga Fajar');
+
+    expect(night.isSpecial, isTrue);
+    expect(night.tier, TrophyTier.epic);
+    expect(night.shape, TrophyShape.nightLantern);
+    expect(night.title, 'Penjaga Malam');
   });
 
   test('koleksi langka memuat lencana Ramadan 1448 H berbentuk ketupat', () {

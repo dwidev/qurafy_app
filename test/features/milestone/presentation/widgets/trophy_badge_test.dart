@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/milestone_l10n.dart';
@@ -329,6 +330,196 @@ void main() {
           expect(juz30Title, entry.$2);
           expect(khatam1Title, entry.$3);
           expect(juz30Title, isNot(khatam1Title));
+        }
+      },
+    );
+  });
+
+  group('TrophyBadge special custom family', () {
+    testWidgets(
+      'merender 4 lencana Special hasil redesain di tema terang/gelap, achieved/locked, dan berbagai ukuran',
+      (tester) async {
+        final specials = [
+          milestoneTrophyByCode('pioneer_qurafy')!,
+          milestoneTrophyByCode('dawn_guard')!,
+          milestoneTrophyByCode('night_guard')!,
+          milestoneTrophyByCode('supporter_qurafy')!,
+        ];
+
+        for (final theme in [QurafyTheme.light, QurafyTheme.dark]) {
+          for (final achieved in [true, false]) {
+            for (final size in const [26.0, 48.0, 64.0, 168.0]) {
+              await tester.pumpWidget(
+                _wrapWithTheme(
+                  theme,
+                  SingleChildScrollView(
+                    child: Wrap(
+                      spacing: 8.0,
+                      runSpacing: 8.0,
+                      children: [
+                        for (final trophy in specials)
+                          TrophyBadge(
+                            target: trophy.target,
+                            tier: trophy.tier,
+                            achieved: achieved,
+                            shape: trophy.shape,
+                            icon: trophy.icon,
+                            customLabel: trophy.customLabel,
+                            imageAsset: trophy.imageAsset,
+                            size: size,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+              await tester.pump();
+
+              expect(find.byType(TrophyBadge), findsNWidgets(4));
+              expect(find.byType(Image), findsOneWidget);
+              expect(find.byType(Icon), findsOneWidget);
+              expect(find.byIcon(LucideIcons.heartHandshake), findsOneWidget);
+              expect(tester.takeException(), isNull);
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'TrophyRevealBadge merender 4 lencana Special hasil redesain di ukuran 168 tanpa galat',
+      (tester) async {
+        final specials = [
+          milestoneTrophyByCode('pioneer_qurafy')!,
+          milestoneTrophyByCode('dawn_guard')!,
+          milestoneTrophyByCode('night_guard')!,
+          milestoneTrophyByCode('supporter_qurafy')!,
+        ];
+
+        for (final achieved in [true, false]) {
+          await tester.pumpWidget(
+            _wrapWithTheme(
+              QurafyTheme.dark,
+              SingleChildScrollView(
+                child: Wrap(
+                  spacing: 12.0,
+                  runSpacing: 12.0,
+                  children: [
+                    for (final trophy in specials)
+                      TrophyRevealBadge(
+                        trophy: trophy,
+                        achieved: achieved,
+                        progress: 1.0,
+                        ambientRotation: 0.25,
+                        size: 168.0,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(
+            find.byType(TrophyRevealBadge),
+            findsNWidgets(specials.length),
+          );
+          expect(find.byType(Image), findsOneWidget);
+          expect(find.byType(Icon), findsOneWidget);
+          expect(find.byIcon(LucideIcons.heartHandshake), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+
+    testWidgets(
+      'Pendukung Qurafy memakai supporterGem dengan ikon heartHandshake di tengah (achieved/locked, terang/gelap)',
+      (tester) async {
+        final supporter = milestoneTrophyByCode('supporter_qurafy')!;
+
+        for (final theme in [QurafyTheme.light, QurafyTheme.dark]) {
+          for (final achieved in [true, false]) {
+            for (final size in const [48.0, 64.0, 168.0]) {
+              await tester.pumpWidget(
+                _wrapWithTheme(
+                  theme,
+                  TrophyBadge(
+                    target: supporter.target,
+                    tier: supporter.tier,
+                    achieved: achieved,
+                    shape: supporter.shape,
+                    icon: supporter.icon,
+                    size: size,
+                  ),
+                ),
+              );
+              await tester.pump();
+
+              expect(find.byType(TrophyBadge), findsOneWidget);
+              expect(find.byIcon(LucideIcons.heartHandshake), findsOneWidget);
+              expect(tester.takeException(), isNull);
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'Anggota Pro memakai sovereign berpoles halus dengan crown di tengah (achieved/locked, terang/gelap, 16/30/48/64/168 px)',
+      (tester) async {
+        final pro = milestoneTrophyByCode('first_pro_member')!;
+
+        for (final theme in [QurafyTheme.light, QurafyTheme.dark]) {
+          for (final achieved in [true, false]) {
+            for (final size in const [16.0, 30.0, 48.0, 64.0, 168.0]) {
+              await tester.pumpWidget(
+                _wrapWithTheme(
+                  theme,
+                  TrophyBadge(
+                    target: pro.target,
+                    tier: pro.tier,
+                    achieved: achieved,
+                    shape: pro.shape,
+                    icon: pro.icon,
+                    size: size,
+                  ),
+                ),
+              );
+              await tester.pump();
+
+              expect(find.byType(TrophyBadge), findsOneWidget);
+              expect(find.byType(Icon), findsOneWidget);
+              expect(find.byIcon(LucideIcons.crown), findsOneWidget);
+              expect(tester.takeException(), isNull);
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'TrophyRevealBadge merender Anggota Pro (sovereign) di ukuran 168 tanpa galat',
+      (tester) async {
+        final pro = milestoneTrophyByCode('first_pro_member')!;
+
+        for (final achieved in [true, false]) {
+          await tester.pumpWidget(
+            _wrapWithTheme(
+              QurafyTheme.dark,
+              TrophyRevealBadge(
+                trophy: pro,
+                achieved: achieved,
+                progress: 1.0,
+                ambientRotation: 0.25,
+                size: 168.0,
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(find.byType(TrophyRevealBadge), findsOneWidget);
+          expect(find.byIcon(LucideIcons.crown), findsOneWidget);
+          expect(tester.takeException(), isNull);
         }
       },
     );
