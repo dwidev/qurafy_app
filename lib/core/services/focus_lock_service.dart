@@ -199,7 +199,7 @@ class FocusLockService {
 
   /// Membuka layar izin overlay untuk Qurafy. **Hanya Android.**
   Future<void> openOverlaySettings() async {
-    if (!_isAndroid) throw _unsupportedException();
+    if (_isDisabled || !_isAndroid) throw _unsupportedException();
 
     await _channel.invokeMethod<void>('openOverlaySettings');
   }
@@ -209,7 +209,7 @@ class FocusLockService {
   /// Izin ini juga tidak punya dialog runtime, jadi pintasan yang sama
   /// dibutuhkan seperti izin overlay.
   Future<void> openDndSettings() async {
-    if (!_isAndroid) throw _unsupportedException();
+    if (_isDisabled || !_isAndroid) throw _unsupportedException();
 
     await _channel.invokeMethod<void>('openDndSettings');
   }
