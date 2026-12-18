@@ -41,39 +41,46 @@ class TrophyShareCardTopBar extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                GestureDetector(
-                  onTap: onBack,
-                  behavior: HitTestBehavior.opaque,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10.0,
-                      vertical: 6.0,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(20.0),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          LucideIcons.arrowLeft,
-                          size: 16.0,
-                          color: Colors.white,
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: GestureDetector(
+                      onTap: onBack,
+                      behavior: HitTestBehavior.opaque,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10.0,
+                          vertical: 6.0,
                         ),
-                        const SizedBox(width: 6.0),
-                        Text(
-                          context.l10n.milestoneBack,
-                          style: typography.caption.copyWith(
-                            fontSize: 12.0,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(20.0),
                         ),
-                      ],
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              LucideIcons.arrowLeft,
+                              size: 16.0,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 6.0),
+                            Text(
+                              context.l10n.milestoneBack,
+                              style: typography.caption.copyWith(
+                                fontSize: 12.0,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
+                const SizedBox(width: 8.0),
                 QfCircleButton(
                   icon: LucideIcons.x,
                   size: 28.0,
@@ -125,21 +132,34 @@ class TrophyShareCardHeader extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                context.l10n.milestoneShareHeader,
-                style: typography.caption.copyWith(
-                  fontSize: 9.0,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.2,
-                  color: labelColor,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    context.l10n.milestoneShareHeader,
+                    style: typography.caption.copyWith(
+                      fontSize: 9.0,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.2,
+                      color: labelColor,
+                    ),
+                  ),
                 ),
               ),
-              Text(
-                '1448 H · 2026 M',
-                style: typography.caption.copyWith(
-                  fontSize: 9.0,
-                  fontWeight: FontWeight.w500,
-                  color: labelColor,
+              const SizedBox(width: 8.0),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '1448 H · 2026 M',
+                    style: typography.caption.copyWith(
+                      fontSize: 9.0,
+                      fontWeight: FontWeight.w500,
+                      color: labelColor,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -303,17 +323,21 @@ class TrophyShareCardFooter extends StatelessWidget {
             opacity: ((morph - 0.4) / 0.6).clamp(0.0, 1.0),
             child: IgnorePointer(
               ignoring: morph < 0.8,
-              child: Column(
-                children: [
-                  QfWatermark(logoSize: 22, gap: 1.0, color: brandColor),
-                  Text(
-                    kShareCardDomainLabel,
-                    style: typography.caption.copyWith(
-                      fontSize: 9.5,
-                      color: domainColor,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    QfWatermark(logoSize: 22, gap: 1.0, color: brandColor),
+                    Text(
+                      kShareCardDomainLabel,
+                      style: typography.caption.copyWith(
+                        fontSize: 9.5,
+                        color: domainColor,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -397,27 +421,46 @@ class TrophyShareCardBottomActions extends StatelessWidget {
             child: IgnorePointer(
               ignoring: morph < 0.8,
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  QfCircleButton(
-                    icon: LucideIcons.palette,
-                    label: l10n.milestoneActionEdit,
-                    onTap: onEdit,
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: QfCircleButton(
+                        icon: LucideIcons.palette,
+                        label: l10n.milestoneActionEdit,
+                        onTap: onEdit,
+                      ),
+                    ),
                   ),
-                  QfCircleButton(
-                    icon: LucideIcons.download,
-                    label: l10n.milestoneActionSave,
-                    onTap: onSave,
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: QfCircleButton(
+                        icon: LucideIcons.download,
+                        label: l10n.milestoneActionSave,
+                        onTap: onSave,
+                      ),
+                    ),
                   ),
-                  QfCircleButton(
-                    icon: LucideIcons.share2,
-                    label: l10n.milestoneShare,
-                    onTap: onShare,
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: QfCircleButton(
+                        icon: LucideIcons.share2,
+                        label: l10n.milestoneShare,
+                        onTap: onShare,
+                      ),
+                    ),
                   ),
-                  QfCircleButton(
-                    icon: LucideIcons.copy,
-                    label: l10n.milestoneActionCopyText,
-                    onTap: onCopyText,
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: QfCircleButton(
+                        icon: LucideIcons.copy,
+                        label: l10n.milestoneActionCopyText,
+                        onTap: onCopyText,
+                      ),
+                    ),
                   ),
                 ],
               ),

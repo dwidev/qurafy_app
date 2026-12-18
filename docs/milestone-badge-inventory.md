@@ -1,16 +1,9 @@
 # Inventaris Badge Milestone
 
-Status per 18 Des 2026, sinkron dengan `kAllTrophies` (48 trofi) di
+Status per 18 Des 2026 (final pasca Fase 4), sinkron dengan `kAllTrophies` (48 trofi) di
 `lib/features/milestone/domain/entities/milestone_trophy.dart`.
 
-Dokumen ini mencatat semua trofi, bentuk efektif yang dipakai, kepemilikan
-bentuk per keluarga, dan overlap yang diketahui (diperbarui pasca Fase 3B:
-poles halus 7 lencana Streak/Istiqamah + bentuk puncak `streakRadiant`). **Aturan: `TrophyShape` tidak boleh
-dipinjam antar keluarga.** Bentuk generik bawaan tier (`shield`, `octagon`,
-`rosette`, `star`) kini hanya dipakai oleh keluarga Streak (dengan polesan halus
-aktif saat `streakLevel != null`, sementara pemanggilan generik tanpa `streakLevel`
-tetap utuh untuk fallback/test); `crown` dan `tripleCrown` warisan tidak lagi
-dipakai trofi katalog mana pun.
+Dokumen ini mencatat kondisi final seluruh 5 keluarga trofi (Juz, Activity, Khatam, Streak, Special), bentuk efektif yang dipakai, kepemilikan bentuk per keluarga, verifikasi hierarki warna & call site, serta catatan QA final Fase 4. **Aturan: `TrophyShape` tidak boleh dipinjam antar keluarga.** Bentuk generik bawaan tier (`shield`, `octagon`, `rosette`, `star`) hanya dipakai oleh keluarga Streak (dengan polesan halus aktif saat `streakLevel != null`, sementara pemanggilan generik tanpa `streakLevel` tetap utuh untuk fallback/test); seluruh shape warisan (`crown`, `tripleCrown`, `dome`, `mihrab`, `lantern`, `shamsa`, `gem`, `gate`, `celestial`, `crescent`) tidak lagi dipakai trofi katalog maupun permukaan UI mana pun (pengecualian tunggal `sovereign` yang dipoles halus khusus untuk `first_pro_member`).
 
 ## Ringkasan keluarga
 
@@ -163,7 +156,45 @@ khas `streakRadiant`.)*
   serta shape `shield`/`octagon`/`rosette`/`star`/`streakRadiant` tidak dipakai
   keluarga katalog lain selain Streak;
 - seluruh 48 badge dirender pada ukuran 48 px, `achieved` true/false, tema
-  light/dark, tanpa exception/overflow.
+  light/dark, tanpa exception/overflow;
+- tidak ada satu pun shape warisan (`crown`, `tripleCrown`, `dome`, `mihrab`,
+  `lantern`, `shamsa`, `gem`, `gate`, `celestial`, `crescent`) dipakai pada
+  `kAllTrophies`, dan `sovereign` hanya dimiliki `first_pro_member`;
+- seluruh 48 trofi tidak mengandung teks `'2027'` pada `label`, `title`,
+  `description`, maupun l10n (`id` & `en`);
+- penerusan parameter penuh `TrophyBadge` (`shape`, `icon`, `customLabel`,
+  `imageAsset`, `crownCount`, `juzLevel`, `activityLevel`, `streakLevel`)
+  diverifikasi lintas call site (`MilestoneTrophyTile`, `MilestonePreviewCard`,
+  `TrophyRevealBadge`, `QfProMedalBadge`, `OnboardingIntroPage`);
+- tata letak `MilestonePage`, `MilestonePreviewCard`, `TrophyRevealDialog`, dan
+  `TrophyShareCard` bebas overflow pada layar `320 dp` + `textScale 1.3`.
 
-Golden PNG matrix tidak di-commit pada Fase 0 agar CI tetap ringan; QA visual
-light/dark, achieved/locked, 48/64 px dilakukan manual oleh CEO.
+## Catatan QA final (Fase 4)
+
+- **Call site & permukaan Pro**: seluruh permukaan badge (`MilestonePage` /
+  `MilestoneActivityPage` / `MilestoneTrophyTile`, `MilestonePreviewCard`,
+  `TrophyRevealDialog` / `TrophyRevealBadge`, `TrophyShareCard`,
+  `TodayScheduleHeroCard`, `OnboardingIntroPage`, `SupportQurafyPage`,
+  `SubscriptionPlansPage`, `AnalyticsPaywallOverlay`, `ProfileCard`,
+  `QfProMedalBadge`) sudah meneruskan parameter lengkap; dua slot `TrophyShape.crown`
+  warisan di `OnboardingIntroPage` diganti ke `khatam_1` & `khatam_3` (`khatamCrown`),
+  `customLabel` pada rel onboarding diselaraskan ke `trophy.customLabel`,
+  `QfProMedalBadge` meneruskan seluruh metadata trofi Pro, dan kotak putar
+  `SupportQurafyPage` diselaraskan ke rasio tepat `52:60`.
+- **Hierarki warna legendary**: `khatamCrown` (emas 24K murni + anyaman + mahkota
+  1–10 + plak perunggu gelap `Ke-N`) terpisah jelas dari `juz_30` (cakram & plak
+  zamrud + mushaf terbuka), `activity_500`–`activity_1000` (kitab jadwal emas
+  beraksen zamrud + kitab terbuka & plak zamrud `1000`), `streak_100` (bintang
+  12-sinar + lidah api puncak), `ramadan_khatam_2027` (ketupat emas),
+  `supporter_qurafy` (permata emerald-cut 8 sisi + `heartHandshake`), dan
+  `first_pro_member` (koin fluted bezel + laurel + `crown`). Tidak diperlukan
+  redesain warna tambahan.
+- **Polish visual & 320 dp / 1.3× text**: diperbaiki simetri sinar horizontal
+  pada `_RadiantBackdropPainter._drawSparkle` dan `_TrophyBadgePainter._drawSparkle`,
+  skala posisi sparkle radiant mengikuti radius kanvas, siklus `_ambientController`
+  saat berpindah lencana carousel, serta overflow `TrophyRevealDialog` &
+  `TrophyShareCard` pada layar `320 dp` + `textScale 1.3`.
+
+Golden PNG matrix sengaja tidak di-commit agar CI tetap ringan; QA visual akhir
+pada perangkat fisik/emulator (48/64/168 px, light/dark, achieved/locked) tetap
+dilakukan manual oleh CEO.

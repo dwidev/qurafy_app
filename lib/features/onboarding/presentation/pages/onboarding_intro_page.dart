@@ -882,32 +882,16 @@ class _BadgeRailState extends State<_BadgeRail> with TickerProviderStateMixin {
       _activeSize / 2 + _gap + _passiveSize / 2;
   static const double _step = _passiveSize + _gap;
 
-  /// Tiga badge di kiri, Qurafy Pro di tengah, tiga badge di kanan. Semua
-  /// memakai lencana yang sudah ada di fitur milestone (bukan badge baru);
-  /// mahkota memakai tier emas, bukan zamrud, supaya tidak ada tepi hijau.
+  /// Tiga badge di kiri, Qurafy Pro di tengah, tiga badge di kanan. Seluruhnya
+  /// memakai lencana katalog milestone terbaru (termasuk `khatam_1` dan
+  /// `khatam_3` bermahkota emas) tanpa bentuk warisan.
   static final List<_RailSpec> _specs = [
     _RailSpec(build: (size) => _trophyByCode('streak_10', size)),
     _RailSpec(build: (size) => _trophyByCode('streak_30', size)),
     _RailSpec(build: (size) => _trophyByCode('streak_50', size)),
     _RailSpec(build: (size) => _trophyByCode('first_pro_member', size)),
-    _RailSpec(
-      build: (size) => TrophyBadge(
-        target: 1,
-        tier: TrophyTier.legendary,
-        achieved: true,
-        size: size,
-        shape: TrophyShape.crown,
-      ),
-    ),
-    _RailSpec(
-      build: (size) => TrophyBadge(
-        target: 3,
-        tier: TrophyTier.legendary,
-        achieved: true,
-        size: size,
-        shape: TrophyShape.crown,
-      ),
-    ),
+    _RailSpec(build: (size) => _trophyByCode('khatam_1', size)),
+    _RailSpec(build: (size) => _trophyByCode('khatam_3', size)),
     _RailSpec(build: (size) => _trophyByCode('dawn_guard', size)),
   ];
 
@@ -923,7 +907,7 @@ class _BadgeRailState extends State<_BadgeRail> with TickerProviderStateMixin {
       shape: trophy.shape,
       icon: trophy.icon,
       imageAsset: trophy.imageAsset,
-      customLabel: trophy.customLabel ?? trophy.label,
+      customLabel: trophy.customLabel,
       crownCount: trophy.crownCount,
       juzLevel: trophy.juzLevel,
       activityLevel: trophy.activityLevel,

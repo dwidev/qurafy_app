@@ -216,10 +216,12 @@ class _TrophyRevealState extends State<_TrophyReveal>
     _frozenRotation = 0.0;
     _shareCardController.value = 0.0;
     _controller.forward(from: 0.0);
-    if (_hasRadiance) {
+    if (widget.achieved && _hasRadiance) {
       _ambientController
         ..value = 0.0
         ..repeat();
+    } else {
+      _ambientController.stop();
     }
   }
 
@@ -482,7 +484,10 @@ class _TrophyRevealState extends State<_TrophyReveal>
                           _shareCardController.value,
                         );
 
-                        const cardWidth = 333.0;
+                        final viewportWidth =
+                            MediaQuery.sizeOf(context).width -
+                            QurafySpacing.space5 * 2;
+                        final cardWidth = viewportWidth.clamp(240.0, 333.0);
                         final cardHeight = lerpDouble(386.0, 592.0, morph)!;
                         final ambientRotation = reduceMotion
                             ? 0.0
@@ -602,45 +607,49 @@ class _TrophyRevealState extends State<_TrophyReveal>
                                               morph: morph,
                                               onBackground: _backdropPicked,
                                               lightSurface: lightSurface,
-                                              initialActions: Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                children: [
-                                                  _OverlayAction(
-                                                    label: context
-                                                        .l10n
-                                                        .commonClose,
-                                                    onTap: () =>
-                                                        Navigator.of(context)
-                                                            .maybePop(),
-                                                  ),
-                                                  if (widget.achieved) ...[
-                                                    Container(
-                                                      width: 1.0,
-                                                      height: 20.0,
-                                                      color: Colors.white
-                                                          .withValues(
-                                                            alpha: 0.16,
-                                                          ),
-                                                    ),
+                                              initialActions: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Row(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
                                                     _OverlayAction(
                                                       label: context
                                                           .l10n
-                                                          .milestoneShare,
-                                                      icon: LucideIcons.share2,
-                                                      emphasized: true,
-                                                      onTap: () {
-                                                        _frozenRotation =
-                                                            _ambientController
-                                                                .value;
-                                                        _ambientController
-                                                            .stop();
-                                                        _shareCardController
-                                                            .forward();
-                                                      },
+                                                          .commonClose,
+                                                      onTap: () =>
+                                                          Navigator.of(context)
+                                                              .maybePop(),
                                                     ),
+                                                    if (widget.achieved) ...[
+                                                      Container(
+                                                        width: 1.0,
+                                                        height: 20.0,
+                                                        color: Colors.white
+                                                            .withValues(
+                                                              alpha: 0.16,
+                                                            ),
+                                                      ),
+                                                      _OverlayAction(
+                                                        label: context
+                                                            .l10n
+                                                            .milestoneShare,
+                                                        icon:
+                                                            LucideIcons.share2,
+                                                        emphasized: true,
+                                                        onTap: () {
+                                                          _frozenRotation =
+                                                              _ambientController
+                                                                  .value;
+                                                          _ambientController
+                                                              .stop();
+                                                          _shareCardController
+                                                              .forward();
+                                                        },
+                                                      ),
+                                                    ],
                                                   ],
-                                                ],
+                                                ),
                                               ),
                                             ),
                                           ],
@@ -964,10 +973,27 @@ class _RadiantBackdropPainter extends CustomPainter {
     );
 
     if (isCrown) {
-      _drawSparkle(canvas, Offset(center.dx - 85.0, center.dy - 65.0), 4.5);
-      _drawSparkle(canvas, Offset(center.dx + 90.0, center.dy - 55.0), 5.5);
-      _drawSparkle(canvas, Offset(center.dx - 75.0, center.dy + 80.0), 3.8);
-      _drawSparkle(canvas, Offset(center.dx + 80.0, center.dy + 75.0), 4.2);
+      final scale = maxRadius / 170.0;
+      _drawSparkle(
+        canvas,
+        Offset(center.dx - 85.0 * scale, center.dy - 65.0 * scale),
+        4.5 * scale,
+      );
+      _drawSparkle(
+        canvas,
+        Offset(center.dx + 90.0 * scale, center.dy - 55.0 * scale),
+        5.5 * scale,
+      );
+      _drawSparkle(
+        canvas,
+        Offset(center.dx - 75.0 * scale, center.dy + 80.0 * scale),
+        3.8 * scale,
+      );
+      _drawSparkle(
+        canvas,
+        Offset(center.dx + 80.0 * scale, center.dy + 75.0 * scale),
+        4.2 * scale,
+      );
     }
   }
 
@@ -986,7 +1012,7 @@ class _RadiantBackdropPainter extends CustomPainter {
       ..moveTo(pos.dx - r * 1.8, pos.dy)
       ..lineTo(pos.dx, pos.dy + r * 0.3)
       ..lineTo(pos.dx + r * 1.8, pos.dy)
-      ..lineTo(pos.dx - r * 0.3, pos.dy)
+      ..lineTo(pos.dx, pos.dy - r * 0.3)
       ..close();
     canvas.drawPath(ray, Paint()..color = Colors.white.withValues(alpha: 0.90));
     canvas.drawCircle(pos, r * 0.35, Paint()..color = Colors.white);

@@ -46,6 +46,12 @@ void main() {
           expect(trophy.achieved, isTrue);
           expect(trophy.shape, TrophyShape.sovereign);
           expect(trophy.icon, LucideIcons.crown);
+          expect(trophy.customLabel, pro.customLabel);
+          expect(trophy.imageAsset, pro.imageAsset);
+          expect(trophy.crownCount, pro.crownCount);
+          expect(trophy.juzLevel, pro.juzLevel);
+          expect(trophy.activityLevel, pro.activityLevel);
+          expect(trophy.streakLevel, pro.streakLevel);
           expect(trophy.size, 54.0);
 
           final l10n = AppLocalizations.of(

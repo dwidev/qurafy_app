@@ -471,6 +471,21 @@ void main() {
       expect(centerTrophy.achieved, isTrue);
       expect(centerTrophy.shape, TrophyShape.sovereign);
       expect(centerTrophy.icon, LucideIcons.crown);
+
+      final railBadges = tester
+          .widgetList<TrophyBadge>(find.byType(TrophyBadge))
+          .toList();
+      expect(railBadges, hasLength(7));
+      expect(
+        railBadges.any((badge) => badge.shape == TrophyShape.crown),
+        isFalse,
+      );
+      expect(
+        railBadges
+            .where((badge) => badge.shape == TrophyShape.khatamCrown)
+            .map((badge) => badge.crownCount),
+        containsAll(<int?>[1, 3]),
+      );
       expect(tester.takeException(), isNull);
 
       await _disposeTree(tester);

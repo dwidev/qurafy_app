@@ -10880,7 +10880,7 @@ class _TrophyBadgePainter extends CustomPainter {
       ..moveTo(center.dx - r * 1.6, center.dy)
       ..lineTo(center.dx, center.dy + r * 0.28)
       ..lineTo(center.dx + r * 1.6, center.dy)
-      ..lineTo(center.dx - r * 0.28, center.dy)
+      ..lineTo(center.dx, center.dy - r * 0.28)
       ..close();
     canvas.drawPath(
       rayPath,

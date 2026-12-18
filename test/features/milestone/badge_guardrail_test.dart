@@ -3,8 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/milestone_l10n.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/milestone_preview_card.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/milestone_trophy_tile.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_reveal_dialog.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 /// Membangun aplikasi test ber-tema Qurafy berisi seluruh lencana dalam `Wrap`
@@ -381,6 +386,73 @@ void main() {
         }
       }
     });
+
+    test('no legacy shapes are used anywhere in kAllTrophies (sovereign reserved solely for first_pro_member)', () {
+      const legacyShapes = <TrophyShape>{
+        TrophyShape.crown,
+        TrophyShape.tripleCrown,
+        TrophyShape.dome,
+        TrophyShape.mihrab,
+        TrophyShape.lantern,
+        TrophyShape.shamsa,
+        TrophyShape.gem,
+        TrophyShape.gate,
+        TrophyShape.celestial,
+        TrophyShape.crescent,
+      };
+
+      for (final trophy in kAllTrophies) {
+        expect(trophy.shape, isNotNull, reason: 'trophy=${trophy.code}');
+        expect(
+          legacyShapes.contains(trophy.shape),
+          isFalse,
+          reason:
+              'trophy=${trophy.code} must not use legacy shape ${trophy.shape}',
+        );
+        if (trophy.shape == TrophyShape.sovereign) {
+          expect(trophy.code, 'first_pro_member');
+        }
+      }
+    });
+
+    testWidgets(
+      'all 48 trophies have consistent metadata and zero 2027 strings in UI labels, titles, and l10n (id & en)',
+      (tester) async {
+        for (final locale in const [Locale('id'), Locale('en')]) {
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: locale,
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              home: Builder(
+                builder: (context) {
+                  for (final trophy in kAllTrophies) {
+                    final localizedTitle = localizedMilestoneTitle(
+                      context,
+                      trophy,
+                    );
+                    final localizedDesc = localizedMilestoneDescription(
+                      context,
+                      trophy,
+                    );
+                    expect(trophy.label, isNotEmpty);
+                    expect(trophy.title, isNotEmpty);
+                    expect(localizedTitle, isNotEmpty);
+                    expect(localizedDesc, isNotEmpty);
+                    expect(trophy.label, isNot(contains('2027')));
+                    expect(trophy.title, isNot(contains('2027')));
+                    expect(trophy.description ?? '', isNot(contains('2027')));
+                    expect(localizedTitle, isNot(contains('2027')));
+                    expect(localizedDesc, isNot(contains('2027')));
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          );
+        }
+      },
+    );
   });
 
   group('Milestone badge render guardrails', () {
@@ -503,5 +575,148 @@ void main() {
         );
       }
     }
+
+    testWidgets(
+      'call sites forward all TrophyBadge parameters and MilestonePreviewCard fits 320dp at textScale 1.3',
+      (tester) async {
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = const Size(320.0, 900.0);
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final samples = [
+          milestoneTrophyByCode('juz_30')!,
+          milestoneTrophyByCode('activity_1000')!,
+          milestoneTrophyByCode('khatam_10')!,
+          milestoneTrophyByCode('streak_100')!,
+          milestoneTrophyByCode('pioneer_qurafy')!,
+          milestoneTrophyByCode('supporter_qurafy')!,
+          milestoneTrophyByCode('first_pro_member')!,
+        ];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            debugShowCheckedModeBanner: false,
+            locale: const Locale('id'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            theme: QurafyTheme.light,
+            builder: (context, child) {
+              final mq = MediaQuery.of(context);
+              return MediaQuery(
+                data: mq.copyWith(textScaler: const TextScaler.linear(1.3)),
+                child: child!,
+              );
+            },
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  children: [
+                    MilestonePreviewCard(
+                      juzCompleted: 30,
+                      schedulesCompleted: 1000,
+                      khatamCount: 10,
+                      currentStreak: 100,
+                      unlockedSpecialTitles: const {
+                        'Perintis Qurafy',
+                        'Anggota Pro',
+                      },
+                      onSeeAll: () {},
+                    ),
+                    const SizedBox(height: 16.0),
+                    const QfProMedalBadge(size: 48.0),
+                    Wrap(
+                      spacing: 8.0,
+                      runSpacing: 8.0,
+                      children: [
+                        for (final trophy in samples) ...[
+                          KeyedSubtree(
+                            key: ValueKey<String>('tile_${trophy.code}'),
+                            child: SizedBox(
+                              width: 90.0,
+                              child: MilestoneTrophyTile(
+                                trophy: trophy,
+                                achieved: true,
+                                isNext: false,
+                                caption: 'Tercapai',
+                                size: 64.0,
+                              ),
+                            ),
+                          ),
+                          KeyedSubtree(
+                            key: ValueKey<String>('reveal_${trophy.code}'),
+                            child: TrophyRevealBadge(
+                              trophy: trophy,
+                              achieved: true,
+                              progress: 1.0,
+                              ambientRotation: 0.0,
+                              size: 168.0,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        for (final trophy in samples) {
+          for (final prefix in const ['tile', 'reveal']) {
+            final badge = tester.widget<TrophyBadge>(
+              find.descendant(
+                of: find.byKey(ValueKey<String>('${prefix}_${trophy.code}')),
+                matching: find.byType(TrophyBadge),
+              ),
+            );
+            expect(
+              badge.shape,
+              trophy.shape,
+              reason: '${prefix}_${trophy.code}',
+            );
+            expect(badge.icon, trophy.icon, reason: '${prefix}_${trophy.code}');
+            expect(
+              badge.customLabel,
+              trophy.customLabel,
+              reason: '${prefix}_${trophy.code}',
+            );
+            expect(
+              badge.imageAsset,
+              trophy.imageAsset,
+              reason: '${prefix}_${trophy.code}',
+            );
+            expect(
+              badge.crownCount,
+              trophy.crownCount,
+              reason: '${prefix}_${trophy.code}',
+            );
+            expect(
+              badge.juzLevel,
+              trophy.juzLevel,
+              reason: '${prefix}_${trophy.code}',
+            );
+            expect(
+              badge.activityLevel,
+              trophy.activityLevel,
+              reason: '${prefix}_${trophy.code}',
+            );
+            expect(
+              badge.streakLevel,
+              trophy.streakLevel,
+              reason: '${prefix}_${trophy.code}',
+            );
+          }
+        }
+
+        expect(find.text('2027'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }
