@@ -142,6 +142,55 @@ void main() {
       expect(juz30.title, isNot(khatam1.title));
       expect(juz30.label, isNot(khatam1.label));
     });
+
+    test('special trophies have 7 unique custom shapes separate from other families', () {
+      const expectedShapes = <String, TrophyShape>{
+        'pioneer_qurafy': TrophyShape.pioneerMedallion,
+        'ramadan_khatam_2027': TrophyShape.ketupatKhatam,
+        'dawn_guard': TrophyShape.dawnHorizon,
+        'night_guard': TrophyShape.nightLantern,
+        'ramadan_presence_2027': TrophyShape.ketupat,
+        'supporter_qurafy': TrophyShape.supporterRibbon,
+        'first_pro_member': TrophyShape.sovereign,
+      };
+      const forbiddenShapes = <TrophyShape>{
+        TrophyShape.shield,
+        TrophyShape.octagon,
+        TrophyShape.rosette,
+        TrophyShape.star,
+        TrophyShape.crown,
+        TrophyShape.dome,
+        TrophyShape.mihrab,
+        TrophyShape.lantern,
+        TrophyShape.shamsa,
+        TrophyShape.gem,
+        TrophyShape.tripleCrown,
+        TrophyShape.khatamCrown,
+        TrophyShape.juz,
+      };
+
+      expect(kSpecialTrophies, hasLength(7));
+      final specialShapes = <TrophyShape>{};
+
+      for (final trophy in kSpecialTrophies) {
+        expect(trophy.isSpecial, isTrue);
+        expect(trophy.shape, isNotNull);
+        expect(trophy.shape, expectedShapes[trophy.code]);
+        expect(forbiddenShapes.contains(trophy.shape), isFalse);
+        specialShapes.add(trophy.shape!);
+      }
+
+      expect(specialShapes, hasLength(7));
+
+      final pioneer = milestoneTrophyByCode('pioneer_qurafy')!;
+      expect(pioneer.imageAsset, 'assets/logo.png');
+
+      for (final trophy in kAllTrophies) {
+        if (!kSpecialTrophies.contains(trophy)) {
+          expect(specialShapes.contains(trophy.shape), isFalse);
+        }
+      }
+    });
   });
 
   group('Milestone badge render guardrails', () {

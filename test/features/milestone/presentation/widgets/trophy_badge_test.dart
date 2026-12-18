@@ -333,4 +333,102 @@ void main() {
       },
     );
   });
+
+  group('TrophyBadge special custom family', () {
+    testWidgets(
+      'merender 5 lencana Special custom di tema terang/gelap, achieved/locked, dan berbagai ukuran',
+      (tester) async {
+        final specials = [
+          milestoneTrophyByCode('pioneer_qurafy')!,
+          milestoneTrophyByCode('dawn_guard')!,
+          milestoneTrophyByCode('night_guard')!,
+          milestoneTrophyByCode('supporter_qurafy')!,
+          milestoneTrophyByCode('first_pro_member')!,
+        ];
+
+        for (final theme in [QurafyTheme.light, QurafyTheme.dark]) {
+          for (final achieved in [true, false]) {
+            for (final size in const [26.0, 48.0, 64.0, 168.0]) {
+              await tester.pumpWidget(
+                _wrapWithTheme(
+                  theme,
+                  SingleChildScrollView(
+                    child: Wrap(
+                      spacing: 8.0,
+                      runSpacing: 8.0,
+                      children: [
+                        for (final trophy in specials)
+                          TrophyBadge(
+                            target: trophy.target,
+                            tier: trophy.tier,
+                            achieved: achieved,
+                            shape: trophy.shape,
+                            icon: trophy.icon,
+                            customLabel: trophy.customLabel,
+                            imageAsset: trophy.imageAsset,
+                            size: size,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+              await tester.pump();
+
+              expect(find.byType(TrophyBadge), findsNWidgets(5));
+              expect(find.byType(Image), findsOneWidget);
+              expect(find.byType(Icon), findsNothing);
+              expect(tester.takeException(), isNull);
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'TrophyRevealBadge merender 5 lencana Special custom di ukuran 168 tanpa galat',
+      (tester) async {
+        final specials = [
+          milestoneTrophyByCode('pioneer_qurafy')!,
+          milestoneTrophyByCode('dawn_guard')!,
+          milestoneTrophyByCode('night_guard')!,
+          milestoneTrophyByCode('supporter_qurafy')!,
+          milestoneTrophyByCode('first_pro_member')!,
+        ];
+
+        for (final achieved in [true, false]) {
+          await tester.pumpWidget(
+            _wrapWithTheme(
+              QurafyTheme.dark,
+              SingleChildScrollView(
+                child: Wrap(
+                  spacing: 12.0,
+                  runSpacing: 12.0,
+                  children: [
+                    for (final trophy in specials)
+                      TrophyRevealBadge(
+                        trophy: trophy,
+                        achieved: achieved,
+                        progress: 1.0,
+                        ambientRotation: 0.25,
+                        size: 168.0,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(
+            find.byType(TrophyRevealBadge),
+            findsNWidgets(specials.length),
+          );
+          expect(find.byType(Image), findsOneWidget);
+          expect(find.byType(Icon), findsNothing);
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+  });
 }

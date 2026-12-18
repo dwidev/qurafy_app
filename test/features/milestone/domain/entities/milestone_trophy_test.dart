@@ -138,7 +138,7 @@ void main() {
     expect(proMember.description, isNotEmpty);
   });
 
-  test('koleksi langka memuat lencana Pendukung Qurafy berbentuk permata', () {
+  test('koleksi langka memuat lencana Pendukung Qurafy berbentuk medali pita apresiasi', () {
     final supporter = kSpecialTrophies.firstWhere(
       (t) => t.code == 'supporter_qurafy',
     );
@@ -146,8 +146,30 @@ void main() {
     expect(supporter.isSpecial, isTrue);
     expect(supporter.title, 'Pendukung Qurafy');
     expect(supporter.tier, TrophyTier.legendary);
-    expect(supporter.shape, TrophyShape.gem);
+    expect(supporter.shape, TrophyShape.supporterRibbon);
     expect(supporter.description, isNotEmpty);
+  });
+
+  test('koleksi langka memuat bentuk custom unik untuk Perintis, Penjaga Fajar, dan Penjaga Malam', () {
+    final pioneer = milestoneTrophyByCode('pioneer_qurafy')!;
+    final dawn = milestoneTrophyByCode('dawn_guard')!;
+    final night = milestoneTrophyByCode('night_guard')!;
+
+    expect(pioneer.isSpecial, isTrue);
+    expect(pioneer.tier, TrophyTier.mythic);
+    expect(pioneer.shape, TrophyShape.pioneerMedallion);
+    expect(pioneer.imageAsset, 'assets/logo.png');
+    expect(pioneer.title, 'Perintis Qurafy');
+
+    expect(dawn.isSpecial, isTrue);
+    expect(dawn.tier, TrophyTier.epic);
+    expect(dawn.shape, TrophyShape.dawnHorizon);
+    expect(dawn.title, 'Penjaga Fajar');
+
+    expect(night.isSpecial, isTrue);
+    expect(night.tier, TrophyTier.epic);
+    expect(night.shape, TrophyShape.nightLantern);
+    expect(night.title, 'Penjaga Malam');
   });
 
   test('koleksi langka memuat lencana Ramadan 1448 H berbentuk ketupat', () {

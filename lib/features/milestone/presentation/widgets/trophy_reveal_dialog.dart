@@ -20,6 +20,32 @@ import 'milestone_l10n.dart';
 import 'package:qurafy_app/features/share_card/domain/constants/share_card_constants.dart';
 import 'package:qurafy_app/features/share_card/presentation/services/share_card_image_service.dart';
 
+/// Menentukan apakah trofi mendapat cahaya radiant emas penuh (tingkat
+/// legendary atau bentuk puncak khusus).
+bool _isLegendaryRevealTrophy(MilestoneTrophy trophy) =>
+    trophy.tier == TrophyTier.legendary ||
+    trophy.shape == TrophyShape.crown ||
+    trophy.shape == TrophyShape.tripleCrown ||
+    trophy.shape == TrophyShape.crescent ||
+    trophy.shape == TrophyShape.dome ||
+    trophy.shape == TrophyShape.mihrab ||
+    trophy.shape == TrophyShape.lantern ||
+    trophy.shape == TrophyShape.shamsa ||
+    trophy.shape == TrophyShape.gate ||
+    trophy.shape == TrophyShape.gem ||
+    trophy.shape == TrophyShape.celestial ||
+    trophy.shape == TrophyShape.ketupatKhatam ||
+    trophy.shape == TrophyShape.khatamCrown ||
+    trophy.shape == TrophyShape.supporterRibbon ||
+    trophy.shape == TrophyShape.sovereign;
+
+/// Menentukan apakah trofi mendapat cahaya radiant zamrud tingkat mythic atau
+/// bentuk bintang/perintis.
+bool _isMythicRevealTrophy(MilestoneTrophy trophy) =>
+    trophy.shape == TrophyShape.star ||
+    trophy.shape == TrophyShape.pioneerMedallion ||
+    trophy.tier == TrophyTier.mythic;
+
 /// Membuka satu trofi di atas latar gelap ber-blur dengan animasi mekar lencana
 /// dan kartu pencapaian 9:16 yang bisa dibagikan.
 Future<void> showTrophyReveal(
@@ -382,23 +408,9 @@ class _TrophyRevealState extends State<_TrophyReveal>
     }
   }
 
-  bool get _isLegendary =>
-      _trophy.tier == TrophyTier.legendary ||
-      _trophy.shape == TrophyShape.crown ||
-      _trophy.shape == TrophyShape.tripleCrown ||
-      _trophy.shape == TrophyShape.crescent ||
-      _trophy.shape == TrophyShape.dome ||
-      _trophy.shape == TrophyShape.mihrab ||
-      _trophy.shape == TrophyShape.lantern ||
-      _trophy.shape == TrophyShape.shamsa ||
-      _trophy.shape == TrophyShape.gate ||
-      _trophy.shape == TrophyShape.gem ||
-      _trophy.shape == TrophyShape.celestial ||
-      _trophy.shape == TrophyShape.ketupatKhatam ||
-      _trophy.shape == TrophyShape.khatamCrown;
+  bool get _isLegendary => _isLegendaryRevealTrophy(_trophy);
 
-  bool get _isStar =>
-      _trophy.shape == TrophyShape.star || _trophy.tier == TrophyTier.mythic;
+  bool get _isStar => _isMythicRevealTrophy(_trophy);
 
   bool get _hasRadiance => _isLegendary || _isStar;
 
@@ -767,24 +779,8 @@ class TrophyRevealBadge extends StatelessWidget {
       );
     }
 
-    final isLegendary =
-        source != null &&
-        (source.tier == TrophyTier.legendary ||
-            source.shape == TrophyShape.crown ||
-            source.shape == TrophyShape.tripleCrown ||
-            source.shape == TrophyShape.crescent ||
-            source.shape == TrophyShape.dome ||
-            source.shape == TrophyShape.mihrab ||
-            source.shape == TrophyShape.lantern ||
-            source.shape == TrophyShape.shamsa ||
-            source.shape == TrophyShape.gate ||
-            source.shape == TrophyShape.gem ||
-            source.shape == TrophyShape.celestial ||
-            source.shape == TrophyShape.ketupatKhatam ||
-            source.shape == TrophyShape.khatamCrown);
-    final isStar =
-        source != null &&
-        (source.shape == TrophyShape.star || source.tier == TrophyTier.mythic);
+    final isLegendary = source != null && _isLegendaryRevealTrophy(source);
+    final isStar = source != null && _isMythicRevealTrophy(source);
     final hasRadiance = isLegendary || isStar;
 
     return SizedBox(

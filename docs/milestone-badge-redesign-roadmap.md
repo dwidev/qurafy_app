@@ -31,7 +31,7 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 | Activity | 17 (1–1000) | 1–75 perisai common; 100 oktagon; 150/200 oktagon; 250/300 rosette; 400 bintang; 500 mahkota; 600 dome; 700 mihrab; 800 lantern; 900 shamsa; 1000 tripleCrown | Bentuk legendary campur; `activity_1000` meminjam tripleCrown milik keluarga Khatam |
 | Streak | 5 (10–100) | default per tier (perlu dicek detail) | Berpotensi kembar di beberapa level |
 | Khatam | 10 (1–10) | `khatamCrown` emas, jumlah mahkota = N | Selesai di PR #170 (menunggu merge) |
-| Special | 7 | ketupat & ketupatKhatam (Ramadan), lantern/mihrab/gem generik, Perintis pakai `assets/logo.png` | Perlu penyatuan bahasa visual; Perintis paling tidak konsisten |
+| Special | 7 | `pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`, `ketupat`, `supporterRibbon`, `sovereign` | Selesai di Fase 2; seluruh 7 lencana punya siluet custom unik tanpa overlap keluarga lain |
 
 ## Fase 0 — Fondasi & guardrail (1 PR kecil, sebelum redesign massal) — SELESAI
 
@@ -64,30 +64,33 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 - [x] Inventaris dan guardrail test diperbarui (`badge_guardrail_test.dart`,
   `milestone_trophy_test.dart`, `trophy_badge_test.dart`).
 
-## Fase 2 — Special trophies
+## Fase 2 — Special trophies — SELESAI
 
-**Masalah:** Perintis memakai logo aset; Fajar/Malam/Pendukung memakai ikon
-Lucide generik di bentuk yang sama dengan keluarga lain; ingin terasa
-"koleksi langka" yang istimewa.
-
-**Rancangan:**
-- **Perintis Qurafy** (`pioneer_qurafy`): bingkai custom (bukan logo polos)
-  dengan aksen emas/perunggu, tetap memuat identitas logo Qurafy.
-- **Penjaga Fajar** (`dawn_guard`): cakrawala + matahari terbit + bulan sabit,
-  warna fajar hangat.
-- **Penjaga Malam** (`night_guard`): lentera + bintang, palette malam tenang.
-- **Pendukung Qurafy** (`supporter_qurafy`): pita/hati/medali custom, nuansa
-  apresiasi hangat.
-- **Khatam Ramadan** & **Ramadan**: sudah selesai (ketupat); pertahankan.
-- **First Pro Member** (`first_pro_member`): cek jika muncul di UI; samakan
-  bahasa visual jika perlu.
-- Pastikan urutan grid 3 kolom Koleksi Langka rapi untuk caption panjang.
-
-**Acceptance:** semua badge special punya siluet custom yang berbeda dari
-keluarga juz/activity/streak/khatam; golden test; tidak ada aset logo polos
-tanpa bingkai.
-
-**Estimasi:** 1–2 task agy + 1 PR.
+- [x] **Perintis Qurafy** (`pioneer_qurafy`): bentuk custom `pioneerMedallion`
+  berupa medali kompas-barok perunggu-emas berujung pita zamrud, bintang
+  perintis puncak, dan sumur kameo porselen yang membingkai `assets/logo.png`
+  secara elegan (tidak lagi logo polos di atas `shamsa` generik).
+- [x] **Penjaga Fajar** (`dawn_guard`): bentuk custom `dawnHorizon` berupa
+  jendela cakrawala berbingkai emas-mawar dengan matahari terbit bersinar
+  lembut, bulan sabit tipis fajar, dan bantalan awan hangat.
+- [x] **Penjaga Malam** (`night_guard`): bentuk custom `nightLantern` berupa
+  lentera malam membulat bergantung dengan cahaya lilin hangat, bulan sabit,
+  dan bintang pada palet malam tenang yang tetap jelas saat terkunci.
+- [x] **Pendukung Qurafy** (`supporter_qurafy`): bentuk custom
+  `supporterRibbon` berupa medali roseta sampanye-emas berjuntai pita sutra
+  apresiasi hangat dengan motif hati emas yang didekap dua lengkung tangan.
+- [x] **Anggota Pro** (`first_pro_member`): redesain `sovereign` menjadi
+  perisai heraldis bermahkota emas 24K dengan lugs samping khas jam mewah,
+  dial oniks 12 penanda emas, dan mahkota Pro berpermata zamrud — terpisah
+  tegas dari `khatamCrown` dan `juz`.
+- [x] **Khatam Ramadan** & **Ramadan** (`ketupatKhatam` / `ketupat`):
+  dipertahankan utuh apa adanya.
+- [x] Radiance di `TrophyRevealDialog` / `TrophyRevealBadge` disesuaikan tier
+  (epic fajar/malam, mythic perintis, legendary pendukung/pro) dan konsisten
+  di reveal, share card, hero card, serta onboarding intro.
+- [x] Inventaris dan guardrail test diperbarui (`docs/milestone-badge-inventory.md`,
+  `badge_guardrail_test.dart`, `milestone_trophy_test.dart`,
+  `trophy_badge_test.dart`).
 
 ## Fase 3 — Activity & Streak
 
