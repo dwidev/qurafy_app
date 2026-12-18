@@ -24,7 +24,7 @@ enum TrophyShape {
   /// Anyaman ketupat emas berornamen bulan-bintang: lencana Khatam Ramadan.
   ketupatKhatam,
 
-  /// Perisai bermahkota emas 24K dengan dial oniks dan mahkota tengah khusus Anggota Pro.
+  /// Koin emas 24K ber-bezel fluted dengan cincin relief, untaian laurel, dan mahkota tengah khusus Anggota Pro.
   sovereign,
 
   /// Medali emas bermahkota khusus tangga Khatam ke-1 hingga ke-10.

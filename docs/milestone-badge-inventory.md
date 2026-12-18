@@ -77,7 +77,7 @@ tidak memakai bentuk bawaan tier.
 | `night_guard` | Special | 1 | epic | `nightLantern` | `nightLantern` (lentera malam + bulan sabit + bintang) | `Malam` | Penjaga Malam |
 | `ramadan_presence_2027` | Special | 2027 | rare | `ketupat` | `ketupat` | `1448 H` | Ramadan 1448 H |
 | `supporter_qurafy` | Special | 1 | legendary | `supporterGem` | `supporterGem` (permata emas emerald-cut berfaset + bezel bercakar + ikon `heartHandshake` di tengah) | `Pendukung` | Pendukung Qurafy |
-| `first_pro_member` | Special | 1 | legendary | `sovereign` | `sovereign` (desain lama: koin emas fluted bezel + laurel + mahkota tengah; tidak diubah sesuai keputusan CEO) | `Pro` | Anggota Pro |
+| `first_pro_member` | Special | 1 | legendary | `sovereign` | `sovereign` (dipoles halus: koin emas fluted bezel 20-alur + cincin relief bertingkat + untaian laurel berpasangan + mahkota tengah `crown`, siluet & identitas inti tetap) | `Pro` | Anggota Pro |
 
 ## Kepemilikan bentuk
 
@@ -97,7 +97,7 @@ tidak memakai bentuk bawaan tier.
 | `dawnHorizon` | **Special saja** (Fase 2) | `dawn_guard` | Jendela cakrawala matahari terbit + sabit tipis + awan fajar hangat |
 | `nightLantern` | **Special saja** (Fase 2) | `night_guard` | Lentera malam membulat bernyala hangat + bulan sabit & bintang tenang |
 | `supporterGem` | **Special saja** (Fase 2, koreksi CEO) | `supporter_qurafy` | Permata emerald-cut emas berfaset + bezel bercakar + kilau + ikon `heartHandshake`; menggantikan `supporterRibbon` yang dihapus, dipakai bersama di Pencapaian & halaman Dukung Qurafy lewat `TrophyBadge` |
-| `sovereign` | **Special Pro saja** (desain lama dipertahankan) | `first_pro_member` | Koin emas ber-bezel bergelombang halus + cincin relief + untaian laurel + mahkota tengah; **tidak diubah** di Fase 2 sesuai keputusan CEO |
+| `sovereign` | **Special Pro saja** (Fase 2, dipoles halus) | `first_pro_member` | Koin emas 24K ber-bezel bergelombang halus (*fluted bezel*) + cincin relief bertingkat + untaian laurel berpasangan + kait bawah + mahkota tengah (`LucideIcons.crown`) + kilau adaptif light/dark; bentuk & identitas inti dipertahankan, dipoles halus di Fase 2 sesuai arahan CEO, dipakai konsisten di semua permukaan milestone termasuk `OnboardingIntroPage` lewat `TrophyBadge` |
 | `dome` | belum dimiliki keluarga | `activity_600` | Kandidat bentuk khas Activity (Fase 3) |
 | `mihrab` | belum dimiliki keluarga | `activity_700` | Hanya Activity; tidak lagi dipakai Special (Fase 3) |
 | `lantern` | belum dimiliki keluarga | `activity_800` | Hanya Activity; tidak lagi dipakai Special (Fase 3) |
@@ -119,7 +119,7 @@ tidak memakai bentuk bawaan tier.
 
 *(Tuntas di Fase 1: overlap `juz_30` vs `khatam_1`, `juz_30` vs `activity_500`,
 dan kembar bentuk bawaan tier pada keluarga Juz sudah dihapus seluruhnya.
-Tuntas di Fase 2 (4 redesain; Anggota Pro/`sovereign` sengaja dipertahankan): overlap Activity vs Special pada `mihrab`/`lantern`/`shamsa`,
+Tuntas di Fase 2 (4 redesain + polish halus Anggota Pro/`sovereign` dengan bentuk tetap koin fluted bezel + laurel + crown): overlap Activity vs Special pada `mihrab`/`lantern`/`shamsa`,
 penggunaan `gem` generik pada `supporter_qurafy` (kini `supporterGem` khusus berfaset + ikon `heartHandshake`, dan `supporterRibbon` dihapus), serta logo polos tanpa bingkai
 pada `pioneer_qurafy` sudah dihapus; seluruh 7 lencana Special kini memiliki
 bentuk custom unik masing-masing.)*
@@ -137,12 +137,13 @@ bentuk custom unik masing-masing.)*
   terpisah secara visual dan teks dari `khatam_1`;
 - seluruh 7 lencana Special memakai 7 `TrophyShape` unik masing-masing
   (`pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`,
-  `ketupat`, `supporterGem`), ditambah `sovereign` lama yang tetap milik
-  `first_pro_member`; tidak meminjam bentuk keluarga
+  `ketupat`, `supporterGem`, `sovereign`); tidak meminjam bentuk keluarga
   Juz/Khatam/Activity/Streak atau warisan default, `pioneer_qurafy` tetap
-  membawa `imageAsset` di dalam bingkai medali custom, dan `supporter_qurafy`
+  membawa `imageAsset` di dalam bingkai medali custom, `supporter_qurafy`
   tetap memakai `supporterGem` + `LucideIcons.heartHandshake` secara konsisten
-  di seluruh permukaan (termasuk `SupportQurafyPage`);
+  di seluruh permukaan (termasuk `SupportQurafyPage`), dan `first_pro_member`
+  tetap mempertahankan `sovereign` (legendary) + `LucideIcons.crown` + label
+  `'Pro'` + judul `'Anggota Pro'` dengan polesan halus;
 - seluruh 48 badge dirender pada ukuran 48 px, `achieved` true/false, tema
   light/dark, tanpa exception/overflow.
 

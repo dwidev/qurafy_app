@@ -127,6 +127,7 @@ class TrophyBadge extends StatelessWidget {
         : juzLevel;
     final isPioneer = resolvedShape == TrophyShape.pioneerMedallion;
     final isSupporterGem = resolvedShape == TrophyShape.supporterGem;
+    final isSovereign = resolvedShape == TrophyShape.sovereign;
     final isCustomIllustratedSpecial =
         isKetupat ||
         resolvedShape == TrophyShape.dawnHorizon ||
@@ -229,6 +230,12 @@ class TrophyBadge extends StatelessWidget {
             _buildSupporterGemCenter(
               bodyStyle: typography.body,
               mutedColor: colors.muted,
+            )
+          else if (showLabel && isSovereign)
+            _buildSovereignCenter(
+              bodyStyle: typography.body,
+              mutedColor: colors.muted,
+              isDark: isDark,
             )
           else if (showLabel && !isCustomIllustratedSpecial)
             Transform.translate(
@@ -511,6 +518,62 @@ class TrophyBadge extends StatelessWidget {
                   color: achieved ? const Color(0xFFFFFDF7) : mutedColor,
                 ),
               ),
+      ),
+    );
+  }
+
+  /// Membangun ikon mahkota di pusat koin emas Anggota Pro (`sovereign`) agar
+  /// proporsional di dalam bingkai untaian laurel dan tetap tajam pada 48–168 px.
+  Widget _buildSovereignCenter({
+    required TextStyle bodyStyle,
+    required Color mutedColor,
+    required bool isDark,
+  }) {
+    final centerBox = size * 0.345;
+    final iconColor = achieved
+        ? const Color(0xFFFFFDF7)
+        : (isDark ? mutedColor.withValues(alpha: 0.90) : mutedColor);
+
+    return Transform.translate(
+      offset: Offset(0.0, -size * 0.008),
+      child: SizedBox(
+        width: centerBox,
+        height: centerBox,
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: icon != null
+              ? Icon(
+                  icon,
+                  size: size * 0.34,
+                  color: iconColor,
+                  shadows: achieved
+                      ? [
+                          Shadow(
+                            color: const Color(0xFF4A1D03)
+                                .withValues(alpha: 0.78),
+                            offset: const Offset(0.0, 1.0),
+                            blurRadius: 2.2,
+                          ),
+                          Shadow(
+                            color: const Color(0xFF78350F)
+                                .withValues(alpha: 0.45),
+                            offset: const Offset(0.0, 0.3),
+                            blurRadius: 0.8,
+                          ),
+                        ]
+                      : null,
+                )
+              : Text(
+                  customLabel ?? '$target',
+                  maxLines: 1,
+                  style: bodyStyle.copyWith(
+                    fontSize: size * 0.28,
+                    height: 1.0,
+                    fontWeight: FontWeight.w700,
+                    color: iconColor,
+                  ),
+                ),
+        ),
       ),
     );
   }
@@ -1116,7 +1179,7 @@ class _TrophyBadgePainter extends CustomPainter {
 
   static Path _buildSovereign() {
     final path = Path();
-    const steps = 140;
+    const steps = 200;
     for (var i = 0; i <= steps; i++) {
       final angle = i * 2.0 * math.pi / steps;
       final radius = 23.2 + 1.3 * math.cos(20.0 * angle);
@@ -1241,6 +1304,12 @@ class _TrophyBadgePainter extends CustomPainter {
       return;
     }
 
+    if (shape == TrophyShape.sovereign) {
+      _paintSovereignBadge(canvas);
+      canvas.restore();
+      return;
+    }
+
     final outline = _outline;
     final isGoldActive =
         achieved &&
@@ -1334,7 +1403,6 @@ class _TrophyBadgePainter extends CustomPainter {
         shape != TrophyShape.star &&
         shape != TrophyShape.gem &&
         shape != TrophyShape.celestial &&
-        shape != TrophyShape.sovereign &&
         shape != TrophyShape.ketupat) {
       canvas.drawPath(
         _echoOf(outline),
@@ -1415,10 +1483,6 @@ class _TrophyBadgePainter extends CustomPainter {
       if (achieved) {
         _drawSparkle(canvas, const Offset(40.0, 16.0), 2.5);
       }
-    }
-
-    if (shape == TrophyShape.sovereign) {
-      _paintSovereign(canvas, outline);
     }
 
     if (shape == TrophyShape.celestial) {
@@ -6376,40 +6440,276 @@ class _TrophyBadgePainter extends CustomPainter {
     }
   }
 
-  /// Koin emas murni ber-bezel bergelombang halus (fluted bezel) dengan cincin
-  /// relief bertingkat dan untaian daun laurel emas di sekeliling mahkota tengah.
-  void _paintSovereign(Canvas canvas, Path outline) {
+  /// Melukis koin emas 24K Anggota Pro (`sovereign`) ber-bezel bergelombang
+  /// halus (*fluted bezel*) dengan ukiran alur bezel, cincin relief bertingkat,
+  /// sumur medali emas berkilau, untaian daun laurel berpasangan, kait bawah,
+  /// dan kilau bintang adaptif untuk mode terang/gelap serta status terkunci.
+  void _paintSovereignBadge(Canvas canvas) {
     const coinCenter = Offset(26.0, 30.0);
-    const innerRadius = 18.6;
-    final innerRect = Rect.fromCircle(center: coinCenter, radius: innerRadius);
-
-    canvas.drawCircle(
-      coinCenter,
-      19.5,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.1
-        ..color = achieved
-            ? const Color(0xFF6B3404).withValues(alpha: 0.48)
-            : line,
+    const bezelOuterRadius = 24.5;
+    const innerRadius = 18.25;
+    final bezelRect = Rect.fromCircle(
+      center: coinCenter,
+      radius: bezelOuterRadius,
     );
+    final innerRect = Rect.fromCircle(center: coinCenter, radius: innerRadius);
+    final innerDiscPath = Path()..addOval(innerRect);
 
     if (achieved) {
       canvas.drawCircle(
         coinCenter,
-        innerRadius,
+        27.0,
         Paint()
-          ..shader = const RadialGradient(
-            center: Alignment(-0.32, -0.36),
-            radius: 1.15,
+          ..shader = RadialGradient(
             colors: [
-              Color(0xFFFFF9E0),
-              Color(0xFFF7C852),
-              Color(0xFFD97706),
-              Color(0xFF92400E),
+              const Color(0xFFFDE68A).withValues(alpha: isDark ? 0.50 : 0.36),
+              const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.22 : 0.14),
+              Colors.transparent,
             ],
-            stops: [0.0, 0.36, 0.76, 1.0],
+            stops: const [0.0, 0.56, 1.0],
+          ).createShader(Rect.fromCircle(center: coinCenter, radius: 27.0)),
+      );
+    }
+
+    canvas.drawShadow(_sovereign, shadow, 3.0, true);
+
+    final bezelGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [
+                    Color(0xFF3E3E3E),
+                    Color(0xFF282828),
+                    Color(0xFF1A1A1A),
+                  ]
+                : const [
+                    Color(0xFFF6F6F6),
+                    Color(0xFFE3E3E3),
+                    Color(0xFFCCCCCC),
+                  ],
+            stops: const [0.0, 0.52, 1.0],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFFFFDF0),
+              Color(0xFFFAD362),
+              Color(0xFFD97B08),
+              Color(0xFF8A4004),
+            ],
+            stops: [0.0, 0.32, 0.72, 1.0],
+          );
+
+    canvas.drawPath(
+      _sovereign,
+      Paint()..shader = bezelGrad.createShader(bezelRect),
+    );
+
+    canvas.save();
+    canvas.clipPath(_sovereign);
+
+    for (var k = 0; k < 20; k++) {
+      final valleyAngle = (k + 0.5) * 2.0 * math.pi / 20.0;
+      canvas.drawLine(
+        Offset(
+          coinCenter.dx + 19.9 * math.cos(valleyAngle),
+          coinCenter.dy + 19.9 * math.sin(valleyAngle),
+        ),
+        Offset(
+          coinCenter.dx + 22.1 * math.cos(valleyAngle),
+          coinCenter.dy + 22.1 * math.sin(valleyAngle),
+        ),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.65
+          ..strokeCap = StrokeCap.round
+          ..color = achieved
+              ? const Color(0xFF6B2F04).withValues(alpha: 0.32)
+              : mutedColor.withValues(alpha: isDark ? 0.28 : 0.24),
+      );
+
+      final crestAngle = k * 2.0 * math.pi / 20.0;
+      final lightFactor =
+          ((-math.cos(crestAngle) - math.sin(crestAngle)) * 0.35 + 0.5).clamp(
+            0.0,
+            1.0,
+          );
+      canvas.drawLine(
+        Offset(
+          coinCenter.dx + 20.3 * math.cos(crestAngle),
+          coinCenter.dy + 20.3 * math.sin(crestAngle),
+        ),
+        Offset(
+          coinCenter.dx + 23.6 * math.cos(crestAngle),
+          coinCenter.dy + 23.6 * math.sin(crestAngle),
+        ),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.72
+          ..strokeCap = StrokeCap.round
+          ..color = achieved
+              ? const Color(0xFFFFFDF5)
+                    .withValues(alpha: 0.14 + 0.42 * lightFactor)
+              : Colors.white.withValues(
+                  alpha: (isDark ? 0.09 : 0.38) * lightFactor,
+                ),
+      );
+    }
+
+    if (achieved) {
+      canvas.drawRect(
+        bezelRect,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment(-1.3, -1.3),
+            end: Alignment(1.3, 1.3),
+            colors: [
+              Colors.transparent,
+              Color(0x52FFFDF5),
+              Color(0x14FFFFFF),
+              Colors.transparent,
+            ],
+            stops: [0.16, 0.38, 0.52, 0.72],
+          ).createShader(bezelRect),
+      );
+    }
+    canvas.restore();
+
+    canvas.drawPath(
+      _sovereign,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.25
+        ..strokeJoin = StrokeJoin.round
+        ..shader =
+            (achieved
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFFFFFEF8),
+                          Color(0xFFFDE68A),
+                          Color(0xFFD97706),
+                          Color(0xFF6B2F04),
+                        ],
+                        stops: [0.0, 0.35, 0.72, 1.0],
+                      )
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          mutedColor.withValues(alpha: isDark ? 0.58 : 0.48),
+                          mutedColor.withValues(alpha: isDark ? 0.26 : 0.28),
+                        ],
+                      ))
+                .createShader(bezelRect),
+    );
+
+    canvas.drawCircle(
+      coinCenter,
+      19.75,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.25
+        ..color = achieved
+            ? const Color(0xFF5C2604).withValues(alpha: 0.58)
+            : mutedColor.withValues(alpha: isDark ? 0.42 : 0.36),
+    );
+
+    canvas.drawCircle(
+      coinCenter,
+      18.85,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.35
+        ..shader =
+            (achieved
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFFFFFEF5),
+                          Color(0xFFF8CB54),
+                          Color(0xFF92400E),
+                        ],
+                        stops: [0.0, 0.48, 1.0],
+                      )
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: isDark
+                            ? const [Color(0xFF5A5A5A), Color(0xFF2E2E2E)]
+                            : const [Color(0xFFFFFFFF), Color(0xFFBDBDBD)],
+                      ))
+                .createShader(innerRect),
+    );
+
+    canvas.save();
+    canvas.clipPath(innerDiscPath);
+    canvas.drawCircle(
+      coinCenter,
+      innerRadius,
+      Paint()
+        ..shader =
+            (achieved
+                    ? const RadialGradient(
+                        center: Alignment(-0.28, -0.34),
+                        radius: 1.15,
+                        colors: [
+                          Color(0xFFFDE07A),
+                          Color(0xFFE79D1B),
+                          Color(0xFFB95D07),
+                          Color(0xFF783106),
+                        ],
+                        stops: [0.0, 0.38, 0.76, 1.0],
+                      )
+                    : RadialGradient(
+                        center: const Alignment(-0.28, -0.34),
+                        radius: 1.15,
+                        colors: isDark
+                            ? const [
+                                Color(0xFF2E2E2E),
+                                Color(0xFF212121),
+                                Color(0xFF151515),
+                              ]
+                            : const [
+                                Color(0xFFECECEC),
+                                Color(0xFFDDDDDD),
+                                Color(0xFFC9C9C9),
+                              ],
+                        stops: const [0.0, 0.55, 1.0],
+                      ))
+                .createShader(innerRect),
+    );
+
+    if (achieved) {
+      canvas.drawRect(
+        innerRect,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment(-1.25, -1.25),
+            end: Alignment(1.25, 1.25),
+            colors: [
+              Colors.transparent,
+              Color(0x3CFFFDF5),
+              Color(0x10FFFFFF),
+              Colors.transparent,
+            ],
+            stops: [0.12, 0.34, 0.48, 0.70],
           ).createShader(innerRect),
+      );
+      canvas.drawCircle(
+        coinCenter,
+        9.6,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              const Color(0xFF783106).withValues(alpha: 0.22),
+              Colors.transparent,
+            ],
+          ).createShader(Rect.fromCircle(center: coinCenter, radius: 9.6)),
       );
     }
 
@@ -6417,91 +6717,232 @@ class _TrophyBadgePainter extends CustomPainter {
       coinCenter,
       innerRadius,
       Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.transparent,
+            achieved
+                ? const Color(0xFF5C2403).withValues(alpha: 0.24)
+                : Colors.black.withValues(alpha: isDark ? 0.22 : 0.10),
+          ],
+          stops: const [0.78, 1.0],
+        ).createShader(innerRect),
+    );
+    canvas.restore();
+
+    canvas.drawCircle(
+      coinCenter,
+      17.2,
+      Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.25
-        ..shader = rim.createShader(_bounds),
+        ..strokeWidth = 0.62
+        ..color = achieved
+            ? const Color(0xFFFFF8DC).withValues(alpha: 0.40)
+            : mutedColor.withValues(alpha: isDark ? 0.26 : 0.24),
     );
 
-    final wreathColor = achieved
-        ? const Color(0xFFFFFBEB).withValues(alpha: 0.88)
-        : line;
+    _paintSovereignLaurel(canvas, coinCenter);
+
+    if (achieved) {
+      _drawSovereignCenterStar(canvas, const Offset(26.0, 15.1), 2.05);
+      _drawSpecialSparkle(
+        canvas,
+        const Offset(40.6, 15.2),
+        2.15,
+        haloColor: const Color(0xFFF59E0B),
+        lightRayColor: const Color(0xFFD97706),
+      );
+      _drawSpecialSparkle(
+        canvas,
+        const Offset(11.4, 43.2),
+        1.55,
+        haloColor: const Color(0xFFFBBF24),
+        lightRayColor: const Color(0xFFB45309),
+      );
+    }
+  }
+
+  /// Melukis untaian laurel kiri-kanan berdaun berpasangan dengan bayangan
+  /// relief timbul dan kait berlian di bagian bawah koin `sovereign`.
+  void _paintSovereignLaurel(Canvas canvas, Offset coinCenter) {
+    const stemRadius = 14.0;
+    final stemColor = achieved
+        ? const Color(0xFFFFF9E2).withValues(alpha: 0.94)
+        : mutedColor.withValues(alpha: isDark ? 0.62 : 0.56);
+    final outerLeafColor = achieved
+        ? const Color(0xFFFFFDF4).withValues(alpha: 0.96)
+        : (isDark ? const Color(0xFF6B6B6B) : const Color(0xFFA3A3A3));
+    final innerLeafColor = achieved
+        ? const Color(0xFFFDE89B).withValues(alpha: 0.92)
+        : (isDark ? const Color(0xFF595959) : const Color(0xFFB5B5B5));
     final wreathShadow = achieved
-        ? const Color(0xFF6B3404).withValues(alpha: 0.42)
-        : Colors.transparent;
+        ? const Color(0xFF5C2604).withValues(alpha: 0.48)
+        : Colors.black.withValues(alpha: isDark ? 0.34 : 0.13);
+
+    void drawLeaf(
+      Offset base,
+      double dirAngle,
+      double length,
+      double spread,
+      Color fillColor,
+    ) {
+      final tip = Offset(
+        base.dx + length * math.cos(dirAngle),
+        base.dy + length * math.sin(dirAngle),
+      );
+      final ctrlLen = length * 0.56;
+      final c1 = Offset(
+        base.dx + ctrlLen * math.cos(dirAngle - spread),
+        base.dy + ctrlLen * math.sin(dirAngle - spread),
+      );
+      final c2 = Offset(
+        base.dx + ctrlLen * math.cos(dirAngle + spread),
+        base.dy + ctrlLen * math.sin(dirAngle + spread),
+      );
+      final leaf = Path()
+        ..moveTo(base.dx, base.dy)
+        ..quadraticBezierTo(c1.dx, c1.dy, tip.dx, tip.dy)
+        ..quadraticBezierTo(c2.dx, c2.dy, base.dx, base.dy)
+        ..close();
+
+      canvas.drawPath(
+        leaf.shift(const Offset(0.0, 0.45)),
+        Paint()..color = wreathShadow,
+      );
+      canvas.drawPath(leaf, Paint()..color = fillColor);
+    }
 
     for (final side in const [-1.0, 1.0]) {
       final stem = Path();
-      const stemSteps = 20;
+      const stemSteps = 24;
       for (var i = 0; i <= stemSteps; i++) {
         final t = i / stemSteps;
-        final a = math.pi / 2.0 + side * (0.18 + t * 2.15);
-        final px = coinCenter.dx + 14.3 * math.cos(a);
-        final py = coinCenter.dy + 14.3 * math.sin(a);
+        final a = math.pi / 2.0 + side * (0.11 + t * 2.27);
+        final px = coinCenter.dx + stemRadius * math.cos(a);
+        final py = coinCenter.dy + stemRadius * math.sin(a);
         if (i == 0) {
           stem.moveTo(px, py);
         } else {
           stem.lineTo(px, py);
         }
       }
-      if (achieved) {
-        canvas.drawPath(
-          stem.shift(const Offset(0.0, 0.5)),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 0.85
-            ..strokeCap = StrokeCap.round
-            ..color = wreathShadow,
-        );
-      }
+
+      canvas.drawPath(
+        stem.shift(const Offset(0.0, 0.55)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.92
+          ..strokeCap = StrokeCap.round
+          ..color = wreathShadow,
+      );
       canvas.drawPath(
         stem,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.85
+          ..strokeWidth = 0.82
           ..strokeCap = StrokeCap.round
-          ..color = wreathColor,
+          ..color = stemColor,
       );
 
       for (var k = 0; k < 5; k++) {
-        final t = 0.14 + k * 0.18;
-        final a = math.pi / 2.0 + side * (0.18 + t * 2.15);
-        final bx = coinCenter.dx + 14.3 * math.cos(a);
-        final by = coinCenter.dy + 14.3 * math.sin(a);
-        final tangent = a + side * (math.pi / 2.0) - side * 0.35;
-        final tx = bx + 3.1 * math.cos(tangent);
-        final ty = by + 3.1 * math.sin(tangent);
-        final cx1 = bx + 1.8 * math.cos(tangent - side * 0.55);
-        final cy1 = by + 1.8 * math.sin(tangent - side * 0.55);
-        final cx2 = bx + 1.8 * math.cos(tangent + side * 0.55);
-        final cy2 = by + 1.8 * math.sin(tangent + side * 0.55);
-        final leaf = Path()
-          ..moveTo(bx, by)
-          ..quadraticBezierTo(cx1, cy1, tx, ty)
-          ..quadraticBezierTo(cx2, cy2, bx, by)
-          ..close();
-        if (achieved) {
-          canvas.drawPath(
-            leaf.shift(const Offset(0.0, 0.45)),
-            Paint()..color = wreathShadow,
-          );
-        }
-        canvas.drawPath(leaf, Paint()..color = wreathColor);
+        final tOuter = 0.16 + k * 0.185;
+        final aOuter = math.pi / 2.0 + side * (0.11 + tOuter * 2.27);
+        final outerBase = Offset(
+          coinCenter.dx + stemRadius * math.cos(aOuter),
+          coinCenter.dy + stemRadius * math.sin(aOuter),
+        );
+        final forwardOuter = aOuter + side * (math.pi / 2.0);
+        drawLeaf(
+          outerBase,
+          forwardOuter - side * 0.42,
+          3.35,
+          0.46,
+          outerLeafColor,
+        );
+
+        final tInner = (tOuter + 0.03).clamp(0.0, 0.96);
+        final aInner = math.pi / 2.0 + side * (0.11 + tInner * 2.27);
+        final innerBase = Offset(
+          coinCenter.dx + stemRadius * math.cos(aInner),
+          coinCenter.dy + stemRadius * math.sin(aInner),
+        );
+        final forwardInner = aInner + side * (math.pi / 2.0);
+        drawLeaf(
+          innerBase,
+          forwardInner + side * 0.36,
+          2.65,
+          0.44,
+          innerLeafColor,
+        );
       }
+
+      final tipAngle = math.pi / 2.0 + side * 2.38;
+      final tipBase = Offset(
+        coinCenter.dx + stemRadius * math.cos(tipAngle),
+        coinCenter.dy + stemRadius * math.sin(tipAngle),
+      );
+      drawLeaf(
+        tipBase,
+        tipAngle + side * (math.pi / 2.0) - side * 0.10,
+        2.75,
+        0.42,
+        outerLeafColor,
+      );
     }
 
     final clasp = Path()
-      ..moveTo(26.0, 43.0)
-      ..lineTo(27.5, 44.5)
-      ..lineTo(26.0, 46.0)
-      ..lineTo(24.5, 44.5)
+      ..moveTo(26.0, 42.7)
+      ..lineTo(27.8, 44.1)
+      ..lineTo(26.0, 45.5)
+      ..lineTo(24.2, 44.1)
       ..close();
-    canvas.drawPath(clasp, Paint()..color = wreathColor);
-
+    canvas.drawPath(
+      clasp.shift(const Offset(0.0, 0.5)),
+      Paint()..color = wreathShadow,
+    );
+    canvas.drawPath(clasp, Paint()..color = outerLeafColor);
     if (achieved) {
-      _drawSparkle(canvas, const Offset(26.0, 14.6), 2.2);
-      _drawSparkle(canvas, const Offset(39.8, 15.8), 2.3);
-      _drawSparkle(canvas, const Offset(12.2, 42.6), 1.7);
+      canvas.drawCircle(
+        const Offset(26.0, 43.8),
+        0.55,
+        Paint()..color = Colors.white.withValues(alpha: 0.92),
+      );
     }
+  }
+
+  /// Melukis bintang puncak empat sinar di atas mahkota tengah koin `sovereign`
+  /// agar berkilau bersih di atas sumur emas baik di tema terang maupun gelap.
+  void _drawSovereignCenterStar(Canvas canvas, Offset center, double r) {
+    canvas.drawCircle(
+      center,
+      r * 1.15,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFFDE68A).withValues(alpha: 0.56),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromCircle(center: center, radius: r * 1.15)),
+    );
+    final rayPath = Path()
+      ..moveTo(center.dx, center.dy - r * 1.55)
+      ..lineTo(center.dx + r * 0.28, center.dy)
+      ..lineTo(center.dx, center.dy + r * 1.55)
+      ..lineTo(center.dx - r * 0.28, center.dy)
+      ..close()
+      ..moveTo(center.dx - r * 1.55, center.dy)
+      ..lineTo(center.dx, center.dy + r * 0.28)
+      ..lineTo(center.dx + r * 1.55, center.dy)
+      ..lineTo(center.dx, center.dy - r * 0.28)
+      ..close();
+    canvas.drawPath(
+      rayPath.shift(const Offset(0.0, 0.35)),
+      Paint()..color = const Color(0xFF5C2604).withValues(alpha: 0.35),
+    );
+    canvas.drawPath(
+      rayPath,
+      Paint()..color = const Color(0xFFFFFEF6).withValues(alpha: 0.96),
+    );
+    canvas.drawCircle(center, r * 0.34, Paint()..color = Colors.white);
   }
 
   static void _drawSparkle(Canvas canvas, Offset center, double r) {

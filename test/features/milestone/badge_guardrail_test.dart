@@ -144,7 +144,7 @@ void main() {
       expect(juz30.label, isNot(khatam1.label));
     });
 
-    test('special trophies have 7 unique shapes (4 redesigned + ketupat + legacy sovereign) separate from other families', () {
+    test('special trophies have 7 unique shapes (4 redesigned + ketupat + polished sovereign) separate from other families', () {
       const expectedShapes = <String, TrophyShape>{
         'pioneer_qurafy': TrophyShape.pioneerMedallion,
         'ramadan_khatam_2027': TrophyShape.ketupatKhatam,
@@ -192,6 +192,13 @@ void main() {
       expect(supporter.icon, LucideIcons.heartHandshake);
       expect(supporter.label, 'Pendukung');
       expect(supporter.title, 'Pendukung Qurafy');
+
+      final proMember = milestoneTrophyByCode('first_pro_member')!;
+      expect(proMember.tier, TrophyTier.legendary);
+      expect(proMember.shape, TrophyShape.sovereign);
+      expect(proMember.icon, LucideIcons.crown);
+      expect(proMember.label, 'Pro');
+      expect(proMember.title, 'Anggota Pro');
 
       for (final trophy in kAllTrophies) {
         if (!kSpecialTrophies.contains(trophy)) {
@@ -244,6 +251,77 @@ void main() {
               expect(renderSize.height, greaterThan(0.0));
             }
 
+            expect(tester.takeException(), isNull);
+            expect(flutterErrors, isEmpty);
+          },
+        );
+      }
+    }
+
+    for (final entry in <(String, ThemeData)>[
+      ('light', QurafyTheme.light),
+      ('dark', QurafyTheme.dark),
+    ]) {
+      for (final achieved in const [true, false]) {
+        final status = achieved ? 'achieved' : 'locked';
+        testWidgets(
+          'renders sovereign Pro badge at 48px and 64px without exception or overflow (${entry.$1}, $status)',
+          (tester) async {
+            final pro = milestoneTrophyByCode('first_pro_member')!;
+            final flutterErrors = <FlutterErrorDetails>[];
+            final previousOnError = FlutterError.onError;
+            FlutterError.onError = flutterErrors.add;
+            addTearDown(() {
+              FlutterError.onError = previousOnError;
+            });
+
+            await tester.pumpWidget(
+              MaterialApp(
+                debugShowCheckedModeBanner: false,
+                locale: const Locale('id'),
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                theme: entry.$2,
+                home: Scaffold(
+                  body: Center(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final size in const [48.0, 64.0])
+                          KeyedSubtree(
+                            key: ValueKey<String>('sovereign_${size.toInt()}'),
+                            child: TrophyBadge(
+                              target: pro.target,
+                              tier: pro.tier,
+                              achieved: achieved,
+                              shape: pro.shape,
+                              icon: pro.icon,
+                              customLabel: pro.customLabel,
+                              size: size,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.pump();
+
+            expect(find.byType(TrophyBadge), findsNWidgets(2));
+            expect(find.byIcon(LucideIcons.crown), findsNWidgets(2));
+            expect(
+              tester
+                  .getSize(find.byKey(const ValueKey<String>('sovereign_48')))
+                  .width,
+              48.0,
+            );
+            expect(
+              tester
+                  .getSize(find.byKey(const ValueKey<String>('sovereign_64')))
+                  .width,
+              64.0,
+            );
             expect(tester.takeException(), isNull);
             expect(flutterErrors, isEmpty);
           },

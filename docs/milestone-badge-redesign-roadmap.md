@@ -31,7 +31,7 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 | Activity | 17 (1–1000) | 1–75 perisai common; 100 oktagon; 150/200 oktagon; 250/300 rosette; 400 bintang; 500 mahkota; 600 dome; 700 mihrab; 800 lantern; 900 shamsa; 1000 tripleCrown | Bentuk legendary campur; `activity_1000` meminjam tripleCrown milik keluarga Khatam |
 | Streak | 5 (10–100) | default per tier (perlu dicek detail) | Berpotensi kembar di beberapa level |
 | Khatam | 10 (1–10) | `khatamCrown` emas, jumlah mahkota = N | Selesai di PR #170 (menunggu merge) |
-| Special | 7 | `pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`, `ketupat`, `supporterGem`, `sovereign` (lama) | Selesai di Fase 2 untuk 4 redesain (`supporterGem` menggantikan `supporterRibbon` sesuai koreksi CEO) + ketupat; Anggota Pro/`sovereign` dipertahankan |
+| Special | 7 | `pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`, `ketupat`, `supporterGem`, `sovereign` (dipoles halus) | Selesai di Fase 2 untuk 4 redesain (`supporterGem` menggantikan `supporterRibbon` sesuai koreksi CEO) + ketupat + polish halus Anggota Pro/`sovereign` (bentuk tetap koin fluted bezel + laurel + crown) |
 
 ## Fase 0 — Fondasi & guardrail (1 PR kecil, sebelum redesign massal) — SELESAI
 
@@ -82,7 +82,7 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
   emerald-cut berfaset 8 sisi dengan bingkai bezel bercakar, meja tengah kontras,
   dan kilau bintang adaptif. Halaman `Dukung Qurafy` (`SupportQurafyPage`) kini
   memakai `TrophyBadge` bersama sehingga tampil identik di seluruh permukaan.
-- [x] **Anggota Pro** (`first_pro_member`): **tidak diubah** sesuai keputusan CEO — tetap memakai desain lama `sovereign` (koin emas ber-bezel fluted + laurel + mahkota tengah) dan `icon: LucideIcons.crown`; redesain sovereign dari draf awal Fase 2 di-revert, radiance legendary lama dipertahankan.
+- [x] **Anggota Pro** (`first_pro_member`): **dipoles halus** sesuai arahan CEO dengan **mempertahankan siluet & identitas inti** `sovereign` (koin emas 24K ber-bezel fluted + cincin relief bertingkat + untaian laurel + ikon `LucideIcons.crown` di tengah, tier `legendary`, label `'Pro'`, judul `'Anggota Pro'` tetap). Peningkatan mencakup ukiran alur bezel 20-gelombang, gradasi/bevel emas, sumur medali kontras untuk mahkota tengah, daun laurel berpasangan + kait bawah, kilau bintang adaptif light/dark, serta kondisi locked light/dark yang lebih rapi di 48–64 px. Rel badge di `OnboardingIntroPage` kini juga memakai `TrophyBadge` (`first_pro_member`), radiance legendary tetap dipertahankan.
 - [x] **Khatam Ramadan** & **Ramadan** (`ketupatKhatam` / `ketupat`):
   dipertahankan utuh apa adanya.
 - [x] Radiance di `TrophyRevealDialog` / `TrophyRevealBadge` disesuaikan tier

@@ -133,9 +133,11 @@ void main() {
     );
 
     expect(proMember.isSpecial, isTrue);
+    expect(proMember.label, 'Pro');
     expect(proMember.title, 'Anggota Pro');
     expect(proMember.tier, TrophyTier.legendary);
     expect(proMember.shape, TrophyShape.sovereign);
+    expect(proMember.icon, LucideIcons.crown);
     expect(proMember.description, isNotEmpty);
   });
 

@@ -465,31 +465,61 @@ void main() {
     );
 
     testWidgets(
-      'Anggota Pro tetap memakai sovereign lama dengan crown di tengah (achieved/locked, terang/gelap)',
+      'Anggota Pro memakai sovereign berpoles halus dengan crown di tengah (achieved/locked, terang/gelap, 48/64/168 px)',
       (tester) async {
         final pro = milestoneTrophyByCode('first_pro_member')!;
 
         for (final theme in [QurafyTheme.light, QurafyTheme.dark]) {
           for (final achieved in [true, false]) {
-            await tester.pumpWidget(
-              _wrapWithTheme(
-                theme,
-                TrophyBadge(
-                  target: pro.target,
-                  tier: pro.tier,
-                  achieved: achieved,
-                  shape: pro.shape,
-                  icon: pro.icon,
-                  size: 64.0,
+            for (final size in const [48.0, 64.0, 168.0]) {
+              await tester.pumpWidget(
+                _wrapWithTheme(
+                  theme,
+                  TrophyBadge(
+                    target: pro.target,
+                    tier: pro.tier,
+                    achieved: achieved,
+                    shape: pro.shape,
+                    icon: pro.icon,
+                    size: size,
+                  ),
                 ),
-              ),
-            );
-            await tester.pump();
+              );
+              await tester.pump();
 
-            expect(find.byType(TrophyBadge), findsOneWidget);
-            expect(find.byType(Icon), findsOneWidget);
-            expect(tester.takeException(), isNull);
+              expect(find.byType(TrophyBadge), findsOneWidget);
+              expect(find.byType(Icon), findsOneWidget);
+              expect(find.byIcon(LucideIcons.crown), findsOneWidget);
+              expect(tester.takeException(), isNull);
+            }
           }
+        }
+      },
+    );
+
+    testWidgets(
+      'TrophyRevealBadge merender Anggota Pro (sovereign) di ukuran 168 tanpa galat',
+      (tester) async {
+        final pro = milestoneTrophyByCode('first_pro_member')!;
+
+        for (final achieved in [true, false]) {
+          await tester.pumpWidget(
+            _wrapWithTheme(
+              QurafyTheme.dark,
+              TrophyRevealBadge(
+                trophy: pro,
+                achieved: achieved,
+                progress: 1.0,
+                ambientRotation: 0.25,
+                size: 168.0,
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(find.byType(TrophyRevealBadge), findsOneWidget);
+          expect(find.byIcon(LucideIcons.crown), findsOneWidget);
+          expect(tester.takeException(), isNull);
         }
       },
     );
