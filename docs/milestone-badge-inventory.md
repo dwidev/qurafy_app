@@ -4,11 +4,13 @@ Status per 18 Des 2026, sinkron dengan `kAllTrophies` (48 trofi) di
 `lib/features/milestone/domain/entities/milestone_trophy.dart`.
 
 Dokumen ini mencatat semua trofi, bentuk efektif yang dipakai, kepemilikan
-bentuk per keluarga, dan overlap yang diketahui (diperbarui pasca Fase 3A:
-redesign 17 lencana Activity). **Aturan: `TrophyShape` tidak boleh
+bentuk per keluarga, dan overlap yang diketahui (diperbarui pasca Fase 3B:
+poles halus 7 lencana Streak/Istiqamah + bentuk puncak `streakRadiant`). **Aturan: `TrophyShape` tidak boleh
 dipinjam antar keluarga.** Bentuk generik bawaan tier (`shield`, `octagon`,
-`rosette`, `star`, `crown`) hanya warisan sementara sampai keluarga bersangkutan
-punya bentuk khas di fase redesign.
+`rosette`, `star`) kini hanya dipakai oleh keluarga Streak (dengan polesan halus
+aktif saat `streakLevel != null`, sementara pemanggilan generik tanpa `streakLevel`
+tetap utuh untuk fallback/test); `crown` dan `tripleCrown` warisan tidak lagi
+dipakai trofi katalog mana pun.
 
 ## Ringkasan keluarga
 
@@ -17,14 +19,16 @@ punya bentuk khas di fase redesign.
 | Juz | `kJuzTrophies` | 7 | `juz` semua (1–30), `juzLevel` = 1–7 (pembatas mushaf -> kartus -> rub-el-hizb -> shamsa -> mushaf terbuka 30) |
 | Activity | `kActivityTrophies` | 17 | `activity` semua (1–1000), `activityLevel` = 1–17 (kartu jadwal -> folio berjilid -> kitab jadwal emas -> kitab jadwal tilawah terbuka 1000) |
 | Khatam | `kKhatamTrophies` | 10 | `khatamCrown` semua (1-10), `crownCount` = N |
-| Streak | `kStreakTrophies` | 7 | default tier (`shield`, `octagon`, `rosette`), `star` (75), `tripleCrown` (100) |
+| Streak | `kStreakTrophies` | 7 | `shield` (10), `octagon` (20/30 terpisah ornamen), `rosette` (40/50 terpisah ornamen), `star` (75), `streakRadiant` (100); seluruhnya `streakLevel` = 1–7 terpoles halus |
 | Special | `kSpecialTrophies` | 7 | `pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`, `ketupat`, `supporterGem`, `sovereign` (seluruhnya unik) |
 | **Total** | `kAllTrophies` | **48** | |
 
 Default tier -> bentuk: `common` -> `shield`, `rare` -> `octagon`,
 `epic` -> `rosette`, `mythic` -> `star`, `legendary` -> `crown`.
-`khatamCrown` khusus keluarga Khatam, `juz` khusus keluarga Juz, dan `activity`
-khusus keluarga Activity; ketiganya tidak memakai bentuk bawaan tier.
+Pada katalog aktif, `khatamCrown` khusus keluarga Khatam, `juz` khusus keluarga
+Juz, `activity` khusus keluarga Activity, dan keluarga Streak memiliki eksklusif
+`shield`, `octagon`, `rosette`, `star` (terpoles halus melalui `streakLevel` 1–6)
+serta `streakRadiant` (`streakLevel: 7`) tanpa memakai `tripleCrown`.
 
 ## Tabel semua trofi
 
@@ -64,13 +68,13 @@ khusus keluarga Activity; ketiganya tidak memakai bentuk bawaan tier.
 | `khatam_8` | Khatam | 8 | legendary | `khatamCrown` | `khatamCrown` | `Ke-8` | Khatam ke-8 |
 | `khatam_9` | Khatam | 9 | legendary | `khatamCrown` | `khatamCrown` | `Ke-9` | Khatam ke-9 |
 | `khatam_10` | Khatam | 10 | legendary | `khatamCrown` | `khatamCrown` | `Ke-10` | Khatam ke-10 |
-| `streak_10` | Streak | 10 | common | default tier | `shield` | `10` | 10 hari streak |
-| `streak_20` | Streak | 20 | rare | default tier | `octagon` | `20` | 20 hari streak |
-| `streak_30` | Streak | 30 | rare | default tier | `octagon` | `30` | 30 hari streak |
-| `streak_40` | Streak | 40 | epic | default tier | `rosette` | `40` | 40 hari streak |
-| `streak_50` | Streak | 50 | epic | default tier | `rosette` | `50` | 50 hari streak |
-| `streak_75` | Streak | 75 | mythic | `star` | `star` | `75` | 75 hari streak |
-| `streak_100` | Streak | 100 | legendary | `tripleCrown` | `tripleCrown` | `100` | 100 hari streak |
+| `streak_10` | Streak | 10 | common | `shield` (`streakLevel: 1`) | `shield` (level 1, perisai slate poles halus + belah ketupat puncak + chevron bawah) | `10` | 10 hari streak |
+| `streak_20` | Streak | 20 | rare | `octagon` (`streakLevel: 2`) | `octagon` (level 2, oktagon petrol berfaset + bingkai tunggal + puncak belah ketupat) | `20` | 20 hari streak |
+| `streak_30` | Streak | 30 | rare | `octagon` (`streakLevel: 3`) | `octagon` (level 3, oktagon petrol bingkai ganda + 8 paku sudut + puncak 3 titik + chevron + kilau ganda) | `30` | 30 hari streak |
+| `streak_40` | Streak | 40 | epic | `rosette` (`streakLevel: 4`) | `rosette` (level 4, roset anggur-emas 8 kelopak halus + sumur medali + bintang puncak tunggal) | `40` | 40 hari streak |
+| `streak_50` | Streak | 50 | epic | `rosette` (`streakLevel: 5`) | `rosette` (level 5, roset anggur-emas + 8 mutiara kelopak + cincin ganda + 3 bintang puncak + laurel bawah tipis) | `50` | 50 hari streak |
+| `streak_75` | Streak | 75 | mythic | `star` (`streakLevel: 6`) | `star` (level 6, bintang 8-sudut zamrud berfaset + sumur medali + 8 titik lembah + kilau mint) | `75` | 75 hari streak |
+| `streak_100` | Streak | 100 | legendary | `streakRadiant` (`streakLevel: 7`) | `streakRadiant` (level 7, bintang istiqamah 12-sinar emas 24K + lidah api puncak + sumur medali + laurel bertingkat) | `100` | 100 hari streak |
 | `pioneer_qurafy` | Special | 2026 | mythic | `pioneerMedallion` | `pioneerMedallion` (bingkai perunggu-emas + kameo logo Qurafy) | `2026` | Perintis Qurafy |
 | `ramadan_khatam_2027` | Special | 2027 | legendary | `ketupatKhatam` | `ketupatKhatam` | `1448 H` | Khatam Ramadan 1448 H |
 | `dawn_guard` | Special | 1 | epic | `dawnHorizon` | `dawnHorizon` (cakrawala matahari terbit + sabit tipis + awan fajar) | `Fajar` | Penjaga Fajar |
@@ -85,12 +89,13 @@ khusus keluarga Activity; ketiganya tidak memakai bentuk bawaan tier.
 |---|---|---|---|
 | `juz` | **Juz saja** (Fase 1) | `juz_1` - `juz_30` | Siluet dan ornamen mushaf/rub-el-hizb bertingkat sesuai `juzLevel` 1–7; puncak `juz_30` zamrud-emas dengan mushaf terbuka + plak `30` (bukan mahkota) |
 | `activity` | **Activity saja** (Fase 3A) | `activity_1` - `activity_1000` | Siluet dan ornamen lembar/kitab jadwal tilawah bertingkat sesuai `activityLevel` 1–17; puncak `activity_1000` kitab jadwal terbuka (daftar centang + jam tilawah) + segel centang-bintang + plak `1000` (tanpa mahkota) |
-| `shield` | default `common` (sementara) | `streak_10` | Belum ada identitas keluarga Streak; ganti di Fase 3B |
-| `octagon` | default `rare` (sementara) | `streak_20`, `streak_30` | Belum ada identitas keluarga Streak; ganti di Fase 3B |
-| `rosette` | default `epic` (sementara) | `streak_40`, `streak_50` | Belum ada identitas keluarga Streak; ganti di Fase 3B |
-| `star` | default `mythic` (sementara) | `streak_75` | Belum ada identitas keluarga Streak; ganti di Fase 3B |
-| `crown` | default `legendary` (warisan) | belum dipakai trofi katalog | Tidak lagi dipakai Activity; jangan dipinjam antar keluarga |
-| `tripleCrown` | warisan Khatam (tidak boleh dipinjam lagi) | `streak_100` | `TripleCrownBadge`; tidak lagi dipakai `activity_1000`, sisa `streak_100` diganti di Fase 3B |
+| `shield` | **Streak saja** (Fase 3B) | `streak_10` | Siluet perisai slate poles halus ala `sovereign` saat `streakLevel: 1`; bentuk generik tanpa `streakLevel` tetap utuh |
+| `octagon` | **Streak saja** (Fase 3B) | `streak_20`, `streak_30` | Oktagon petrol terpoles halus; `streak_20` (`streakLevel: 2`) bingkai tunggal vs `streak_30` (`streakLevel: 3`) bingkai ganda ber-paku sudut + puncak 3 titik + chevron + kilau ganda |
+| `rosette` | **Streak saja** (Fase 3B) | `streak_40`, `streak_50` | Roset anggur-emas 8 kelopak terpoles halus; `streak_40` (`streakLevel: 4`) bintang tunggal vs `streak_50` (`streakLevel: 5`) 8 mutiara kelopak + cincin ganda + 3 bintang puncak + laurel bawah tipis |
+| `star` | **Streak saja** (Fase 3B) | `streak_75` | Bintang 8-sudut zamrud berfaset halus + sumur medali kontras + titik lembah (`streakLevel: 6`) |
+| `streakRadiant` | **Streak puncak saja** (Fase 3B) | `streak_100` | Bintang istiqamah 12-sinar emas 24K + lidah api puncak + sumur medali emas + untaian laurel bertingkat + kilau adaptif (`streakLevel: 7`, menggantikan `tripleCrown`) |
+| `crown` | default `legendary` (warisan) | belum dipakai trofi katalog | Tidak lagi dipakai trofi katalog; jangan dipinjam antar keluarga |
+| `tripleCrown` | warisan Khatam (tidak boleh dipinjam lagi) | belum dipakai trofi katalog | `TripleCrownBadge`; tidak lagi dipakai `activity_1000` maupun `streak_100` |
 | `khatamCrown` | **Khatam saja** (PR #170) | `khatam_1` - `khatam_10` | Emas, mahkota/ornamen mengikuti `crownCount` |
 | `ketupat` | **Special Ramadan saja** (PR #169) | `ramadan_presence_2027` | Ketupat ceria |
 | `ketupatKhatam` | **Special Ramadan saja** (PR #169) | `ramadan_khatam_2027` | Ketupat emas + bulan-bintang |
@@ -104,15 +109,7 @@ khusus keluarga Activity; ketiganya tidak memakai bentuk bawaan tier.
 
 ## Duplikasi & overlap yang diketahui
 
-1. **`streak_100` vs `khatam_10` (warisan `tripleCrown`)**: `streak_100` masih
-   memakai `tripleCrown` (tiga mahkota emas warisan Khatam) sehingga bertabrakan
-   dengan bahasa visual mahkota emas keluarga Khatam; dijadwalkan diganti pada
-   Fase 3B.
-2. **Kembar default per tier di dalam keluarga Streak** (Fase 3B):
-   - `octagon` rare: `streak_20`, `streak_30`.
-   - `rosette` epic: `streak_40`, `streak_50`.
-   - `shield` common (`streak_10`) dan `star` mythic (`streak_75`) juga masih
-     memakai bentuk bawaan tier tanpa identitas khas Streak.
+Saat ini **tidak ada lagi duplikasi atau overlap bentuk di antara seluruh 48 trofi katalog**. Seluruh 5 keluarga (Juz, Activity, Khatam, Streak, Special) memiliki identitas bentuk dan pembeda level masing-masing tanpa saling meminjam shape maupun `tripleCrown` warisan.
 
 *(Tuntas di Fase 1: overlap `juz_30` vs `khatam_1`, `juz_30` vs `activity_500`,
 dan kembar bentuk bawaan tier pada keluarga Juz sudah dihapus seluruhnya.
@@ -124,7 +121,13 @@ Tuntas di Fase 3A: seluruh 17 lencana Activity kini memakai `TrophyShape.activit
 dengan `activityLevel` 1–17 yang unik masing-masing; overlap `activity_1000` vs
 `khatam_10` dan `activity_1000` vs `streak_100`, kembar default tier
 (`shield`/`octagon`/`rosette`/`star`/`crown`) pada keluarga Activity, serta
-pemakaian `dome`/`mihrab`/`lantern`/`shamsa` pada Activity sudah dihapus.)*
+pemakaian `dome`/`mihrab`/`lantern`/`shamsa` pada Activity sudah dihapus.
+Tuntas di Fase 3B: seluruh 7 lencana Streak kini memiliki `streakLevel` unik 1–7
+dengan polesan halus ala `sovereign`; kembar visual `streak_20` vs `streak_30`
+(`octagon`) dan `streak_40` vs `streak_50` (`rosette`) dipecah secara halus lewat
+lapisan bingkai, paku/mutiara kelopak, bintang puncak, dan laurel bawah; serta
+overlap `streak_100` vs `khatam_10` (`tripleCrown`) dihapus dengan shape puncak
+khas `streakRadiant`.)*
 
 ## Guardrail otomatis
 
@@ -152,6 +155,13 @@ pemakaian `dome`/`mihrab`/`lantern`/`shamsa` pada Activity sudah dihapus.)*
   di seluruh permukaan (termasuk `SupportQurafyPage`), dan `first_pro_member`
   tetap mempertahankan `sovereign` (legendary) + `LucideIcons.crown` + label
   `'Pro'` + judul `'Anggota Pro'` dengan polesan halus;
+- seluruh 7 lencana Streak memiliki `streakLevel` unik 1–7 (`shield`, `octagon`,
+  `rosette`, `star` terpoles halus untuk `streak_10`–`streak_75`, dan puncak
+  `streakRadiant` untuk `streak_100`), `streak_20` != `streak_30` dan
+  `streak_40` != `streak_50` secara konfigurasi level, `streak_100` tidak lagi
+  memakai `tripleCrown`/`khatamCrown`/`juz`/`ketupat`/`sovereign`/`activity`/dll,
+  serta shape `shield`/`octagon`/`rosette`/`star`/`streakRadiant` tidak dipakai
+  keluarga katalog lain selain Streak;
 - seluruh 48 badge dirender pada ukuran 48 px, `achieved` true/false, tema
   light/dark, tanpa exception/overflow.
 

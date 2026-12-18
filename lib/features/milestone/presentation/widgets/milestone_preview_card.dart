@@ -462,6 +462,7 @@ class _MilestoneTrackItem extends StatelessWidget {
                   crownCount: trophy.crownCount,
                   juzLevel: trophy.juzLevel,
                   activityLevel: trophy.activityLevel,
+                  streakLevel: trophy.streakLevel,
                 ),
               ],
             ),

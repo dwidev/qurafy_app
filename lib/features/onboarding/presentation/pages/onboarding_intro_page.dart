@@ -927,6 +927,7 @@ class _BadgeRailState extends State<_BadgeRail> with TickerProviderStateMixin {
       crownCount: trophy.crownCount,
       juzLevel: trophy.juzLevel,
       activityLevel: trophy.activityLevel,
+      streakLevel: trophy.streakLevel,
     );
   }
 

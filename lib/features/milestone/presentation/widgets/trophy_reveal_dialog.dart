@@ -37,7 +37,8 @@ bool _isLegendaryRevealTrophy(MilestoneTrophy trophy) =>
     trophy.shape == TrophyShape.ketupatKhatam ||
     trophy.shape == TrophyShape.khatamCrown ||
     trophy.shape == TrophyShape.supporterGem ||
-    trophy.shape == TrophyShape.sovereign;
+    trophy.shape == TrophyShape.sovereign ||
+    trophy.shape == TrophyShape.streakRadiant;
 
 /// Menentukan apakah trofi mendapat cahaya radiant zamrud tingkat mythic atau
 /// bentuk bintang/perintis.
@@ -760,6 +761,7 @@ class TrophyRevealBadge extends StatelessWidget {
           crownCount: source.crownCount,
           juzLevel: source.juzLevel,
           activityLevel: source.activityLevel,
+          streakLevel: source.streakLevel,
           ornamented: true,
         );
 

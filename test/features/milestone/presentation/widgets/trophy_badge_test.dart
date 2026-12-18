@@ -106,6 +106,7 @@ void main() {
                     crownCount: trophy.crownCount,
                     juzLevel: trophy.juzLevel,
                     activityLevel: trophy.activityLevel,
+                    streakLevel: trophy.streakLevel,
                   ),
               ],
             ),
@@ -118,7 +119,7 @@ void main() {
       expect(find.text('600'), findsOneWidget);
       expect(find.text('1000'), findsOneWidget);
       expect(find.text('100'), findsOneWidget);
-      expect(find.byType(TripleCrownBadge), findsOneWidget);
+      expect(find.byType(TripleCrownBadge), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });
@@ -613,6 +614,133 @@ void main() {
           expect(find.text('400'), findsOneWidget);
           expect(find.text('700'), findsOneWidget);
           expect(find.text('1000'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+  });
+
+  group('TrophyBadge streak family', () {
+    testWidgets(
+      'merender semua 7 lencana Streak di tema terang/gelap, achieved/locked, dan berbagai ukuran',
+      (tester) async {
+        for (final theme in [QurafyTheme.light, QurafyTheme.dark]) {
+          for (final achieved in [true, false]) {
+            for (final size in const [26.0, 48.0, 64.0, 168.0]) {
+              await tester.pumpWidget(
+                _wrapWithTheme(
+                  theme,
+                  SingleChildScrollView(
+                    child: Wrap(
+                      spacing: 8.0,
+                      runSpacing: 8.0,
+                      children: [
+                        for (final trophy in kStreakTrophies)
+                          TrophyBadge(
+                            target: trophy.target,
+                            tier: trophy.tier,
+                            achieved: achieved,
+                            shape: trophy.shape,
+                            streakLevel: trophy.streakLevel,
+                            size: size,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+              await tester.pump();
+
+              expect(find.byType(TrophyBadge), findsNWidgets(7));
+              expect(find.byType(TripleCrownBadge), findsNothing);
+              for (final trophy in kStreakTrophies) {
+                expect(find.text('${trophy.target}'), findsOneWidget);
+              }
+              expect(tester.takeException(), isNull);
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'shape generik shield/octagon/rosette/star tanpa streakLevel tetap merender normal',
+      (tester) async {
+        const genericTiers = [
+          (10, TrophyTier.common, TrophyShape.shield),
+          (20, TrophyTier.rare, TrophyShape.octagon),
+          (40, TrophyTier.epic, TrophyShape.rosette),
+          (75, TrophyTier.mythic, TrophyShape.star),
+        ];
+
+        for (final theme in [QurafyTheme.light, QurafyTheme.dark]) {
+          for (final achieved in [true, false]) {
+            await tester.pumpWidget(
+              _wrapWithTheme(
+                theme,
+                Wrap(
+                  spacing: 8.0,
+                  runSpacing: 8.0,
+                  children: [
+                    for (final item in genericTiers)
+                      TrophyBadge(
+                        target: item.$1,
+                        tier: item.$2,
+                        shape: item.$3,
+                        achieved: achieved,
+                        size: 48.0,
+                      ),
+                  ],
+                ),
+              ),
+            );
+            await tester.pump();
+
+            expect(find.byType(TrophyBadge), findsNWidgets(4));
+            for (final item in genericTiers) {
+              expect(find.text('${item.$1}'), findsOneWidget);
+            }
+            expect(tester.takeException(), isNull);
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'TrophyRevealBadge merender seluruh lencana Streak termasuk puncak streak_100 di ukuran 168 tanpa galat',
+      (tester) async {
+        for (final achieved in [true, false]) {
+          await tester.pumpWidget(
+            _wrapWithTheme(
+              QurafyTheme.dark,
+              SingleChildScrollView(
+                child: Wrap(
+                  spacing: 12.0,
+                  runSpacing: 12.0,
+                  children: [
+                    for (final trophy in kStreakTrophies)
+                      TrophyRevealBadge(
+                        trophy: trophy,
+                        achieved: achieved,
+                        progress: 1.0,
+                        ambientRotation: 0.25,
+                        size: 168.0,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(
+            find.byType(TrophyRevealBadge),
+            findsNWidgets(kStreakTrophies.length),
+          );
+          expect(find.byType(TripleCrownBadge), findsNothing);
+          for (final trophy in kStreakTrophies) {
+            expect(find.text('${trophy.target}'), findsOneWidget);
+          }
           expect(tester.takeException(), isNull);
         }
       },

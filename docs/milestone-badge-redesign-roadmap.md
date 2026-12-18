@@ -29,7 +29,7 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 |---|---|---|---|
 | Juz | 7 (1,5,10,15,20,25,30) | `TrophyShape.juz` (`juzLevel` 1–7): pembatas mushaf → kartus → rub-el-hizb → shamsa → mushaf terbuka 30 juz | Selesai di Fase 1; tiap level unik, `juz_30` ("Khatam 30 juz") terpisah tegas dari `khatam_1` |
 | Activity | 17 (1–1000) | `TrophyShape.activity` (`activityLevel` 1–17): kartu jadwal → folio berjilid → kitab jadwal emas → kitab jadwal tilawah terbuka 1000 | Selesai di Fase 3A; ke-17 level unik tanpa meminjam default tier maupun `tripleCrown` |
-| Streak | 7 (10–100) | default per tier (`shield`, `octagon`, `rosette`, `star`) & `tripleCrown` (100) | Menyusul di Fase 3B; masih ada kembar di 20/30, 40/50, dan `streak_100` |
+| Streak | 7 (10–100) | `shield`, `octagon`, `rosette`, `star` terpoles halus + puncak `streakRadiant` (`streakLevel` 1–7) | Selesai di Fase 3B; poles halus ala `sovereign`, kembar 20/30 & 40/50 dipecah halus, `streak_100` ganti `tripleCrown` jadi bintang istiqamah 12-sinar + api + laurel |
 | Khatam | 10 (1–10) | `khatamCrown` emas, jumlah mahkota = N | Selesai di PR #170 (menunggu merge) |
 | Special | 7 | `pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`, `ketupat`, `supporterGem`, `sovereign` (dipoles halus) | Selesai di Fase 2 untuk 4 redesain (`supporterGem` menggantikan `supporterRibbon` sesuai koreksi CEO) + ketupat + polish halus Anggota Pro/`sovereign` (bentuk tetap koin fluted bezel + laurel + crown) |
 
@@ -119,20 +119,35 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
   (`docs/milestone-badge-inventory.md`, `badge_guardrail_test.dart`,
   `milestone_trophy_test.dart`, `trophy_badge_test.dart`).
 
-### Fase 3B — Streak (7 badge istiqamah) — MENYUSUL
+### Fase 3B — Streak (7 badge istiqamah) — SELESAI
 
-**Masalah:** 7 badge streak masih memakai bentuk bawaan tier (`shield`, `octagon`
-kembar di 20/30, `rosette` kembar di 40/50, `star` di 75) dan `streak_100`
-masih meminjam `tripleCrown` warisan Khatam.
-
-**Rancangan streak:**
-- Bentuk khas api/bintang istiqamah yang menyala bertambah sesuai level
-  (`streak_10`..`streak_100`); pastikan tiap level unik dan `streak_100` tidak
-  memakai `tripleCrown`/mahkota keluarga Khatam.
-
-**Acceptance:** tidak ada badge streak yang identik bentuknya dengan keluarga
-lain atau kembar antar level; semua level terbaca di 48 px; guardrail + analyze
-+ test milestone lulus.
+- [x] Polesan ringan ala `sovereign` Pro pada seluruh 7 lencana Streak
+  (`streakLevel` 1–7) dengan tetap mempertahankan siluet ringan dasar untuk
+  `streak_10`–`streak_75` (`shield`, `octagon`, `rosette`, `star`): gradasi
+  berpahat, bevel rim metalik, garis relief dalam, kilau adaptif terang/gelap,
+  serta kondisi terkunci monokrom yang tetap tajam di 48–64 px. Pemanggilan
+  bentuk generik (`shield`/`octagon`/`rosette`/`star`) tanpa `streakLevel` tetap
+  berjalan normal seperti semula.
+- [x] Pemecahan kembar secara halus tanpa mengganti konsep dasar:
+  - `streak_20` (`streakLevel: 2`) vs `streak_30` (`streakLevel: 3`) pada
+    `octagon` rare dibedakan lewat bingkai dalam ganda ber-8 paku sudut, puncak
+    tiga titik bintang, chevron bawah, dan kilau ganda pada `streak_30`.
+  - `streak_40` (`streakLevel: 4`) vs `streak_50` (`streakLevel: 5`) pada
+    `rosette` epic dibedakan lewat 8 mutiara emas pada kelopak, cincin ganda,
+    tiga bintang puncak, serta untaian laurel bawah tipis pada `streak_50`.
+- [x] **`streak_100` redesain puncak khas Istiqamah (`TrophyShape.streakRadiant`)**
+  menggantikan `tripleCrown` warisan Khatam: bintang istiqamah 12-sinar emas 24K
+  berfaset, lidah api istiqamah di puncak, sumur medali emas kontras untuk angka
+  `100`, untaian laurel emas bertingkat, dan 3 kilau adaptif; tetap `tier:
+  legendary`, `code: 'streak_100'`, label `'100'`, judul `'100 hari streak'`,
+  dengan radiance legendary di `TrophyRevealDialog`.
+- [x] `streakLevel` diteruskan di seluruh call site `TrophyBadge`
+  (`MilestoneTrophyTile`, `MilestonePreviewCard`, `TrophyRevealDialog`/
+  `TrophyRevealBadge`, `TodayScheduleHeroCard`, `OnboardingIntroPage`,
+  `SupportQurafyPage`).
+- [x] Inventaris dan guardrail/unit/widget test diperbarui
+  (`docs/milestone-badge-inventory.md`, `badge_guardrail_test.dart`,
+  `milestone_trophy_test.dart`, `trophy_badge_test.dart`).
 
 ## Fase 4 — Hierarki warna, reveal, share card, QA
 

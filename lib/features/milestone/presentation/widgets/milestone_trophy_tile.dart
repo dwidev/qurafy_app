@@ -66,6 +66,7 @@ class MilestoneTrophyTile extends StatelessWidget {
                 crownCount: trophy.crownCount,
                 juzLevel: trophy.juzLevel,
                 activityLevel: trophy.activityLevel,
+                streakLevel: trophy.streakLevel,
               ),
               const SizedBox(height: QurafySpacing.space2),
               Text(

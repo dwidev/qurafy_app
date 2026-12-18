@@ -47,6 +47,9 @@ class TrophyBadge extends StatelessWidget {
   /// Tingkat ornamen keluarga Activity dari 1 (1 jadwal) hingga 17 (1000 jadwal).
   final int? activityLevel;
 
+  /// Tingkat polesan dan ornamen keluarga Streak dari 1 (10 hari) hingga 7 (100 hari).
+  final int? streakLevel;
+
   const TrophyBadge({
     super.key,
     required this.target,
@@ -62,6 +65,7 @@ class TrophyBadge extends StatelessWidget {
     this.crownCount,
     this.juzLevel,
     this.activityLevel,
+    this.streakLevel,
   });
 
   /// Memetakan ambang angka juz ke tingkat visual 1–7 saat [juzLevel] tidak diisi.
@@ -154,6 +158,17 @@ class TrophyBadge extends StatelessWidget {
     final resolvedActivityLevel = isActivity
         ? (activityLevel ?? _inferActivityLevel(target)).clamp(1, 17)
         : activityLevel;
+    final isStreakRadiant = resolvedShape == TrophyShape.streakRadiant;
+    final resolvedStreakLevel = isStreakRadiant
+        ? (streakLevel ?? 7).clamp(1, 7)
+        : streakLevel?.clamp(1, 7);
+    final isStreakPolished =
+        isStreakRadiant ||
+        (resolvedStreakLevel != null &&
+            (resolvedShape == TrophyShape.shield ||
+                resolvedShape == TrophyShape.octagon ||
+                resolvedShape == TrophyShape.rosette ||
+                resolvedShape == TrophyShape.star));
     final isPioneer = resolvedShape == TrophyShape.pioneerMedallion;
     final isSupporterGem = resolvedShape == TrophyShape.supporterGem;
     final isSovereign = resolvedShape == TrophyShape.sovereign;
@@ -209,6 +224,7 @@ class TrophyBadge extends StatelessWidget {
                 crownCount: resolvedCrownCount,
                 juzLevel: resolvedJuzLevel,
                 activityLevel: resolvedActivityLevel,
+                streakLevel: resolvedStreakLevel,
               ),
             ),
           ),
@@ -271,6 +287,13 @@ class TrophyBadge extends StatelessWidget {
             _buildSovereignCenter(
               bodyStyle: typography.body,
               mutedColor: colors.muted,
+              isDark: isDark,
+            )
+          else if (showLabel && isStreakPolished)
+            _buildStreakLabel(
+              bodyStyle: typography.body,
+              mutedColor: colors.muted,
+              level: resolvedStreakLevel!,
               isDark: isDark,
             )
           else if (showLabel && !isCustomIllustratedSpecial)
@@ -689,6 +712,87 @@ class TrophyBadge extends StatelessWidget {
     );
   }
 
+  /// Membangun label angka keluarga Streak (level 1–7) agar proporsional,
+  /// kontras, dan tetap tajam di 48–168 px pada tema terang maupun gelap.
+  Widget _buildStreakLabel({
+    required TextStyle bodyStyle,
+    required Color mutedColor,
+    required int level,
+    required bool isDark,
+  }) {
+    final offsetY = switch (level) {
+      1 => -size * (1.2 / 52.0),
+      5 => -size * (0.6 / 52.0),
+      7 => size * (1.2 / 52.0),
+      _ => 0.0,
+    };
+    final boxWidth = switch (level) {
+      6 || 7 => size * 0.44,
+      _ => size * 0.48,
+    };
+    final boxHeight = switch (level) {
+      7 => size * 0.27,
+      6 => size * 0.30,
+      _ => size * 0.34,
+    };
+    final fontSize = switch (level) {
+      7 => size * 0.29,
+      6 => size * 0.31,
+      4 || 5 => size * 0.32,
+      _ => size * 0.33,
+    };
+    final shadowColor = switch (level) {
+      7 => const Color(0xFF4A1D03),
+      6 => const Color(0xFF022C22),
+      4 || 5 => const Color(0xFF240812),
+      2 || 3 => const Color(0xFF061624),
+      _ => const Color(0xFF111827),
+    };
+    final textColor = achieved
+        ? const Color(0xFFFFFDF7)
+        : (isDark ? mutedColor.withValues(alpha: 0.90) : mutedColor);
+
+    return Transform.translate(
+      offset: Offset(0.0, offsetY),
+      child: SizedBox(
+        width: boxWidth,
+        height: boxHeight,
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: Text(
+            customLabel ?? '$target',
+            maxLines: 1,
+            style: bodyStyle.copyWith(
+              fontSize: fontSize,
+              height: 1.0,
+              fontWeight: level >= 6 ? FontWeight.w800 : FontWeight.w700,
+              letterSpacing: level == 7 ? -0.4 : -0.5,
+              color: textColor,
+              shadows: achieved
+                  ? [
+                      Shadow(
+                        color: shadowColor.withValues(
+                          alpha: level == 7 ? 0.78 : 0.66,
+                        ),
+                        offset: const Offset(0.0, 1.0),
+                        blurRadius: level >= 6 ? 2.1 : 1.7,
+                      ),
+                      if (level == 7)
+                        Shadow(
+                          color: const Color(0xFF78350F)
+                              .withValues(alpha: 0.44),
+                          offset: const Offset(0.0, 0.3),
+                          blurRadius: 0.8,
+                        ),
+                    ]
+                  : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   LinearGradient _fill(Color top, Color bottom) => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
@@ -802,6 +906,7 @@ class _TrophyBadgePainter extends CustomPainter {
   final int? crownCount;
   final int? juzLevel;
   final int? activityLevel;
+  final int? streakLevel;
 
   const _TrophyBadgePainter({
     required this.shape,
@@ -821,6 +926,7 @@ class _TrophyBadgePainter extends CustomPainter {
     this.crownCount,
     this.juzLevel,
     this.activityLevel,
+    this.streakLevel,
   });
 
   static const LinearGradient _crownGoldGradient = LinearGradient(
@@ -864,6 +970,7 @@ class _TrophyBadgePainter extends CustomPainter {
     TrophyShape.nightLantern => _nightLanternBody,
     TrophyShape.supporterGem => _supporterGemOuter,
     TrophyShape.activity => _activityCardRounded,
+    TrophyShape.streakRadiant => _streakRadiantStar,
     TrophyShape.tripleCrown => _crown,
   };
 
@@ -878,6 +985,12 @@ class _TrophyBadgePainter extends CustomPainter {
     ..close();
 
   static final Path _octagon = _buildOctagon();
+  static final Path _octagonEchoOuter = _scaledOutline(_octagon, 0.86);
+  static final Path _octagonEchoInner = _scaledOutline(_octagon, 0.77);
+  static final Path _streakRadiantStar = _buildStreakRadiantStar();
+  static final Path _streakRadiantFlameOuter = _buildStreakRadiantFlameOuter();
+  static final Path _streakRadiantFlameInner = _buildStreakRadiantFlameInner();
+  static final Path _streakRadiantSilhouette = _buildStreakRadiantSilhouette();
   static final Path _star = _buildStar();
   static final Path _starEcho = _buildStarEcho();
   static final Path _crown = _buildCrown();
@@ -1439,6 +1552,22 @@ class _TrophyBadgePainter extends CustomPainter {
 
     if (shape == TrophyShape.sovereign) {
       _paintSovereignBadge(canvas);
+      canvas.restore();
+      return;
+    }
+
+    if (shape == TrophyShape.streakRadiant) {
+      _paintStreakRadiantBadge(canvas);
+      canvas.restore();
+      return;
+    }
+
+    if (streakLevel != null &&
+        (shape == TrophyShape.shield ||
+            shape == TrophyShape.octagon ||
+            shape == TrophyShape.rosette ||
+            shape == TrophyShape.star)) {
+      _paintStreakPolishedBadge(canvas);
       canvas.restore();
       return;
     }
@@ -8873,6 +9002,1851 @@ class _TrophyBadgePainter extends CustomPainter {
     canvas.drawCircle(center, r * 0.34, Paint()..color = Colors.white);
   }
 
+  /// Bintang istiqamah 12-sinar bergantian (6 sinar utama + 6 sinar pengapit)
+  /// berpusat di `(26.0, 31.2)` untuk lencana puncak 100 hari streak.
+  static Path _buildStreakRadiantStar() {
+    final path = Path();
+    const center = Offset(26.0, 31.2);
+    const points = 24;
+    for (var i = 0; i < points; i++) {
+      final angle = -math.pi / 2.0 + i * math.pi / 12.0;
+      final radius = i.isEven ? (i % 4 == 0 ? 22.8 : 20.4) : 15.8;
+      final x = center.dx + radius * math.cos(angle);
+      final y = center.dy + radius * math.sin(angle);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    return path..close();
+  }
+
+  /// Lidah api istiqamah ramping di puncak bintang 100 hari streak yang
+  /// menyatu dari tepi atas sinar utama hingga puncak `y = 3.0`.
+  static Path _buildStreakRadiantFlameOuter() {
+    return Path()
+      ..moveTo(26.0, 3.0)
+      ..cubicTo(29.8, 6.2, 31.0, 10.2, 29.2, 13.4)
+      ..cubicTo(28.0, 14.9, 24.0, 14.9, 22.8, 13.4)
+      ..cubicTo(21.0, 10.2, 22.2, 6.2, 26.0, 3.0)
+      ..close();
+  }
+
+  /// Inti nyala api terang di dalam lidah api puncak lencana 100 hari streak.
+  static Path _buildStreakRadiantFlameInner() {
+    return Path()
+      ..moveTo(26.0, 6.1)
+      ..cubicTo(28.0, 8.2, 28.4, 10.7, 27.3, 12.4)
+      ..cubicTo(26.7, 13.2, 25.3, 13.2, 24.7, 12.4)
+      ..cubicTo(23.6, 10.7, 24.0, 8.2, 26.0, 6.1)
+      ..close();
+  }
+
+  /// Gabungan siluet bintang 12-sinar dan lidah api puncak untuk bayangan utuh.
+  static Path _buildStreakRadiantSilhouette() {
+    return Path()
+      ..addPath(_streakRadiantStar, Offset.zero)
+      ..addPath(_streakRadiantFlameOuter, Offset.zero);
+  }
+
+  /// Melukis lencana keluarga Streak (`streak_10`–`streak_75`) bergaya polesan
+  /// halus ala `sovereign` sambil mempertahankan siluet dasar per tier.
+  void _paintStreakPolishedBadge(Canvas canvas) {
+    final level = (streakLevel ?? 1).clamp(1, 7);
+    switch (shape) {
+      case TrophyShape.shield:
+        _paintStreakShield(canvas);
+      case TrophyShape.octagon:
+        _paintStreakOctagon(canvas, isElevated: level >= 3);
+      case TrophyShape.rosette:
+        _paintStreakRosette(canvas, isElevated: level >= 5);
+      case TrophyShape.star:
+        _paintStreakStar(canvas);
+      default:
+        _paintStreakShield(canvas);
+    }
+  }
+
+  /// Melukis perisai `streak_10` (level 1, common) dengan gradasi slate perak
+  /// berpahat halus, bevel ganda, puncak belah ketupat mungil, dan kilau tipis.
+  void _paintStreakShield(Canvas canvas) {
+    canvas.drawShadow(_shield, shadow, 2.8, true);
+
+    final bodyGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [
+                    Color(0xFF3A3A3A),
+                    Color(0xFF262626),
+                    Color(0xFF191919),
+                  ]
+                : const [
+                    Color(0xFFF5F5F5),
+                    Color(0xFFE3E3E3),
+                    Color(0xFFCECECE),
+                  ],
+            stops: const [0.0, 0.54, 1.0],
+          )
+        : const RadialGradient(
+            center: Alignment(-0.28, -0.38),
+            radius: 1.18,
+            colors: [
+              Color(0xFF6B7D96),
+              Color(0xFF4F5F76),
+              Color(0xFF313C4B),
+              Color(0xFF1F2733),
+            ],
+            stops: [0.0, 0.36, 0.76, 1.0],
+          );
+
+    canvas.drawPath(_shield, Paint()..shader = bodyGrad.createShader(_bounds));
+
+    canvas.save();
+    canvas.clipPath(_shield);
+    canvas.drawRect(
+      _bounds,
+      Paint()
+        ..shader = LinearGradient(
+          begin: const Alignment(-1.25, -1.25),
+          end: const Alignment(1.25, 1.25),
+          colors: achieved
+              ? const [
+                  Colors.transparent,
+                  Color(0x36FFFFFF),
+                  Color(0x10FFFFFF),
+                  Colors.transparent,
+                ]
+              : [
+                  Colors.transparent,
+                  Colors.white.withValues(alpha: isDark ? 0.08 : 0.30),
+                  Colors.transparent,
+                ],
+          stops: achieved
+              ? const [0.14, 0.36, 0.50, 0.72]
+              : const [0.14, 0.38, 0.68],
+        ).createShader(_bounds),
+    );
+    canvas.drawRect(
+      _bounds,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(0.0, -0.05),
+          radius: 0.95,
+          colors: [
+            Colors.transparent,
+            Colors.black.withValues(
+              alpha: achieved ? 0.24 : (isDark ? 0.24 : 0.08),
+            ),
+          ],
+          stops: const [0.68, 1.0],
+        ).createShader(_bounds),
+    );
+    canvas.restore();
+
+    canvas.drawPath(
+      _shield,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.55
+        ..strokeJoin = StrokeJoin.round
+        ..shader =
+            (achieved
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFFF8FAFC),
+                          Color(0xFFCBD5E1),
+                          Color(0xFF64748B),
+                          Color(0xFF334155),
+                        ],
+                        stops: [0.0, 0.36, 0.74, 1.0],
+                      )
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          mutedColor.withValues(alpha: isDark ? 0.56 : 0.46),
+                          mutedColor.withValues(alpha: isDark ? 0.26 : 0.28),
+                        ],
+                      ))
+                .createShader(_bounds),
+    );
+
+    final innerEcho = _echoOf(_shield);
+    canvas.drawPath(
+      innerEcho.shift(const Offset(0.0, 0.45)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.95
+        ..strokeJoin = StrokeJoin.round
+        ..color = Colors.black.withValues(
+          alpha: achieved ? 0.34 : (isDark ? 0.28 : 0.09),
+        ),
+    );
+    canvas.drawPath(
+      innerEcho,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9
+        ..strokeJoin = StrokeJoin.round
+        ..color = achieved
+            ? const Color(0xFFE2E8F0).withValues(alpha: 0.52)
+            : mutedColor.withValues(alpha: isDark ? 0.32 : 0.30),
+    );
+
+    final crestColor = achieved
+        ? const Color(0xFFF1F5F9).withValues(alpha: 0.92)
+        : mutedColor.withValues(alpha: isDark ? 0.56 : 0.48);
+    final reliefShadow = achieved
+        ? const Color(0xFF0F172A).withValues(alpha: 0.50)
+        : Colors.black.withValues(alpha: isDark ? 0.30 : 0.10);
+    _drawStreakDiamond(
+      canvas,
+      const Offset(26.0, 12.6),
+      2.2,
+      2.2,
+      crestColor,
+      reliefShadow,
+    );
+    _drawStreakChevron(
+      canvas,
+      const Offset(26.0, 45.2),
+      4.4,
+      2.6,
+      crestColor.withValues(alpha: achieved ? 0.72 : 0.45),
+      reliefShadow,
+    );
+
+    if (achieved) {
+      _drawSpecialSparkle(
+        canvas,
+        const Offset(42.0, 13.0),
+        1.45,
+        haloColor: const Color(0xFF94A3B8),
+        lightRayColor: const Color(0xFF475569),
+      );
+    }
+  }
+
+  /// Melukis oktagon petrol `streak_20` (level 2, polos elegan) dan `streak_30`
+  /// (level 3, `isElevated: true` dengan bingkai ganda ber-paku sudut, puncak
+  /// tiga titik bintang, chevron bawah, dan kilau ganda) agar terpisah jelas.
+  void _paintStreakOctagon(Canvas canvas, {required bool isElevated}) {
+    const center = Offset(26.0, 30.0);
+    final octRect = Rect.fromCircle(center: center, radius: 26.0);
+    canvas.drawShadow(_octagon, shadow, isElevated ? 3.0 : 2.8, true);
+
+    final bodyGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [
+                    Color(0xFF3B3B3B),
+                    Color(0xFF262626),
+                    Color(0xFF191919),
+                  ]
+                : const [
+                    Color(0xFFF6F6F6),
+                    Color(0xFFE3E3E3),
+                    Color(0xFFCCCCCC),
+                  ],
+            stops: const [0.0, 0.54, 1.0],
+          )
+        : RadialGradient(
+            center: const Alignment(-0.28, -0.34),
+            radius: 1.15,
+            colors: isElevated
+                ? const [
+                    Color(0xFF2B6DA6),
+                    Color(0xFF1A4B77),
+                    Color(0xFF0E2F4C),
+                    Color(0xFF071B2D),
+                  ]
+                : const [
+                    Color(0xFF286599),
+                    Color(0xFF1D4D77),
+                    Color(0xFF10314E),
+                    Color(0xFF081D2F),
+                  ],
+            stops: const [0.0, 0.38, 0.76, 1.0],
+          );
+
+    canvas.drawPath(_octagon, Paint()..shader = bodyGrad.createShader(octRect));
+
+    canvas.save();
+    canvas.clipPath(_octagon);
+    for (var i = 0; i < 8; i++) {
+      final a1 = math.pi / 8.0 + i * math.pi / 4.0;
+      final a2 = a1 + math.pi / 4.0;
+      final mid = (a1 + a2) / 2.0;
+      final light = ((-math.cos(mid) - math.sin(mid)) * 0.35 + 0.5).clamp(
+        0.0,
+        1.0,
+      );
+      final facet = Path()
+        ..moveTo(
+          center.dx + 21.8 * math.cos(a1),
+          center.dy + 21.8 * math.sin(a1),
+        )
+        ..lineTo(
+          center.dx + 26.0 * math.cos(a1),
+          center.dy + 26.0 * math.sin(a1),
+        )
+        ..lineTo(
+          center.dx + 26.0 * math.cos(a2),
+          center.dy + 26.0 * math.sin(a2),
+        )
+        ..lineTo(
+          center.dx + 21.8 * math.cos(a2),
+          center.dy + 21.8 * math.sin(a2),
+        )
+        ..close();
+      canvas.drawPath(
+        facet,
+        Paint()
+          ..color = achieved
+              ? (light > 0.5
+                    ? const Color(0xFFE0F2FE)
+                          .withValues(alpha: (light - 0.5) * 0.24)
+                    : const Color(0xFF03101D)
+                          .withValues(alpha: (0.5 - light) * 0.34))
+              : (light > 0.5
+                    ? Colors.white.withValues(
+                        alpha: (isDark ? 0.06 : 0.24) * (light - 0.5),
+                      )
+                    : Colors.black.withValues(
+                        alpha: (isDark ? 0.20 : 0.08) * (0.5 - light),
+                      )),
+      );
+    }
+
+    canvas.drawRect(
+      octRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: const Alignment(-1.25, -1.25),
+          end: const Alignment(1.25, 1.25),
+          colors: achieved
+              ? [
+                  Colors.transparent,
+                  Color(isElevated ? 0x42FFFFFF : 0x32FFFFFF),
+                  const Color(0x10FFFFFF),
+                  Colors.transparent,
+                ]
+              : [
+                  Colors.transparent,
+                  Colors.white.withValues(alpha: isDark ? 0.08 : 0.28),
+                  Colors.transparent,
+                ],
+          stops: achieved
+              ? const [0.14, 0.36, 0.50, 0.72]
+              : const [0.14, 0.38, 0.68],
+        ).createShader(octRect),
+    );
+    canvas.drawCircle(
+      center,
+      25.5,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.transparent,
+            Colors.black.withValues(
+              alpha: achieved ? 0.24 : (isDark ? 0.22 : 0.08),
+            ),
+          ],
+          stops: const [0.72, 1.0],
+        ).createShader(octRect),
+    );
+    canvas.restore();
+
+    canvas.drawPath(
+      _octagon,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = isElevated ? 1.65 : 1.5
+        ..strokeJoin = StrokeJoin.round
+        ..shader =
+            (achieved
+                    ? (isElevated
+                          ? const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color(0xFFF8FAFC),
+                                Color(0xFFBAE6FD),
+                                Color(0xFF7DD3FC),
+                                Color(0xFF1E3A5F),
+                              ],
+                              stops: [0.0, 0.34, 0.68, 1.0],
+                            )
+                          : const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color(0xFFE0F2FE),
+                                Color(0xFF93C5FD),
+                                Color(0xFF335C81),
+                                Color(0xFF132A40),
+                              ],
+                              stops: [0.0, 0.36, 0.72, 1.0],
+                            ))
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          mutedColor.withValues(alpha: isDark ? 0.58 : 0.48),
+                          mutedColor.withValues(alpha: isDark ? 0.26 : 0.28),
+                        ],
+                      ))
+                .createShader(octRect),
+    );
+
+    final reliefShadow = achieved
+        ? const Color(0xFF041322).withValues(alpha: 0.52)
+        : Colors.black.withValues(alpha: isDark ? 0.32 : 0.10);
+    final accentColor = achieved
+        ? (isElevated ? const Color(0xFFE0F2FE) : const Color(0xFFBAE6FD))
+        : mutedColor.withValues(alpha: isDark ? 0.60 : 0.52);
+
+    canvas.drawPath(
+      _octagonEchoOuter.shift(const Offset(0.0, 0.4)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9
+        ..strokeJoin = StrokeJoin.round
+        ..color = reliefShadow,
+    );
+    canvas.drawPath(
+      _octagonEchoOuter,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = isElevated ? 1.05 : 0.9
+        ..strokeJoin = StrokeJoin.round
+        ..color = achieved
+            ? accentColor.withValues(alpha: isElevated ? 0.72 : 0.46)
+            : mutedColor.withValues(alpha: isDark ? 0.34 : 0.30),
+    );
+
+    if (!isElevated) {
+      _drawStreakDiamond(
+        canvas,
+        const Offset(26.0, 12.2),
+        2.1,
+        2.1,
+        accentColor.withValues(alpha: achieved ? 0.90 : 0.54),
+        reliefShadow,
+      );
+      canvas.drawCircle(
+        const Offset(26.0, 47.6),
+        1.15,
+        Paint()..color = accentColor.withValues(alpha: achieved ? 0.72 : 0.45),
+      );
+      if (achieved) {
+        _drawSpecialSparkle(
+          canvas,
+          const Offset(42.2, 14.0),
+          1.55,
+          haloColor: const Color(0xFF38BDF8),
+          lightRayColor: const Color(0xFF0284C7),
+        );
+      }
+      return;
+    }
+
+    canvas.drawPath(
+      _octagonEchoInner,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.7
+        ..strokeJoin = StrokeJoin.round
+        ..color = achieved
+            ? const Color(0xFFFDE68A).withValues(alpha: 0.48)
+            : mutedColor.withValues(alpha: isDark ? 0.28 : 0.24),
+    );
+
+    final rivetColor = achieved
+        ? const Color(0xFFFDF2D2).withValues(alpha: 0.88)
+        : mutedColor.withValues(alpha: isDark ? 0.52 : 0.44);
+    for (var i = 0; i < 8; i++) {
+      final angle = math.pi / 8.0 + i * math.pi / 4.0;
+      final pt = Offset(
+        center.dx + 22.35 * math.cos(angle),
+        center.dy + 22.35 * math.sin(angle),
+      );
+      canvas.drawCircle(
+        pt + const Offset(0.0, 0.35),
+        1.05,
+        Paint()..color = reliefShadow,
+      );
+      canvas.drawCircle(pt, 0.95, Paint()..color = rivetColor);
+    }
+
+    final starCrestColor = achieved
+        ? const Color(0xFFFFFBEB)
+        : mutedColor.withValues(alpha: isDark ? 0.62 : 0.52);
+    _drawStreakMiniStar(
+      canvas,
+      const Offset(26.0, 12.0),
+      2.35,
+      starCrestColor,
+      reliefShadow,
+    );
+    canvas.drawCircle(
+      const Offset(20.6, 12.9),
+      1.0,
+      Paint()..color = rivetColor,
+    );
+    canvas.drawCircle(
+      const Offset(31.4, 12.9),
+      1.0,
+      Paint()..color = rivetColor,
+    );
+    _drawStreakChevron(
+      canvas,
+      const Offset(26.0, 46.8),
+      4.8,
+      2.5,
+      rivetColor,
+      reliefShadow,
+    );
+
+    if (achieved) {
+      _drawSpecialSparkle(
+        canvas,
+        const Offset(42.6, 13.4),
+        1.75,
+        haloColor: const Color(0xFF38BDF8),
+        lightRayColor: const Color(0xFF0369A1),
+      );
+      _drawSpecialSparkle(
+        canvas,
+        const Offset(9.6, 45.4),
+        1.3,
+        haloColor: const Color(0xFFFBBF24),
+        lightRayColor: const Color(0xFFB45309),
+      );
+    }
+  }
+
+  /// Melukis roset anggur-emas `streak_40` (level 4, kelopak bersih + bintang
+  /// puncak tunggal) dan `streak_50` (level 5, `isElevated: true` dengan mutiara
+  /// emas di 8 kelopak, cincin ganda, tiga bintang puncak, dan untaian laurel
+  /// bawah tipis) agar keduanya mudah dibedakan pada 48–64 px.
+  void _paintStreakRosette(Canvas canvas, {required bool isElevated}) {
+    const center = Offset(26.0, 30.0);
+    final outerRect = Rect.fromCircle(center: center, radius: 26.5);
+    const wellRadius = 16.4;
+    final wellRect = Rect.fromCircle(center: center, radius: wellRadius);
+    final wellPath = Path()..addOval(wellRect);
+
+    if (achieved && isElevated) {
+      canvas.drawCircle(
+        center,
+        26.5,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              const Color(0xFFD3B072).withValues(alpha: isDark ? 0.28 : 0.18),
+              Colors.transparent,
+            ],
+            stops: const [0.35, 1.0],
+          ).createShader(outerRect),
+      );
+    }
+
+    canvas.drawShadow(_rosette, shadow, isElevated ? 3.0 : 2.8, true);
+
+    final bezelGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [
+                    Color(0xFF3C3C3C),
+                    Color(0xFF272727),
+                    Color(0xFF191919),
+                  ]
+                : const [
+                    Color(0xFFF6F6F6),
+                    Color(0xFFE3E3E3),
+                    Color(0xFFCCCCCC),
+                  ],
+            stops: const [0.0, 0.54, 1.0],
+          )
+        : LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isElevated
+                ? const [
+                    Color(0xFF962E54),
+                    Color(0xFF6B1F3A),
+                    Color(0xFF3E0F20),
+                    Color(0xFF220711),
+                  ]
+                : const [
+                    Color(0xFF87294B),
+                    Color(0xFF671E38),
+                    Color(0xFF3F1021),
+                    Color(0xFF250813),
+                  ],
+            stops: const [0.0, 0.36, 0.74, 1.0],
+          );
+
+    canvas.drawPath(
+      _rosette,
+      Paint()..shader = bezelGrad.createShader(outerRect),
+    );
+
+    canvas.save();
+    canvas.clipPath(_rosette);
+    for (var k = 0; k < 8; k++) {
+      final valleyAngle = (k + 0.5) * 2.0 * math.pi / 8.0;
+      canvas.drawLine(
+        Offset(
+          center.dx + 17.4 * math.cos(valleyAngle),
+          center.dy + 17.4 * 1.05 * math.sin(valleyAngle),
+        ),
+        Offset(
+          center.dx + 20.6 * math.cos(valleyAngle),
+          center.dy + 20.6 * 1.05 * math.sin(valleyAngle),
+        ),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.85
+          ..strokeCap = StrokeCap.round
+          ..color = achieved
+              ? const Color(0xFF1A040C).withValues(alpha: 0.42)
+              : mutedColor.withValues(alpha: isDark ? 0.30 : 0.24),
+      );
+
+      final crestAngle = k * 2.0 * math.pi / 8.0;
+      final light =
+          ((-math.cos(crestAngle) - math.sin(crestAngle)) * 0.35 + 0.5).clamp(
+            0.0,
+            1.0,
+          );
+      canvas.drawLine(
+        Offset(
+          center.dx + 18.2 * math.cos(crestAngle),
+          center.dy + 18.2 * 1.05 * math.sin(crestAngle),
+        ),
+        Offset(
+          center.dx + 23.6 * math.cos(crestAngle),
+          center.dy + 23.6 * 1.05 * math.sin(crestAngle),
+        ),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.75
+          ..strokeCap = StrokeCap.round
+          ..color = achieved
+              ? const Color(0xFFFDF2D2).withValues(alpha: 0.12 + 0.26 * light)
+              : Colors.white.withValues(alpha: (isDark ? 0.08 : 0.32) * light),
+      );
+    }
+
+    canvas.drawRect(
+      outerRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: const Alignment(-1.25, -1.25),
+          end: const Alignment(1.25, 1.25),
+          colors: achieved
+              ? const [
+                  Colors.transparent,
+                  Color(0x30FFF8E7),
+                  Color(0x0EFFFFFF),
+                  Colors.transparent,
+                ]
+              : [
+                  Colors.transparent,
+                  Colors.white.withValues(alpha: isDark ? 0.07 : 0.26),
+                  Colors.transparent,
+                ],
+          stops: achieved
+              ? const [0.14, 0.36, 0.50, 0.72]
+              : const [0.14, 0.38, 0.68],
+        ).createShader(outerRect),
+    );
+    canvas.restore();
+
+    canvas.drawPath(
+      _rosette,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = isElevated ? 1.6 : 1.45
+        ..strokeJoin = StrokeJoin.round
+        ..shader =
+            (achieved
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFFFFF8E1),
+                          Color(0xFFE7C57E),
+                          Color(0xFFB78842),
+                          Color(0xFF6B461B),
+                        ],
+                        stops: [0.0, 0.35, 0.72, 1.0],
+                      )
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          mutedColor.withValues(alpha: isDark ? 0.58 : 0.48),
+                          mutedColor.withValues(alpha: isDark ? 0.26 : 0.28),
+                        ],
+                      ))
+                .createShader(outerRect),
+    );
+
+    canvas.drawCircle(
+      center,
+      17.6,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..color = achieved
+            ? const Color(0xFF230610).withValues(alpha: 0.58)
+            : mutedColor.withValues(alpha: isDark ? 0.40 : 0.32),
+    );
+
+    canvas.drawCircle(
+      center,
+      16.85,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = isElevated ? 1.25 : 1.05
+        ..shader =
+            (achieved
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFFFFFBEB),
+                          Color(0xFFDAB773),
+                          Color(0xFF835B26),
+                        ],
+                        stops: [0.0, 0.48, 1.0],
+                      )
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: isDark
+                            ? const [Color(0xFF565656), Color(0xFF2C2C2C)]
+                            : const [Color(0xFFFFFFFF), Color(0xFFBDBDBD)],
+                      ))
+                .createShader(wellRect),
+    );
+
+    canvas.save();
+    canvas.clipPath(wellPath);
+    canvas.drawCircle(
+      center,
+      wellRadius,
+      Paint()
+        ..shader =
+            (achieved
+                    ? const RadialGradient(
+                        center: Alignment(-0.26, -0.34),
+                        radius: 1.14,
+                        colors: [
+                          Color(0xFF8B2A4D),
+                          Color(0xFF641C36),
+                          Color(0xFF3E0F20),
+                          Color(0xFF240712),
+                        ],
+                        stops: [0.0, 0.40, 0.76, 1.0],
+                      )
+                    : RadialGradient(
+                        center: const Alignment(-0.26, -0.34),
+                        radius: 1.14,
+                        colors: isDark
+                            ? const [
+                                Color(0xFF2E2E2E),
+                                Color(0xFF212121),
+                                Color(0xFF151515),
+                              ]
+                            : const [
+                                Color(0xFFECECEC),
+                                Color(0xFFDDDDDD),
+                                Color(0xFFC9C9C9),
+                              ],
+                        stops: const [0.0, 0.56, 1.0],
+                      ))
+                .createShader(wellRect),
+    );
+    canvas.drawCircle(
+      center,
+      wellRadius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.transparent,
+            achieved
+                ? const Color(0xFF1A040C).withValues(alpha: 0.28)
+                : Colors.black.withValues(alpha: isDark ? 0.22 : 0.10),
+          ],
+          stops: const [0.76, 1.0],
+        ).createShader(wellRect),
+    );
+    canvas.restore();
+
+    final goldColor = achieved
+        ? const Color(0xFFF6DFAB)
+        : mutedColor.withValues(alpha: isDark ? 0.62 : 0.54);
+    final reliefShadow = achieved
+        ? const Color(0xFF240712).withValues(alpha: 0.54)
+        : Colors.black.withValues(alpha: isDark ? 0.34 : 0.12);
+
+    if (!isElevated) {
+      _drawStreakMiniStar(
+        canvas,
+        const Offset(26.0, 14.0),
+        2.15,
+        goldColor,
+        reliefShadow,
+      );
+      canvas.drawCircle(
+        const Offset(26.0, 45.8),
+        1.1,
+        Paint()..color = goldColor.withValues(alpha: achieved ? 0.80 : 0.46),
+      );
+      if (achieved) {
+        _drawSpecialSparkle(
+          canvas,
+          const Offset(42.0, 13.0),
+          1.75,
+          haloColor: const Color(0xFFD3B072),
+          lightRayColor: const Color(0xFF9A6B27),
+        );
+      }
+      return;
+    }
+
+    canvas.drawCircle(
+      center,
+      15.25,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.65
+        ..color = achieved
+            ? const Color(0xFFFFF8DC).withValues(alpha: 0.42)
+            : mutedColor.withValues(alpha: isDark ? 0.28 : 0.24),
+    );
+
+    for (var k = 0; k < 8; k++) {
+      final crestAngle = k * 2.0 * math.pi / 8.0;
+      final bead = Offset(
+        center.dx + 20.6 * math.cos(crestAngle),
+        center.dy + 20.6 * 1.05 * math.sin(crestAngle),
+      );
+      canvas.drawCircle(
+        bead + const Offset(0.0, 0.4),
+        1.3,
+        Paint()..color = reliefShadow,
+      );
+      canvas.drawCircle(
+        bead,
+        1.2,
+        Paint()
+          ..color = achieved
+              ? const Color(0xFFFFF3C4)
+              : mutedColor.withValues(alpha: isDark ? 0.56 : 0.48),
+      );
+    }
+
+    _drawStreakMiniStar(
+      canvas,
+      const Offset(26.0, 13.6),
+      2.35,
+      achieved ? const Color(0xFFFFFBEB) : goldColor,
+      reliefShadow,
+    );
+    _drawStreakDiamond(
+      canvas,
+      const Offset(20.8, 14.8),
+      1.35,
+      1.35,
+      goldColor,
+      reliefShadow,
+    );
+    _drawStreakDiamond(
+      canvas,
+      const Offset(31.2, 14.8),
+      1.35,
+      1.35,
+      goldColor,
+      reliefShadow,
+    );
+
+    _paintStreakLaurelArc(
+      canvas,
+      center: center,
+      stemRadius: 13.2,
+      arcSpan: 1.08,
+      leafPairs: 3,
+      outerLeafLen: 2.55,
+      innerLeafLen: 2.05,
+      claspY: 43.2,
+      stemColor: achieved
+          ? const Color(0xFFF6DFAB).withValues(alpha: 0.88)
+          : mutedColor.withValues(alpha: isDark ? 0.58 : 0.52),
+      outerLeafColor: achieved
+          ? const Color(0xFFFFF8DC).withValues(alpha: 0.94)
+          : (isDark ? const Color(0xFF666666) : const Color(0xFFA0A0A0)),
+      innerLeafColor: achieved
+          ? const Color(0xFFE7C57E).withValues(alpha: 0.90)
+          : (isDark ? const Color(0xFF565656) : const Color(0xFFB4B4B4)),
+      wreathShadow: reliefShadow,
+    );
+
+    if (achieved) {
+      _drawSpecialSparkle(
+        canvas,
+        const Offset(42.4, 12.6),
+        1.9,
+        haloColor: const Color(0xFFD3B072),
+        lightRayColor: const Color(0xFF9A6B27),
+      );
+      _drawSpecialSparkle(
+        canvas,
+        const Offset(9.8, 46.2),
+        1.35,
+        haloColor: const Color(0xFFF59E0B),
+        lightRayColor: const Color(0xFFB45309),
+      );
+    }
+  }
+
+  /// Melukis bintang 8-sudut zamrud `streak_75` (level 6, mythic) dengan faset
+  /// sinar berpahat halus, sumur medali tengah kontras, titik lembah, dan kilau
+  /// mint-zamrud adaptif terang/gelap.
+  void _paintStreakStar(Canvas canvas) {
+    const center = Offset(26.0, 30.0);
+    final starRect = Rect.fromCircle(center: center, radius: 25.5);
+    const wellRadius = 13.2;
+    final wellRect = Rect.fromCircle(center: center, radius: wellRadius);
+    final wellPath = Path()..addOval(wellRect);
+
+    if (achieved) {
+      canvas.drawCircle(
+        center,
+        26.8,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              const Color(0xFF6EE7B7).withValues(alpha: isDark ? 0.34 : 0.22),
+              const Color(0xFF10B981).withValues(alpha: isDark ? 0.14 : 0.08),
+              Colors.transparent,
+            ],
+            stops: const [0.0, 0.56, 1.0],
+          ).createShader(Rect.fromCircle(center: center, radius: 26.8)),
+      );
+    }
+
+    canvas.drawShadow(_star, shadow, 3.0, true);
+
+    final bodyGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [
+                    Color(0xFF3E3E3E),
+                    Color(0xFF282828),
+                    Color(0xFF191919),
+                  ]
+                : const [
+                    Color(0xFFF6F6F6),
+                    Color(0xFFE3E3E3),
+                    Color(0xFFCCCCCC),
+                  ],
+            stops: const [0.0, 0.54, 1.0],
+          )
+        : const RadialGradient(
+            center: Alignment(-0.26, -0.34),
+            radius: 1.15,
+            colors: [
+              Color(0xFF0E7C5D),
+              Color(0xFF06523E),
+              Color(0xFF03382A),
+              Color(0xFF022019),
+            ],
+            stops: [0.0, 0.38, 0.76, 1.0],
+          );
+
+    canvas.drawPath(_star, Paint()..shader = bodyGrad.createShader(starRect));
+
+    canvas.save();
+    canvas.clipPath(_star);
+    for (var i = 0; i < 8; i++) {
+      final tipAngle = -math.pi / 2.0 + i * math.pi / 4.0;
+      final leftValley = tipAngle - math.pi / 8.0;
+      final rightValley = tipAngle + math.pi / 8.0;
+      final tip = Offset(
+        center.dx + 25.0 * math.cos(tipAngle),
+        center.dy + 25.0 * math.sin(tipAngle),
+      );
+      final leftPt = Offset(
+        center.dx + 17.5 * math.cos(leftValley),
+        center.dy + 17.5 * math.sin(leftValley),
+      );
+      final rightPt = Offset(
+        center.dx + 17.5 * math.cos(rightValley),
+        center.dy + 17.5 * math.sin(rightValley),
+      );
+
+      final lightHalf = Path()
+        ..moveTo(center.dx, center.dy)
+        ..lineTo(leftPt.dx, leftPt.dy)
+        ..lineTo(tip.dx, tip.dy)
+        ..close();
+      final darkHalf = Path()
+        ..moveTo(center.dx, center.dy)
+        ..lineTo(tip.dx, tip.dy)
+        ..lineTo(rightPt.dx, rightPt.dy)
+        ..close();
+
+      canvas.drawPath(
+        lightHalf,
+        Paint()
+          ..color = achieved
+              ? const Color(0xFFA7F3D0).withValues(alpha: 0.14)
+              : Colors.white.withValues(alpha: isDark ? 0.06 : 0.22),
+      );
+      canvas.drawPath(
+        darkHalf,
+        Paint()
+          ..color = achieved
+              ? const Color(0xFF011A14).withValues(alpha: 0.24)
+              : Colors.black.withValues(alpha: isDark ? 0.18 : 0.07),
+      );
+    }
+
+    canvas.drawRect(
+      starRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: const Alignment(-1.25, -1.25),
+          end: const Alignment(1.25, 1.25),
+          colors: achieved
+              ? const [
+                  Colors.transparent,
+                  Color(0x38ECFDF5),
+                  Color(0x10FFFFFF),
+                  Colors.transparent,
+                ]
+              : [
+                  Colors.transparent,
+                  Colors.white.withValues(alpha: isDark ? 0.08 : 0.28),
+                  Colors.transparent,
+                ],
+          stops: achieved
+              ? const [0.14, 0.36, 0.50, 0.72]
+              : const [0.14, 0.38, 0.68],
+        ).createShader(starRect),
+    );
+    canvas.restore();
+
+    canvas.drawPath(
+      _star,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.miter
+        ..strokeMiterLimit = 3.0
+        ..shader =
+            (achieved
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFFECFDF5),
+                          Color(0xFF6EE7B7),
+                          Color(0xFF10B981),
+                          Color(0xFF044D3A),
+                        ],
+                        stops: [0.0, 0.35, 0.72, 1.0],
+                      )
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          mutedColor.withValues(alpha: isDark ? 0.58 : 0.48),
+                          mutedColor.withValues(alpha: isDark ? 0.26 : 0.28),
+                        ],
+                      ))
+                .createShader(starRect),
+    );
+
+    canvas.drawPath(
+      _starEcho,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9
+        ..strokeJoin = StrokeJoin.miter
+        ..strokeMiterLimit = 2.5
+        ..color = achieved
+            ? const Color(0xFFA7F3D0).withValues(alpha: 0.48)
+            : mutedColor.withValues(alpha: isDark ? 0.32 : 0.28),
+    );
+
+    final reliefShadow = achieved
+        ? const Color(0xFF011B14).withValues(alpha: 0.52)
+        : Colors.black.withValues(alpha: isDark ? 0.32 : 0.10);
+
+    for (var i = 0; i < 8; i++) {
+      final tipAngle = -math.pi / 2.0 + i * math.pi / 4.0;
+      canvas.drawLine(
+        Offset(
+          center.dx + 14.2 * math.cos(tipAngle),
+          center.dy + 14.2 * math.sin(tipAngle),
+        ),
+        Offset(
+          center.dx + 23.6 * math.cos(tipAngle),
+          center.dy + 23.6 * math.sin(tipAngle),
+        ),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.65
+          ..strokeCap = StrokeCap.round
+          ..color = achieved
+              ? const Color(0xFFD1FAE5).withValues(alpha: 0.52)
+              : mutedColor.withValues(alpha: isDark ? 0.30 : 0.26),
+      );
+
+      final valleyAngle = tipAngle + math.pi / 8.0;
+      final dot = Offset(
+        center.dx + 15.4 * math.cos(valleyAngle),
+        center.dy + 15.4 * math.sin(valleyAngle),
+      );
+      canvas.drawCircle(
+        dot,
+        0.85,
+        Paint()
+          ..color = achieved
+              ? const Color(0xFFFDE68A).withValues(alpha: 0.82)
+              : mutedColor.withValues(alpha: isDark ? 0.48 : 0.42),
+      );
+    }
+
+    canvas.drawCircle(
+      center,
+      wellRadius + 1.0,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0
+        ..color = reliefShadow,
+    );
+    canvas.drawCircle(
+      center,
+      wellRadius + 0.45,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.05
+        ..shader =
+            (achieved
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFFECFDF5),
+                          Color(0xFF6EE7B7),
+                          Color(0xFF065F46),
+                        ],
+                      )
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: isDark
+                            ? const [Color(0xFF565656), Color(0xFF2C2C2C)]
+                            : const [Color(0xFFFFFFFF), Color(0xFFBDBDBD)],
+                      ))
+                .createShader(wellRect),
+    );
+
+    canvas.save();
+    canvas.clipPath(wellPath);
+    canvas.drawCircle(
+      center,
+      wellRadius,
+      Paint()
+        ..shader =
+            (achieved
+                    ? const RadialGradient(
+                        center: Alignment(-0.26, -0.34),
+                        radius: 1.15,
+                        colors: [
+                          Color(0xFF0B6E52),
+                          Color(0xFF054736),
+                          Color(0xFF02261D),
+                        ],
+                        stops: [0.0, 0.56, 1.0],
+                      )
+                    : RadialGradient(
+                        center: const Alignment(-0.26, -0.34),
+                        radius: 1.15,
+                        colors: isDark
+                            ? const [
+                                Color(0xFF2D2D2D),
+                                Color(0xFF202020),
+                                Color(0xFF141414),
+                              ]
+                            : const [
+                                Color(0xFFECECEC),
+                                Color(0xFFDDDDDD),
+                                Color(0xFFC9C9C9),
+                              ],
+                        stops: const [0.0, 0.56, 1.0],
+                      ))
+                .createShader(wellRect),
+    );
+    canvas.restore();
+
+    final accentStarColor = achieved
+        ? const Color(0xFFECFDF5)
+        : mutedColor.withValues(alpha: isDark ? 0.58 : 0.50);
+    _drawStreakMiniStar(
+      canvas,
+      const Offset(26.0, 11.4),
+      1.75,
+      accentStarColor,
+      reliefShadow,
+    );
+    _drawStreakDiamond(
+      canvas,
+      const Offset(26.0, 48.6),
+      1.45,
+      1.45,
+      accentStarColor.withValues(alpha: achieved ? 0.85 : 0.50),
+      reliefShadow,
+    );
+
+    if (achieved) {
+      _drawSpecialSparkle(
+        canvas,
+        const Offset(42.8, 13.0),
+        2.0,
+        haloColor: const Color(0xFF34D399),
+        lightRayColor: const Color(0xFF059669),
+      );
+      _drawSpecialSparkle(
+        canvas,
+        const Offset(9.4, 46.2),
+        1.45,
+        haloColor: const Color(0xFF6EE7B7),
+        lightRayColor: const Color(0xFF047857),
+      );
+    }
+  }
+
+  /// Melukis lencana puncak `streak_100` (`TrophyShape.streakRadiant`):
+  /// bintang istiqamah 12-sinar emas 24K berfaset, lidah api istiqamah di
+  /// puncak, sumur medali emas berkilau, untaian laurel emas bertingkat, dan
+  /// kilau bintang adaptif terang/gelap (pengganti `tripleCrown` warisan).
+  void _paintStreakRadiantBadge(Canvas canvas) {
+    const center = Offset(26.0, 31.2);
+    final starRect = Rect.fromCircle(center: center, radius: 24.5);
+    const wellRadius = 13.9;
+    final wellRect = Rect.fromCircle(center: center, radius: wellRadius);
+    final wellPath = Path()..addOval(wellRect);
+
+    if (achieved) {
+      canvas.drawCircle(
+        center,
+        27.4,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              const Color(0xFFFDE68A).withValues(alpha: isDark ? 0.52 : 0.36),
+              const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.24 : 0.14),
+              Colors.transparent,
+            ],
+            stops: const [0.0, 0.56, 1.0],
+          ).createShader(Rect.fromCircle(center: center, radius: 27.4)),
+      );
+    }
+
+    canvas.drawShadow(_streakRadiantSilhouette, shadow, 3.2, true);
+
+    final starGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [
+                    Color(0xFF404040),
+                    Color(0xFF282828),
+                    Color(0xFF191919),
+                  ]
+                : const [
+                    Color(0xFFF6F6F6),
+                    Color(0xFFE3E3E3),
+                    Color(0xFFCBCBCB),
+                  ],
+            stops: const [0.0, 0.52, 1.0],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFFFFDF0),
+              Color(0xFFFAD362),
+              Color(0xFFD97B08),
+              Color(0xFF8A4004),
+            ],
+            stops: [0.0, 0.32, 0.72, 1.0],
+          );
+
+    canvas.drawPath(
+      _streakRadiantStar,
+      Paint()..shader = starGrad.createShader(starRect),
+    );
+
+    canvas.save();
+    canvas.clipPath(_streakRadiantStar);
+    for (var i = 0; i < 12; i++) {
+      final tipAngle = -math.pi / 2.0 + i * math.pi / 6.0;
+      final tipR = i.isEven ? 22.8 : 20.4;
+      final leftValley = tipAngle - math.pi / 12.0;
+      final rightValley = tipAngle + math.pi / 12.0;
+      final tip = Offset(
+        center.dx + tipR * math.cos(tipAngle),
+        center.dy + tipR * math.sin(tipAngle),
+      );
+      final leftPt = Offset(
+        center.dx + 15.8 * math.cos(leftValley),
+        center.dy + 15.8 * math.sin(leftValley),
+      );
+      final rightPt = Offset(
+        center.dx + 15.8 * math.cos(rightValley),
+        center.dy + 15.8 * math.sin(rightValley),
+      );
+
+      final lightHalf = Path()
+        ..moveTo(center.dx, center.dy)
+        ..lineTo(leftPt.dx, leftPt.dy)
+        ..lineTo(tip.dx, tip.dy)
+        ..close();
+      final darkHalf = Path()
+        ..moveTo(center.dx, center.dy)
+        ..lineTo(tip.dx, tip.dy)
+        ..lineTo(rightPt.dx, rightPt.dy)
+        ..close();
+
+      canvas.drawPath(
+        lightHalf,
+        Paint()
+          ..color = achieved
+              ? const Color(0xFFFFFEF2).withValues(alpha: 0.24)
+              : Colors.white.withValues(alpha: isDark ? 0.07 : 0.24),
+      );
+      canvas.drawPath(
+        darkHalf,
+        Paint()
+          ..color = achieved
+              ? const Color(0xFF6B2F04).withValues(alpha: 0.28)
+              : Colors.black.withValues(alpha: isDark ? 0.20 : 0.08),
+      );
+    }
+
+    if (achieved) {
+      canvas.drawRect(
+        starRect,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment(-1.3, -1.3),
+            end: Alignment(1.3, 1.3),
+            colors: [
+              Colors.transparent,
+              Color(0x52FFFDF5),
+              Color(0x14FFFFFF),
+              Colors.transparent,
+            ],
+            stops: [0.16, 0.38, 0.52, 0.72],
+          ).createShader(starRect),
+      );
+    }
+    canvas.restore();
+
+    canvas.drawPath(
+      _streakRadiantStar,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.25
+        ..strokeJoin = StrokeJoin.round
+        ..shader =
+            (achieved
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFFFFFEF8),
+                          Color(0xFFFDE68A),
+                          Color(0xFFD97706),
+                          Color(0xFF6B2F04),
+                        ],
+                        stops: [0.0, 0.35, 0.72, 1.0],
+                      )
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          mutedColor.withValues(alpha: isDark ? 0.58 : 0.48),
+                          mutedColor.withValues(alpha: isDark ? 0.26 : 0.28),
+                        ],
+                      ))
+                .createShader(starRect),
+    );
+
+    final flameRect = const Rect.fromLTRB(21.0, 2.8, 31.0, 15.0);
+    canvas.drawPath(
+      _streakRadiantFlameOuter,
+      Paint()
+        ..shader =
+            (achieved
+                    ? const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0xFFFFFDF0),
+                          Color(0xFFFDE047),
+                          Color(0xFFF59E0B),
+                          Color(0xFFB45309),
+                        ],
+                        stops: [0.0, 0.35, 0.72, 1.0],
+                      )
+                    : LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: isDark
+                            ? const [Color(0xFF4D4D4D), Color(0xFF282828)]
+                            : const [Color(0xFFF8F8F8), Color(0xFFD0D0D0)],
+                      ))
+                .createShader(flameRect),
+    );
+    canvas.drawPath(
+      _streakRadiantFlameOuter,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9
+        ..strokeJoin = StrokeJoin.round
+        ..color = achieved
+            ? const Color(0xFFFFFEF5).withValues(alpha: 0.85)
+            : mutedColor.withValues(alpha: isDark ? 0.56 : 0.48),
+    );
+    canvas.drawPath(
+      _streakRadiantFlameInner,
+      Paint()
+        ..shader =
+            (achieved
+                    ? const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFFFFFFFF), Color(0xFFFEF08A)],
+                      )
+                    : LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: isDark
+                            ? const [Color(0xFF6B6B6B), Color(0xFF3E3E3E)]
+                            : const [Color(0xFFFFFFFF), Color(0xFFE3E3E3)],
+                      ))
+                .createShader(flameRect),
+    );
+
+    canvas.drawCircle(
+      center,
+      16.25,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.25
+        ..color = achieved
+            ? const Color(0xFF5C2604).withValues(alpha: 0.58)
+            : mutedColor.withValues(alpha: isDark ? 0.42 : 0.36),
+    );
+
+    canvas.drawCircle(
+      center,
+      15.2,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..shader =
+            (achieved
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFFFFFEF5),
+                          Color(0xFFF8CB54),
+                          Color(0xFF92400E),
+                        ],
+                        stops: [0.0, 0.48, 1.0],
+                      )
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: isDark
+                            ? const [Color(0xFF5A5A5A), Color(0xFF2E2E2E)]
+                            : const [Color(0xFFFFFFFF), Color(0xFFBDBDBD)],
+                      ))
+                .createShader(wellRect),
+    );
+
+    canvas.save();
+    canvas.clipPath(wellPath);
+    canvas.drawCircle(
+      center,
+      wellRadius,
+      Paint()
+        ..shader =
+            (achieved
+                    ? const RadialGradient(
+                        center: Alignment(-0.28, -0.34),
+                        radius: 1.16,
+                        colors: [
+                          Color(0xFFFDE07A),
+                          Color(0xFFE59617),
+                          Color(0xFFB45706),
+                          Color(0xFF732E05),
+                        ],
+                        stops: [0.0, 0.38, 0.76, 1.0],
+                      )
+                    : RadialGradient(
+                        center: const Alignment(-0.28, -0.34),
+                        radius: 1.16,
+                        colors: isDark
+                            ? const [
+                                Color(0xFF2E2E2E),
+                                Color(0xFF212121),
+                                Color(0xFF151515),
+                              ]
+                            : const [
+                                Color(0xFFECECEC),
+                                Color(0xFFDDDDDD),
+                                Color(0xFFC9C9C9),
+                              ],
+                        stops: const [0.0, 0.55, 1.0],
+                      ))
+                .createShader(wellRect),
+    );
+    if (achieved) {
+      canvas.drawRect(
+        wellRect,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment(-1.25, -1.25),
+            end: Alignment(1.25, 1.25),
+            colors: [
+              Colors.transparent,
+              Color(0x3AFFFDF5),
+              Color(0x10FFFFFF),
+              Colors.transparent,
+            ],
+            stops: [0.12, 0.34, 0.48, 0.70],
+          ).createShader(wellRect),
+      );
+      canvas.drawCircle(
+        center,
+        8.6,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              const Color(0xFF732E05).withValues(alpha: 0.24),
+              Colors.transparent,
+            ],
+          ).createShader(Rect.fromCircle(center: center, radius: 8.6)),
+      );
+    }
+    canvas.drawCircle(
+      center,
+      wellRadius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.transparent,
+            achieved
+                ? const Color(0xFF5C2403).withValues(alpha: 0.26)
+                : Colors.black.withValues(alpha: isDark ? 0.22 : 0.10),
+          ],
+          stops: const [0.76, 1.0],
+        ).createShader(wellRect),
+    );
+    canvas.restore();
+
+    canvas.drawCircle(
+      center,
+      12.9,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.62
+        ..color = achieved
+            ? const Color(0xFFFFF8DC).withValues(alpha: 0.42)
+            : mutedColor.withValues(alpha: isDark ? 0.26 : 0.24),
+    );
+
+    _paintStreakLaurelArc(
+      canvas,
+      center: center,
+      stemRadius: 16.9,
+      arcSpan: 1.56,
+      leafPairs: 4,
+      outerLeafLen: 3.15,
+      innerLeafLen: 2.5,
+      claspY: 48.1,
+      stemColor: achieved
+          ? const Color(0xFFFFF9E2).withValues(alpha: 0.94)
+          : mutedColor.withValues(alpha: isDark ? 0.62 : 0.56),
+      outerLeafColor: achieved
+          ? const Color(0xFFFFFDF4).withValues(alpha: 0.96)
+          : (isDark ? const Color(0xFF6B6B6B) : const Color(0xFFA3A3A3)),
+      innerLeafColor: achieved
+          ? const Color(0xFFFDE89B).withValues(alpha: 0.92)
+          : (isDark ? const Color(0xFF595959) : const Color(0xFFB5B5B5)),
+      wreathShadow: achieved
+          ? const Color(0xFF5C2604).withValues(alpha: 0.52)
+          : Colors.black.withValues(alpha: isDark ? 0.34 : 0.13),
+    );
+
+    if (achieved) {
+      _drawSpecialSparkle(
+        canvas,
+        const Offset(42.8, 13.4),
+        2.1,
+        haloColor: const Color(0xFFF59E0B),
+        lightRayColor: const Color(0xFFD97706),
+      );
+      _drawSpecialSparkle(
+        canvas,
+        const Offset(9.2, 15.2),
+        1.55,
+        haloColor: const Color(0xFFFBBF24),
+        lightRayColor: const Color(0xFFB45309),
+      );
+      _drawSpecialSparkle(
+        canvas,
+        const Offset(41.8, 46.6),
+        1.45,
+        haloColor: const Color(0xFFFDE68A),
+        lightRayColor: const Color(0xFFD97706),
+      );
+    }
+  }
+
+  /// Melukis untaian laurel kiri-kanan berdaun berpasangan dengan bayangan
+  /// relief dan kait berlian bawah untuk lencana Streak tingkat tinggi.
+  void _paintStreakLaurelArc(
+    Canvas canvas, {
+    required Offset center,
+    required double stemRadius,
+    required double arcSpan,
+    required int leafPairs,
+    required double outerLeafLen,
+    required double innerLeafLen,
+    required double claspY,
+    required Color stemColor,
+    required Color outerLeafColor,
+    required Color innerLeafColor,
+    required Color wreathShadow,
+  }) {
+    void drawLeaf(
+      Offset base,
+      double dirAngle,
+      double length,
+      double spread,
+      Color fillColor,
+    ) {
+      final tip = Offset(
+        base.dx + length * math.cos(dirAngle),
+        base.dy + length * math.sin(dirAngle),
+      );
+      final ctrlLen = length * 0.56;
+      final c1 = Offset(
+        base.dx + ctrlLen * math.cos(dirAngle - spread),
+        base.dy + ctrlLen * math.sin(dirAngle - spread),
+      );
+      final c2 = Offset(
+        base.dx + ctrlLen * math.cos(dirAngle + spread),
+        base.dy + ctrlLen * math.sin(dirAngle + spread),
+      );
+      final leaf = Path()
+        ..moveTo(base.dx, base.dy)
+        ..quadraticBezierTo(c1.dx, c1.dy, tip.dx, tip.dy)
+        ..quadraticBezierTo(c2.dx, c2.dy, base.dx, base.dy)
+        ..close();
+
+      canvas.drawPath(
+        leaf.shift(const Offset(0.0, 0.45)),
+        Paint()..color = wreathShadow,
+      );
+      canvas.drawPath(leaf, Paint()..color = fillColor);
+    }
+
+    for (final side in const [-1.0, 1.0]) {
+      final stem = Path();
+      const stemSteps = 20;
+      for (var i = 0; i <= stemSteps; i++) {
+        final t = i / stemSteps;
+        final a = math.pi / 2.0 + side * (0.12 + t * arcSpan);
+        final px = center.dx + stemRadius * math.cos(a);
+        final py = center.dy + stemRadius * math.sin(a);
+        if (i == 0) {
+          stem.moveTo(px, py);
+        } else {
+          stem.lineTo(px, py);
+        }
+      }
+
+      canvas.drawPath(
+        stem.shift(const Offset(0.0, 0.5)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.88
+          ..strokeCap = StrokeCap.round
+          ..color = wreathShadow,
+      );
+      canvas.drawPath(
+        stem,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.78
+          ..strokeCap = StrokeCap.round
+          ..color = stemColor,
+      );
+
+      for (var k = 0; k < leafPairs; k++) {
+        final tOuter = 0.18 + k * (0.72 / math.max(1, leafPairs - 1));
+        final aOuter = math.pi / 2.0 + side * (0.12 + tOuter * arcSpan);
+        final outerBase = Offset(
+          center.dx + stemRadius * math.cos(aOuter),
+          center.dy + stemRadius * math.sin(aOuter),
+        );
+        final forwardOuter = aOuter + side * (math.pi / 2.0);
+        drawLeaf(
+          outerBase,
+          forwardOuter - side * 0.42,
+          outerLeafLen,
+          0.46,
+          outerLeafColor,
+        );
+
+        final tInner = (tOuter + 0.04).clamp(0.0, 0.96);
+        final aInner = math.pi / 2.0 + side * (0.12 + tInner * arcSpan);
+        final innerBase = Offset(
+          center.dx + stemRadius * math.cos(aInner),
+          center.dy + stemRadius * math.sin(aInner),
+        );
+        final forwardInner = aInner + side * (math.pi / 2.0);
+        drawLeaf(
+          innerBase,
+          forwardInner + side * 0.36,
+          innerLeafLen,
+          0.44,
+          innerLeafColor,
+        );
+      }
+
+      final tipAngle = math.pi / 2.0 + side * (0.12 + arcSpan);
+      final tipBase = Offset(
+        center.dx + stemRadius * math.cos(tipAngle),
+        center.dy + stemRadius * math.sin(tipAngle),
+      );
+      drawLeaf(
+        tipBase,
+        tipAngle + side * (math.pi / 2.0) - side * 0.10,
+        outerLeafLen * 0.85,
+        0.42,
+        outerLeafColor,
+      );
+    }
+
+    _drawStreakDiamond(
+      canvas,
+      Offset(center.dx, claspY),
+      1.75,
+      1.35,
+      outerLeafColor,
+      wreathShadow,
+    );
+  }
+
+  /// Melukis ornamen belah ketupat mungil berbayangan relief untuk lencana Streak.
+  void _drawStreakDiamond(
+    Canvas canvas,
+    Offset center,
+    double rx,
+    double ry,
+    Color fill,
+    Color shadowColor,
+  ) {
+    final diamond = Path()
+      ..moveTo(center.dx, center.dy - ry)
+      ..lineTo(center.dx + rx, center.dy)
+      ..lineTo(center.dx, center.dy + ry)
+      ..lineTo(center.dx - rx, center.dy)
+      ..close();
+    canvas.drawPath(
+      diamond.shift(const Offset(0.0, 0.4)),
+      Paint()..color = shadowColor,
+    );
+    canvas.drawPath(diamond, Paint()..color = fill);
+  }
+
+  /// Melukis bintang empat sudut mungil berbayangan relief untuk puncak Streak.
+  void _drawStreakMiniStar(
+    Canvas canvas,
+    Offset center,
+    double r,
+    Color fill,
+    Color shadowColor,
+  ) {
+    final star = _buildKetupatStar(center, r, r * 0.36);
+    canvas.drawPath(
+      star.shift(const Offset(0.0, 0.4)),
+      Paint()..color = shadowColor,
+    );
+    canvas.drawPath(star, Paint()..color = fill);
+  }
+
+  /// Melukis aksen chevron V tipis berbayangan relief di sisi bawah Streak.
+  void _drawStreakChevron(
+    Canvas canvas,
+    Offset center,
+    double halfW,
+    double depth,
+    Color stroke,
+    Color shadowColor,
+  ) {
+    final path = Path()
+      ..moveTo(center.dx - halfW, center.dy - depth * 0.5)
+      ..lineTo(center.dx, center.dy + depth * 0.5)
+      ..lineTo(center.dx + halfW, center.dy - depth * 0.5);
+    canvas.drawPath(
+      path.shift(const Offset(0.0, 0.45)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.05
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = shadowColor,
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.95
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = stroke,
+    );
+  }
+
   static void _drawSparkle(Canvas canvas, Offset center, double r) {
     canvas.drawCircle(
       center,
@@ -8909,6 +10883,7 @@ class _TrophyBadgePainter extends CustomPainter {
       oldDelegate.crownCount != crownCount ||
       oldDelegate.juzLevel != juzLevel ||
       oldDelegate.activityLevel != activityLevel ||
+      oldDelegate.streakLevel != streakLevel ||
       oldDelegate.base != base ||
       oldDelegate.rim != rim ||
       oldDelegate.line != line ||

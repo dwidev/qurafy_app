@@ -44,6 +44,7 @@ Widget _buildRenderHarness({
                       crownCount: trophy.crownCount,
                       juzLevel: trophy.juzLevel,
                       activityLevel: trophy.activityLevel,
+                      streakLevel: trophy.streakLevel,
                       size: size,
                     ),
                   ),
@@ -112,6 +113,7 @@ void main() {
         TrophyShape.ketupatKhatam,
         TrophyShape.tripleCrown,
         TrophyShape.activity,
+        TrophyShape.streakRadiant,
       };
 
       expect(kJuzTrophies, hasLength(7));
@@ -186,6 +188,7 @@ void main() {
         TrophyShape.dawnHorizon,
         TrophyShape.nightLantern,
         TrophyShape.tripleCrown,
+        TrophyShape.streakRadiant,
       };
 
       expect(kActivityTrophies, hasLength(17));
@@ -250,6 +253,7 @@ void main() {
         TrophyShape.khatamCrown,
         TrophyShape.juz,
         TrophyShape.activity,
+        TrophyShape.streakRadiant,
       };
 
       expect(kSpecialTrophies, hasLength(7));
@@ -285,6 +289,95 @@ void main() {
       for (final trophy in kAllTrophies) {
         if (!kSpecialTrophies.contains(trophy)) {
           expect(specialShapes.contains(trophy.shape), isFalse);
+        }
+      }
+    });
+
+    test('streak trophies have unique streakLevel 1..7, break 20/30 and 40/50 twins, replace streak_100 tripleCrown, and own shield/octagon/rosette/star exclusively', () {
+      const expectedTargets = [10, 20, 30, 40, 50, 75, 100];
+      const expectedShapes = [
+        TrophyShape.shield,
+        TrophyShape.octagon,
+        TrophyShape.octagon,
+        TrophyShape.rosette,
+        TrophyShape.rosette,
+        TrophyShape.star,
+        TrophyShape.streakRadiant,
+      ];
+      const forbiddenPeakShapes = <TrophyShape>{
+        TrophyShape.tripleCrown,
+        TrophyShape.khatamCrown,
+        TrophyShape.juz,
+        TrophyShape.ketupat,
+        TrophyShape.ketupatKhatam,
+        TrophyShape.sovereign,
+        TrophyShape.supporterGem,
+        TrophyShape.pioneerMedallion,
+        TrophyShape.dawnHorizon,
+        TrophyShape.nightLantern,
+        TrophyShape.activity,
+        TrophyShape.crown,
+      };
+      const streakOwnedShapes = <TrophyShape>{
+        TrophyShape.shield,
+        TrophyShape.octagon,
+        TrophyShape.rosette,
+        TrophyShape.star,
+        TrophyShape.streakRadiant,
+      };
+
+      expect(kStreakTrophies, hasLength(7));
+      final levels = <int>{};
+      final identities = <(TrophyShape?, int?)>{};
+
+      for (var index = 0; index < kStreakTrophies.length; index++) {
+        final trophy = kStreakTrophies[index];
+        final expectedTarget = expectedTargets[index];
+        expect(trophy.target, expectedTarget);
+        expect(trophy.code, 'streak_$expectedTarget');
+        expect(trophy.label, '$expectedTarget');
+        expect(trophy.title, '$expectedTarget hari streak');
+        expect(trophy.shape, expectedShapes[index]);
+        expect(trophy.streakLevel, index + 1);
+        levels.add(trophy.streakLevel!);
+        identities.add((trophy.shape, trophy.streakLevel));
+      }
+
+      expect(levels, equals({1, 2, 3, 4, 5, 6, 7}));
+      expect(identities, hasLength(7));
+
+      final streak20 = milestoneTrophyByCode('streak_20')!;
+      final streak30 = milestoneTrophyByCode('streak_30')!;
+      final streak40 = milestoneTrophyByCode('streak_40')!;
+      final streak50 = milestoneTrophyByCode('streak_50')!;
+      expect(streak20.shape, TrophyShape.octagon);
+      expect(streak30.shape, TrophyShape.octagon);
+      expect(streak20.streakLevel, isNot(streak30.streakLevel));
+      expect((
+        streak20.shape,
+        streak20.streakLevel,
+      ), isNot((streak30.shape, streak30.streakLevel)));
+      expect(streak40.shape, TrophyShape.rosette);
+      expect(streak50.shape, TrophyShape.rosette);
+      expect(streak40.streakLevel, isNot(streak50.streakLevel));
+      expect((
+        streak40.shape,
+        streak40.streakLevel,
+      ), isNot((streak50.shape, streak50.streakLevel)));
+
+      final streak100 = milestoneTrophyByCode('streak_100')!;
+      expect(streak100.tier, TrophyTier.legendary);
+      expect(streak100.code, 'streak_100');
+      expect(streak100.label, '100');
+      expect(streak100.title, '100 hari streak');
+      expect(streak100.shape, TrophyShape.streakRadiant);
+      expect(streak100.streakLevel, 7);
+      expect(forbiddenPeakShapes.contains(streak100.shape), isFalse);
+
+      for (final trophy in kAllTrophies) {
+        expect(trophy.shape, isNot(TrophyShape.tripleCrown));
+        if (!kStreakTrophies.contains(trophy)) {
+          expect(streakOwnedShapes.contains(trophy.shape), isFalse);
         }
       }
     });

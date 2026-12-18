@@ -449,6 +449,7 @@ class _UnlockedMilestoneCard extends StatelessWidget {
                           crownCount: shown[i].crownCount,
                           juzLevel: shown[i].juzLevel,
                           activityLevel: shown[i].activityLevel,
+                          streakLevel: shown[i].streakLevel,
                         ),
                       ),
                   ],

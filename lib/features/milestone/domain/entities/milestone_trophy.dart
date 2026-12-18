@@ -47,6 +47,9 @@ enum TrophyShape {
 
   /// Lencana khas keluarga Activity (lembar dan kitab jadwal tilawah) bertingkat level 1–17.
   activity,
+
+  /// Bintang istiqamah 12-sinar emas 24K berujung nyala api dan untaian laurel khusus 100 hari streak.
+  streakRadiant,
 }
 
 /// Tingkat kelangkaan trofi.
@@ -114,6 +117,9 @@ class MilestoneTrophy {
   /// Tingkat ornamen keluarga Activity dari 1 (1 jadwal) hingga 17 (1000 jadwal).
   final int? activityLevel;
 
+  /// Tingkat polesan dan ornamen keluarga Streak dari 1 (10 hari) hingga 7 (100 hari).
+  final int? streakLevel;
+
   const MilestoneTrophy({
     required this.target,
     required this.tier,
@@ -129,6 +135,7 @@ class MilestoneTrophy {
     this.crownCount,
     this.juzLevel,
     this.activityLevel,
+    this.streakLevel,
   });
 }
 
@@ -508,11 +515,14 @@ const List<MilestoneTrophy> kKhatamTrophies = [
   ),
 ];
 
-/// Tangga istiqamah: jumlah hari membaca berturut-turut tanpa jeda.
+/// Tangga istiqamah: jumlah hari membaca berturut-turut tanpa jeda, dengan
+/// siluet ringan terpoles halus bertingkat level 1–7 hingga puncak 100 hari.
 const List<MilestoneTrophy> kStreakTrophies = [
   MilestoneTrophy(
     target: 10,
     tier: TrophyTier.common,
+    shape: TrophyShape.shield,
+    streakLevel: 1,
     label: '10',
     title: '10 hari streak',
     code: 'streak_10',
@@ -520,6 +530,8 @@ const List<MilestoneTrophy> kStreakTrophies = [
   MilestoneTrophy(
     target: 20,
     tier: TrophyTier.rare,
+    shape: TrophyShape.octagon,
+    streakLevel: 2,
     label: '20',
     title: '20 hari streak',
     code: 'streak_20',
@@ -527,6 +539,8 @@ const List<MilestoneTrophy> kStreakTrophies = [
   MilestoneTrophy(
     target: 30,
     tier: TrophyTier.rare,
+    shape: TrophyShape.octagon,
+    streakLevel: 3,
     label: '30',
     title: '30 hari streak',
     code: 'streak_30',
@@ -534,6 +548,8 @@ const List<MilestoneTrophy> kStreakTrophies = [
   MilestoneTrophy(
     target: 40,
     tier: TrophyTier.epic,
+    shape: TrophyShape.rosette,
+    streakLevel: 4,
     label: '40',
     title: '40 hari streak',
     code: 'streak_40',
@@ -541,6 +557,8 @@ const List<MilestoneTrophy> kStreakTrophies = [
   MilestoneTrophy(
     target: 50,
     tier: TrophyTier.epic,
+    shape: TrophyShape.rosette,
+    streakLevel: 5,
     label: '50',
     title: '50 hari streak',
     code: 'streak_50',
@@ -549,6 +567,7 @@ const List<MilestoneTrophy> kStreakTrophies = [
     target: 75,
     tier: TrophyTier.mythic,
     shape: TrophyShape.star,
+    streakLevel: 6,
     label: '75',
     title: '75 hari streak',
     code: 'streak_75',
@@ -556,7 +575,8 @@ const List<MilestoneTrophy> kStreakTrophies = [
   MilestoneTrophy(
     target: 100,
     tier: TrophyTier.legendary,
-    shape: TrophyShape.tripleCrown,
+    shape: TrophyShape.streakRadiant,
+    streakLevel: 7,
     label: '100',
     title: '100 hari streak',
     code: 'streak_100',
