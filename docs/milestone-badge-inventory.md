@@ -4,8 +4,8 @@ Status per 18 Des 2026, sinkron dengan `kAllTrophies` (48 trofi) di
 `lib/features/milestone/domain/entities/milestone_trophy.dart`.
 
 Dokumen ini mencatat semua trofi, bentuk efektif yang dipakai, kepemilikan
-bentuk per keluarga, dan overlap yang diketahui (diperbarui pasca koreksi Fase 2:
-redesign 5 lencana Special non-ketupat). **Aturan: `TrophyShape` tidak boleh
+bentuk per keluarga, dan overlap yang diketahui (diperbarui pasca Fase 3A:
+redesign 17 lencana Activity). **Aturan: `TrophyShape` tidak boleh
 dipinjam antar keluarga.** Bentuk generik bawaan tier (`shield`, `octagon`,
 `rosette`, `star`, `crown`) hanya warisan sementara sampai keluarga bersangkutan
 punya bentuk khas di fase redesign.
@@ -15,7 +15,7 @@ punya bentuk khas di fase redesign.
 | Keluarga | Konstanta | Jumlah | Bentuk efektif saat ini |
 |---|---|---|---|
 | Juz | `kJuzTrophies` | 7 | `juz` semua (1–30), `juzLevel` = 1–7 (pembatas mushaf -> kartus -> rub-el-hizb -> shamsa -> mushaf terbuka 30) |
-| Activity | `kActivityTrophies` | 17 | default tier (`shield`, `octagon`, `rosette`), `star` (400), `crown` (500), `dome` (600), `mihrab` (700), `lantern` (800), `shamsa` (900), `tripleCrown` (1000) |
+| Activity | `kActivityTrophies` | 17 | `activity` semua (1–1000), `activityLevel` = 1–17 (kartu jadwal -> folio berjilid -> kitab jadwal emas -> kitab jadwal tilawah terbuka 1000) |
 | Khatam | `kKhatamTrophies` | 10 | `khatamCrown` semua (1-10), `crownCount` = N |
 | Streak | `kStreakTrophies` | 7 | default tier (`shield`, `octagon`, `rosette`), `star` (75), `tripleCrown` (100) |
 | Special | `kSpecialTrophies` | 7 | `pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`, `ketupat`, `supporterGem`, `sovereign` (seluruhnya unik) |
@@ -23,8 +23,8 @@ punya bentuk khas di fase redesign.
 
 Default tier -> bentuk: `common` -> `shield`, `rare` -> `octagon`,
 `epic` -> `rosette`, `mythic` -> `star`, `legendary` -> `crown`.
-`khatamCrown` khusus keluarga Khatam dan `juz` khusus keluarga Juz; keduanya
-tidak memakai bentuk bawaan tier.
+`khatamCrown` khusus keluarga Khatam, `juz` khusus keluarga Juz, dan `activity`
+khusus keluarga Activity; ketiganya tidak memakai bentuk bawaan tier.
 
 ## Tabel semua trofi
 
@@ -37,23 +37,23 @@ tidak memakai bentuk bawaan tier.
 | `juz_20` | Juz | 20 | epic | `juz` (`juzLevel: 5`) | `juz` (level 5, rub-el-hizb + pita tengah) | `20` | 20 juz |
 | `juz_25` | Juz | 25 | mythic | `juz` (`juzLevel: 6`) | `juz` (level 6, shamsa 12-kelopak + laurel) | `25` | 25 juz |
 | `juz_30` | Juz | 30 | legendary | `juz` (`juzLevel: 7`) | `juz` (level 7, rub-el-hizb zamrud-emas + mushaf terbuka + plak 30) | `30 juz` | Khatam 30 juz |
-| `activity_1` | Activity | 1 | common | default tier | `shield` | `1` | 1 jadwal |
-| `activity_10` | Activity | 10 | common | default tier | `shield` | `10` | 10 jadwal |
-| `activity_25` | Activity | 25 | common | default tier | `shield` | `25` | 25 jadwal |
-| `activity_50` | Activity | 50 | common | default tier | `shield` | `50` | 50 jadwal |
-| `activity_75` | Activity | 75 | common | default tier | `shield` | `75` | 75 jadwal |
-| `activity_100` | Activity | 100 | rare | default tier | `octagon` | `100` | 100 jadwal |
-| `activity_150` | Activity | 150 | rare | default tier | `octagon` | `150` | 150 jadwal |
-| `activity_200` | Activity | 200 | rare | default tier | `octagon` | `200` | 200 jadwal |
-| `activity_250` | Activity | 250 | epic | default tier | `rosette` | `250` | 250 jadwal |
-| `activity_300` | Activity | 300 | epic | default tier | `rosette` | `300` | 300 jadwal |
-| `activity_400` | Activity | 400 | mythic | `star` | `star` | `400` | 400 jadwal |
-| `activity_500` | Activity | 500 | legendary | `crown` | `crown` | `500` | 500 jadwal |
-| `activity_600` | Activity | 600 | legendary | `dome` | `dome` | `600` | 600 jadwal |
-| `activity_700` | Activity | 700 | legendary | `mihrab` | `mihrab` | `700` | 700 jadwal |
-| `activity_800` | Activity | 800 | legendary | `lantern` | `lantern` | `800` | 800 jadwal |
-| `activity_900` | Activity | 900 | legendary | `shamsa` | `shamsa` | `900` | 900 jadwal |
-| `activity_1000` | Activity | 1000 | legendary | `tripleCrown` | `tripleCrown` | `1000` | 1000 jadwal |
+| `activity_1` | Activity | 1 | common | `activity` (`activityLevel: 1`) | `activity` (level 1, kartu jadwal 1 cincin + centang sudut) | `1` | 1 jadwal |
+| `activity_10` | Activity | 10 | common | `activity` (`activityLevel: 2`) | `activity` (level 2, kartu jadwal 2 cincin + lipatan sudut + 3 titik) | `10` | 10 jadwal |
+| `activity_25` | Activity | 25 | common | `activity` (`activityLevel: 3`) | `activity` (level 3, kartu jadwal tumpuk 2 lembar + centang kepala) | `25` | 25 jadwal |
+| `activity_50` | Activity | 50 | common | `activity` (`activityLevel: 4`) | `activity` (level 4, kartu jadwal 3 cincin + tab indeks kanan + pil centang) | `50` | 50 jadwal |
+| `activity_75` | Activity | 75 | common | `activity` (`activityLevel: 5`) | `activity` (level 5, papan jadwal sudut serong + 2 tab + tumpuk 3 lembar + segel centang) | `75` | 75 jadwal |
+| `activity_100` | Activity | 100 | rare | `activity` (`activityLevel: 6`) | `activity` (level 6, folio jadwal berkubah + titik kalender + segel centang sudut bawah) | `100` | 100 jadwal |
+| `activity_150` | Activity | 150 | rare | `activity` (`activityLevel: 7`) | `activity` (level 7, plak jadwal berlekuk + tab kembar + segel centang & bintang apit) | `150` | 150 jadwal |
+| `activity_200` | Activity | 200 | rare | `activity` (`activityLevel: 8`) | `activity` (level 8, buku jadwal 4 cincin spiral + lembar bawah + segel centang bawah) | `200` | 200 jadwal |
+| `activity_250` | Activity | 250 | epic | `activity` (`activityLevel: 9`) | `activity` (level 9, folio berlekuk bahu + pita kiri + segel centang emas) | `250` | 250 jadwal |
+| `activity_300` | Activity | 300 | epic | `activity` (`activityLevel: 10`) | `activity` (level 10, kitab jadwal kuping sudut + pita kembar + siku emas + bintang apit) | `300` | 300 jadwal |
+| `activity_400` | Activity | 400 | mythic | `activity` (`activityLevel: 11`) | `activity` (level 11, plak jadwal zamrud + ketupat centang puncak + laurel mint) | `400` | 400 jadwal |
+| `activity_500` | Activity | 500 | legendary | `activity` (`activityLevel: 12`) | `activity` (level 12, folio jadwal emas 24K + 2 cincin + segel centang zamrud bawah) | `500` | 500 jadwal |
+| `activity_600` | Activity | 600 | legendary | `activity` (`activityLevel: 13`) | `activity` (level 13, kitab jadwal bahu bertingkat emas + tab zamrud + emblem jam tilawah) | `600` | 600 jadwal |
+| `activity_700` | Activity | 700 | legendary | `activity` (`activityLevel: 14`) | `activity` (level 14, kitab jadwal emas 3 cincin + pita kembar zamrud + 3 mutiara bawah) | `700` | 700 jadwal |
+| `activity_800` | Activity | 800 | legendary | `activity` (`activityLevel: 15`) | `activity` (level 15, folio emas bersayap halaman + bintang puncak + laurel bawah) | `800` | 800 jadwal |
+| `activity_900` | Activity | 900 | legendary | `activity` (`activityLevel: 16`) | `activity` (level 16, kitab jadwal emas 4 cincin + sinar latar 12 + jam tilawah & laurel) | `900` | 900 jadwal |
+| `activity_1000` | Activity | 1000 | legendary | `activity` (`activityLevel: 17`) | `activity` (level 17, kitab jadwal tilawah agung terbuka + centang & jam + plak 1000) | `1000` | 1000 jadwal |
 | `khatam_1` | Khatam | 1 | legendary | `khatamCrown` | `khatamCrown` | `Ke-1` | Khatam ke-1 |
 | `khatam_2` | Khatam | 2 | legendary | `khatamCrown` | `khatamCrown` | `Ke-2` | Khatam ke-2 |
 | `khatam_3` | Khatam | 3 | legendary | `khatamCrown` | `khatamCrown` | `Ke-3` | Khatam ke-3 |
@@ -84,12 +84,13 @@ tidak memakai bentuk bawaan tier.
 | Bentuk | Pemilik sah | Pemakaian saat ini | Catatan |
 |---|---|---|---|
 | `juz` | **Juz saja** (Fase 1) | `juz_1` - `juz_30` | Siluet dan ornamen mushaf/rub-el-hizb bertingkat sesuai `juzLevel` 1–7; puncak `juz_30` zamrud-emas dengan mushaf terbuka + plak `30` (bukan mahkota) |
-| `shield` | default `common` (sementara) | `activity_1/10/25/50/75`, `streak_10` | Belum ada identitas keluarga; ganti di Fase 3 |
-| `octagon` | default `rare` (sementara) | `activity_100/150/200`, `streak_20`, `streak_30` | Belum ada identitas keluarga |
-| `rosette` | default `epic` (sementara) | `activity_250/300`, `streak_40`, `streak_50` | Belum ada identitas keluarga |
-| `star` | default `mythic` (sementara) | `activity_400`, `streak_75` | Belum ada identitas keluarga |
-| `crown` | default `legendary` (sementara) | `activity_500` | Warisan; ganti di Fase 3 |
-| `tripleCrown` | warisan Khatam (tidak boleh dipinjam lagi) | `activity_1000`, `streak_100` | `TripleCrownBadge`; lihat overlap di bawah |
+| `activity` | **Activity saja** (Fase 3A) | `activity_1` - `activity_1000` | Siluet dan ornamen lembar/kitab jadwal tilawah bertingkat sesuai `activityLevel` 1–17; puncak `activity_1000` kitab jadwal terbuka (daftar centang + jam tilawah) + segel centang-bintang + plak `1000` (tanpa mahkota) |
+| `shield` | default `common` (sementara) | `streak_10` | Belum ada identitas keluarga Streak; ganti di Fase 3B |
+| `octagon` | default `rare` (sementara) | `streak_20`, `streak_30` | Belum ada identitas keluarga Streak; ganti di Fase 3B |
+| `rosette` | default `epic` (sementara) | `streak_40`, `streak_50` | Belum ada identitas keluarga Streak; ganti di Fase 3B |
+| `star` | default `mythic` (sementara) | `streak_75` | Belum ada identitas keluarga Streak; ganti di Fase 3B |
+| `crown` | default `legendary` (warisan) | belum dipakai trofi katalog | Tidak lagi dipakai Activity; jangan dipinjam antar keluarga |
+| `tripleCrown` | warisan Khatam (tidak boleh dipinjam lagi) | `streak_100` | `TripleCrownBadge`; tidak lagi dipakai `activity_1000`, sisa `streak_100` diganti di Fase 3B |
 | `khatamCrown` | **Khatam saja** (PR #170) | `khatam_1` - `khatam_10` | Emas, mahkota/ornamen mengikuti `crownCount` |
 | `ketupat` | **Special Ramadan saja** (PR #169) | `ramadan_presence_2027` | Ketupat ceria |
 | `ketupatKhatam` | **Special Ramadan saja** (PR #169) | `ramadan_khatam_2027` | Ketupat emas + bulan-bintang |
@@ -98,31 +99,32 @@ tidak memakai bentuk bawaan tier.
 | `nightLantern` | **Special saja** (Fase 2) | `night_guard` | Lentera malam membulat bernyala hangat + bulan sabit & bintang tenang |
 | `supporterGem` | **Special saja** (Fase 2, koreksi CEO) | `supporter_qurafy` | Permata emerald-cut emas berfaset + bezel bercakar + kilau + ikon `heartHandshake`; menggantikan `supporterRibbon` yang dihapus, dipakai bersama di Pencapaian & halaman Dukung Qurafy lewat `TrophyBadge` |
 | `sovereign` | **Special Pro saja** (Fase 2, dipoles halus) | `first_pro_member` | Koin emas 24K ber-bezel bergelombang halus (*fluted bezel*) + cincin relief bertingkat + untaian laurel berpasangan + kait bawah + mahkota tengah (`LucideIcons.crown`) + kilau adaptif light/dark; bentuk & identitas inti dipertahankan, dipoles halus di Fase 2 sesuai arahan CEO, dipakai konsisten di semua permukaan milestone termasuk `OnboardingIntroPage` lewat `TrophyBadge` |
-| `dome` | belum dimiliki keluarga | `activity_600` | Kandidat bentuk khas Activity (Fase 3) |
-| `mihrab` | belum dimiliki keluarga | `activity_700` | Hanya Activity; tidak lagi dipakai Special (Fase 3) |
-| `lantern` | belum dimiliki keluarga | `activity_800` | Hanya Activity; tidak lagi dipakai Special (Fase 3) |
-| `shamsa` | belum dimiliki keluarga | `activity_900` | Hanya Activity; tidak lagi dipakai Special (Fase 3) |
+| `dome`, `mihrab`, `lantern`, `shamsa` | cadangan | belum dipakai trofi katalog | Tidak lagi dipakai Activity (Fase 3A) maupun Special (Fase 2) |
 | `gem`, `gate`, `celestial`, `crescent` | cadangan | belum dipakai trofi katalog | Jangan dipinjam tanpa rencana keluarga |
 
 ## Duplikasi & overlap yang diketahui
 
-1. **`activity_1000` vs `khatam_10`**: keduanya tiga mahkota emas
-   (`tripleCrown` vs `khatamCrown`); `tripleCrown` adalah bentuk warisan
-   Khatam yang masih dipinjam `activity_1000` dan `streak_100`.
-2. **`activity_1000` vs `streak_100`**: identik — sama-sama `tripleCrown`
-   legendary, hanya beda angka (1000 vs 100).
-3. **Kembar default per tier di dalam/antar keluarga Activity & Streak**:
-   - `shield` common: `activity_1/10/25/50/75`, `streak_10`.
-   - `octagon` rare: `activity_100/150/200`, `streak_20`, `streak_30`.
-   - `rosette` epic: `activity_250/300`, `streak_40`, `streak_50`.
-   - `star` mythic: `activity_400`, `streak_75`.
+1. **`streak_100` vs `khatam_10` (warisan `tripleCrown`)**: `streak_100` masih
+   memakai `tripleCrown` (tiga mahkota emas warisan Khatam) sehingga bertabrakan
+   dengan bahasa visual mahkota emas keluarga Khatam; dijadwalkan diganti pada
+   Fase 3B.
+2. **Kembar default per tier di dalam keluarga Streak** (Fase 3B):
+   - `octagon` rare: `streak_20`, `streak_30`.
+   - `rosette` epic: `streak_40`, `streak_50`.
+   - `shield` common (`streak_10`) dan `star` mythic (`streak_75`) juga masih
+     memakai bentuk bawaan tier tanpa identitas khas Streak.
 
 *(Tuntas di Fase 1: overlap `juz_30` vs `khatam_1`, `juz_30` vs `activity_500`,
 dan kembar bentuk bawaan tier pada keluarga Juz sudah dihapus seluruhnya.
 Tuntas di Fase 2 (4 redesain + polish halus Anggota Pro/`sovereign` dengan bentuk tetap koin fluted bezel + laurel + crown): overlap Activity vs Special pada `mihrab`/`lantern`/`shamsa`,
 penggunaan `gem` generik pada `supporter_qurafy` (kini `supporterGem` khusus berfaset + ikon `heartHandshake`, dan `supporterRibbon` dihapus), serta logo polos tanpa bingkai
 pada `pioneer_qurafy` sudah dihapus; seluruh 7 lencana Special kini memiliki
-bentuk custom unik masing-masing.)*
+bentuk custom unik masing-masing.
+Tuntas di Fase 3A: seluruh 17 lencana Activity kini memakai `TrophyShape.activity`
+dengan `activityLevel` 1–17 yang unik masing-masing; overlap `activity_1000` vs
+`khatam_10` dan `activity_1000` vs `streak_100`, kembar default tier
+(`shield`/`octagon`/`rosette`/`star`/`crown`) pada keluarga Activity, serta
+pemakaian `dome`/`mihrab`/`lantern`/`shamsa` pada Activity sudah dihapus.)*
 
 ## Guardrail otomatis
 
@@ -133,8 +135,14 @@ bentuk custom unik masing-masing.)*
 - jumlah keluarga tetap: Juz 7, Activity 17, Khatam 10, Streak 7, Special 7,
   total 48; `kKhatamTrophies` berurutan target 1-10 dengan `crownCount` 1-10;
 - seluruh 7 lencana Juz memakai `TrophyShape.juz` dengan `juzLevel` unik 1–7,
-  tidak meminjam shape milik Khatam/Special/warisan default, serta `juz_30`
-  terpisah secara visual dan teks dari `khatam_1`;
+  tidak meminjam shape milik Khatam/Special/Activity/warisan default, serta
+  `juz_30` terpisah secara visual dan teks dari `khatam_1`;
+- seluruh 17 lencana Activity memakai `TrophyShape.activity` dengan
+  `activityLevel` unik 1–17 untuk target 1–1000, tidak memakai bentuk bawaan
+  tier (`shield`/`octagon`/`rosette`/`star`/`crown`), `dome`/`mihrab`/`lantern`/`shamsa`,
+  maupun shape keluarga lain (`khatamCrown`, `juz`, `ketupat`, `ketupatKhatam`,
+  `sovereign`, `supporterGem`, `pioneerMedallion`, `dawnHorizon`, `nightLantern`,
+  `tripleCrown`), serta `activity_1000` bukan `tripleCrown`/`khatamCrown`/`juz`/`crown`;
 - seluruh 7 lencana Special memakai 7 `TrophyShape` unik masing-masing
   (`pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`,
   `ketupat`, `supporterGem`, `sovereign`); tidak meminjam bentuk keluarga

@@ -241,4 +241,50 @@ void main() {
       'Menuntaskan seluruh 30 juz Al-Qur\'an dengan istiqamah.',
     );
   });
+
+  test('katalog activity lengkap 17 tingkat memakai bentuk khas activity yang unik', () {
+    const expectedTargets = [
+      1,
+      10,
+      25,
+      50,
+      75,
+      100,
+      150,
+      200,
+      250,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900,
+      1000,
+    ];
+    expect(kActivityTrophies.length, expectedTargets.length);
+
+    for (var i = 0; i < expectedTargets.length; i++) {
+      final target = expectedTargets[i];
+      final trophy = kActivityTrophies[i];
+
+      expect(trophy.target, target);
+      expect(trophy.code, 'activity_$target');
+      expect(trophy.label, '$target');
+      expect(trophy.title, '$target jadwal');
+      expect(trophy.shape, TrophyShape.activity);
+      expect(trophy.activityLevel, i + 1);
+      expect(milestoneTrophyByCode('activity_$target'), same(trophy));
+    }
+
+    final activity1000 = kActivityTrophies.last;
+    expect(activity1000.tier, TrophyTier.legendary);
+    expect(activity1000.shape, TrophyShape.activity);
+    expect(activity1000.shape, isNot(TrophyShape.tripleCrown));
+    expect(activity1000.activityLevel, 17);
+    expect(
+      MilestoneTrophyNarrative.resolve(activity1000),
+      'Dedikasi menuntaskan 1000 jadwal tilawah harian bersama Qurafy.',
+    );
+  });
 }

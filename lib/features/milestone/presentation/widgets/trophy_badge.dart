@@ -44,6 +44,9 @@ class TrophyBadge extends StatelessWidget {
   /// Tingkat ornamen keluarga Juz dari 1 (1 juz) hingga 7 (30 juz penuh).
   final int? juzLevel;
 
+  /// Tingkat ornamen keluarga Activity dari 1 (1 jadwal) hingga 17 (1000 jadwal).
+  final int? activityLevel;
+
   const TrophyBadge({
     super.key,
     required this.target,
@@ -58,6 +61,7 @@ class TrophyBadge extends StatelessWidget {
     this.imageAsset,
     this.crownCount,
     this.juzLevel,
+    this.activityLevel,
   });
 
   /// Memetakan ambang angka juz ke tingkat visual 1–7 saat [juzLevel] tidak diisi.
@@ -69,6 +73,27 @@ class TrophyBadge extends StatelessWidget {
     <= 20 => 5,
     <= 25 => 6,
     _ => 7,
+  };
+
+  /// Memetakan ambang angka jadwal ke tingkat visual 1–17 saat [activityLevel] tidak diisi.
+  static int _inferActivityLevel(int target) => switch (target) {
+    <= 1 => 1,
+    <= 10 => 2,
+    <= 25 => 3,
+    <= 50 => 4,
+    <= 75 => 5,
+    <= 100 => 6,
+    <= 150 => 7,
+    <= 200 => 8,
+    <= 250 => 9,
+    <= 300 => 10,
+    <= 400 => 11,
+    <= 500 => 12,
+    <= 600 => 13,
+    <= 700 => 14,
+    <= 800 => 15,
+    <= 900 => 16,
+    _ => 17,
   };
 
   @override
@@ -125,6 +150,10 @@ class TrophyBadge extends StatelessWidget {
     final resolvedJuzLevel = isJuz
         ? (juzLevel ?? _inferJuzLevel(target)).clamp(1, 7)
         : juzLevel;
+    final isActivity = resolvedShape == TrophyShape.activity;
+    final resolvedActivityLevel = isActivity
+        ? (activityLevel ?? _inferActivityLevel(target)).clamp(1, 17)
+        : activityLevel;
     final isPioneer = resolvedShape == TrophyShape.pioneerMedallion;
     final isSupporterGem = resolvedShape == TrophyShape.supporterGem;
     final isSovereign = resolvedShape == TrophyShape.sovereign;
@@ -179,6 +208,7 @@ class TrophyBadge extends StatelessWidget {
                 showLabel: showLabel,
                 crownCount: resolvedCrownCount,
                 juzLevel: resolvedJuzLevel,
+                activityLevel: resolvedActivityLevel,
               ),
             ),
           ),
@@ -219,6 +249,12 @@ class TrophyBadge extends StatelessWidget {
               bodyStyle: typography.body,
               mutedColor: colors.muted,
               level: resolvedJuzLevel!,
+            )
+          else if (showLabel && isActivity)
+            _buildActivityLabel(
+              bodyStyle: typography.body,
+              mutedColor: colors.muted,
+              level: resolvedActivityLevel!,
             )
           else if (showLabel && isPioneer)
             _buildPioneerCenter(
@@ -413,6 +449,81 @@ class TrophyBadge extends StatelessWidget {
                             .withValues(alpha: isPeak ? 0.72 : 0.48),
                         offset: const Offset(0.0, 0.9),
                         blurRadius: isPeak ? 1.6 : 1.8,
+                      ),
+                    ]
+                  : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Membangun label angka keluarga Activity agar posisi dan kontrasnya tepat
+  /// di dalam badan kartu jadwal (level 1–16) maupun plak bawah puncak `1000` (level 17).
+  Widget _buildActivityLabel({
+    required TextStyle bodyStyle,
+    required Color mutedColor,
+    required int level,
+  }) {
+    final isPeak = level == 17;
+    final isLegendary = level >= 12 && !isPeak;
+    final offsetY = switch (level) {
+      17 => size * (15.2 / 52.0),
+      8 || 12 => size * (2.6 / 52.0),
+      3 || 7 || 9 || 10 || 11 || 13 || 14 || 15 || 16 => size * (4.6 / 52.0),
+      _ => size * (4.0 / 52.0),
+    };
+    final boxWidth = switch (level) {
+      17 => size * (23.6 / 52.0),
+      _ => size * 0.48,
+    };
+    final boxHeight = switch (level) {
+      17 => size * (8.2 / 52.0),
+      _ => size * 0.28,
+    };
+    final fontSize = switch (level) {
+      17 => size * 0.195,
+      >= 6 => size * 0.285,
+      _ => size * 0.31,
+    };
+
+    return Transform.translate(
+      offset: Offset(0.0, offsetY),
+      child: SizedBox(
+        width: boxWidth,
+        height: boxHeight,
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: Text(
+            customLabel ?? '$target',
+            maxLines: 1,
+            style: bodyStyle.copyWith(
+              fontSize: fontSize,
+              height: 1.0,
+              fontWeight: isPeak || isLegendary
+                  ? FontWeight.w800
+                  : FontWeight.w700,
+              letterSpacing: isPeak ? -0.3 : -0.5,
+              color: achieved ? const Color(0xFFFFFDF5) : mutedColor,
+              shadows: achieved
+                  ? [
+                      Shadow(
+                        color:
+                            (isPeak
+                                    ? const Color(0xFF022C22)
+                                    : isLegendary
+                                    ? const Color(0xFF4A1D03)
+                                    : Colors.black)
+                                .withValues(
+                                  alpha: isPeak
+                                      ? 0.78
+                                      : isLegendary
+                                      ? 0.74
+                                      : 0.48,
+                                ),
+                        offset: const Offset(0.0, 0.9),
+                        blurRadius: isPeak || isLegendary ? 2.0 : 1.7,
                       ),
                     ]
                   : null,
@@ -690,6 +801,7 @@ class _TrophyBadgePainter extends CustomPainter {
   final bool showLabel;
   final int? crownCount;
   final int? juzLevel;
+  final int? activityLevel;
 
   const _TrophyBadgePainter({
     required this.shape,
@@ -708,6 +820,7 @@ class _TrophyBadgePainter extends CustomPainter {
     this.showLabel = true,
     this.crownCount,
     this.juzLevel,
+    this.activityLevel,
   });
 
   static const LinearGradient _crownGoldGradient = LinearGradient(
@@ -750,6 +863,7 @@ class _TrophyBadgePainter extends CustomPainter {
     TrophyShape.dawnHorizon => _dawnBody,
     TrophyShape.nightLantern => _nightLanternBody,
     TrophyShape.supporterGem => _supporterGemOuter,
+    TrophyShape.activity => _activityCardRounded,
     TrophyShape.tripleCrown => _crown,
   };
 
@@ -816,6 +930,19 @@ class _TrophyBadgePainter extends CustomPainter {
   static final Path _juzPairRibbonLeft = _buildJuzPairRibbon(side: -1.0);
   static final Path _juzPairRibbonRight = _buildJuzPairRibbon(side: 1.0);
   static final Path _juzCenterRibbon = _buildJuzCenterRibbon();
+  static final Path _activityCardRounded = _buildActivityCardRounded();
+  static final Path _activityCardChamfered = _buildActivityCardChamfered();
+  static final Path _activityFolioArched = _buildActivityFolioArched();
+  static final Path _activityPlaqueNotched = _buildActivityPlaqueNotched();
+  static final Path _activityLedgerSpiral = _buildActivityLedgerSpiral();
+  static final Path _activityFolioScalloped = _buildActivityFolioScalloped();
+  static final Path _activityGrandTablet = _buildActivityGrandTablet();
+  static final Path _activitySteppedLedger = _buildActivitySteppedLedger();
+  static final Path _activityPeakBookplate = _buildActivityPeakBookplate();
+  static final Path _activityRibbonLeft = _buildActivityRibbon(side: -1.0);
+  static final Path _activityRibbonRight = _buildActivityRibbon(side: 1.0);
+  static final Path _activityWingLeft = _buildActivityPageWing(side: -1.0);
+  static final Path _activityWingRight = _buildActivityPageWing(side: 1.0);
   static final Path _pioneerCrest = _buildPioneerCrest();
   static final Path _pioneerLeftTab = _buildPioneerRibbonTab(side: -1.0);
   static final Path _pioneerRightTab = _buildPioneerRibbonTab(side: 1.0);
@@ -1276,6 +1403,12 @@ class _TrophyBadgePainter extends CustomPainter {
 
     if (shape == TrophyShape.juz) {
       _paintJuzBadge(canvas);
+      canvas.restore();
+      return;
+    }
+
+    if (shape == TrophyShape.activity) {
+      _paintActivityBadge(canvas);
       canvas.restore();
       return;
     }
@@ -4269,6 +4402,1801 @@ class _TrophyBadgePainter extends CustomPainter {
     );
   }
 
+  /// Membangun siluet kartu jadwal membulat dasar untuk tahap awal keluarga Activity (level 1–4).
+  static Path _buildActivityCardRounded() => Path()
+    ..addRRect(
+      RRect.fromLTRBR(7.2, 10.6, 44.8, 52.2, const Radius.circular(7.2)),
+    );
+
+  /// Membangun siluet papan jadwal bersudut serong (*chamfered*) untuk level 5 (75 jadwal).
+  static Path _buildActivityCardChamfered() {
+    const l = 7.0;
+    const r = 45.0;
+    const t = 10.6;
+    const b = 52.6;
+    const c = 5.6;
+    return Path()
+      ..moveTo(l + c, t)
+      ..lineTo(r - c, t)
+      ..lineTo(r, t + c)
+      ..lineTo(r, b - c)
+      ..lineTo(r - c, b)
+      ..lineTo(l + c, b)
+      ..lineTo(l, b - c)
+      ..lineTo(l, t + c)
+      ..close();
+  }
+
+  /// Membangun siluet folio jadwal berkubah halus di bagian atas untuk level 6 (100) dan 12 (500).
+  static Path _buildActivityFolioArched() => Path()
+    ..moveTo(7.0, 14.2)
+    ..cubicTo(12.2, 8.8, 19.2, 7.6, 26.0, 7.6)
+    ..cubicTo(32.8, 7.6, 39.8, 8.8, 45.0, 14.2)
+    ..lineTo(45.0, 46.8)
+    ..quadraticBezierTo(45.0, 52.8, 39.0, 52.8)
+    ..lineTo(13.0, 52.8)
+    ..quadraticBezierTo(7.0, 52.8, 7.0, 46.8)
+    ..close();
+
+  /// Membangun siluet plak jadwal berlekuk pinggang (*notched*) untuk level 7 (150) dan 11 (400).
+  static Path _buildActivityPlaqueNotched() => Path()
+    ..moveTo(12.2, 9.6)
+    ..quadraticBezierTo(26.0, 6.8, 39.8, 9.6)
+    ..quadraticBezierTo(44.4, 10.6, 44.4, 15.6)
+    ..lineTo(44.4, 24.4)
+    ..quadraticBezierTo(41.2, 30.8, 44.4, 37.2)
+    ..lineTo(44.4, 46.4)
+    ..quadraticBezierTo(44.4, 52.4, 38.4, 52.4)
+    ..quadraticBezierTo(26.0, 54.6, 13.6, 52.4)
+    ..quadraticBezierTo(7.6, 52.4, 7.6, 46.4)
+    ..lineTo(7.6, 37.2)
+    ..quadraticBezierTo(10.8, 30.8, 7.6, 24.4)
+    ..lineTo(7.6, 15.6)
+    ..quadraticBezierTo(7.6, 10.6, 12.2, 9.6)
+    ..close();
+
+  /// Membangun siluet buku jadwal berjilid spiral yang lebar untuk level 8 (200 jadwal).
+  static Path _buildActivityLedgerSpiral() => Path()
+    ..addRRect(
+      RRect.fromLTRBR(6.4, 11.4, 45.6, 52.0, const Radius.circular(5.6)),
+    );
+
+  /// Membangun siluet folio jadwal berlekuk bahu lembut (*scalloped*) untuk level 9 (250) dan 15 (800).
+  static Path _buildActivityFolioScalloped() => Path()
+    ..moveTo(26.0, 7.0)
+    ..cubicTo(31.2, 7.0, 34.4, 9.6, 38.6, 10.0)
+    ..cubicTo(42.8, 10.4, 45.2, 13.4, 45.2, 17.8)
+    ..lineTo(45.2, 44.8)
+    ..cubicTo(45.2, 49.4, 42.2, 52.4, 37.2, 52.8)
+    ..quadraticBezierTo(26.0, 54.6, 14.8, 52.8)
+    ..cubicTo(9.8, 52.4, 6.8, 49.4, 6.8, 44.8)
+    ..lineTo(6.8, 17.8)
+    ..cubicTo(6.8, 13.4, 9.2, 10.4, 13.4, 10.0)
+    ..cubicTo(17.6, 9.6, 20.8, 7.0, 26.0, 7.0)
+    ..close();
+
+  /// Membangun siluet papan kitab jadwal bersudut kuping (*flared bookplate*) untuk level 10, 14, dan 16.
+  static Path _buildActivityGrandTablet() => Path()
+    ..moveTo(26.0, 6.8)
+    ..cubicTo(30.4, 6.8, 33.4, 9.2, 37.2, 9.8)
+    ..lineTo(42.0, 9.8)
+    ..quadraticBezierTo(45.6, 10.2, 45.6, 14.2)
+    ..cubicTo(44.2, 23.0, 44.2, 38.0, 45.6, 46.8)
+    ..quadraticBezierTo(45.6, 51.6, 40.8, 52.2)
+    ..quadraticBezierTo(26.0, 54.8, 11.2, 52.2)
+    ..quadraticBezierTo(6.4, 51.6, 6.4, 46.8)
+    ..cubicTo(7.8, 38.0, 7.8, 23.0, 6.4, 14.2)
+    ..quadraticBezierTo(6.4, 10.2, 10.0, 9.8)
+    ..lineTo(14.8, 9.8)
+    ..cubicTo(18.6, 9.2, 21.6, 6.8, 26.0, 6.8)
+    ..close();
+
+  /// Membangun siluet kitab jadwal berbahu bertingkat (*stepped ledger*) untuk level 13 (600 jadwal).
+  static Path _buildActivitySteppedLedger() => Path()
+    ..moveTo(15.2, 8.2)
+    ..lineTo(36.8, 8.2)
+    ..quadraticBezierTo(39.4, 8.2, 40.2, 11.4)
+    ..lineTo(42.6, 12.2)
+    ..quadraticBezierTo(45.4, 13.0, 45.4, 16.2)
+    ..lineTo(45.4, 46.4)
+    ..quadraticBezierTo(45.4, 50.6, 41.4, 51.6)
+    ..lineTo(37.4, 53.2)
+    ..lineTo(14.6, 53.2)
+    ..lineTo(10.6, 51.6)
+    ..quadraticBezierTo(6.6, 50.6, 6.6, 46.4)
+    ..lineTo(6.6, 16.2)
+    ..quadraticBezierTo(6.6, 13.0, 9.4, 12.2)
+    ..lineTo(11.8, 11.4)
+    ..quadraticBezierTo(12.6, 8.2, 15.2, 8.2)
+    ..close();
+
+  /// Membangun bingkai kitab jadwal agung bersudut berlekuk untuk puncak `activity_1000` (level 17).
+  static Path _buildActivityPeakBookplate() => Path()
+    ..moveTo(26.0, 6.8)
+    ..cubicTo(31.4, 6.8, 35.0, 8.8, 39.4, 9.2)
+    ..quadraticBezierTo(43.2, 9.6, 44.2, 13.0)
+    ..quadraticBezierTo(47.2, 14.6, 47.2, 18.6)
+    ..lineTo(47.2, 39.8)
+    ..quadraticBezierTo(47.2, 44.2, 43.4, 45.6)
+    ..quadraticBezierTo(41.8, 49.6, 37.6, 50.6)
+    ..quadraticBezierTo(26.0, 53.2, 14.4, 50.6)
+    ..quadraticBezierTo(10.2, 49.6, 8.6, 45.6)
+    ..quadraticBezierTo(4.8, 44.2, 4.8, 39.8)
+    ..lineTo(4.8, 18.6)
+    ..quadraticBezierTo(4.8, 14.6, 7.8, 13.0)
+    ..quadraticBezierTo(8.8, 9.6, 12.6, 9.2)
+    ..cubicTo(17.0, 8.8, 20.6, 6.8, 26.0, 6.8)
+    ..close();
+
+  /// Membangun pita pembatas jadwal menggantung di sisi kiri atau kanan bawah lencana Activity.
+  static Path _buildActivityRibbon({required double side}) {
+    final xTop = 26.0 + side * 8.6;
+    final xOuter = 26.0 + side * 14.8;
+    final xInner = 26.0 + side * 6.8;
+    final xNotch = 26.0 + side * 10.6;
+    return Path()
+      ..moveTo(xTop, 45.6)
+      ..lineTo(xOuter, 47.4)
+      ..lineTo(xOuter + side * 1.4, 57.8)
+      ..lineTo(xNotch, 55.2)
+      ..lineTo(xInner, 58.2)
+      ..lineTo(xInner + side * 0.4, 46.2)
+      ..close();
+  }
+
+  /// Membangun sepasang sayap halaman melengkung di belakang folio untuk level 15 (800 jadwal).
+  static Path _buildActivityPageWing({required double side}) {
+    final xBase = 26.0 + side * 17.5;
+    final xTip = 26.0 + side * 24.4;
+    final xMid = 26.0 + side * 23.0;
+    return Path()
+      ..moveTo(xBase, 19.6)
+      ..cubicTo(xBase + side * 3.8, 17.2, xTip, 18.2, xTip, 22.8)
+      ..cubicTo(xMid, 27.6, xMid + side * 0.8, 32.8, xBase + side * 4.8, 37.6)
+      ..cubicTo(xBase + side * 2.4, 39.4, xBase + side * 0.6, 38.2, xBase, 35.8)
+      ..close();
+  }
+
+  /// Memilih siluet badan kartu/kitab jadwal sesuai tingkat keluarga Activity (1–16).
+  Path _activityBodyPath(int level) => switch (level) {
+    1 || 2 || 3 || 4 => _activityCardRounded,
+    5 => _activityCardChamfered,
+    6 || 12 => _activityFolioArched,
+    7 || 11 => _activityPlaqueNotched,
+    8 => _activityLedgerSpiral,
+    9 || 15 => _activityFolioScalloped,
+    13 => _activitySteppedLedger,
+    _ => _activityGrandTablet,
+  };
+
+  /// Melukis seluruh lencana keluarga Activity (1–1000 jadwal) dengan identitas
+  /// visual lembar hingga kitab jadwal tilawah yang ornamennya tumbuh tiap tingkat.
+  void _paintActivityBadge(Canvas canvas) {
+    final level = (activityLevel ?? 1).clamp(1, 17);
+    if (level == 17) {
+      _paintActivityPeak(canvas);
+      return;
+    }
+
+    _paintActivityBackLayer(canvas, level);
+
+    final bodyPath = _activityBodyPath(level);
+    canvas.drawShadow(bodyPath, shadow, level >= 12 ? 3.0 : 2.5, true);
+    _paintActivityBodySurface(canvas, bodyPath, level);
+    _paintActivityBinderRings(canvas, level);
+    _paintActivityOrnaments(canvas, level);
+  }
+
+  /// Melukis elemen belakang badan kartu jadwal: aura tingkat atas, sinar latar
+  /// level 16, sayap halaman level 15, pita pembatas, tab indeks samping, dan
+  /// tumpukan lembar kertas yang mengintip di bawah kartu.
+  void _paintActivityBackLayer(Canvas canvas, int level) {
+    if (achieved && level >= 9) {
+      const auraCenter = Offset(26.0, 31.0);
+      final auraRadius = level >= 12 ? 27.2 : (level == 11 ? 26.2 : 24.8);
+      final innerColor = level >= 12
+          ? const Color(0xFFFDE68A).withValues(alpha: 0.46)
+          : level == 11
+          ? const Color(0xFF6EE7B7).withValues(alpha: 0.40)
+          : const Color(0xFFD3B072).withValues(alpha: 0.30);
+      final midColor = level >= 12
+          ? const Color(0xFFF59E0B).withValues(alpha: 0.18)
+          : level == 11
+          ? const Color(0xFF10B981).withValues(alpha: 0.14)
+          : const Color(0xFF9F1239).withValues(alpha: 0.10);
+      canvas.drawCircle(
+        auraCenter,
+        auraRadius,
+        Paint()
+          ..shader =
+              RadialGradient(
+                colors: [innerColor, midColor, Colors.transparent],
+                stops: const [0.0, 0.56, 1.0],
+              ).createShader(
+                Rect.fromCircle(center: auraCenter, radius: auraRadius),
+              ),
+      );
+    }
+
+    if (level == 16) {
+      const rayCenter = Offset(26.0, 30.5);
+      final rayPaint = Paint()
+        ..color = achieved
+            ? const Color(0xFFFDE68A).withValues(alpha: isDark ? 0.46 : 0.62)
+            : mutedColor.withValues(alpha: 0.24);
+      for (var i = 0; i < 12; i++) {
+        final angle = i * math.pi / 6.0;
+        final innerR = 17.0;
+        final outerR = i.isEven ? 25.0 : 22.8;
+        final ray = Path()
+          ..moveTo(
+            rayCenter.dx + innerR * math.cos(angle - 0.11),
+            rayCenter.dy + innerR * math.sin(angle - 0.11),
+          )
+          ..lineTo(
+            rayCenter.dx + outerR * math.cos(angle),
+            rayCenter.dy + outerR * math.sin(angle),
+          )
+          ..lineTo(
+            rayCenter.dx + innerR * math.cos(angle + 0.11),
+            rayCenter.dy + innerR * math.sin(angle + 0.11),
+          )
+          ..close();
+        canvas.drawPath(ray, rayPaint);
+      }
+    }
+
+    if (level == 15) {
+      final wingGrad = !achieved
+          ? LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: isDark
+                  ? const [Color(0xFF343434), Color(0xFF1F1F1F)]
+                  : const [Color(0xFFF0F0F0), Color(0xFFD6D6D6)],
+            )
+          : const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFFFF8DC), Color(0xFFF7C852), Color(0xFFB45309)],
+            );
+      final wingStroke = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.85
+        ..strokeJoin = StrokeJoin.round
+        ..color = achieved
+            ? const Color(0xFF78350F).withValues(alpha: 0.62)
+            : mutedColor.withValues(alpha: 0.44);
+      for (final wing in [_activityWingLeft, _activityWingRight]) {
+        canvas.drawShadow(wing, shadow, 1.6, true);
+        canvas.drawPath(wing, Paint()..shader = wingGrad.createShader(_bounds));
+        canvas.drawPath(wing, wingStroke);
+      }
+    }
+
+    if (level == 9 || level == 10 || level == 14 || level == 16) {
+      final ribbonGrad = !achieved
+          ? LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: isDark
+                  ? const [Color(0xFF2A2A2A), Color(0xFF191919)]
+                  : const [Color(0xFFEFEFEF), Color(0xFFD7D7D7)],
+            )
+          : level <= 10
+          ? const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF9F2B52), Color(0xFF4C1125)],
+            )
+          : const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF10B981), Color(0xFF065F46), Color(0xFF022C22)],
+            );
+      final ribbonStroke = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9
+        ..strokeJoin = StrokeJoin.round
+        ..color = !achieved
+            ? mutedColor.withValues(alpha: 0.44)
+            : level <= 10
+            ? TrophyPalette.epicRim.withValues(alpha: 0.82)
+            : const Color(0xFFF7C852).withValues(alpha: 0.88);
+      final ribbons = level == 9
+          ? [_activityRibbonLeft]
+          : [_activityRibbonLeft, _activityRibbonRight];
+      for (final ribbon in ribbons) {
+        canvas.drawShadow(ribbon, shadow, 1.8, true);
+        canvas.drawPath(
+          ribbon,
+          Paint()..shader = ribbonGrad.createShader(_bounds),
+        );
+        canvas.drawPath(ribbon, ribbonStroke);
+      }
+    }
+
+    if (level == 4 || level == 5 || level == 7 || level == 13) {
+      final tabFill = !achieved
+          ? (isDark ? const Color(0xFF2B2B2B) : const Color(0xFFE5E5E5))
+          : switch (level) {
+              4 || 5 => const Color(0xFF64748B),
+              7 => const Color(0xFF2563EB),
+              _ => const Color(0xFF059669),
+            };
+      final tabBorder = !achieved
+          ? mutedColor.withValues(alpha: 0.42)
+          : level == 13
+          ? const Color(0xFFFDE68A)
+          : Colors.white.withValues(alpha: 0.65);
+
+      void drawTab({required bool rightSide, required double yTop}) {
+        final rect = rightSide
+            ? RRect.fromLTRBAndCorners(
+                43.0,
+                yTop,
+                48.6,
+                yTop + 8.8,
+                topRight: const Radius.circular(2.8),
+                bottomRight: const Radius.circular(2.8),
+              )
+            : RRect.fromLTRBAndCorners(
+                3.4,
+                yTop,
+                9.0,
+                yTop + 8.8,
+                topLeft: const Radius.circular(2.8),
+                bottomLeft: const Radius.circular(2.8),
+              );
+        canvas.drawRRect(rect, Paint()..color = tabFill);
+        canvas.drawRRect(
+          rect,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.85
+            ..color = tabBorder,
+        );
+      }
+
+      drawTab(rightSide: true, yTop: level == 7 ? 17.0 : 22.8);
+      if (level == 5 || level == 7 || level == 13) {
+        drawTab(rightSide: false, yTop: level == 7 ? 36.2 : 22.8);
+      }
+    }
+
+    if (level == 3 || level == 4 || level == 5 || level == 8) {
+      final stackCount = level == 5 ? 2 : 1;
+      for (var s = stackCount; s >= 1; s--) {
+        final dy = s * 2.1;
+        final insetX = s * 1.4;
+        final sheet = RRect.fromLTRBR(
+          7.6 + insetX,
+          44.0 + dy,
+          44.4 - insetX,
+          52.4 + dy,
+          const Radius.circular(4.8),
+        );
+        canvas.drawRRect(
+          sheet,
+          Paint()
+            ..color = !achieved
+                ? (isDark ? const Color(0xFF242424) : const Color(0xFFDFDFDF))
+                : level == 8
+                ? const Color(0xFF93C5FD).withValues(alpha: 0.65)
+                : const Color(0xFF94A3B8).withValues(alpha: 0.62),
+        );
+        canvas.drawRRect(
+          sheet,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.85
+            ..color = !achieved
+                ? mutedColor.withValues(alpha: 0.42)
+                : Colors.white.withValues(alpha: 0.55),
+        );
+      }
+    }
+  }
+
+  /// Melukis permukaan kartu/kitab jadwal: gradasi tier, pita kepala jadwal,
+  /// tekstur titik kalender/garis jadwal halus, sudut lipat level 2, kilau
+  /// kubah, bayangan tepi, dan bingkai logam bertingkat.
+  void _paintActivityBodySurface(Canvas canvas, Path bodyPath, int level) {
+    final isLegendary = level >= 12;
+    final fillShader = (achieved && isLegendary)
+        ? const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFFFF3C4),
+              Color(0xFFF5B935),
+              Color(0xFFD47B0A),
+              Color(0xFF8C4303),
+            ],
+            stops: [0.0, 0.30, 0.70, 1.0],
+          ).createShader(_bounds)
+        : base.createShader(_bounds);
+    canvas.drawPath(bodyPath, Paint()..shader = fillShader);
+
+    canvas.save();
+    canvas.clipPath(bodyPath);
+
+    final headerBottom = level >= 9 ? 20.6 : 19.6;
+    final headerRect = Rect.fromLTWH(0.0, 5.0, 52.0, headerBottom - 5.0);
+    final headerColor = !achieved
+        ? (isDark
+              ? Colors.white.withValues(alpha: 0.06)
+              : Colors.black.withValues(alpha: 0.06))
+        : isLegendary
+        ? const Color(0xFF78350F).withValues(alpha: 0.28)
+        : Colors.white.withValues(alpha: 0.14);
+    canvas.drawRect(headerRect, Paint()..color = headerColor);
+
+    canvas.drawLine(
+      Offset(5.0, headerBottom),
+      Offset(47.0, headerBottom),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.75
+        ..color = !achieved
+            ? mutedColor.withValues(alpha: 0.28)
+            : isLegendary
+            ? const Color(0xFFFFFBEB).withValues(alpha: 0.55)
+            : Colors.white.withValues(alpha: 0.28),
+    );
+
+    if (level == 6 || level == 11) {
+      final dotColor = achieved
+          ? Colors.white.withValues(alpha: 0.14)
+          : mutedColor.withValues(alpha: 0.14);
+      final dotPaint = Paint()..color = dotColor;
+      for (var row = 0; row < 3; row++) {
+        for (var col = 0; col < 4; col++) {
+          canvas.drawCircle(
+            Offset(14.0 + col * 8.0, 25.0 + row * 8.0),
+            0.85,
+            dotPaint,
+          );
+        }
+      }
+    } else if (level == 7 || level == 9 || level == 13 || level == 14) {
+      final rulePaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.55
+        ..color = achieved
+            ? Colors.white.withValues(alpha: isLegendary ? 0.20 : 0.12)
+            : mutedColor.withValues(alpha: 0.14);
+      for (var y = 26.5; y <= 46.5; y += 6.5) {
+        canvas.drawLine(Offset(11.0, y), Offset(41.0, y), rulePaint);
+      }
+    }
+
+    if (achieved && isLegendary) {
+      canvas.drawRRect(
+        RRect.fromLTRBR(11.2, 23.0, 40.8, 46.6, const Radius.circular(5.2)),
+        Paint()..color = const Color(0xFF78350F).withValues(alpha: 0.22),
+      );
+    }
+
+    canvas.drawCircle(
+      const Offset(18.5, 20.0),
+      19.0,
+      Paint()
+        ..shader =
+            RadialGradient(
+              colors: [
+                Colors.white.withValues(
+                  alpha: achieved ? 0.22 : (isDark ? 0.05 : 0.24),
+                ),
+                Colors.transparent,
+              ],
+            ).createShader(
+              Rect.fromCircle(center: const Offset(18.5, 20.0), radius: 19.0),
+            ),
+    );
+
+    canvas.drawRect(
+      _shadeBounds,
+      Paint()..shader = shade.createShader(_shadeBounds),
+    );
+    canvas.drawRect(
+      _insetBounds,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [inset, Colors.transparent],
+        ).createShader(_insetBounds),
+    );
+
+    if (level == 2) {
+      final fold = Path()
+        ..moveTo(37.6, 52.2)
+        ..lineTo(37.6, 45.4)
+        ..lineTo(44.8, 45.4)
+        ..close();
+      canvas.drawPath(
+        fold,
+        Paint()
+          ..color = achieved
+              ? Colors.white.withValues(alpha: 0.34)
+              : mutedColor.withValues(alpha: 0.26),
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(37.6, 52.2)
+          ..lineTo(37.6, 45.4)
+          ..lineTo(44.8, 45.4),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.75
+          ..color = achieved
+              ? Colors.white.withValues(alpha: 0.60)
+              : mutedColor.withValues(alpha: 0.40),
+      );
+    }
+
+    if (achieved && isLegendary) {
+      canvas.drawRect(
+        _bounds,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment(-1.4, -1.4),
+            end: Alignment(1.4, 1.4),
+            colors: [
+              Colors.transparent,
+              Color(0x58FFFFFF),
+              Color(0x14FFFFFF),
+              Colors.transparent,
+            ],
+            stops: [0.22, 0.44, 0.54, 0.72],
+          ).createShader(_bounds),
+      );
+    }
+
+    canvas.restore();
+
+    canvas.drawPath(
+      bodyPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = isLegendary ? 1.65 : 1.5
+        ..strokeJoin = StrokeJoin.round
+        ..shader = rim.createShader(_bounds),
+    );
+
+    final innerOutline = _scaledOutline(bodyPath, 0.85);
+    canvas.drawPath(
+      innerOutline,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = level >= 8 ? 0.95 : 0.75
+        ..strokeJoin = StrokeJoin.round
+        ..color = !achieved
+            ? mutedColor.withValues(alpha: 0.28)
+            : isLegendary
+            ? const Color(0xFFFFFBEB).withValues(alpha: 0.58)
+            : level == 11
+            ? TrophyPalette.mythicRim.withValues(alpha: 0.68)
+            : level >= 9
+            ? TrophyPalette.epicRim.withValues(alpha: 0.70)
+            : line,
+    );
+  }
+
+  /// Melukis cincin pengikat kalender/jadwal di puncak kartu sesuai tingkat
+  /// (1 cincin untuk awal, 2–3 cincin menengah, hingga 4 jilid spiral penuh).
+  void _paintActivityBinderRings(Canvas canvas, int level) {
+    final ringXs = switch (level) {
+      1 => const [26.0],
+      2 || 3 || 6 || 11 || 12 => const [16.8, 35.2],
+      4 || 5 || 14 => const [15.4, 26.0, 36.6],
+      8 || 16 => const [13.2, 21.7, 30.3, 38.8],
+      _ => const <double>[],
+    };
+    if (ringXs.isEmpty) return;
+
+    final isLegendary = level >= 12;
+    final topY = (level == 6 || level == 12 || level == 14 || level == 16)
+        ? 5.8
+        : 6.8;
+    final ringHeight = 7.0;
+    final ringWidth = ringXs.length >= 4 ? 3.2 : 3.8;
+
+    final fillGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF424242), Color(0xFF262626)]
+                : const [Color(0xFFF5F5F5), Color(0xFFD0D0D0)],
+          )
+        : isLegendary
+        ? const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFFBEB), Color(0xFFF7C852), Color(0xFFB45309)],
+          )
+        : level == 11
+        ? const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFD1FAE5), Color(0xFF34D399), Color(0xFF065F46)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFFFFF), Color(0xFFE2E8F0), Color(0xFF94A3B8)],
+          );
+
+    final strokeColor = !achieved
+        ? mutedColor.withValues(alpha: 0.48)
+        : isLegendary
+        ? const Color(0xFF78350F).withValues(alpha: 0.72)
+        : const Color(0xFF1E293B).withValues(alpha: 0.56);
+
+    for (final x in ringXs) {
+      final holeCenter = Offset(x, topY + ringHeight + 0.6);
+      canvas.drawCircle(
+        holeCenter,
+        1.55,
+        Paint()
+          ..color = achieved
+              ? Colors.black.withValues(alpha: 0.34)
+              : mutedColor.withValues(alpha: 0.32),
+      );
+      final ringRect = Rect.fromCenter(
+        center: Offset(x, topY + ringHeight / 2.0),
+        width: ringWidth,
+        height: ringHeight,
+      );
+      final ringRRect = RRect.fromRectAndRadius(
+        ringRect,
+        Radius.circular(ringWidth / 2.0),
+      );
+      canvas.drawRRect(
+        ringRRect,
+        Paint()..shader = fillGrad.createShader(ringRect),
+      );
+      canvas.drawRRect(
+        ringRRect,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.75
+          ..color = strokeColor,
+      );
+    }
+  }
+
+  /// Melukis ornamen pembeda khusus tiap tingkat keluarga Activity (level 1–16)
+  /// sehingga tidak ada dua lencana jadwal yang kembar bentuk maupun hiasannya.
+  void _paintActivityOrnaments(Canvas canvas, int level) {
+    final accentFill = !achieved
+        ? mutedColor.withValues(alpha: 0.52)
+        : switch (level) {
+            <= 5 => const Color(0xFFF1F5F9),
+            <= 8 => const Color(0xFFE0F2FE),
+            <= 10 => const Color(0xFFFDE68A),
+            11 => const Color(0xFFA7F3D0),
+            _ => const Color(0xFFFFFDF5),
+          };
+    final accentStroke = !achieved
+        ? mutedColor.withValues(alpha: 0.44)
+        : switch (level) {
+            <= 5 => const Color(0xFF334155),
+            <= 8 => const Color(0xFF0A2337),
+            <= 10 => const Color(0xFF58142B),
+            11 => const Color(0xFF022C22),
+            _ => const Color(0xFF78350F),
+          };
+    final emeraldSealFill = achieved
+        ? const Color(0xFF059669)
+        : (isDark ? const Color(0xFF323232) : const Color(0xFFE0E0E0));
+    final emeraldSealStroke = achieved
+        ? const Color(0xFFFFFBEB)
+        : mutedColor.withValues(alpha: 0.52);
+
+    switch (level) {
+      case 1:
+        _drawActivityCheckGlyph(
+          canvas,
+          const Offset(38.2, 15.2),
+          1.0,
+          achieved
+              ? Colors.white.withValues(alpha: 0.78)
+              : mutedColor.withValues(alpha: 0.48),
+          strokeWidth: 1.2,
+        );
+      case 2:
+        for (var i = 0; i < 3; i++) {
+          canvas.drawCircle(
+            Offset(22.4 + i * 3.6, 15.6),
+            0.95,
+            Paint()
+              ..color = accentFill.withValues(alpha: achieved ? 0.80 : 0.45),
+          );
+        }
+      case 3:
+        _drawActivityCheckGlyph(
+          canvas,
+          const Offset(26.0, 16.0),
+          1.25,
+          achieved
+              ? const Color(0xFFF8FAFC)
+              : mutedColor.withValues(alpha: 0.54),
+          strokeWidth: 1.45,
+        );
+      case 4:
+        for (final pos in const [Offset(11.4, 48.2), Offset(40.6, 48.2)]) {
+          _drawJuzBead(canvas, pos, 1.25, accentFill, accentStroke);
+        }
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: const Offset(26.0, 16.2),
+              width: 11.2,
+              height: 4.4,
+            ),
+            const Radius.circular(2.2),
+          ),
+          Paint()
+            ..color = achieved
+                ? Colors.white.withValues(alpha: 0.22)
+                : mutedColor.withValues(alpha: 0.20),
+        );
+        _drawActivityCheckGlyph(
+          canvas,
+          const Offset(26.0, 16.2),
+          0.92,
+          achieved
+              ? const Color(0xFFF8FAFC)
+              : mutedColor.withValues(alpha: 0.52),
+          strokeWidth: 1.2,
+        );
+      case 5:
+        _drawActivityCheckSeal(
+          canvas,
+          const Offset(26.0, 16.2),
+          4.1,
+          fill: achieved
+              ? const Color(0xFF475569)
+              : (isDark ? const Color(0xFF333333) : const Color(0xFFE2E2E2)),
+          stroke: accentFill,
+          checkColor: achieved ? Colors.white : mutedColor,
+        );
+      case 6:
+        _drawActivityCheckSeal(
+          canvas,
+          const Offset(41.2, 46.6),
+          4.5,
+          fill: achieved
+              ? const Color(0xFF0284C7)
+              : (isDark ? const Color(0xFF323232) : const Color(0xFFE0E0E0)),
+          stroke: accentFill,
+          checkColor: achieved ? Colors.white : mutedColor,
+        );
+        if (achieved) {
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.2, 12.6),
+            1.7,
+            haloColor: const Color(0xFF38BDF8),
+            lightRayColor: const Color(0xFF0369A1),
+          );
+        }
+      case 7:
+        _drawActivityCheckSeal(
+          canvas,
+          const Offset(26.0, 12.0),
+          4.6,
+          fill: achieved
+              ? const Color(0xFF0369A1)
+              : (isDark ? const Color(0xFF323232) : const Color(0xFFE0E0E0)),
+          stroke: accentFill,
+          checkColor: achieved ? Colors.white : mutedColor,
+        );
+        _drawJuzStarFinial(
+          canvas,
+          const Offset(16.6, 12.2),
+          1.75,
+          fill: accentFill,
+          stroke: accentStroke,
+        );
+        _drawJuzStarFinial(
+          canvas,
+          const Offset(35.4, 12.2),
+          1.75,
+          fill: accentFill,
+          stroke: accentStroke,
+        );
+        if (achieved) {
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.0, 11.4),
+            1.8,
+            haloColor: const Color(0xFF38BDF8),
+            lightRayColor: const Color(0xFF0369A1),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(9.8, 13.0),
+            1.35,
+            haloColor: const Color(0xFF38BDF8),
+            lightRayColor: const Color(0xFF0369A1),
+          );
+        }
+      case 8:
+        _drawActivityCheckSeal(
+          canvas,
+          const Offset(26.0, 49.4),
+          4.5,
+          fill: achieved
+              ? const Color(0xFF0284C7)
+              : (isDark ? const Color(0xFF323232) : const Color(0xFFE0E0E0)),
+          stroke: accentFill,
+          checkColor: achieved ? Colors.white : mutedColor,
+        );
+        if (achieved) {
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.6, 14.0),
+            1.85,
+            haloColor: const Color(0xFF38BDF8),
+            lightRayColor: const Color(0xFF0369A1),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(9.6, 46.2),
+            1.4,
+            haloColor: const Color(0xFF38BDF8),
+            lightRayColor: const Color(0xFF0369A1),
+          );
+        }
+      case 9:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: const Offset(26.0, 12.6),
+              width: 24.0,
+              height: 4.0,
+            ),
+            const Radius.circular(2.0),
+          ),
+          Paint()
+            ..color = achieved
+                ? TrophyPalette.epicRim.withValues(alpha: 0.42)
+                : mutedColor.withValues(alpha: 0.24),
+        );
+        _drawActivityCheckSeal(
+          canvas,
+          const Offset(26.0, 12.6),
+          4.8,
+          fill: achieved
+              ? const Color(0xFF7F1D3A)
+              : (isDark ? const Color(0xFF323232) : const Color(0xFFE0E0E0)),
+          stroke: accentFill,
+          checkColor: achieved ? const Color(0xFFFFFBEB) : mutedColor,
+        );
+        if (achieved) {
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.4, 12.0),
+            2.0,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFB45309),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(9.6, 13.8),
+            1.45,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFB45309),
+          );
+        }
+      case 10:
+        final cornerPaint = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.05
+          ..strokeCap = StrokeCap.round
+          ..color = achieved
+              ? TrophyPalette.epicRim.withValues(alpha: 0.85)
+              : mutedColor.withValues(alpha: 0.42);
+        for (final signX in const [-1.0, 1.0]) {
+          final xOut = 26.0 + signX * 15.2;
+          final xIn = 26.0 + signX * 11.4;
+          canvas.drawPath(
+            Path()
+              ..moveTo(xOut, 44.2)
+              ..lineTo(xOut, 48.0)
+              ..lineTo(xIn, 48.0),
+            cornerPaint,
+          );
+        }
+        _drawJuzStarFinial(
+          canvas,
+          const Offset(15.6, 12.8),
+          1.95,
+          fill: accentFill,
+          stroke: accentStroke,
+        );
+        _drawJuzStarFinial(
+          canvas,
+          const Offset(36.4, 12.8),
+          1.95,
+          fill: accentFill,
+          stroke: accentStroke,
+        );
+        _drawActivityCheckSeal(
+          canvas,
+          const Offset(26.0, 12.0),
+          5.0,
+          fill: achieved
+              ? const Color(0xFF7F1D3A)
+              : (isDark ? const Color(0xFF323232) : const Color(0xFFE0E0E0)),
+          stroke: accentFill,
+          checkColor: achieved ? const Color(0xFFFFFBEB) : mutedColor,
+        );
+        if (achieved) {
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.8, 11.6),
+            2.1,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFB45309),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(9.2, 13.0),
+            1.55,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFB45309),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.2, 41.2),
+            1.4,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFB45309),
+          );
+        }
+      case 11:
+        final diamond = Path()
+          ..moveTo(26.0, 6.2)
+          ..lineTo(31.6, 12.2)
+          ..lineTo(26.0, 18.2)
+          ..lineTo(20.4, 12.2)
+          ..close();
+        canvas.drawPath(diamond, Paint()..color = emeraldSealFill);
+        canvas.drawPath(
+          diamond,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.05
+            ..strokeJoin = StrokeJoin.round
+            ..color = achieved
+                ? TrophyPalette.mythicRim
+                : mutedColor.withValues(alpha: 0.48),
+        );
+        _drawActivityCheckGlyph(
+          canvas,
+          const Offset(26.0, 12.2),
+          1.15,
+          achieved ? const Color(0xFFFFFDF5) : mutedColor,
+          strokeWidth: 1.4,
+        );
+        _paintJuzLaurelSprigs(
+          canvas,
+          center: const Offset(26.0, 32.8),
+          radius: 17.4,
+          leafColor: achieved
+              ? const Color(0xFFA7F3D0).withValues(alpha: 0.90)
+              : mutedColor.withValues(alpha: 0.48),
+          shadowColor: achieved
+              ? const Color(0xFF022C22).withValues(alpha: 0.45)
+              : Colors.transparent,
+        );
+        if (achieved) {
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.6, 12.0),
+            2.15,
+            haloColor: const Color(0xFF10B981),
+            lightRayColor: const Color(0xFF059669),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(9.4, 13.4),
+            1.6,
+            haloColor: const Color(0xFF10B981),
+            lightRayColor: const Color(0xFF059669),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.0, 41.0),
+            1.45,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFD97706),
+          );
+        }
+      case 12:
+        _drawActivityCheckSeal(
+          canvas,
+          const Offset(26.0, 49.4),
+          4.8,
+          fill: emeraldSealFill,
+          stroke: emeraldSealStroke,
+          checkColor: achieved ? const Color(0xFFFFFDF5) : mutedColor,
+        );
+        _drawJuzBead(
+          canvas,
+          const Offset(26.0, 13.8),
+          1.6,
+          accentFill,
+          accentStroke,
+        );
+        if (achieved) {
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.4, 12.2),
+            2.1,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFD97706),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(9.6, 14.0),
+            1.55,
+            haloColor: const Color(0xFF10B981),
+            lightRayColor: const Color(0xFF059669),
+          );
+        }
+      case 13:
+        _drawActivityClockEmblem(
+          canvas,
+          const Offset(26.0, 12.6),
+          5.1,
+          faceFill: achieved
+              ? const Color(0xFF065F46)
+              : (isDark ? const Color(0xFF303030) : const Color(0xFFE0E0E0)),
+          ringColor: achieved
+              ? const Color(0xFFFFFBEB)
+              : mutedColor.withValues(alpha: 0.54),
+          handColor: achieved ? const Color(0xFFFDE68A) : mutedColor,
+        );
+        for (final pos in const [Offset(12.2, 48.0), Offset(39.8, 48.0)]) {
+          _drawJuzBead(canvas, pos, 1.3, accentFill, accentStroke);
+        }
+        if (achieved) {
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.8, 12.0),
+            2.15,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFD97706),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(9.2, 13.2),
+            1.6,
+            haloColor: const Color(0xFF10B981),
+            lightRayColor: const Color(0xFF059669),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.2, 40.4),
+            1.4,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFD97706),
+          );
+        }
+      case 14:
+        _drawActivityCheckSeal(
+          canvas,
+          const Offset(26.0, 15.6),
+          4.5,
+          fill: emeraldSealFill,
+          stroke: emeraldSealStroke,
+          checkColor: achieved ? const Color(0xFFFFFDF5) : mutedColor,
+        );
+        for (var i = 0; i < 3; i++) {
+          _drawJuzBead(
+            canvas,
+            Offset(21.4 + i * 4.6, 48.2),
+            1.15,
+            achieved ? const Color(0xFFA7F3D0) : accentFill,
+            accentStroke,
+          );
+        }
+        if (achieved) {
+          _drawJuzSparkle(
+            canvas,
+            const Offset(43.0, 11.6),
+            2.2,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFD97706),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(9.0, 13.0),
+            1.65,
+            haloColor: const Color(0xFF10B981),
+            lightRayColor: const Color(0xFF059669),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.2, 41.0),
+            1.45,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFD97706),
+          );
+        }
+      case 15:
+        _drawActivityCheckSeal(
+          canvas,
+          const Offset(26.0, 12.2),
+          4.9,
+          fill: emeraldSealFill,
+          stroke: emeraldSealStroke,
+          checkColor: achieved ? const Color(0xFFFFFDF5) : mutedColor,
+        );
+        _drawJuzStarFinial(
+          canvas,
+          const Offset(26.0, 5.2),
+          2.2,
+          fill: achieved ? const Color(0xFFFFFDF5) : accentFill,
+          stroke: accentStroke,
+        );
+        _paintJuzLaurelSprigs(
+          canvas,
+          center: const Offset(26.0, 33.4),
+          radius: 17.6,
+          leafColor: achieved
+              ? const Color(0xFFFFFBEB).withValues(alpha: 0.88)
+              : mutedColor.withValues(alpha: 0.46),
+          shadowColor: achieved
+              ? const Color(0xFF78350F).withValues(alpha: 0.48)
+              : Colors.transparent,
+        );
+        if (achieved) {
+          _drawJuzSparkle(
+            canvas,
+            const Offset(43.2, 11.4),
+            2.25,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFD97706),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(8.8, 12.8),
+            1.7,
+            haloColor: const Color(0xFF10B981),
+            lightRayColor: const Color(0xFF059669),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.6, 40.6),
+            1.5,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFD97706),
+          );
+        }
+      default:
+        _drawActivityClockEmblem(
+          canvas,
+          const Offset(26.0, 14.8),
+          4.8,
+          faceFill: achieved
+              ? const Color(0xFF065F46)
+              : (isDark ? const Color(0xFF303030) : const Color(0xFFE0E0E0)),
+          ringColor: achieved
+              ? const Color(0xFFFFFBEB)
+              : mutedColor.withValues(alpha: 0.54),
+          handColor: achieved ? const Color(0xFFFDE68A) : mutedColor,
+        );
+        _drawJuzStarFinial(
+          canvas,
+          const Offset(16.6, 15.2),
+          1.95,
+          fill: accentFill,
+          stroke: accentStroke,
+        );
+        _drawJuzStarFinial(
+          canvas,
+          const Offset(35.4, 15.2),
+          1.95,
+          fill: accentFill,
+          stroke: accentStroke,
+        );
+        _paintJuzLaurelSprigs(
+          canvas,
+          center: const Offset(26.0, 33.4),
+          radius: 17.8,
+          leafColor: achieved
+              ? const Color(0xFFFFFBEB).withValues(alpha: 0.90)
+              : mutedColor.withValues(alpha: 0.46),
+          shadowColor: achieved
+              ? const Color(0xFF78350F).withValues(alpha: 0.48)
+              : Colors.transparent,
+        );
+        if (achieved) {
+          _drawJuzSparkle(
+            canvas,
+            const Offset(43.2, 11.0),
+            2.3,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFD97706),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(8.8, 12.4),
+            1.75,
+            haloColor: const Color(0xFF10B981),
+            lightRayColor: const Color(0xFF059669),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.4, 40.4),
+            1.5,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFD97706),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(9.4, 40.4),
+            1.35,
+            haloColor: const Color(0xFF10B981),
+            lightRayColor: const Color(0xFF059669),
+          );
+        }
+    }
+  }
+
+  /// Melukis lencana puncak khas keluarga Activity (`activity_1000`): bingkai
+  /// kitab jadwal agung emas 24K beralas zamrud gelap dengan kitab jadwal
+  /// tilawah terbuka (daftar centang + jam tilawah), segel centang-bintang di
+  /// puncak (tanpa mahkota), untaian laurel, pita kembar, dan plak angka `1000`.
+  void _paintActivityPeak(Canvas canvas) {
+    const center = Offset(26.0, 29.0);
+
+    if (achieved) {
+      canvas.drawCircle(
+        center,
+        28.0,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              const Color(0xFFFDE68A).withValues(alpha: 0.48),
+              const Color(0xFF10B981).withValues(alpha: 0.22),
+              Colors.transparent,
+            ],
+            stops: const [0.0, 0.56, 1.0],
+          ).createShader(Rect.fromCircle(center: center, radius: 28.0)),
+      );
+    }
+
+    final ribbonGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF282828), Color(0xFF171717)]
+                : const [Color(0xFFEDEDED), Color(0xFFD6D6D6)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF10B981), Color(0xFF065F46), Color(0xFF022C22)],
+          );
+    final ribbonStroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.95
+      ..strokeJoin = StrokeJoin.round
+      ..color = achieved
+          ? const Color(0xFFF7C852)
+          : mutedColor.withValues(alpha: 0.45);
+    for (final ribbon in [_activityRibbonRight, _activityRibbonLeft]) {
+      canvas.drawShadow(ribbon, shadow, 2.0, true);
+      canvas.drawPath(
+        ribbon,
+        Paint()..shader = ribbonGrad.createShader(_bounds),
+      );
+      canvas.drawPath(ribbon, ribbonStroke);
+    }
+
+    canvas.drawShadow(_activityPeakBookplate, shadow, 3.2, true);
+    final outerFrameGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [Color(0xFF343434), Color(0xFF1E1E1E)]
+                : const [Color(0xFFF3F3F3), Color(0xFFD9D9D9)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFFFF8DC),
+              Color(0xFFF7C852),
+              Color(0xFFD97706),
+              Color(0xFF92400E),
+            ],
+            stops: [0.0, 0.34, 0.72, 1.0],
+          );
+    canvas.drawPath(
+      _activityPeakBookplate,
+      Paint()..shader = outerFrameGrad.createShader(_bounds),
+    );
+    canvas.drawPath(
+      _activityPeakBookplate,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.25
+        ..strokeJoin = StrokeJoin.round
+        ..color = achieved
+            ? const Color(0xFF78350F).withValues(alpha: 0.60)
+            : mutedColor.withValues(alpha: 0.48),
+    );
+
+    final innerPanel = _scaledOutline(_activityPeakBookplate, 0.84);
+    final panelRect = const Rect.fromLTWH(8.0, 10.0, 36.0, 38.0);
+    final innerGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [Color(0xFF232323), Color(0xFF141414)]
+                : const [Color(0xFFE7E7E7), Color(0xFFD4D4D4)],
+          )
+        : const RadialGradient(
+            center: Alignment(-0.20, -0.35),
+            radius: 1.15,
+            colors: [Color(0xFF0F766E), Color(0xFF065F46), Color(0xFF022C22)],
+            stops: [0.0, 0.58, 1.0],
+          );
+
+    canvas.save();
+    canvas.clipPath(innerPanel);
+    canvas.drawPath(
+      innerPanel,
+      Paint()..shader = innerGrad.createShader(panelRect),
+    );
+    final gridPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.5
+      ..color = achieved
+          ? const Color(0xFF6EE7B7).withValues(alpha: 0.16)
+          : mutedColor.withValues(alpha: 0.14);
+    for (var y = 16.0; y <= 40.0; y += 6.0) {
+      canvas.drawLine(Offset(8.0, y), Offset(44.0, y), gridPaint);
+    }
+    canvas.restore();
+
+    canvas.drawPath(
+      innerPanel,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.25
+        ..strokeJoin = StrokeJoin.round
+        ..shader =
+            (achieved
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFFFFFBEB),
+                          Color(0xFFF7C852),
+                          Color(0xFF92400E),
+                        ],
+                      )
+                    : LinearGradient(
+                        colors: [
+                          mutedColor.withValues(alpha: 0.52),
+                          mutedColor.withValues(alpha: 0.30),
+                        ],
+                      ))
+                .createShader(panelRect),
+    );
+
+    _paintJuzLaurelSprigs(
+      canvas,
+      center: const Offset(26.0, 30.8),
+      radius: 16.2,
+      leafColor: achieved
+          ? const Color(0xFFFDE68A).withValues(alpha: 0.86)
+          : mutedColor.withValues(alpha: 0.44),
+      shadowColor: achieved
+          ? const Color(0xFF022C22).withValues(alpha: 0.48)
+          : Colors.transparent,
+    );
+
+    _paintActivityOpenLedger(canvas, const Offset(26.0, 28.0));
+    _paintActivityPeakPlaque(canvas);
+
+    _drawJuzBead(
+      canvas,
+      const Offset(18.6, 8.6),
+      1.2,
+      achieved ? const Color(0xFFFFFDF5) : mutedColor.withValues(alpha: 0.50),
+      achieved ? const Color(0xFF92400E) : mutedColor.withValues(alpha: 0.40),
+    );
+    _drawJuzBead(
+      canvas,
+      const Offset(33.4, 8.6),
+      1.2,
+      achieved ? const Color(0xFFFFFDF5) : mutedColor.withValues(alpha: 0.50),
+      achieved ? const Color(0xFF92400E) : mutedColor.withValues(alpha: 0.40),
+    );
+    _drawActivityCheckSeal(
+      canvas,
+      const Offset(26.0, 10.6),
+      4.5,
+      fill: achieved
+          ? const Color(0xFF059669)
+          : (isDark ? const Color(0xFF323232) : const Color(0xFFE0E0E0)),
+      stroke: achieved
+          ? const Color(0xFFFFFBEB)
+          : mutedColor.withValues(alpha: 0.54),
+      checkColor: achieved ? const Color(0xFFFFFDF5) : mutedColor,
+    );
+    _drawJuzStarFinial(
+      canvas,
+      const Offset(26.0, 4.4),
+      2.4,
+      fill: achieved
+          ? (isDark ? const Color(0xFFFFFBEB) : const Color(0xFFF59E0B))
+          : mutedColor.withValues(alpha: 0.52),
+      stroke: achieved
+          ? const Color(0xFF92400E).withValues(alpha: 0.65)
+          : mutedColor.withValues(alpha: 0.42),
+    );
+
+    if (achieved) {
+      _drawJuzSparkle(
+        canvas,
+        const Offset(43.8, 10.8),
+        2.35,
+        haloColor: const Color(0xFFF59E0B),
+        lightRayColor: const Color(0xFFD97706),
+      );
+      _drawJuzSparkle(
+        canvas,
+        const Offset(8.2, 12.0),
+        1.75,
+        haloColor: const Color(0xFF10B981),
+        lightRayColor: const Color(0xFF059669),
+      );
+      _drawJuzSparkle(
+        canvas,
+        const Offset(43.0, 38.6),
+        1.55,
+        haloColor: const Color(0xFFF59E0B),
+        lightRayColor: const Color(0xFFD97706),
+      );
+    }
+  }
+
+  /// Melukis kitab jadwal tilawah terbuka di tengah puncak `activity_1000`:
+  /// halaman kiri berisi tiga baris jadwal tercentang zamrud dan halaman kanan
+  /// berisi baris tilawah serta lencana jam ketepatan waktu.
+  void _paintActivityOpenLedger(Canvas canvas, Offset center) {
+    final cx = center.dx;
+    final cy = center.dy;
+
+    final cover = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset(cx, cy + 0.6), width: 25.4, height: 15.2),
+      const Radius.circular(3.0),
+    );
+    canvas.drawRRect(
+      cover.shift(const Offset(0.0, 0.9)),
+      Paint()..color = Colors.black.withValues(alpha: achieved ? 0.36 : 0.14),
+    );
+    final coverGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF3A3A3A), Color(0xFF232323)]
+                : const [Color(0xFFDFDFDF), Color(0xFFC8C8C8)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFDE68A), Color(0xFFD97706), Color(0xFF92400E)],
+          );
+    canvas.drawRRect(
+      cover,
+      Paint()..shader = coverGrad.createShader(cover.outerRect),
+    );
+    canvas.drawRRect(
+      cover,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8
+        ..color = achieved
+            ? const Color(0xFF5C2804).withValues(alpha: 0.78)
+            : mutedColor.withValues(alpha: 0.54),
+    );
+
+    final leftPage = RRect.fromLTRBAndCorners(
+      cx - 11.2,
+      cy - 6.0,
+      cx - 0.35,
+      cy + 6.4,
+      topLeft: const Radius.circular(2.0),
+      bottomLeft: const Radius.circular(2.0),
+    );
+    final rightPage = RRect.fromLTRBAndCorners(
+      cx + 0.35,
+      cy - 6.0,
+      cx + 11.2,
+      cy + 6.4,
+      topRight: const Radius.circular(2.0),
+      bottomRight: const Radius.circular(2.0),
+    );
+    final leftGrad = !achieved
+        ? LinearGradient(
+            colors: isDark
+                ? const [Color(0xFF474747), Color(0xFF323232)]
+                : const [Color(0xFFFAFAFA), Color(0xFFE3E3E3)],
+          )
+        : const LinearGradient(colors: [Color(0xFFFFFDF7), Color(0xFFFEF3C7)]);
+    final rightGrad = !achieved
+        ? LinearGradient(
+            colors: isDark
+                ? const [Color(0xFF323232), Color(0xFF424242)]
+                : const [Color(0xFFE0E0E0), Color(0xFFF7F7F7)],
+          )
+        : const LinearGradient(colors: [Color(0xFFFDE68A), Color(0xFFFFFBEB)]);
+
+    canvas.drawRRect(
+      leftPage,
+      Paint()..shader = leftGrad.createShader(leftPage.outerRect),
+    );
+    canvas.drawRRect(
+      rightPage,
+      Paint()..shader = rightGrad.createShader(rightPage.outerRect),
+    );
+
+    final borderPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.65
+      ..color = achieved
+          ? const Color(0xFFB45309).withValues(alpha: 0.72)
+          : mutedColor.withValues(alpha: 0.54);
+    canvas.drawRRect(leftPage, borderPaint);
+    canvas.drawRRect(rightPage, borderPaint);
+
+    final checkColor = achieved
+        ? const Color(0xFF059669)
+        : mutedColor.withValues(alpha: 0.55);
+    final linePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.85
+      ..strokeCap = StrokeCap.round
+      ..color = achieved
+          ? const Color(0xFF065F46).withValues(alpha: 0.62)
+          : mutedColor.withValues(alpha: 0.44);
+
+    for (var row = 0; row < 3; row++) {
+      final y = cy - 3.3 + row * 3.3;
+      _drawActivityCheckGlyph(
+        canvas,
+        Offset(cx - 8.8, y),
+        0.58,
+        checkColor,
+        strokeWidth: 0.95,
+      );
+      canvas.drawLine(Offset(cx - 6.6, y), Offset(cx - 2.1, y), linePaint);
+    }
+
+    canvas.drawLine(
+      Offset(cx + 2.2, cy - 3.4),
+      Offset(cx + 9.2, cy - 3.4),
+      linePaint,
+    );
+    _drawActivityClockEmblem(
+      canvas,
+      Offset(cx + 5.7, cy + 1.8),
+      3.15,
+      faceFill: achieved
+          ? const Color(0xFFF59E0B)
+          : (isDark ? const Color(0xFF3A3A3A) : const Color(0xFFDCDCDC)),
+      ringColor: achieved
+          ? const Color(0xFF92400E)
+          : mutedColor.withValues(alpha: 0.55),
+      handColor: achieved ? const Color(0xFFFFFDF5) : mutedColor,
+    );
+
+    final bookmark = Path()
+      ..moveTo(cx - 1.15, cy + 6.0)
+      ..lineTo(cx + 1.15, cy + 6.0)
+      ..lineTo(cx + 1.15, cy + 10.0)
+      ..lineTo(cx, cy + 8.8)
+      ..lineTo(cx - 1.15, cy + 10.0)
+      ..close();
+    canvas.drawPath(
+      bookmark,
+      Paint()
+        ..color = achieved
+            ? const Color(0xFFF59E0B)
+            : mutedColor.withValues(alpha: 0.55),
+    );
+  }
+
+  /// Melukis plak pil zamrud berbingkai emas 24K di bawah puncak `activity_1000`
+  /// agar angka `1000` terbaca tegas di ukuran 48–64 px.
+  void _paintActivityPeakPlaque(Canvas canvas) {
+    const center = Offset(26.0, 45.2);
+    final plaqueRect = Rect.fromCenter(
+      center: center,
+      width: 30.4,
+      height: 10.8,
+    );
+    final plaqueRRect = RRect.fromRectAndRadius(
+      plaqueRect,
+      const Radius.circular(5.4),
+    );
+
+    canvas.drawRRect(
+      plaqueRRect.shift(const Offset(0.0, 0.85)),
+      Paint()..color = Colors.black.withValues(alpha: achieved ? 0.36 : 0.14),
+    );
+
+    final fillGradient = !achieved
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF282828), Color(0xFF1A1A1A)]
+                : const [Color(0xFFF3F3F3), Color(0xFFE0E0E0)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF065F46), Color(0xFF022C22)],
+          );
+
+    final borderGradient = !achieved
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              mutedColor.withValues(alpha: 0.55),
+              mutedColor.withValues(alpha: 0.32),
+            ],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFFBEB), Color(0xFFF7C852), Color(0xFFB45309)],
+          );
+
+    canvas.drawRRect(
+      plaqueRRect,
+      Paint()..shader = fillGradient.createShader(plaqueRect),
+    );
+    canvas.drawRRect(
+      plaqueRRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.25
+        ..shader = borderGradient.createShader(plaqueRect),
+    );
+
+    final rivetColor = achieved
+        ? const Color(0xFFFDE68A)
+        : mutedColor.withValues(alpha: 0.45);
+    canvas.drawCircle(
+      const Offset(13.4, 45.2),
+      0.85,
+      Paint()..color = rivetColor,
+    );
+    canvas.drawCircle(
+      const Offset(38.6, 45.2),
+      0.85,
+      Paint()..color = rivetColor,
+    );
+  }
+
+  /// Melukis segel bundar berisi ikon centang jadwal untuk menandai konsistensi
+  /// penyelesaian tilawah harian pada lencana keluarga Activity.
+  void _drawActivityCheckSeal(
+    Canvas canvas,
+    Offset center,
+    double radius, {
+    required Color fill,
+    required Color stroke,
+    required Color checkColor,
+  }) {
+    canvas.drawCircle(
+      center.translate(0.0, 0.7),
+      radius,
+      Paint()..color = Colors.black.withValues(alpha: achieved ? 0.28 : 0.10),
+    );
+    canvas.drawCircle(center, radius, Paint()..color = fill);
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.95
+        ..color = stroke,
+    );
+    _drawActivityCheckGlyph(
+      canvas,
+      center,
+      radius / 4.4,
+      checkColor,
+      strokeWidth: 1.35,
+    );
+  }
+
+  /// Melukis emblem jam tilawah mungil yang menandai kedisiplinan jadwal pada
+  /// tingkat legendary keluarga Activity (600, 900, dan puncak 1000).
+  void _drawActivityClockEmblem(
+    Canvas canvas,
+    Offset center,
+    double radius, {
+    required Color faceFill,
+    required Color ringColor,
+    required Color handColor,
+  }) {
+    canvas.drawCircle(
+      center.translate(0.0, 0.6),
+      radius,
+      Paint()..color = Colors.black.withValues(alpha: achieved ? 0.26 : 0.10),
+    );
+    canvas.drawCircle(center, radius, Paint()..color = faceFill);
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.95
+        ..color = ringColor,
+    );
+    final handPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (radius * 0.24).clamp(0.8, 1.25)
+      ..strokeCap = StrokeCap.round
+      ..color = handColor;
+    canvas.drawLine(
+      center,
+      Offset(center.dx, center.dy - radius * 0.56),
+      handPaint,
+    );
+    canvas.drawLine(
+      center,
+      Offset(center.dx + radius * 0.44, center.dy + radius * 0.16),
+      handPaint,
+    );
+    canvas.drawCircle(center, radius * 0.14, Paint()..color = handColor);
+  }
+
+  /// Melukis guratan tanda centang membulat yang tajam dan terbaca di 48 px.
+  void _drawActivityCheckGlyph(
+    Canvas canvas,
+    Offset center,
+    double scale,
+    Color color, {
+    double strokeWidth = 1.35,
+  }) {
+    final path = Path()
+      ..moveTo(center.dx - 2.1 * scale, center.dy + 0.1 * scale)
+      ..lineTo(center.dx - 0.55 * scale, center.dy + 1.65 * scale)
+      ..lineTo(center.dx + 2.35 * scale, center.dy - 1.55 * scale);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = color,
+    );
+  }
+
   /// Melukis kedua lencana ketupat Ramadan: bentuk chubby yang elegan dengan
   /// anyaman 3x3 tegas, pita daun atas-bawah, serta aksen khusus per varian
   /// (wajah ceria untuk Ramadan, bulan-bintang emas untuk Khatam Ramadan).
@@ -6980,6 +8908,7 @@ class _TrophyBadgePainter extends CustomPainter {
       oldDelegate.showLabel != showLabel ||
       oldDelegate.crownCount != crownCount ||
       oldDelegate.juzLevel != juzLevel ||
+      oldDelegate.activityLevel != activityLevel ||
       oldDelegate.base != base ||
       oldDelegate.rim != rim ||
       oldDelegate.line != line ||

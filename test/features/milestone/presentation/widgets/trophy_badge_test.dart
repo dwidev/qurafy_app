@@ -105,6 +105,7 @@ void main() {
                     customLabel: trophy.customLabel,
                     crownCount: trophy.crownCount,
                     juzLevel: trophy.juzLevel,
+                    activityLevel: trophy.activityLevel,
                   ),
               ],
             ),
@@ -117,7 +118,7 @@ void main() {
       expect(find.text('600'), findsOneWidget);
       expect(find.text('1000'), findsOneWidget);
       expect(find.text('100'), findsOneWidget);
-      expect(find.byType(TripleCrownBadge), findsNWidgets(2));
+      expect(find.byType(TripleCrownBadge), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -519,6 +520,99 @@ void main() {
 
           expect(find.byType(TrophyRevealBadge), findsOneWidget);
           expect(find.byIcon(LucideIcons.crown), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+  });
+
+  group('TrophyBadge activity family', () {
+    testWidgets(
+      'merender semua 17 lencana Activity di tema terang/gelap, achieved/locked, dan berbagai ukuran',
+      (tester) async {
+        for (final theme in [QurafyTheme.light, QurafyTheme.dark]) {
+          for (final achieved in [true, false]) {
+            for (final size in const [26.0, 48.0, 64.0, 168.0]) {
+              await tester.pumpWidget(
+                _wrapWithTheme(
+                  theme,
+                  SingleChildScrollView(
+                    child: Wrap(
+                      spacing: 8.0,
+                      runSpacing: 8.0,
+                      children: [
+                        for (final trophy in kActivityTrophies)
+                          TrophyBadge(
+                            target: trophy.target,
+                            tier: trophy.tier,
+                            achieved: achieved,
+                            shape: trophy.shape,
+                            activityLevel: trophy.activityLevel,
+                            size: size,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+              await tester.pump();
+
+              expect(find.byType(TrophyBadge), findsNWidgets(17));
+              expect(find.byType(TripleCrownBadge), findsNothing);
+              for (final trophy in kActivityTrophies) {
+                expect(find.text('${trophy.target}'), findsOneWidget);
+              }
+              expect(tester.takeException(), isNull);
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'TrophyRevealBadge merender lencana Activity termasuk puncak 1000 jadwal di ukuran 168 tanpa galat',
+      (tester) async {
+        final samples = [
+          milestoneTrophyByCode('activity_1')!,
+          milestoneTrophyByCode('activity_100')!,
+          milestoneTrophyByCode('activity_250')!,
+          milestoneTrophyByCode('activity_400')!,
+          milestoneTrophyByCode('activity_700')!,
+          milestoneTrophyByCode('activity_1000')!,
+        ];
+
+        for (final achieved in [true, false]) {
+          await tester.pumpWidget(
+            _wrapWithTheme(
+              QurafyTheme.dark,
+              SingleChildScrollView(
+                child: Wrap(
+                  spacing: 12.0,
+                  runSpacing: 12.0,
+                  children: [
+                    for (final trophy in samples)
+                      TrophyRevealBadge(
+                        trophy: trophy,
+                        achieved: achieved,
+                        progress: 1.0,
+                        ambientRotation: 0.25,
+                        size: 168.0,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(find.byType(TrophyRevealBadge), findsNWidgets(samples.length));
+          expect(find.byType(TripleCrownBadge), findsNothing);
+          expect(find.text('1'), findsOneWidget);
+          expect(find.text('100'), findsOneWidget);
+          expect(find.text('250'), findsOneWidget);
+          expect(find.text('400'), findsOneWidget);
+          expect(find.text('700'), findsOneWidget);
+          expect(find.text('1000'), findsOneWidget);
           expect(tester.takeException(), isNull);
         }
       },

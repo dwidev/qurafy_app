@@ -691,6 +691,7 @@ class _SpinningGoldMedal extends StatelessWidget {
       imageAsset: trophy.imageAsset,
       crownCount: trophy.crownCount,
       juzLevel: trophy.juzLevel,
+      activityLevel: trophy.activityLevel,
     );
     if (shine > 0.0 && shine < 1.0) {
       medal = ShaderMask(

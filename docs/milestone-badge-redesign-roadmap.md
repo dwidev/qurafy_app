@@ -28,8 +28,8 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 | Keluarga | Jumlah | Bentuk sekarang | Catatan |
 |---|---|---|---|
 | Juz | 7 (1,5,10,15,20,25,30) | `TrophyShape.juz` (`juzLevel` 1–7): pembatas mushaf → kartus → rub-el-hizb → shamsa → mushaf terbuka 30 juz | Selesai di Fase 1; tiap level unik, `juz_30` ("Khatam 30 juz") terpisah tegas dari `khatam_1` |
-| Activity | 17 (1–1000) | 1–75 perisai common; 100 oktagon; 150/200 oktagon; 250/300 rosette; 400 bintang; 500 mahkota; 600 dome; 700 mihrab; 800 lantern; 900 shamsa; 1000 tripleCrown | Bentuk legendary campur; `activity_1000` meminjam tripleCrown milik keluarga Khatam |
-| Streak | 5 (10–100) | default per tier (perlu dicek detail) | Berpotensi kembar di beberapa level |
+| Activity | 17 (1–1000) | `TrophyShape.activity` (`activityLevel` 1–17): kartu jadwal → folio berjilid → kitab jadwal emas → kitab jadwal tilawah terbuka 1000 | Selesai di Fase 3A; ke-17 level unik tanpa meminjam default tier maupun `tripleCrown` |
+| Streak | 7 (10–100) | default per tier (`shield`, `octagon`, `rosette`, `star`) & `tripleCrown` (100) | Menyusul di Fase 3B; masih ada kembar di 20/30, 40/50, dan `streak_100` |
 | Khatam | 10 (1–10) | `khatamCrown` emas, jumlah mahkota = N | Selesai di PR #170 (menunggu merge) |
 | Special | 7 | `pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`, `ketupat`, `supporterGem`, `sovereign` (dipoles halus) | Selesai di Fase 2 untuk 4 redesain (`supporterGem` menggantikan `supporterRibbon` sesuai koreksi CEO) + ketupat + polish halus Anggota Pro/`sovereign` (bentuk tetap koin fluted bezel + laurel + crown) |
 
@@ -94,26 +94,45 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 
 ## Fase 3 — Activity & Streak
 
-**Masalah:** 17 badge activity banyak yang kembar; puncak legendary meminjam
-bentuk keluarga lain; streak kemungkinan sama.
+### Fase 3A — Activity (17 badge jadwal) — SELESAI
 
-**Rancangan activity:**
-- Kelompokkan tangga: 1/10/25/50/75 (awal), 100/150/200 (menengah), 250/300
-  (atas), 400–1000 (legendary).
-- Buat bentuk khas "jadwal/tilawah" yang bertambah ornamennya; hindari
-  `tripleCrown` di `activity_1000` — ganti ikon puncak khusus activity.
-- Evaluasi apakah 17 item perlu tetap semua di grid atau ada yang digabung
-  (perubahan katalog target/code hanya jika disepakati; code server tetap).
+- [x] Identitas khas keluarga Activity (`TrophyShape.activity` + `activityLevel`
+  1–17) bertema lembar hingga kitab jadwal tilawah yang tumbuh ornamennya per
+  tahap: 1/10/25/50/75 (awal — kartu jadwal, cincin pengikat 1–3, lipatan sudut,
+  tumpukan lembar, tab indeks, sudut serong + segel centang), 100/150/200
+  (menengah — folio berkubah, plak berlekuk, jilid spiral 4 cincin), 250/300
+  (atas — folio bahu berlekuk & kitab sudut kuping berbingkai emas + pita),
+  400–900 (puncak — plak zamrud laurel, folio emas, kitab bahu bertingkat jam
+  tilawah, pita kembar, sayap halaman, sinar latar). Tidak ada lagi yang memakai
+  bentuk bawaan tier maupun meminjam bentuk keluarga lain.
+- [x] **`activity_1000` redesain puncak khas Activity** (bukan `tripleCrown`/
+  mahkota): bingkai kitab jadwal agung emas 24K beralas zamrud gelap + kitab
+  jadwal tilawah terbuka (3 baris centang zamrud & emblem jam tilawah) + segel
+  centang-bintang puncak + pita kembar + plak angka `1000` kontras, terbaca di
+  48–64 px pada mode terang/gelap dan achieved/locked. Code server
+  `activity_1`..`activity_1000`, label, judul, dan deskripsi tetap.
+- [x] `activityLevel` diteruskan di seluruh call site `TrophyBadge`
+  (`MilestoneTrophyTile`, `MilestonePreviewCard`, `TrophyRevealDialog`/
+  `TrophyRevealBadge`, `TodayScheduleHeroCard`, `OnboardingIntroPage`,
+  `SupportQurafyPage`).
+- [x] Inventaris dan guardrail/unit/widget test diperbarui
+  (`docs/milestone-badge-inventory.md`, `badge_guardrail_test.dart`,
+  `milestone_trophy_test.dart`, `trophy_badge_test.dart`).
+
+### Fase 3B — Streak (7 badge istiqamah) — MENYUSUL
+
+**Masalah:** 7 badge streak masih memakai bentuk bawaan tier (`shield`, `octagon`
+kembar di 20/30, `rosette` kembar di 40/50, `star` di 75) dan `streak_100`
+masih meminjam `tripleCrown` warisan Khatam.
 
 **Rancangan streak:**
-- Bentuk khas api/bintang yang menyala bertambah sesuai level; pastikan 10–100
-  tidak sekadar beda angka.
+- Bentuk khas api/bintang istiqamah yang menyala bertambah sesuai level
+  (`streak_10`..`streak_100`); pastikan tiap level unik dan `streak_100` tidak
+  memakai `tripleCrown`/mahkota keluarga Khatam.
 
-**Acceptance:** tidak ada badge activity/streak yang identik bentuknya dengan
-keluarga lain; semua level terbaca di 48 px; golden test + analyze + test
-milestone lulus.
-
-**Estimasi:** 1–2 task agy + 1 PR (bisa dipecah activity dan streak).
+**Acceptance:** tidak ada badge streak yang identik bentuknya dengan keluarga
+lain atau kembar antar level; semua level terbaca di 48 px; guardrail + analyze
++ test milestone lulus.
 
 ## Fase 4 — Hierarki warna, reveal, share card, QA
 

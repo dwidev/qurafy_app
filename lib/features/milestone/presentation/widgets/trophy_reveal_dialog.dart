@@ -759,6 +759,7 @@ class TrophyRevealBadge extends StatelessWidget {
           imageAsset: source.imageAsset,
           crownCount: source.crownCount,
           juzLevel: source.juzLevel,
+          activityLevel: source.activityLevel,
           ornamented: true,
         );
 

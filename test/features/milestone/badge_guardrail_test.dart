@@ -43,6 +43,7 @@ Widget _buildRenderHarness({
                       imageAsset: trophy.imageAsset,
                       crownCount: trophy.crownCount,
                       juzLevel: trophy.juzLevel,
+                      activityLevel: trophy.activityLevel,
                       size: size,
                     ),
                   ),
@@ -110,6 +111,7 @@ void main() {
         TrophyShape.ketupat,
         TrophyShape.ketupatKhatam,
         TrophyShape.tripleCrown,
+        TrophyShape.activity,
       };
 
       expect(kJuzTrophies, hasLength(7));
@@ -144,6 +146,85 @@ void main() {
       expect(juz30.label, isNot(khatam1.label));
     });
 
+    test('activity trophies have 17 unique shape/level identities separate from other families and legacy defaults', () {
+      const expectedTargets = [
+        1,
+        10,
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000,
+      ];
+      const forbiddenShapes = <TrophyShape>{
+        TrophyShape.shield,
+        TrophyShape.octagon,
+        TrophyShape.rosette,
+        TrophyShape.star,
+        TrophyShape.crown,
+        TrophyShape.dome,
+        TrophyShape.mihrab,
+        TrophyShape.lantern,
+        TrophyShape.shamsa,
+        TrophyShape.khatamCrown,
+        TrophyShape.juz,
+        TrophyShape.ketupat,
+        TrophyShape.ketupatKhatam,
+        TrophyShape.sovereign,
+        TrophyShape.supporterGem,
+        TrophyShape.pioneerMedallion,
+        TrophyShape.dawnHorizon,
+        TrophyShape.nightLantern,
+        TrophyShape.tripleCrown,
+      };
+
+      expect(kActivityTrophies, hasLength(17));
+      final identities = <(TrophyShape?, int?)>{};
+
+      for (var index = 0; index < kActivityTrophies.length; index++) {
+        final trophy = kActivityTrophies[index];
+        final expectedTarget = expectedTargets[index];
+        expect(trophy.target, expectedTarget);
+        expect(trophy.code, 'activity_$expectedTarget');
+        expect(trophy.label, '$expectedTarget');
+        expect(trophy.title, '$expectedTarget jadwal');
+        expect(trophy.shape, TrophyShape.activity);
+        expect(trophy.activityLevel, index + 1);
+        expect(forbiddenShapes.contains(trophy.shape), isFalse);
+        identities.add((trophy.shape, trophy.activityLevel));
+      }
+
+      expect(identities, hasLength(17));
+
+      for (final trophy in kAllTrophies) {
+        if (!kActivityTrophies.contains(trophy)) {
+          expect(trophy.shape, isNot(TrophyShape.activity));
+        }
+      }
+
+      final activity1000 = milestoneTrophyByCode('activity_1000')!;
+      final khatam10 = milestoneTrophyByCode('khatam_10')!;
+      final streak100 = milestoneTrophyByCode('streak_100')!;
+      expect(activity1000.shape, TrophyShape.activity);
+      expect(activity1000.activityLevel, 17);
+      expect(activity1000.shape, isNot(TrophyShape.tripleCrown));
+      expect(activity1000.shape, isNot(TrophyShape.khatamCrown));
+      expect(activity1000.shape, isNot(TrophyShape.juz));
+      expect(activity1000.shape, isNot(TrophyShape.crown));
+      expect(activity1000.shape, isNot(khatam10.shape));
+      expect(activity1000.shape, isNot(streak100.shape));
+    });
+
     test('special trophies have 7 unique shapes (4 redesigned + ketupat + polished sovereign) separate from other families', () {
       const expectedShapes = <String, TrophyShape>{
         'pioneer_qurafy': TrophyShape.pioneerMedallion,
@@ -168,6 +249,7 @@ void main() {
         TrophyShape.tripleCrown,
         TrophyShape.khatamCrown,
         TrophyShape.juz,
+        TrophyShape.activity,
       };
 
       expect(kSpecialTrophies, hasLength(7));
