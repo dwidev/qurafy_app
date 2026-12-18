@@ -168,8 +168,12 @@ void main() {
     );
 
     await service.querySupportProducts({_productId});
-    expect(await service.buyConsumable(_productId), isTrue);
+    expect(
+      await service.buyConsumable(_productId, applicationUserName: 'uuid-akun'),
+      isTrue,
+    );
     expect(launched.single.productDetails.id, _productId);
+    expect(launched.single.applicationUserName, 'uuid-akun');
   });
 
   test('consumePurchase menelan kegagalan already consumed', () async {

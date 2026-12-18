@@ -15,6 +15,7 @@ class FakeBillingService implements BillingService {
   List<BillingProduct> products = const [];
   final List<String> buyCalls = [];
   final List<String?> buyApplicationUserNames = [];
+  final List<String?> consumableApplicationUserNames = [];
 
   Object? buyError;
   Object? restoreError;
@@ -73,8 +74,12 @@ class FakeBillingService implements BillingService {
   }
 
   @override
-  Future<bool> buyConsumable(String productId) async {
+  Future<bool> buyConsumable(
+    String productId, {
+    String? applicationUserName,
+  }) async {
     consumableCalls.add(productId);
+    consumableApplicationUserNames.add(applicationUserName);
     final error = consumableError;
     if (error != null) throw error;
     if (consumableResultQueue.isNotEmpty) {

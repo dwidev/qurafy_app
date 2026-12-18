@@ -53,7 +53,10 @@ abstract class BillingService {
   Future<bool> buySubscription(String productId, {String? applicationUserName});
 
   /// Membeli produk consumable sekali pakai (mis. dukungan Qurafy).
-  Future<bool> buyConsumable(String productId);
+  ///
+  /// [applicationUserName] mengikat pembelian ke akun (Play
+  /// `obfuscatedAccountId` / iOS `appAccountToken`).
+  Future<bool> buyConsumable(String productId, {String? applicationUserName});
 
   /// Detail produk dukungan (consumable) dari toko, agar harga tampil resmi.
   Future<List<BillingProduct>> querySupportProducts(Set<String> productIds);
@@ -211,12 +214,18 @@ class PlayBillingService implements BillingService {
   }
 
   @override
-  Future<bool> buyConsumable(String productId) async {
+  Future<bool> buyConsumable(
+    String productId, {
+    String? applicationUserName,
+  }) async {
     final details = _purchasable[productId];
     if (details == null) {
       throw const BillingException('Produk toko belum dimuat.');
     }
-    final param = PurchaseParam(productDetails: details);
+    final param = PurchaseParam(
+      productDetails: details,
+      applicationUserName: applicationUserName,
+    );
     try {
       return await (launchConsumable ?? _buyConsumable)(param);
     } on PlatformException catch (e) {

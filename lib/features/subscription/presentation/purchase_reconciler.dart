@@ -102,7 +102,8 @@ class PurchaseReconciler {
   /// Kunci `productId|token|transactionDate` yang sudah diverifikasi.
   final Set<String> _verifiedKeys = {};
 
-  /// Token milik akun lain yang ditolak server (`PURCHASE_ALREADY_LINKED`).
+  /// Token milik akun lain yang ditolak server (`PURCHASE_ALREADY_LINKED`
+  /// atau `PURCHASE_ACCOUNT_MISMATCH`).
   /// Hanya di memori: saat logout daftar dikosongkan supaya pemilik aslinya
   /// bisa memverifikasinya lagi. Selama sesi ini token tidak dikirim ulang.
   final Set<String> _foreignTokens = {};
@@ -236,6 +237,9 @@ class PurchaseReconciler {
       await _forgetVerifiedToken(token);
     }
   }
+
+  bool _isForeignPurchaseCode(String? code) =>
+      code == 'PURCHASE_ALREADY_LINKED' || code == 'PURCHASE_ACCOUNT_MISMATCH';
 
   Future<void> _forgetVerifiedToken(String token) async {
     _verifiedTokens.remove(token);
@@ -457,10 +461,9 @@ class PurchaseReconciler {
         return null;
       }, (value) => value);
       if (verified == null) {
-        if (failureCode == 'PURCHASE_ALREADY_LINKED') {
-          // Token milik akun Google lain di perangkat ini. Bukan kegagalan
-          // pengguna: tanpa error, tanpa entitlement, dan tidak dikirim ulang
-          // pada sesi ini.
+        if (_isForeignPurchaseCode(failureCode)) {
+          // Token milik akun lain (Play/Apple). Bukan kegagalan pengguna:
+          // tanpa error, tanpa entitlement, dan tidak dikirim ulang sesi ini.
           _foreignTokens.add(token);
           _emit(
             PurchaseVerificationEvent(
@@ -511,9 +514,9 @@ class PurchaseReconciler {
         ),
       );
     } on ServerException catch (error) {
-      if (error.code == 'PURCHASE_ALREADY_LINKED') {
-        // Token milik akun Google lain di perangkat ini. Bukan kegagalan
-        // pengguna, jadi jangan tampilkan error atau menyentuh entitlement.
+      if (_isForeignPurchaseCode(error.code)) {
+        // Token milik akun lain (Play/Apple). Bukan kegagalan pengguna, jadi
+        // jangan tampilkan error atau menyentuh entitlement.
         _foreignTokens.add(token);
         _emit(
           PurchaseVerificationEvent(
