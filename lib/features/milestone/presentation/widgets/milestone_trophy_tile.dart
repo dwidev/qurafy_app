@@ -62,6 +62,7 @@ class MilestoneTrophyTile extends StatelessWidget {
                 icon: trophy.icon,
                 customLabel: trophy.customLabel,
                 imageAsset: trophy.imageAsset,
+                crownCount: trophy.crownCount,
               ),
               const SizedBox(height: QurafySpacing.space2),
               FittedBox(

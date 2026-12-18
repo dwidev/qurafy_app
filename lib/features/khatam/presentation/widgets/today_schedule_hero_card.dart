@@ -446,6 +446,7 @@ class _UnlockedMilestoneCard extends StatelessWidget {
                           icon: shown[i].icon,
                           customLabel: shown[i].customLabel,
                           imageAsset: shown[i].imageAsset,
+                          crownCount: shown[i].crownCount,
                         ),
                       ),
                   ],
