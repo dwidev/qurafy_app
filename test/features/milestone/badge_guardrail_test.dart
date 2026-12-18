@@ -143,7 +143,7 @@ void main() {
       expect(juz30.label, isNot(khatam1.label));
     });
 
-    test('special trophies have 7 unique custom shapes separate from other families', () {
+    test('special trophies have 7 unique shapes (4 redesigned + ketupat + legacy sovereign) separate from other families', () {
       const expectedShapes = <String, TrophyShape>{
         'pioneer_qurafy': TrophyShape.pioneerMedallion,
         'ramadan_khatam_2027': TrophyShape.ketupatKhatam,

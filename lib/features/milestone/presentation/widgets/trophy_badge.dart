@@ -130,8 +130,7 @@ class TrophyBadge extends StatelessWidget {
         isKetupat ||
         resolvedShape == TrophyShape.dawnHorizon ||
         resolvedShape == TrophyShape.nightLantern ||
-        resolvedShape == TrophyShape.supporterRibbon ||
-        resolvedShape == TrophyShape.sovereign;
+        resolvedShape == TrophyShape.supporterRibbon;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final rimTop = isKetupat || isKhatamCrown
         ? TrophyPalette.legendaryRim
@@ -752,8 +751,6 @@ class _TrophyBadgePainter extends CustomPainter {
     side: 1.0,
   );
   static final Path _supporterHeart = _buildSupporterHeart();
-  static final Path _sovereignDiadem = _buildSovereignDiadem();
-  static final Path _sovereignCrownEmblem = _buildSovereignCrownEmblem();
 
   static final Path _crownBaseBand = Path()
     ..moveTo(10.0, 45.0)
@@ -1040,24 +1037,21 @@ class _TrophyBadgePainter extends CustomPainter {
     return path..close();
   }
 
-  /// Siluet perisai heraldis bermahkota dengan sisi lugs jam mewah dan ujung
-  /// bawah meruncing khas lencana Anggota Pro.
   static Path _buildSovereign() {
-    return Path()
-      ..moveTo(26.0, 11.4)
-      ..cubicTo(32.8, 11.4, 39.2, 13.4, 42.8, 17.6)
-      ..lineTo(44.2, 24.4)
-      ..cubicTo(46.2, 26.2, 46.6, 28.8, 46.6, 31.6)
-      ..cubicTo(46.6, 34.4, 46.2, 37.0, 44.2, 38.8)
-      ..lineTo(42.4, 44.8)
-      ..cubicTo(38.8, 49.6, 32.2, 53.0, 26.0, 55.6)
-      ..cubicTo(19.8, 53.0, 13.2, 49.6, 9.6, 44.8)
-      ..lineTo(7.8, 38.8)
-      ..cubicTo(5.8, 37.0, 5.4, 34.4, 5.4, 31.6)
-      ..cubicTo(5.4, 28.8, 5.8, 26.2, 7.8, 24.4)
-      ..lineTo(9.2, 17.6)
-      ..cubicTo(12.8, 13.4, 19.2, 11.4, 26.0, 11.4)
-      ..close();
+    final path = Path();
+    const steps = 140;
+    for (var i = 0; i <= steps; i++) {
+      final angle = i * 2.0 * math.pi / steps;
+      final radius = 23.2 + 1.3 * math.cos(20.0 * angle);
+      final x = 26.0 + radius * math.cos(angle);
+      final y = 30.0 + radius * math.sin(angle);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    return path..close();
   }
 
   static Path _buildRosette() {
@@ -1166,12 +1160,6 @@ class _TrophyBadgePainter extends CustomPainter {
 
     if (shape == TrophyShape.supporterRibbon) {
       _paintSupporterRibbonBadge(canvas);
-      canvas.restore();
-      return;
-    }
-
-    if (shape == TrophyShape.sovereign) {
-      _paintSovereignBadge(canvas);
       canvas.restore();
       return;
     }
@@ -1350,6 +1338,10 @@ class _TrophyBadgePainter extends CustomPainter {
       if (achieved) {
         _drawSparkle(canvas, const Offset(40.0, 16.0), 2.5);
       }
+    }
+
+    if (shape == TrophyShape.sovereign) {
+      _paintSovereign(canvas, outline);
     }
 
     if (shape == TrophyShape.celestial) {
@@ -5086,34 +5078,6 @@ class _TrophyBadgePainter extends CustomPainter {
       ..close();
   }
 
-  /// Diadem mahkota tiga puncak yang menyatu di puncak perisai Anggota Pro.
-  static Path _buildSovereignDiadem() {
-    return Path()
-      ..moveTo(16.2, 13.8)
-      ..lineTo(14.8, 7.8)
-      ..cubicTo(17.2, 8.8, 19.6, 10.2, 21.4, 10.6)
-      ..lineTo(26.0, 4.4)
-      ..lineTo(30.6, 10.6)
-      ..cubicTo(32.4, 10.2, 34.8, 8.8, 37.2, 7.8)
-      ..lineTo(35.8, 13.8)
-      ..cubicTo(31.2, 12.6, 20.8, 12.6, 16.2, 13.8)
-      ..close();
-  }
-
-  /// Mahkota emas tiga puncak membulat yang tertanam di pusat dial oniks Pro.
-  static Path _buildSovereignCrownEmblem() {
-    return Path()
-      ..moveTo(18.6, 35.6)
-      ..lineTo(17.2, 28.0)
-      ..cubicTo(19.6, 29.2, 21.6, 30.4, 22.6, 30.4)
-      ..lineTo(26.0, 25.6)
-      ..lineTo(29.4, 30.4)
-      ..cubicTo(30.4, 30.4, 32.4, 29.2, 34.8, 28.0)
-      ..lineTo(33.4, 35.6)
-      ..cubicTo(29.8, 36.8, 22.2, 36.8, 18.6, 35.6)
-      ..close();
-  }
-
   /// Melukis kilau bintang empat sudut yang adaptif terhadap tema terang/gelap
   /// sehingga tetap terbaca jelas pada semua koleksi Special.
   void _drawSpecialSparkle(
@@ -6331,332 +6295,131 @@ class _TrophyBadgePainter extends CustomPainter {
     }
   }
 
-  /// Melukis lencana Anggota Pro (`first_pro_member`): perisai heraldis
-  /// bermahkota emas 24K dengan lugs samping khas jam mewah, dial oniks
-  /// berpenanda 12 titik emas, dan mahkota Pro berpermata zamrud di tengah.
-  void _paintSovereignBadge(Canvas canvas) {
-    const dialCenter = Offset(26.0, 32.0);
+  /// Koin emas murni ber-bezel bergelombang halus (fluted bezel) dengan cincin
+  /// relief bertingkat dan untaian daun laurel emas di sekeliling mahkota tengah.
+  void _paintSovereign(Canvas canvas, Path outline) {
+    const coinCenter = Offset(26.0, 30.0);
+    const innerRadius = 18.6;
+    final innerRect = Rect.fromCircle(center: coinCenter, radius: innerRadius);
+
+    canvas.drawCircle(
+      coinCenter,
+      19.5,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..color = achieved
+            ? const Color(0xFF6B3404).withValues(alpha: 0.48)
+            : line,
+    );
 
     if (achieved) {
       canvas.drawCircle(
-        dialCenter,
-        27.4,
+        coinCenter,
+        innerRadius,
         Paint()
-          ..shader = RadialGradient(
-            colors: [
-              const Color(0xFFFDE68A).withValues(alpha: 0.44),
-              const Color(0xFFF59E0B).withValues(alpha: 0.20),
-              Colors.transparent,
-            ],
-            stops: const [0.0, 0.56, 1.0],
-          ).createShader(Rect.fromCircle(center: dialCenter, radius: 27.4)),
-      );
-    }
-
-    final goldGrad = !achieved
-        ? LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? const [Color(0xFF343434), Color(0xFF1D1D1D)]
-                : const [Color(0xFFF2F2F2), Color(0xFFD6D6D6)],
-          )
-        : const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+          ..shader = const RadialGradient(
+            center: Alignment(-0.32, -0.36),
+            radius: 1.15,
             colors: [
               Color(0xFFFFF9E0),
               Color(0xFFF7C852),
               Color(0xFFD97706),
-              Color(0xFF8C4702),
+              Color(0xFF92400E),
             ],
-            stops: [0.0, 0.30, 0.70, 1.0],
-          );
-
-    canvas.drawShadow(_sovereignDiadem, shadow, 2.2, true);
-    canvas.drawPath(
-      _sovereignDiadem,
-      Paint()..shader = goldGrad.createShader(_bounds),
-    );
-    canvas.drawPath(
-      _sovereignDiadem,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.05
-        ..strokeJoin = StrokeJoin.round
-        ..color = achieved
-            ? const Color(0xFF78350F).withValues(alpha: 0.65)
-            : mutedColor.withValues(alpha: 0.48),
-    );
-
-    canvas.drawShadow(_sovereign, shadow, 3.0, true);
-    canvas.save();
-    canvas.clipPath(_sovereign);
-    canvas.drawPath(
-      _sovereign,
-      Paint()..shader = goldGrad.createShader(_bounds),
-    );
-    if (achieved) {
-      canvas.drawRect(
-        _bounds,
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment(-1.4, -1.4),
-            end: Alignment(1.4, 1.4),
-            colors: [
-              Colors.transparent,
-              Color(0x66FFFFFF),
-              Color(0x18FFFFFF),
-              Colors.transparent,
-            ],
-            stops: [0.18, 0.40, 0.52, 0.72],
-          ).createShader(_bounds),
-      );
-    }
-    canvas.restore();
-
-    canvas.drawPath(
-      _sovereign,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..strokeJoin = StrokeJoin.round
-        ..shader =
-            (achieved
-                    ? const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFFFFFBEB),
-                          Color(0xFFF7C852),
-                          Color(0xFF78350F),
-                        ],
-                      )
-                    : LinearGradient(
-                        colors: [
-                          mutedColor.withValues(alpha: 0.54),
-                          mutedColor.withValues(alpha: 0.30),
-                        ],
-                      ))
-                .createShader(_bounds),
-    );
-
-    for (final tip in const [
-      (Offset(14.8, 7.6), 1.35, false),
-      (Offset(26.0, 4.4), 1.85, true),
-      (Offset(37.2, 7.6), 1.35, false),
-    ]) {
-      canvas.drawCircle(
-        tip.$1,
-        tip.$2,
-        Paint()
-          ..color = achieved
-              ? (tip.$3 ? const Color(0xFF34D399) : const Color(0xFFFFFBEB))
-              : mutedColor.withValues(alpha: 0.58),
-      );
-      canvas.drawCircle(
-        tip.$1,
-        tip.$2,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.65
-          ..color = achieved
-              ? const Color(0xFF78350F)
-              : mutedColor.withValues(alpha: 0.44),
+            stops: [0.0, 0.36, 0.76, 1.0],
+          ).createShader(innerRect),
       );
     }
 
-    const dialR = 13.6;
-    final dialRect = Rect.fromCircle(center: dialCenter, radius: dialR);
     canvas.drawCircle(
-      dialCenter,
-      dialR + 1.3,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.15
-        ..color = achieved
-            ? const Color(0xFF6B3404).withValues(alpha: 0.56)
-            : mutedColor.withValues(alpha: 0.40),
-    );
-    canvas.drawCircle(
-      dialCenter,
-      dialR,
-      Paint()
-        ..shader =
-            (achieved
-                    ? const RadialGradient(
-                        center: Alignment(-0.28, -0.35),
-                        radius: 1.15,
-                        colors: [
-                          Color(0xFF273330),
-                          Color(0xFF14171A),
-                          Color(0xFF07080A),
-                        ],
-                        stops: [0.0, 0.52, 1.0],
-                      )
-                    : LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: isDark
-                            ? const [Color(0xFF202020), Color(0xFF111111)]
-                            : const [Color(0xFFE0E0E0), Color(0xFFCBCBCB)],
-                      ))
-                .createShader(dialRect),
-    );
-    canvas.drawCircle(
-      dialCenter,
-      dialR,
+      coinCenter,
+      innerRadius,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.25
-        ..shader =
-            (achieved
-                    ? const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFFFFFBEB),
-                          Color(0xFFF7C852),
-                          Color(0xFF92400E),
-                        ],
-                      )
-                    : LinearGradient(
-                        colors: [
-                          mutedColor.withValues(alpha: 0.52),
-                          mutedColor.withValues(alpha: 0.30),
-                        ],
-                      ))
-                .createShader(dialRect),
+        ..shader = rim.createShader(_bounds),
     );
 
-    for (var i = 0; i < 12; i++) {
-      final angle = -math.pi / 2.0 + i * math.pi / 6.0;
-      final isCardinal = i % 3 == 0;
-      final rIn = isCardinal ? 10.9 : 11.5;
-      final rOut = 12.6;
-      canvas.drawLine(
-        Offset(
-          dialCenter.dx + rIn * math.cos(angle),
-          dialCenter.dy + rIn * math.sin(angle),
-        ),
-        Offset(
-          dialCenter.dx + rOut * math.cos(angle),
-          dialCenter.dy + rOut * math.sin(angle),
-        ),
+    final wreathColor = achieved
+        ? const Color(0xFFFFFBEB).withValues(alpha: 0.88)
+        : line;
+    final wreathShadow = achieved
+        ? const Color(0xFF6B3404).withValues(alpha: 0.42)
+        : Colors.transparent;
+
+    for (final side in const [-1.0, 1.0]) {
+      final stem = Path();
+      const stemSteps = 20;
+      for (var i = 0; i <= stemSteps; i++) {
+        final t = i / stemSteps;
+        final a = math.pi / 2.0 + side * (0.18 + t * 2.15);
+        final px = coinCenter.dx + 14.3 * math.cos(a);
+        final py = coinCenter.dy + 14.3 * math.sin(a);
+        if (i == 0) {
+          stem.moveTo(px, py);
+        } else {
+          stem.lineTo(px, py);
+        }
+      }
+      if (achieved) {
+        canvas.drawPath(
+          stem.shift(const Offset(0.0, 0.5)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.85
+            ..strokeCap = StrokeCap.round
+            ..color = wreathShadow,
+        );
+      }
+      canvas.drawPath(
+        stem,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = isCardinal ? 1.0 : 0.6
+          ..strokeWidth = 0.85
           ..strokeCap = StrokeCap.round
-          ..color = achieved
-              ? const Color(0xFFFDE68A)
-                    .withValues(alpha: isCardinal ? 0.90 : 0.45)
-              : mutedColor.withValues(alpha: isCardinal ? 0.52 : 0.28),
+          ..color = wreathColor,
       );
+
+      for (var k = 0; k < 5; k++) {
+        final t = 0.14 + k * 0.18;
+        final a = math.pi / 2.0 + side * (0.18 + t * 2.15);
+        final bx = coinCenter.dx + 14.3 * math.cos(a);
+        final by = coinCenter.dy + 14.3 * math.sin(a);
+        final tangent = a + side * (math.pi / 2.0) - side * 0.35;
+        final tx = bx + 3.1 * math.cos(tangent);
+        final ty = by + 3.1 * math.sin(tangent);
+        final cx1 = bx + 1.8 * math.cos(tangent - side * 0.55);
+        final cy1 = by + 1.8 * math.sin(tangent - side * 0.55);
+        final cx2 = bx + 1.8 * math.cos(tangent + side * 0.55);
+        final cy2 = by + 1.8 * math.sin(tangent + side * 0.55);
+        final leaf = Path()
+          ..moveTo(bx, by)
+          ..quadraticBezierTo(cx1, cy1, tx, ty)
+          ..quadraticBezierTo(cx2, cy2, bx, by)
+          ..close();
+        if (achieved) {
+          canvas.drawPath(
+            leaf.shift(const Offset(0.0, 0.45)),
+            Paint()..color = wreathShadow,
+          );
+        }
+        canvas.drawPath(leaf, Paint()..color = wreathColor);
+      }
     }
 
-    if (achieved) {
-      canvas.drawPath(
-        _sovereignCrownEmblem.shift(const Offset(0.0, 0.55)),
-        Paint()..color = Colors.black.withValues(alpha: 0.45),
-      );
-    }
-    canvas.drawPath(
-      _sovereignCrownEmblem,
-      Paint()
-        ..shader =
-            (achieved
-                    ? const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFFFFFDF5),
-                          Color(0xFFF7C852),
-                          Color(0xFFD97706),
-                        ],
-                      )
-                    : LinearGradient(
-                        colors: [
-                          mutedColor.withValues(alpha: 0.72),
-                          mutedColor.withValues(alpha: 0.52),
-                        ],
-                      ))
-                .createShader(const Rect.fromLTWH(17.0, 25.0, 18.0, 12.0)),
-    );
-    for (final tip in const [
-      Offset(17.2, 27.9),
-      Offset(26.0, 25.5),
-      Offset(34.8, 27.9),
-    ]) {
-      canvas.drawCircle(
-        tip,
-        1.05,
-        Paint()
-          ..color = achieved
-              ? const Color(0xFFFFFDF5)
-              : mutedColor.withValues(alpha: 0.70),
-      );
-    }
-
-    final emeraldGem = Path()
-      ..moveTo(26.0, 31.6)
-      ..lineTo(27.7, 33.3)
-      ..lineTo(26.0, 35.0)
-      ..lineTo(24.3, 33.3)
+    final clasp = Path()
+      ..moveTo(26.0, 43.0)
+      ..lineTo(27.5, 44.5)
+      ..lineTo(26.0, 46.0)
+      ..lineTo(24.5, 44.5)
       ..close();
-    canvas.drawPath(
-      emeraldGem,
-      Paint()
-        ..color = achieved
-            ? const Color(0xFF10B981)
-            : mutedColor.withValues(alpha: 0.48),
-    );
-    canvas.drawPath(
-      emeraldGem,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.5
-        ..color = achieved
-            ? const Color(0xFFA7F3D0)
-            : mutedColor.withValues(alpha: 0.36),
-    );
-
-    canvas.drawPath(
-      Path()
-        ..moveTo(22.4, 38.6)
-        ..quadraticBezierTo(26.0, 40.4, 29.6, 38.6),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.05
-        ..strokeCap = StrokeCap.round
-        ..color = achieved
-            ? const Color(0xFFFDE68A).withValues(alpha: 0.85)
-            : mutedColor.withValues(alpha: 0.48),
-    );
-
-    canvas.drawCircle(
-      const Offset(26.0, 50.8),
-      1.35,
-      Paint()
-        ..color = achieved
-            ? const Color(0xFFFFFBEB)
-            : mutedColor.withValues(alpha: 0.50),
-    );
+    canvas.drawPath(clasp, Paint()..color = wreathColor);
 
     if (achieved) {
-      _drawSpecialSparkle(
-        canvas,
-        const Offset(42.4, 15.2),
-        2.25,
-        haloColor: const Color(0xFFF59E0B),
-        lightRayColor: const Color(0xFFD97706),
-      );
-      _drawSpecialSparkle(
-        canvas,
-        const Offset(9.6, 16.0),
-        1.6,
-        haloColor: const Color(0xFF10B981),
-        lightRayColor: const Color(0xFF059669),
-      );
+      _drawSparkle(canvas, const Offset(26.0, 14.6), 2.2);
+      _drawSparkle(canvas, const Offset(39.8, 15.8), 2.3);
+      _drawSparkle(canvas, const Offset(12.2, 42.6), 1.7);
     }
   }
 

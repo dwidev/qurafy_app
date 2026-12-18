@@ -336,14 +336,13 @@ void main() {
 
   group('TrophyBadge special custom family', () {
     testWidgets(
-      'merender 5 lencana Special custom di tema terang/gelap, achieved/locked, dan berbagai ukuran',
+      'merender 4 lencana Special hasil redesain di tema terang/gelap, achieved/locked, dan berbagai ukuran',
       (tester) async {
         final specials = [
           milestoneTrophyByCode('pioneer_qurafy')!,
           milestoneTrophyByCode('dawn_guard')!,
           milestoneTrophyByCode('night_guard')!,
           milestoneTrophyByCode('supporter_qurafy')!,
-          milestoneTrophyByCode('first_pro_member')!,
         ];
 
         for (final theme in [QurafyTheme.light, QurafyTheme.dark]) {
@@ -375,7 +374,7 @@ void main() {
               );
               await tester.pump();
 
-              expect(find.byType(TrophyBadge), findsNWidgets(5));
+              expect(find.byType(TrophyBadge), findsNWidgets(4));
               expect(find.byType(Image), findsOneWidget);
               expect(find.byType(Icon), findsNothing);
               expect(tester.takeException(), isNull);
@@ -386,14 +385,13 @@ void main() {
     );
 
     testWidgets(
-      'TrophyRevealBadge merender 5 lencana Special custom di ukuran 168 tanpa galat',
+      'TrophyRevealBadge merender 4 lencana Special hasil redesain di ukuran 168 tanpa galat',
       (tester) async {
         final specials = [
           milestoneTrophyByCode('pioneer_qurafy')!,
           milestoneTrophyByCode('dawn_guard')!,
           milestoneTrophyByCode('night_guard')!,
           milestoneTrophyByCode('supporter_qurafy')!,
-          milestoneTrophyByCode('first_pro_member')!,
         ];
 
         for (final achieved in [true, false]) {
@@ -427,6 +425,36 @@ void main() {
           expect(find.byType(Image), findsOneWidget);
           expect(find.byType(Icon), findsNothing);
           expect(tester.takeException(), isNull);
+        }
+      },
+    );
+
+    testWidgets(
+      'Anggota Pro tetap memakai sovereign lama dengan crown di tengah (achieved/locked, terang/gelap)',
+      (tester) async {
+        final pro = milestoneTrophyByCode('first_pro_member')!;
+
+        for (final theme in [QurafyTheme.light, QurafyTheme.dark]) {
+          for (final achieved in [true, false]) {
+            await tester.pumpWidget(
+              _wrapWithTheme(
+                theme,
+                TrophyBadge(
+                  target: pro.target,
+                  tier: pro.tier,
+                  achieved: achieved,
+                  shape: pro.shape,
+                  icon: pro.icon,
+                  size: 64.0,
+                ),
+              ),
+            );
+            await tester.pump();
+
+            expect(find.byType(TrophyBadge), findsOneWidget);
+            expect(find.byType(Icon), findsOneWidget);
+            expect(tester.takeException(), isNull);
+          }
         }
       },
     );

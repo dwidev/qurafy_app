@@ -4,7 +4,7 @@ Status per 18 Des 2026, sinkron dengan `kAllTrophies` (48 trofi) di
 `lib/features/milestone/domain/entities/milestone_trophy.dart`.
 
 Dokumen ini mencatat semua trofi, bentuk efektif yang dipakai, kepemilikan
-bentuk per keluarga, dan overlap yang diketahui (diperbarui pasca Fase 2:
+bentuk per keluarga, dan overlap yang diketahui (diperbarui pasca koreksi Fase 2:
 redesign 5 lencana Special non-ketupat). **Aturan: `TrophyShape` tidak boleh
 dipinjam antar keluarga.** Bentuk generik bawaan tier (`shield`, `octagon`,
 `rosette`, `star`, `crown`) hanya warisan sementara sampai keluarga bersangkutan
@@ -77,7 +77,7 @@ tidak memakai bentuk bawaan tier.
 | `night_guard` | Special | 1 | epic | `nightLantern` | `nightLantern` (lentera malam + bulan sabit + bintang) | `Malam` | Penjaga Malam |
 | `ramadan_presence_2027` | Special | 2027 | rare | `ketupat` | `ketupat` | `1448 H` | Ramadan 1448 H |
 | `supporter_qurafy` | Special | 1 | legendary | `supporterRibbon` | `supporterRibbon` (medali pita apresiasi + hati dan dekapan tangan) | `Pendukung` | Pendukung Qurafy |
-| `first_pro_member` | Special | 1 | legendary | `sovereign` | `sovereign` (perisai bermahkota emas + dial oniks + mahkota Pro) | `Pro` | Anggota Pro |
+| `first_pro_member` | Special | 1 | legendary | `sovereign` | `sovereign` (desain lama: koin emas fluted bezel + laurel + mahkota tengah; tidak diubah sesuai keputusan CEO) | `Pro` | Anggota Pro |
 
 ## Kepemilikan bentuk
 
@@ -97,7 +97,7 @@ tidak memakai bentuk bawaan tier.
 | `dawnHorizon` | **Special saja** (Fase 2) | `dawn_guard` | Jendela cakrawala matahari terbit + sabit tipis + awan fajar hangat |
 | `nightLantern` | **Special saja** (Fase 2) | `night_guard` | Lentera malam membulat bernyala hangat + bulan sabit & bintang tenang |
 | `supporterRibbon` | **Special saja** (Fase 2) | `supporter_qurafy` | Medali roseta sampanye-emas + pita sutra + hati & dekapan tangan |
-| `sovereign` | **Special Pro saja** (Fase 2) | `first_pro_member` | Perisai heraldis bermahkota emas 24K + dial oniks 12 penanda + mahkota Pro berpermata zamrud |
+| `sovereign` | **Special Pro saja** (desain lama dipertahankan) | `first_pro_member` | Koin emas ber-bezel bergelombang halus + cincin relief + untaian laurel + mahkota tengah; **tidak diubah** di Fase 2 sesuai keputusan CEO |
 | `dome` | belum dimiliki keluarga | `activity_600` | Kandidat bentuk khas Activity (Fase 3) |
 | `mihrab` | belum dimiliki keluarga | `activity_700` | Hanya Activity; tidak lagi dipakai Special (Fase 3) |
 | `lantern` | belum dimiliki keluarga | `activity_800` | Hanya Activity; tidak lagi dipakai Special (Fase 3) |
@@ -119,7 +119,7 @@ tidak memakai bentuk bawaan tier.
 
 *(Tuntas di Fase 1: overlap `juz_30` vs `khatam_1`, `juz_30` vs `activity_500`,
 dan kembar bentuk bawaan tier pada keluarga Juz sudah dihapus seluruhnya.
-Tuntas di Fase 2: overlap Activity vs Special pada `mihrab`/`lantern`/`shamsa`,
+Tuntas di Fase 2 (4 redesain; Anggota Pro/`sovereign` sengaja dipertahankan): overlap Activity vs Special pada `mihrab`/`lantern`/`shamsa`,
 penggunaan `gem` generik pada `supporter_qurafy`, serta logo polos tanpa bingkai
 pada `pioneer_qurafy` sudah dihapus; seluruh 7 lencana Special kini memiliki
 bentuk custom unik masing-masing.)*
@@ -137,7 +137,8 @@ bentuk custom unik masing-masing.)*
   terpisah secara visual dan teks dari `khatam_1`;
 - seluruh 7 lencana Special memakai 7 `TrophyShape` unik masing-masing
   (`pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`,
-  `ketupat`, `supporterRibbon`, `sovereign`), tidak meminjam bentuk keluarga
+  `ketupat`, `supporterRibbon`), ditambah `sovereign` lama yang tetap milik
+  `first_pro_member`; tidak meminjam bentuk keluarga
   Juz/Khatam/Activity/Streak atau warisan default, dan `pioneer_qurafy` tetap
   membawa `imageAsset` di dalam bingkai medali custom;
 - seluruh 48 badge dirender pada ukuran 48 px, `achieved` true/false, tema

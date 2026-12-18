@@ -31,7 +31,7 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 | Activity | 17 (1–1000) | 1–75 perisai common; 100 oktagon; 150/200 oktagon; 250/300 rosette; 400 bintang; 500 mahkota; 600 dome; 700 mihrab; 800 lantern; 900 shamsa; 1000 tripleCrown | Bentuk legendary campur; `activity_1000` meminjam tripleCrown milik keluarga Khatam |
 | Streak | 5 (10–100) | default per tier (perlu dicek detail) | Berpotensi kembar di beberapa level |
 | Khatam | 10 (1–10) | `khatamCrown` emas, jumlah mahkota = N | Selesai di PR #170 (menunggu merge) |
-| Special | 7 | `pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`, `ketupat`, `supporterRibbon`, `sovereign` | Selesai di Fase 2; seluruh 7 lencana punya siluet custom unik tanpa overlap keluarga lain |
+| Special | 7 | `pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`, `ketupat`, `supporterRibbon`, `sovereign` (lama) | Selesai di Fase 2 untuk 4 redesain + ketupat; Anggota Pro/`sovereign` dipertahankan sesuai keputusan CEO |
 
 ## Fase 0 — Fondasi & guardrail (1 PR kecil, sebelum redesign massal) — SELESAI
 
@@ -79,10 +79,7 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 - [x] **Pendukung Qurafy** (`supporter_qurafy`): bentuk custom
   `supporterRibbon` berupa medali roseta sampanye-emas berjuntai pita sutra
   apresiasi hangat dengan motif hati emas yang didekap dua lengkung tangan.
-- [x] **Anggota Pro** (`first_pro_member`): redesain `sovereign` menjadi
-  perisai heraldis bermahkota emas 24K dengan lugs samping khas jam mewah,
-  dial oniks 12 penanda emas, dan mahkota Pro berpermata zamrud — terpisah
-  tegas dari `khatamCrown` dan `juz`.
+- [x] **Anggota Pro** (`first_pro_member`): **tidak diubah** sesuai keputusan CEO — tetap memakai desain lama `sovereign` (koin emas ber-bezel fluted + laurel + mahkota tengah) dan `icon: LucideIcons.crown`; redesain sovereign dari draf awal Fase 2 di-revert, radiance legendary lama dipertahankan.
 - [x] **Khatam Ramadan** & **Ramadan** (`ketupatKhatam` / `ketupat`):
   dipertahankan utuh apa adanya.
 - [x] Radiance di `TrophyRevealDialog` / `TrophyRevealBadge` disesuaikan tier
