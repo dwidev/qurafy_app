@@ -95,7 +95,11 @@ class TrophyBadge extends StatelessWidget {
             TrophyTier.mythic => TrophyPalette.mythicEnd,
             TrophyTier.legendary => TrophyPalette.legendaryEnd,
           };
-    final rimTop = resolvedShape == TrophyShape.ketupat
+    final isKetupat =
+        resolvedShape == TrophyShape.ketupat ||
+        resolvedShape == TrophyShape.ketupatKhatam;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final rimTop = isKetupat
         ? TrophyPalette.legendaryRim
         : switch (tier) {
             TrophyTier.common => white.withValues(alpha: 0.75),
@@ -104,9 +108,6 @@ class TrophyBadge extends StatelessWidget {
             TrophyTier.mythic => TrophyPalette.mythicRim,
             TrophyTier.legendary => TrophyPalette.legendaryRim,
           };
-
-    /// Di atas emas, tinta gelap lebih terbaca daripada putih.
-    final goldInk = achieved && resolvedShape == TrophyShape.ketupat;
 
     return SizedBox(
       width: size,
@@ -120,6 +121,8 @@ class TrophyBadge extends StatelessWidget {
                 shape: resolvedShape,
                 tier: tier,
                 achieved: achieved,
+                isDark: isDark,
+                mutedColor: colors.muted,
                 base: _fill(baseTop, baseBottom),
                 rim: _fill(
                   achieved ? rimTop : colors.muted.withValues(alpha: 0.40),
@@ -130,11 +133,7 @@ class TrophyBadge extends StatelessWidget {
                 line: achieved ? white.withValues(alpha: 0.30) : colors.edge,
                 inset: Colors.black.withValues(alpha: achieved ? 0.22 : 0.04),
                 gloss: _fill(
-                  white.withValues(
-                    alpha: achieved
-                        ? (resolvedShape == TrophyShape.ketupat ? 0.10 : 0.20)
-                        : 0.30,
-                  ),
+                  white.withValues(alpha: achieved ? 0.20 : 0.30),
                   white.withValues(alpha: 0.0),
                 ),
                 shade: _fill(
@@ -147,7 +146,7 @@ class TrophyBadge extends StatelessWidget {
               ),
             ),
           ),
-          if (showLabel)
+          if (showLabel && !isKetupat)
             Transform.translate(
               offset: Offset(
                 0.0,
@@ -203,12 +202,8 @@ class TrophyBadge extends StatelessWidget {
                       ? Icon(
                           icon,
                           size: size * 0.34,
-                          color: goldInk
-                              ? const Color(0xFF4A2A05)
-                              : achieved
-                              ? white
-                              : colors.muted,
-                          shadows: achieved && !goldInk
+                          color: achieved ? white : colors.muted,
+                          shadows: achieved
                               ? [
                                   Shadow(
                                     color: Colors.black.withValues(alpha: 0.55),
@@ -228,12 +223,8 @@ class TrophyBadge extends StatelessWidget {
                             height: 1.0,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.6,
-                            color: goldInk
-                                ? const Color(0xFF4A2A05)
-                                : achieved
-                                ? white
-                                : colors.muted,
-                            shadows: achieved && !goldInk
+                            color: achieved ? white : colors.muted,
+                            shadows: achieved
                                 ? [
                                     Shadow(
                                       color: Colors.black.withValues(
@@ -374,6 +365,8 @@ class _TrophyBadgePainter extends CustomPainter {
   final TrophyShape shape;
   final TrophyTier tier;
   final bool achieved;
+  final bool isDark;
+  final Color mutedColor;
   final Gradient base;
   final Gradient rim;
   final Color line;
@@ -388,6 +381,8 @@ class _TrophyBadgePainter extends CustomPainter {
     required this.shape,
     required this.tier,
     required this.achieved,
+    required this.isDark,
+    required this.mutedColor,
     required this.base,
     required this.rim,
     required this.line,
@@ -431,6 +426,7 @@ class _TrophyBadgePainter extends CustomPainter {
     TrophyShape.gem => _gem,
     TrophyShape.celestial => _celestial,
     TrophyShape.ketupat => _ketupat,
+    TrophyShape.ketupatKhatam => _ketupat,
     TrophyShape.sovereign => _sovereign,
     TrophyShape.tripleCrown => _crown,
   };
@@ -625,32 +621,110 @@ class _TrophyBadgePainter extends CustomPainter {
       ..close();
   }
 
+  static final Path _ketupatBody = _buildKetupatBody();
+  static final Path _ketupatLeftLoop = _buildKetupatLeftLoop();
+  static final Path _ketupatRightLoop = _buildKetupatRightLoop();
+  static final Path _ketupatLeftTail = _buildKetupatLeftTail();
+  static final Path _ketupatRightTail = _buildKetupatRightTail();
+  static final Path _ketupatCrescent = _buildKetupatCrescent();
+  static final Path _ketupatStar = _buildKetupatStar(
+    const Offset(28.6, 28.0),
+    2.25,
+    0.82,
+  );
+  static final Path _ketupatTopFinial = _buildKetupatStar(
+    const Offset(26.0, 5.4),
+    2.55,
+    0.92,
+  );
+
+  /// Siluet gabungan ketupat chubby, pita daun atas, dan dua ekor pita bawah
+  /// untuk bayangan utuh dan outline bentuk.
   static Path _buildKetupat() {
     return Path()
-      ..moveTo(21.6, 11.6)
-      ..cubicTo(21.8, 7.0, 24.0, 3.2, 27.0, 0.8)
-      ..cubicTo(27.6, 3.8, 27.4, 8.0, 26.2, 11.6)
-      ..close()
-      ..moveTo(26.4, 11.6)
-      ..cubicTo(28.8, 8.0, 31.2, 5.2, 34.4, 3.4)
-      ..cubicTo(33.0, 6.8, 31.4, 9.8, 29.8, 12.8)
-      ..close()
-      ..addPath(_ketupatBody, Offset.zero)
-      ..moveTo(23.4, 45.0)
-      ..cubicTo(26.0, 49.0, 28.4, 53.0, 30.2, 56.8)
-      ..cubicTo(30.8, 58.0, 31.4, 59.0, 32.3, 59.6)
-      ..cubicTo(31.3, 59.7, 30.6, 59.3, 30.0, 58.7)
-      ..cubicTo(27.6, 54.8, 24.8, 49.8, 22.2, 45.6)
+      ..addPath(_ketupatLeftLoop, Offset.zero)
+      ..addPath(_ketupatRightLoop, Offset.zero)
+      ..addPath(_ketupatLeftTail, Offset.zero)
+      ..addPath(_ketupatRightTail, Offset.zero)
+      ..addPath(_ketupatBody, Offset.zero);
+  }
+
+  /// Badan ketupat membulat dan sedikit chubby berpusat di `(26, 30)` agar
+  /// ramah, proporsional, dan tetap terbaca jelas di ukuran 48-64 px.
+  static Path _buildKetupatBody() {
+    return Path()
+      ..moveTo(26.0, 13.2)
+      ..cubicTo(30.4, 13.2, 44.6, 25.8, 44.6, 30.0)
+      ..cubicTo(44.6, 34.2, 30.4, 46.8, 26.0, 46.8)
+      ..cubicTo(21.6, 46.8, 7.4, 34.2, 7.4, 30.0)
+      ..cubicTo(7.4, 25.8, 21.6, 13.2, 26.0, 13.2)
       ..close();
   }
 
-  static final Path _ketupatBody = Path()
-    ..moveTo(26.0, 10.6)
-    ..cubicTo(33.6, 14.6, 41.0, 20.0, 44.6, 27.6)
-    ..cubicTo(41.4, 35.4, 34.2, 41.6, 27.4, 46.4)
-    ..cubicTo(20.4, 41.8, 12.6, 35.4, 7.4, 28.2)
-    ..cubicTo(10.4, 20.4, 18.4, 14.6, 26.0, 10.6)
-    ..close();
+  /// Pita daun janur kiri di puncak ketupat yang melengkung manis seperti
+  /// simpul pita perayaan.
+  static Path _buildKetupatLeftLoop() {
+    return Path()
+      ..moveTo(25.0, 14.6)
+      ..cubicTo(19.8, 13.8, 15.6, 9.5, 17.0, 5.4)
+      ..cubicTo(18.3, 2.4, 23.0, 5.0, 25.3, 12.6)
+      ..close();
+  }
+
+  /// Pita daun janur kanan di puncak ketupat, simetris dengan sisi kiri.
+  static Path _buildKetupatRightLoop() {
+    return Path()
+      ..moveTo(27.0, 14.6)
+      ..cubicTo(32.2, 13.8, 36.4, 9.5, 35.0, 5.4)
+      ..cubicTo(33.7, 2.4, 29.0, 5.0, 26.7, 12.6)
+      ..close();
+  }
+
+  /// Ekor pita janur kiri di bawah ketupat dengan potongan ujung diagonal rapi.
+  static Path _buildKetupatLeftTail() {
+    return Path()
+      ..moveTo(24.6, 45.2)
+      ..cubicTo(22.6, 49.4, 20.6, 52.8, 18.8, 55.6)
+      ..lineTo(22.0, 56.4)
+      ..cubicTo(23.8, 53.0, 25.4, 49.6, 26.4, 45.6)
+      ..close();
+  }
+
+  /// Ekor pita janur kanan di bawah ketupat, simetris dengan sisi kiri.
+  static Path _buildKetupatRightTail() {
+    return Path()
+      ..moveTo(27.4, 45.2)
+      ..cubicTo(29.4, 49.4, 31.4, 52.8, 33.2, 55.6)
+      ..lineTo(30.0, 56.4)
+      ..cubicTo(28.2, 53.0, 26.6, 49.6, 25.6, 45.6)
+      ..close();
+  }
+
+  /// Bulan sabit (hilal) miring halus untuk ornamen pusat lencana Khatam Ramadan.
+  static Path _buildKetupatCrescent() {
+    final outer = Path()
+      ..addOval(Rect.fromCircle(center: const Offset(25.2, 30.2), radius: 4.5));
+    final inner = Path()
+      ..addOval(Rect.fromCircle(center: const Offset(27.2, 29.0), radius: 3.7));
+    return Path.combine(PathOperation.difference, outer, inner);
+  }
+
+  /// Bintang empat sudut ramping untuk pasangan bulan sabit dan mahkota puncak.
+  static Path _buildKetupatStar(Offset center, double outerR, double innerR) {
+    final path = Path();
+    for (var i = 0; i < 8; i++) {
+      final angle = -math.pi / 2 + i * math.pi / 4;
+      final r = i.isEven ? outerR : innerR;
+      final x = center.dx + r * math.cos(angle);
+      final y = center.dy + r * math.sin(angle);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    return path..close();
+  }
 
   static Path _buildCelestial() {
     final path = Path();
@@ -753,12 +827,17 @@ class _TrophyBadgePainter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width / 52.0);
 
+    if (shape == TrophyShape.ketupat || shape == TrophyShape.ketupatKhatam) {
+      _paintKetupatBadge(canvas);
+      canvas.restore();
+      return;
+    }
+
     final outline = _outline;
     final isGoldActive =
         achieved &&
         (tier == TrophyTier.legendary ||
             shape == TrophyShape.crown ||
-            shape == TrophyShape.ketupat ||
             shape == TrophyShape.tripleCrown);
 
     if (isGoldActive) {
@@ -928,10 +1007,6 @@ class _TrophyBadgePainter extends CustomPainter {
       if (achieved) {
         _drawSparkle(canvas, const Offset(40.0, 16.0), 2.5);
       }
-    }
-
-    if (shape == TrophyShape.ketupat) {
-      _paintKetupat(canvas, outline);
     }
 
     if (shape == TrophyShape.sovereign) {
@@ -1198,70 +1273,742 @@ class _TrophyBadgePainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// Bayangan sisi dan anyaman ketupat: facet dari tengah badan ke tiap sudut
-  /// plus pita diagonal sebagai celah anyaman.
-  void _paintKetupat(Canvas canvas, Path outline) {
-    const center = Offset(26.0, 28.5);
-    const top = Offset(26.0, 10.6);
-    const right = Offset(44.6, 27.6);
-    const bottom = Offset(27.4, 46.4);
-    const left = Offset(7.4, 28.2);
+  /// Melukis kedua lencana ketupat Ramadan: bentuk chubby yang elegan dengan
+  /// anyaman 3x3 tegas, pita daun atas-bawah, serta aksen khusus per varian
+  /// (wajah ceria untuk Ramadan, bulan-bintang emas untuk Khatam Ramadan).
+  void _paintKetupatBadge(Canvas canvas) {
+    final isKhatam = shape == TrophyShape.ketupatKhatam;
 
-    void facet(Offset a, Offset b, Color color) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(a.dx, a.dy)
-          ..lineTo(b.dx, b.dy)
-          ..lineTo(center.dx, center.dy)
-          ..close(),
-        Paint()..color = color,
+    if (achieved) {
+      final auraCenter = const Offset(26.0, 30.5);
+      final auraRadius = isKhatam ? 27.0 : 25.5;
+      canvas.drawCircle(
+        auraCenter,
+        auraRadius,
+        Paint()
+          ..shader =
+              RadialGradient(
+                colors: isKhatam
+                    ? [
+                        const Color(0xFFFDE68A).withValues(alpha: 0.56),
+                        const Color(0xFFF59E0B).withValues(alpha: 0.22),
+                        Colors.transparent,
+                      ]
+                    : [
+                        const Color(0xFF6EE7B7).withValues(alpha: 0.36),
+                        const Color(0xFF10B981).withValues(alpha: 0.12),
+                        Colors.transparent,
+                      ],
+                stops: const [0.0, 0.55, 1.0],
+              ).createShader(
+                Rect.fromCircle(center: auraCenter, radius: auraRadius),
+              ),
       );
     }
+
+    canvas.drawShadow(_ketupat, shadow, 2.8, true);
+
+    _paintKetupatRibbons(canvas, isKhatam: isKhatam);
+    _paintKetupatWeave(canvas, isKhatam: isKhatam);
+    _paintKetupatRim(canvas, isKhatam: isKhatam);
+    _paintKetupatKnot(canvas, isKhatam: isKhatam);
+
+    if (isKhatam) {
+      _paintKetupatKhatamEmblem(canvas);
+    } else {
+      _paintKetupatFace(canvas);
+    }
+  }
+
+  /// Melukis pita daun janur atas dan dua ekor pita bawah di belakang badan
+  /// ketupat agar terselip rapi pada puncak dan alas anyaman.
+  void _paintKetupatRibbons(Canvas canvas, {required bool isKhatam}) {
+    final frontRibbonGradient = !achieved
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF2B2B2B), Color(0xFF1A1A1A)]
+                : const [Color(0xFFF4F4F4), Color(0xFFDFDFDF)],
+          )
+        : isKhatam
+        ? const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFF6D8), Color(0xFFF5C445), Color(0xFFB45309)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF86EFAC), Color(0xFF22C55E), Color(0xFF15803D)],
+          );
+
+    final backRibbonGradient = !achieved
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF232323), Color(0xFF151515)]
+                : const [Color(0xFFEBEBEB), Color(0xFFD4D4D4)],
+          )
+        : isKhatam
+        ? const LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFFFDE68A), Color(0xFFD97706), Color(0xFF92400E)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF4ADE80), Color(0xFF16A34A), Color(0xFF065F46)],
+          );
+
+    final ribbonStroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.05
+      ..strokeJoin = StrokeJoin.round
+      ..color = !achieved
+          ? mutedColor.withValues(alpha: 0.42)
+          : isKhatam
+          ? const Color(0xFF78350F).withValues(alpha: 0.48)
+          : const Color(0xFF064E3B).withValues(alpha: 0.44);
+
+    final veinPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.7
+      ..strokeCap = StrokeCap.round
+      ..color = !achieved
+          ? (isDark
+                ? Colors.white.withValues(alpha: 0.12)
+                : Colors.white.withValues(alpha: 0.55))
+          : Colors.white.withValues(alpha: 0.48);
+
+    void drawPart(Path path, LinearGradient gradient) {
+      canvas.drawPath(path, Paint()..shader = gradient.createShader(_bounds));
+      canvas.drawPath(path, ribbonStroke);
+    }
+
+    drawPart(_ketupatRightTail, backRibbonGradient);
+    drawPart(_ketupatLeftTail, frontRibbonGradient);
+    drawPart(_ketupatRightLoop, backRibbonGradient);
+    drawPart(_ketupatLeftLoop, frontRibbonGradient);
+
+    canvas.drawPath(
+      Path()
+        ..moveTo(23.8, 12.2)
+        ..quadraticBezierTo(20.6, 8.8, 19.4, 6.2),
+      veinPaint,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(28.2, 12.2)
+        ..quadraticBezierTo(31.4, 8.8, 32.6, 6.2),
+      veinPaint,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(24.2, 47.2)
+        ..quadraticBezierTo(22.4, 51.0, 20.8, 54.4),
+      veinPaint,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(27.8, 47.2)
+        ..quadraticBezierTo(29.6, 51.0, 31.2, 54.4),
+      veinPaint,
+    );
+  }
+
+  /// Melukis anyaman 3x3 diagonal di dalam badan ketupat chubby dengan efek
+  /// selang-seling tumpang-tindih (over/under), garis celah, dan shading 3D.
+  void _paintKetupatWeave(Canvas canvas, {required bool isKhatam}) {
+    const cx = 26.0;
+    const cy = 30.0;
+    const dx = 6.3;
+    const dy = 5.7;
+
+    final baseFill = !achieved
+        ? (isDark ? const Color(0xFF1E1E1E) : const Color(0xFFEAEAEA))
+        : isKhatam
+        ? const Color(0xFFD97706)
+        : const Color(0xFF16A34A);
+
+    final lightStripColors = !achieved
+        ? (isDark
+              ? const [
+                  Color(0xFF242424),
+                  Color(0xFF313131),
+                  Color(0xFF2B2B2B),
+                  Color(0xFF202020),
+                ]
+              : const [
+                  Color(0xFFEBEBEB),
+                  Color(0xFFFAFAFA),
+                  Color(0xFFF3F3F3),
+                  Color(0xFFE3E3E3),
+                ])
+        : isKhatam
+        ? const [
+            Color(0xFFE09F24),
+            Color(0xFFFFF5CC),
+            Color(0xFFF7C948),
+            Color(0xFFC9780C),
+          ]
+        : const [
+            Color(0xFF34C768),
+            Color(0xFFBBF7D0),
+            Color(0xFF4ADE80),
+            Color(0xFF1E9E4E),
+          ];
+
+    final darkStripColors = !achieved
+        ? (isDark
+              ? const [
+                  Color(0xFF161616),
+                  Color(0xFF212121),
+                  Color(0xFF1D1D1D),
+                  Color(0xFF141414),
+                ]
+              : const [
+                  Color(0xFFD8D8D8),
+                  Color(0xFFE6E6E6),
+                  Color(0xFFDFDFDF),
+                  Color(0xFFCECECE),
+                ])
+        : isKhatam
+        ? const [
+            Color(0xFF9A4D06),
+            Color(0xFFE8A425),
+            Color(0xFFD07A0A),
+            Color(0xFF7D3B03),
+          ]
+        : const [
+            Color(0xFF0E6B38),
+            Color(0xFF22A957),
+            Color(0xFF15803D),
+            Color(0xFF0A542C),
+          ];
 
     canvas.save();
     canvas.clipPath(_ketupatBody);
-    facet(top, right, Colors.white.withValues(alpha: 0.12));
-    facet(right, bottom, Colors.black.withValues(alpha: 0.10));
-    facet(bottom, left, Colors.black.withValues(alpha: 0.18));
-    facet(left, top, Colors.white.withValues(alpha: 0.04));
+    canvas.drawPath(_ketupatBody, Paint()..color = baseFill);
 
-    final gapPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.8
-      ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFFFFF4D6).withValues(alpha: 0.92);
+    for (var u = -2; u <= 2; u++) {
+      for (var v = -2; v <= 2; v++) {
+        final tx = cx + (u - v) * dx;
+        final ty = cy + (u + v) * dy;
+        final isLightStrip = (u + v).isEven;
+
+        final tile = Path()
+          ..moveTo(tx, ty - dy)
+          ..lineTo(tx + dx, ty)
+          ..lineTo(tx, ty + dy)
+          ..lineTo(tx - dx, ty)
+          ..close();
+
+        final tileRect = Rect.fromCenter(
+          center: Offset(tx, ty),
+          width: dx * 2.0,
+          height: dy * 2.0,
+        );
+
+        final stripGradient = LinearGradient(
+          begin: isLightStrip ? Alignment.topLeft : Alignment.topRight,
+          end: isLightStrip ? Alignment.bottomRight : Alignment.bottomLeft,
+          colors: isLightStrip ? lightStripColors : darkStripColors,
+          stops: const [0.0, 0.24, 0.76, 1.0],
+        );
+
+        canvas.drawPath(
+          tile,
+          Paint()..shader = stripGradient.createShader(tileRect),
+        );
+      }
+    }
+
     final seamPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8
-      ..color = const Color(0xFF5C3604).withValues(alpha: 0.40);
+      ..strokeWidth = 1.05
+      ..color = !achieved
+          ? (isDark
+                ? Colors.black.withValues(alpha: 0.45)
+                : mutedColor.withValues(alpha: 0.28))
+          : isKhatam
+          ? const Color(0xFF5C2D05).withValues(alpha: 0.44)
+          : const Color(0xFF052E16).withValues(alpha: 0.36);
+
+    final bevelHighlightPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.55
+      ..color = !achieved
+          ? (isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.white.withValues(alpha: 0.60))
+          : isKhatam
+          ? const Color(0xFFFFFBEB).withValues(alpha: 0.44)
+          : const Color(0xFFECFDF5).withValues(alpha: 0.38);
+
     for (var i = -2; i <= 2; i++) {
-      final offset = i * 11.0;
+      final s = i + 0.5;
+      final aStart = Offset(cx + (s - 3.5) * dx, cy + (s + 3.5) * dy);
+      final aEnd = Offset(cx + (s + 3.5) * dx, cy + (s - 3.5) * dy);
+      canvas.drawLine(aStart, aEnd, seamPaint);
       canvas.drawLine(
-        Offset(6.0 + offset, 8.0),
-        Offset(46.0 + offset, 48.0),
-        gapPaint,
+        aStart + const Offset(0.55, 0.55),
+        aEnd + const Offset(0.55, 0.55),
+        bevelHighlightPaint,
       );
+
+      final bStart = Offset(cx + (-3.5 - s) * dx, cy + (-3.5 + s) * dy);
+      final bEnd = Offset(cx + (3.5 - s) * dx, cy + (3.5 + s) * dy);
+      canvas.drawLine(bStart, bEnd, seamPaint);
       canvas.drawLine(
-        Offset(46.0 + offset, 8.0),
-        Offset(6.0 + offset, 48.0),
-        gapPaint,
-      );
-      canvas.drawLine(
-        Offset(7.6 + offset, 8.0),
-        Offset(47.6 + offset, 48.0),
-        seamPaint,
-      );
-      canvas.drawLine(
-        Offset(44.4 + offset, 8.0),
-        Offset(4.4 + offset, 48.0),
-        seamPaint,
+        bStart + const Offset(-0.55, 0.55),
+        bEnd + const Offset(-0.55, 0.55),
+        bevelHighlightPaint,
       );
     }
+
+    canvas.drawCircle(
+      const Offset(19.5, 22.0),
+      18.0,
+      Paint()
+        ..shader =
+            RadialGradient(
+              colors: [
+                Colors.white.withValues(
+                  alpha: achieved ? 0.24 : (isDark ? 0.07 : 0.32),
+                ),
+                Colors.transparent,
+              ],
+            ).createShader(
+              Rect.fromCircle(center: const Offset(19.5, 22.0), radius: 18.0),
+            ),
+    );
+
+    canvas.drawRect(
+      _bounds,
+      Paint()
+        ..shader = LinearGradient(
+          begin: const Alignment(-0.3, -0.3),
+          end: const Alignment(0.9, 1.0),
+          colors: [
+            Colors.transparent,
+            Colors.black.withValues(
+              alpha: achieved ? 0.18 : (isDark ? 0.24 : 0.08),
+            ),
+          ],
+          stops: const [0.45, 1.0],
+        ).createShader(_bounds),
+    );
+
+    if (achieved && isKhatam) {
+      canvas.drawRect(
+        _bounds,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment(-1.4, -1.4),
+            end: Alignment(1.4, 1.4),
+            colors: [
+              Colors.transparent,
+              Color(0x66FFFFFF),
+              Color(0x16FFFFFF),
+              Colors.transparent,
+            ],
+            stops: [0.18, 0.40, 0.52, 0.72],
+          ).createShader(_bounds),
+      );
+    }
+
     canvas.restore();
+  }
+
+  /// Melukis bingkai tepi halus di sekeliling badan ketupat supaya kontras
+  /// tetap tegas di tema terang maupun gelap.
+  void _paintKetupatRim(Canvas canvas, {required bool isKhatam}) {
+    final rimGradient = !achieved
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              mutedColor.withValues(alpha: 0.48),
+              mutedColor.withValues(alpha: 0.28),
+            ],
+          )
+        : isKhatam
+        ? const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFFBEB), Color(0xFFF7C852), Color(0xFF8C4702)],
+            stops: [0.0, 0.45, 1.0],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFECFDF5), Color(0xFF86EFAC), Color(0xFF065F46)],
+            stops: [0.0, 0.45, 1.0],
+          );
+
+    canvas.drawPath(
+      _ketupatBody,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.45
+        ..strokeJoin = StrokeJoin.round
+        ..shader = rimGradient.createShader(_bounds),
+    );
+  }
+
+  /// Melukis simpul pengikat mungil di puncak badan ketupat (emas hangat untuk
+  /// Ramadan, zamrud-emas untuk Khatam Ramadan).
+  void _paintKetupatKnot(Canvas canvas, {required bool isKhatam}) {
+    final knotRect = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: const Offset(26.0, 13.6),
+        width: 6.4,
+        height: 3.4,
+      ),
+      const Radius.circular(1.7),
+    );
+
+    final knotGradient = !achieved
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF333333), Color(0xFF1F1F1F)]
+                : const [Color(0xFFF6F6F6), Color(0xFFDADADA)],
+          )
+        : isKhatam
+        ? const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF10B981), Color(0xFF064E3B)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFEF08A), Color(0xFFD97706)],
+          );
+
+    canvas.drawRRect(
+      knotRect,
+      Paint()..shader = knotGradient.createShader(knotRect.outerRect),
+    );
+    canvas.drawRRect(
+      knotRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.85
+        ..color = !achieved
+            ? mutedColor.withValues(alpha: 0.48)
+            : isKhatam
+            ? const Color(0xFFFDE68A)
+            : const Color(0xFF78350F).withValues(alpha: 0.55),
+    );
+  }
+
+  /// Melukis ekspresi wajah ramah yang rapi dan kilau perayaan pada ketupat
+  /// Ramadan (`TrophyShape.ketupat`).
+  void _paintKetupatFace(Canvas canvas) {
+    final inkColor = achieved
+        ? const Color(0xFF052E16)
+        : mutedColor.withValues(alpha: isDark ? 0.72 : 0.68);
 
     if (achieved) {
-      _drawSparkle(canvas, const Offset(22.0, 19.0), 1.8);
+      final blushPaint = Paint()
+        ..color = const Color(0xFFFDA4AF).withValues(alpha: 0.72);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: const Offset(19.6, 31.6),
+          width: 3.6,
+          height: 2.1,
+        ),
+        blushPaint,
+      );
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: const Offset(32.4, 31.6),
+          width: 3.6,
+          height: 2.1,
+        ),
+        blushPaint,
+      );
     }
+
+    final leftEye = Path()
+      ..moveTo(20.4, 29.4)
+      ..quadraticBezierTo(22.1, 27.1, 23.8, 29.4);
+    final rightEye = Path()
+      ..moveTo(28.2, 29.4)
+      ..quadraticBezierTo(29.9, 27.1, 31.6, 29.4);
+    final smile = Path()
+      ..moveTo(24.2, 31.5)
+      ..quadraticBezierTo(26.0, 33.4, 27.8, 31.5);
+
+    if (achieved) {
+      final softGlow = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFFECFDF5).withValues(alpha: 0.45);
+      canvas.drawPath(leftEye.shift(const Offset(0.0, 0.5)), softGlow);
+      canvas.drawPath(rightEye.shift(const Offset(0.0, 0.5)), softGlow);
+      canvas.drawPath(smile.shift(const Offset(0.0, 0.5)), softGlow);
+    }
+
+    final eyePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.65
+      ..strokeCap = StrokeCap.round
+      ..color = inkColor;
+    final smilePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round
+      ..color = inkColor;
+
+    canvas.drawPath(leftEye, eyePaint);
+    canvas.drawPath(rightEye, eyePaint);
+    canvas.drawPath(smile, smilePaint);
+
+    if (achieved) {
+      _drawKetupatSparkle(
+        canvas,
+        const Offset(39.4, 15.0),
+        2.15,
+        isKhatam: false,
+      );
+      _drawKetupatSparkle(
+        canvas,
+        const Offset(12.8, 16.2),
+        1.5,
+        isKhatam: false,
+      );
+    }
+  }
+
+  /// Melukis medali zamrud berbingkai emas berisi bulan sabit dan bintang kecil,
+  /// bintang puncak, serta kilau mewah untuk ketupat Khatam Ramadan.
+  void _paintKetupatKhatamEmblem(Canvas canvas) {
+    const center = Offset(26.0, 30.0);
+    const outerR = 7.7;
+    const innerR = 6.6;
+    final discRect = Rect.fromCircle(center: center, radius: innerR);
+
+    canvas.drawPath(
+      _ketupatTopFinial,
+      Paint()
+        ..color = achieved
+            ? (isDark ? const Color(0xFFFFFBEB) : const Color(0xFFF59E0B))
+            : mutedColor.withValues(alpha: 0.50),
+    );
+    if (achieved) {
+      canvas.drawPath(
+        _ketupatTopFinial,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.55
+          ..color = isDark
+              ? const Color(0xFFD97706).withValues(alpha: 0.70)
+              : const Color(0xFFB45309).withValues(alpha: 0.55),
+      );
+      canvas.drawCircle(
+        const Offset(26.0, 5.4),
+        0.75,
+        Paint()..color = const Color(0xFFFFFDF5),
+      );
+    }
+
+    canvas.drawCircle(
+      center + const Offset(0.0, 0.7),
+      outerR + 1.2,
+      Paint()
+        ..shader =
+            RadialGradient(
+              colors: [
+                Colors.black.withValues(alpha: achieved ? 0.36 : 0.14),
+                Colors.transparent,
+              ],
+              stops: const [0.65, 1.0],
+            ).createShader(
+              Rect.fromCircle(
+                center: center + const Offset(0.0, 0.7),
+                radius: outerR + 1.2,
+              ),
+            ),
+    );
+
+    canvas.drawCircle(
+      center,
+      outerR,
+      Paint()
+        ..shader =
+            (achieved
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFFFFFBEB),
+                          Color(0xFFF7C852),
+                          Color(0xFF92400E),
+                        ],
+                      )
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          mutedColor.withValues(alpha: 0.55),
+                          mutedColor.withValues(alpha: 0.30),
+                        ],
+                      ))
+                .createShader(Rect.fromCircle(center: center, radius: outerR)),
+    );
+
+    canvas.drawCircle(
+      center,
+      innerR,
+      Paint()
+        ..shader =
+            (achieved
+                    ? const RadialGradient(
+                        center: Alignment(-0.3, -0.35),
+                        radius: 1.1,
+                        colors: [
+                          Color(0xFF0E8A62),
+                          Color(0xFF064E3B),
+                          Color(0xFF022C22),
+                        ],
+                        stops: [0.0, 0.60, 1.0],
+                      )
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: isDark
+                            ? const [Color(0xFF1F1F1F), Color(0xFF121212)]
+                            : const [Color(0xFFE7E7E7), Color(0xFFD5D5D5)],
+                      ))
+                .createShader(discRect),
+    );
+
+    if (achieved) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: innerR - 0.8),
+        -math.pi * 0.88,
+        math.pi * 0.45,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.7
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFF6EE7B7).withValues(alpha: 0.38),
+      );
+      canvas.drawPath(
+        _ketupatCrescent.shift(const Offset(0.0, 0.45)),
+        Paint()..color = Colors.black.withValues(alpha: 0.35),
+      );
+      canvas.drawPath(
+        _ketupatStar.shift(const Offset(0.0, 0.45)),
+        Paint()..color = Colors.black.withValues(alpha: 0.35),
+      );
+    }
+
+    final crescentPaint = Paint()
+      ..shader =
+          (achieved
+                  ? const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color(0xFFFFFDF5),
+                        Color(0xFFFDE68A),
+                        Color(0xFFF59E0B),
+                      ],
+                    )
+                  : LinearGradient(
+                      colors: [
+                        mutedColor.withValues(alpha: 0.72),
+                        mutedColor.withValues(alpha: 0.55),
+                      ],
+                    ))
+              .createShader(discRect);
+
+    canvas.drawPath(_ketupatCrescent, crescentPaint);
+    canvas.drawPath(
+      _ketupatStar,
+      Paint()
+        ..color = achieved
+            ? const Color(0xFFFFFDF5)
+            : mutedColor.withValues(alpha: 0.72),
+    );
+
+    if (achieved) {
+      _drawKetupatSparkle(
+        canvas,
+        const Offset(39.8, 13.8),
+        2.45,
+        isKhatam: true,
+      );
+      _drawKetupatSparkle(
+        canvas,
+        const Offset(12.4, 15.6),
+        1.8,
+        isKhatam: true,
+      );
+      _drawKetupatSparkle(
+        canvas,
+        const Offset(38.8, 42.4),
+        1.65,
+        isKhatam: true,
+      );
+    }
+  }
+
+  /// Melukis kilau bintang empat sudut yang tetap terbaca di tema terang
+  /// maupun gelap lewat warna halo hangat dan inti bercahaya.
+  void _drawKetupatSparkle(
+    Canvas canvas,
+    Offset center,
+    double r, {
+    required bool isKhatam,
+  }) {
+    final haloColor = isKhatam
+        ? const Color(0xFFF59E0B)
+        : const Color(0xFF10B981);
+    final rayColor = isDark
+        ? Colors.white.withValues(alpha: 0.95)
+        : (isKhatam ? const Color(0xFFD97706) : const Color(0xFF16A34A));
+
+    canvas.drawCircle(
+      center,
+      r * 1.15,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            haloColor.withValues(alpha: isDark ? 0.50 : 0.34),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromCircle(center: center, radius: r * 1.15)),
+    );
+
+    final rayPath = Path()
+      ..moveTo(center.dx, center.dy - r * 1.55)
+      ..lineTo(center.dx + r * 0.28, center.dy)
+      ..lineTo(center.dx, center.dy + r * 1.55)
+      ..lineTo(center.dx - r * 0.28, center.dy)
+      ..close()
+      ..moveTo(center.dx - r * 1.55, center.dy)
+      ..lineTo(center.dx, center.dy + r * 0.28)
+      ..lineTo(center.dx + r * 1.55, center.dy)
+      ..lineTo(center.dx, center.dy - r * 0.28)
+      ..close();
+
+    canvas.drawPath(rayPath, Paint()..color = rayColor);
+    canvas.drawCircle(
+      center,
+      r * 0.34,
+      Paint()..color = const Color(0xFFFFFDF5),
+    );
   }
 
   /// Koin emas murni ber-bezel bergelombang halus (fluted bezel) dengan cincin
@@ -1419,7 +2166,10 @@ class _TrophyBadgePainter extends CustomPainter {
   @override
   bool shouldRepaint(_TrophyBadgePainter oldDelegate) =>
       oldDelegate.shape != shape ||
+      oldDelegate.tier != tier ||
       oldDelegate.achieved != achieved ||
+      oldDelegate.isDark != isDark ||
+      oldDelegate.mutedColor != mutedColor ||
       oldDelegate.ornamented != ornamented ||
       oldDelegate.showLabel != showLabel ||
       oldDelegate.base != base ||

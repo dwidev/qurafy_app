@@ -21,6 +21,9 @@ enum TrophyShape {
   /// Anyaman ketupat: lencana koleksi Ramadan.
   ketupat,
 
+  /// Anyaman ketupat emas berornamen bulan-bintang: lencana Khatam Ramadan.
+  ketupatKhatam,
+
   /// Lambang perisai bermahkota emas 24K dengan dial oniks dalam khusus Anggota Pro.
   sovereign,
 }
@@ -463,10 +466,10 @@ const List<MilestoneTrophy> kSpecialTrophies = [
   MilestoneTrophy(
     target: 2027,
     tier: TrophyTier.legendary,
-    shape: TrophyShape.dome,
+    shape: TrophyShape.ketupatKhatam,
     icon: LucideIcons.moonStar,
     label: '1448 H',
-    title: 'Khatam Ramadan 2027',
+    title: 'Khatam Ramadan 1448 H',
     code: 'ramadan_khatam_2027',
     description: 'Menuntaskan seluruh 30 juz Al-Qur\'an selama bulan suci Ramadan 1448 H.',
     isSpecial: true,
@@ -498,9 +501,9 @@ const List<MilestoneTrophy> kSpecialTrophies = [
     tier: TrophyTier.rare,
     shape: TrophyShape.ketupat,
     label: '1448 H',
-    title: 'Ramadan 2027',
+    title: 'Ramadan 1448 H',
     code: 'ramadan_presence_2027',
-    description: 'Koleksi langka: hadir dan beraktivitas di Qurafy selama Ramadan 1448 H / 2027.',
+    description: 'Koleksi langka: hadir dan beraktivitas di Qurafy selama Ramadan 1448 H.',
     isSpecial: true,
   ),
   MilestoneTrophy(
