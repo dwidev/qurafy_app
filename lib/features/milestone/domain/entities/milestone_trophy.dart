@@ -26,6 +26,9 @@ enum TrophyShape {
 
   /// Lambang perisai bermahkota emas 24K dengan dial oniks dalam khusus Anggota Pro.
   sovereign,
+
+  /// Medali emas bermahkota khusus tangga Khatam ke-1 hingga ke-10.
+  khatamCrown,
 }
 
 /// Tingkat kelangkaan trofi.
@@ -84,6 +87,9 @@ class MilestoneTrophy {
   /// dirilis.
   final String? code;
 
+  /// Jumlah mahkota atau tingkat ornamen emas untuk lencana tangga Khatam (1–10).
+  final int? crownCount;
+
   const MilestoneTrophy({
     required this.target,
     required this.tier,
@@ -96,6 +102,7 @@ class MilestoneTrophy {
     this.isSpecial = false,
     this.description,
     this.code,
+    this.crownCount,
   });
 }
 
@@ -339,40 +346,68 @@ const List<MilestoneTrophy> kActivityTrophies = [
   ),
 ];
 
-/// Tangga khatam 30 juz berulang.
+/// Tangga khatam 30 juz berulang (ke-1 sampai ke-10), seluruhnya bernuansa emas
+/// bermahkota sesuai hitungan khatam.
 const List<MilestoneTrophy> kKhatamTrophies = [
   MilestoneTrophy(
     target: 1,
-    tier: TrophyTier.common,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.khatamCrown,
+    crownCount: 1,
     label: 'Ke-1',
     title: 'Khatam ke-1',
     code: 'khatam_1',
   ),
   MilestoneTrophy(
     target: 2,
-    tier: TrophyTier.rare,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.khatamCrown,
+    crownCount: 2,
     label: 'Ke-2',
     title: 'Khatam ke-2',
     code: 'khatam_2',
   ),
   MilestoneTrophy(
     target: 3,
-    tier: TrophyTier.rare,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.khatamCrown,
+    crownCount: 3,
     label: 'Ke-3',
     title: 'Khatam ke-3',
     code: 'khatam_3',
   ),
   MilestoneTrophy(
+    target: 4,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.khatamCrown,
+    crownCount: 4,
+    label: 'Ke-4',
+    title: 'Khatam ke-4',
+    code: 'khatam_4',
+  ),
+  MilestoneTrophy(
     target: 5,
-    tier: TrophyTier.epic,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.khatamCrown,
+    crownCount: 5,
     label: 'Ke-5',
     title: 'Khatam ke-5',
     code: 'khatam_5',
   ),
   MilestoneTrophy(
+    target: 6,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.khatamCrown,
+    crownCount: 6,
+    label: 'Ke-6',
+    title: 'Khatam ke-6',
+    code: 'khatam_6',
+  ),
+  MilestoneTrophy(
     target: 7,
-    tier: TrophyTier.mythic,
-    shape: TrophyShape.star,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.khatamCrown,
+    crownCount: 7,
     label: 'Ke-7',
     title: 'Khatam ke-7',
     code: 'khatam_7',
@@ -380,15 +415,26 @@ const List<MilestoneTrophy> kKhatamTrophies = [
   MilestoneTrophy(
     target: 8,
     tier: TrophyTier.legendary,
-    shape: TrophyShape.crown,
+    shape: TrophyShape.khatamCrown,
+    crownCount: 8,
     label: 'Ke-8',
     title: 'Khatam ke-8',
     code: 'khatam_8',
   ),
   MilestoneTrophy(
+    target: 9,
+    tier: TrophyTier.legendary,
+    shape: TrophyShape.khatamCrown,
+    crownCount: 9,
+    label: 'Ke-9',
+    title: 'Khatam ke-9',
+    code: 'khatam_9',
+  ),
+  MilestoneTrophy(
     target: 10,
     tier: TrophyTier.legendary,
-    shape: TrophyShape.tripleCrown,
+    shape: TrophyShape.khatamCrown,
+    crownCount: 10,
     label: 'Ke-10',
     title: 'Khatam ke-10',
     code: 'khatam_10',
@@ -530,7 +576,7 @@ const List<MilestoneTrophy> kSpecialTrophies = [
   ),
 ];
 
-/// Seluruh 45 lencana, urut keluarga seperti di layar Pencapaian.
+/// Seluruh 48 lencana, urut keluarga seperti di layar Pencapaian.
 const List<MilestoneTrophy> kAllTrophies = [
   ...kJuzTrophies,
   ...kActivityTrophies,

@@ -38,6 +38,9 @@ class TrophyBadge extends StatelessWidget {
   /// Path berkas gambar/logo opsional (misal logo Qurafy untuk perintis).
   final String? imageAsset;
 
+  /// Jumlah mahkota atau tingkat ornamen emas untuk lencana tangga Khatam (1–10).
+  final int? crownCount;
+
   const TrophyBadge({
     super.key,
     required this.target,
@@ -50,6 +53,7 @@ class TrophyBadge extends StatelessWidget {
     this.icon,
     this.customLabel,
     this.imageAsset,
+    this.crownCount,
   });
 
   @override
@@ -98,8 +102,12 @@ class TrophyBadge extends StatelessWidget {
     final isKetupat =
         resolvedShape == TrophyShape.ketupat ||
         resolvedShape == TrophyShape.ketupatKhatam;
+    final isKhatamCrown = resolvedShape == TrophyShape.khatamCrown;
+    final resolvedCrownCount = isKhatamCrown
+        ? (crownCount ?? target).clamp(1, 10)
+        : crownCount;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final rimTop = isKetupat
+    final rimTop = isKetupat || isKhatamCrown
         ? TrophyPalette.legendaryRim
         : switch (tier) {
             TrophyTier.common => white.withValues(alpha: 0.75),
@@ -143,10 +151,43 @@ class TrophyBadge extends StatelessWidget {
                 shadow: Colors.black.withValues(alpha: achieved ? 0.30 : 0.10),
                 ornamented: ornamented,
                 showLabel: showLabel,
+                crownCount: resolvedCrownCount,
               ),
             ),
           ),
-          if (showLabel && !isKetupat)
+          if (showLabel && isKhatamCrown)
+            Transform.translate(
+              offset: Offset(0.0, size * (14.0 / 52.0)),
+              child: SizedBox(
+                width: size * (23.0 / 52.0),
+                height: size * (8.2 / 52.0),
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: Text(
+                    customLabel ?? 'Ke-$target',
+                    maxLines: 1,
+                    style: typography.body.copyWith(
+                      fontSize: size * 0.19,
+                      height: 1.0,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                      color: achieved ? const Color(0xFFFFFDF5) : colors.muted,
+                      shadows: achieved
+                          ? [
+                              Shadow(
+                                color: const Color(0xFF3B1702)
+                                    .withValues(alpha: 0.68),
+                                offset: const Offset(0.0, 0.8),
+                                blurRadius: 1.5,
+                              ),
+                            ]
+                          : null,
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else if (showLabel && !isKetupat)
             Transform.translate(
               offset: Offset(
                 0.0,
@@ -376,6 +417,7 @@ class _TrophyBadgePainter extends CustomPainter {
   final Color shadow;
   final bool ornamented;
   final bool showLabel;
+  final int? crownCount;
 
   const _TrophyBadgePainter({
     required this.shape,
@@ -392,6 +434,7 @@ class _TrophyBadgePainter extends CustomPainter {
     required this.shadow,
     this.ornamented = false,
     this.showLabel = true,
+    this.crownCount,
   });
 
   static const LinearGradient _crownGoldGradient = LinearGradient(
@@ -428,6 +471,7 @@ class _TrophyBadgePainter extends CustomPainter {
     TrophyShape.ketupat => _ketupat,
     TrophyShape.ketupatKhatam => _ketupat,
     TrophyShape.sovereign => _sovereign,
+    TrophyShape.khatamCrown => _khatamCushion,
     TrophyShape.tripleCrown => _crown,
   };
 
@@ -456,6 +500,24 @@ class _TrophyBadgePainter extends CustomPainter {
   static final Path _ketupat = _buildKetupat();
   static final Path _sovereign = _buildSovereign();
   static final Path _rosette = _buildRosette();
+  static final Path _khatamCushion = _buildKhatamCushion();
+  static final Path _khatamRosette = _buildKhatamRosette();
+  static final Path _khatamOctagram = _buildKhatamOctagram();
+  static final Path _khatamFlutedCoin = _buildKhatamFlutedCoin();
+  static final Path _khatamInnerDisc = Path()
+    ..addOval(Rect.fromCircle(center: const Offset(26.0, 29.5), radius: 18.8));
+  static final Path _khatamSunburst16 = _buildKhatamSunburst(16, 23.0, 19.3);
+  static final Path _khatamSunburst20 = _buildKhatamSunburst(20, 23.4, 19.6);
+  static final Path _khatamLeftWing = _buildKhatamWing(side: -1.0);
+  static final Path _khatamRightWing = _buildKhatamWing(side: 1.0);
+  static final Path _khatamLeftRibbon = _buildKhatamRibbonTail(side: -1.0);
+  static final Path _khatamRightRibbon = _buildKhatamRibbonTail(side: 1.0);
+  static final Path _khatamCrescent = _buildKhatamCrescent();
+  static final Path _khatamTopStar = _buildKetupatStar(
+    const Offset(26.0, 5.2),
+    2.45,
+    0.9,
+  );
 
   static final Path _crownBaseBand = Path()
     ..moveTo(10.0, 45.0)
@@ -829,6 +891,12 @@ class _TrophyBadgePainter extends CustomPainter {
 
     if (shape == TrophyShape.ketupat || shape == TrophyShape.ketupatKhatam) {
       _paintKetupatBadge(canvas);
+      canvas.restore();
+      return;
+    }
+
+    if (shape == TrophyShape.khatamCrown) {
+      _paintKhatamCrownBadge(canvas);
       canvas.restore();
       return;
     }
@@ -1271,6 +1339,1232 @@ class _TrophyBadgePainter extends CustomPainter {
     }
 
     canvas.restore();
+  }
+
+  /// Medali bantal membulat empuk untuk Khatam ke-1 dan ke-2.
+  static Path _buildKhatamCushion() {
+    return Path()
+      ..moveTo(26.0, 8.2)
+      ..cubicTo(36.8, 8.2, 46.2, 16.0, 46.2, 29.5)
+      ..cubicTo(46.2, 42.6, 36.8, 50.8, 26.0, 50.8)
+      ..cubicTo(15.2, 50.8, 5.8, 42.6, 5.8, 29.5)
+      ..cubicTo(5.8, 16.0, 15.2, 8.2, 26.0, 8.2)
+      ..close();
+  }
+
+  /// Medali bunga 12 kelopak lembut untuk Khatam ke-3, ke-5, dan ke-6.
+  static Path _buildKhatamRosette() {
+    final path = Path();
+    const steps = 120;
+    for (var i = 0; i <= steps; i++) {
+      final angle = i * 2.0 * math.pi / steps;
+      final radius = 19.6 + 1.45 * math.cos(12.0 * angle);
+      final x = 26.0 + radius * math.cos(angle);
+      final y = 29.5 + radius * math.sin(angle);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    return path..close();
+  }
+
+  /// Medali oktagram Islami 8 lekuk membulat untuk Khatam ke-4.
+  static Path _buildKhatamOctagram() {
+    final path = Path();
+    const steps = 112;
+    for (var i = 0; i <= steps; i++) {
+      final angle = i * 2.0 * math.pi / steps;
+      final radius = 19.7 + 1.85 * math.cos(8.0 * angle);
+      final x = 26.0 + radius * math.cos(angle);
+      final y = 29.5 + radius * math.sin(angle);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    return path..close();
+  }
+
+  /// Koin bertepi galur 20 gelombang untuk Khatam ke-9 bermahkota laurel penuh.
+  static Path _buildKhatamFlutedCoin() {
+    final path = Path();
+    const steps = 140;
+    for (var i = 0; i <= steps; i++) {
+      final angle = i * 2.0 * math.pi / steps;
+      final radius = 20.5 + 1.05 * math.cos(20.0 * angle);
+      final x = 26.0 + radius * math.cos(angle);
+      final y = 29.5 + radius * math.sin(angle);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    return path..close();
+  }
+
+  /// Sinar surya membulat di balik medali untuk Khatam ke-7 dan ke-10.
+  static Path _buildKhatamSunburst(int rays, double outerR, double innerR) {
+    final path = Path();
+    final total = rays * 2;
+    const center = Offset(26.0, 29.5);
+    for (var i = 0; i < total; i++) {
+      final angle = -math.pi / 2.0 + i * math.pi / rays;
+      final r = i.isEven ? outerR : innerR;
+      final x = center.dx + r * math.cos(angle);
+      final y = center.dy + r * math.sin(angle);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    return path..close();
+  }
+
+  /// Sayap emas heraldis di sisi kiri atau kanan medali Khatam ke-8 dan ke-10.
+  static Path _buildKhatamWing({required double side}) {
+    double px(double dx) => 26.0 + side * dx;
+    return Path()
+      ..moveTo(px(16.0), 19.8)
+      ..cubicTo(px(19.8), 16.0, px(22.6), 15.8, px(23.8), 18.6)
+      ..cubicTo(px(24.2), 20.4, px(22.4), 22.4, px(20.8), 23.4)
+      ..cubicTo(px(23.4), 23.6, px(24.0), 26.2, px(22.6), 28.0)
+      ..cubicTo(px(21.4), 29.4, px(19.8), 29.8, px(19.0), 30.2)
+      ..cubicTo(px(21.4), 31.2, px(21.6), 34.0, px(19.8), 35.4)
+      ..cubicTo(px(18.0), 36.8, px(15.6), 36.4, px(14.4), 35.2)
+      ..close();
+  }
+
+  /// Ekor pita perayaan emas di bawah medali Khatam ke-6 dan ke-10.
+  static Path _buildKhatamRibbonTail({required double side}) {
+    double px(double dx) => 26.0 + side * dx;
+    return Path()
+      ..moveTo(px(2.4), 46.2)
+      ..cubicTo(px(5.4), 50.2, px(7.8), 53.6, px(10.0), 56.6)
+      ..lineTo(px(6.4), 56.2)
+      ..lineTo(px(4.8), 57.6)
+      ..cubicTo(px(3.2), 54.0, px(1.6), 50.4, px(0.4), 46.6)
+      ..close();
+  }
+
+  /// Bulan sabit mungil di atas mahkota kembar Khatam ke-8.
+  static Path _buildKhatamCrescent() {
+    final outer = Path()
+      ..addOval(Rect.fromCircle(center: const Offset(25.4, 15.6), radius: 3.1));
+    final inner = Path()
+      ..addOval(Rect.fromCircle(center: const Offset(26.9, 14.8), radius: 2.5));
+    return Path.combine(PathOperation.difference, outer, inner);
+  }
+
+  /// Mengembalikan bentuk badan anyaman medali untuk tingkat Khatam 1–10.
+  Path _khatamBodyPath(int level) => switch (level) {
+    1 || 2 => _khatamCushion,
+    3 || 5 || 6 => _khatamRosette,
+    4 => _khatamOctagram,
+    9 => _khatamFlutedCoin,
+    _ => _khatamInnerDisc,
+  };
+
+  /// Melukis seluruh lencana tangga Khatam 1x–10x bernuansa emas dengan bahasa
+  /// visual ketupat: aura hangat, anyaman halus, mahkota membulat sesuai tingkat
+  /// khatam, plak label 'Ke-N', dan kilau adaptif tema terang/gelap.
+  void _paintKhatamCrownBadge(Canvas canvas) {
+    final level = (crownCount ?? 1).clamp(1, 10);
+    final bodyPath = _khatamBodyPath(level);
+
+    if (achieved) {
+      const auraCenter = Offset(26.0, 29.5);
+      final auraRadius = level >= 7 ? 27.5 : 26.0;
+      canvas.drawCircle(
+        auraCenter,
+        auraRadius,
+        Paint()
+          ..shader =
+              RadialGradient(
+                colors: [
+                  const Color(0xFFFDE68A).withValues(alpha: 0.56),
+                  const Color(0xFFF59E0B).withValues(alpha: 0.22),
+                  Colors.transparent,
+                ],
+                stops: const [0.0, 0.55, 1.0],
+              ).createShader(
+                Rect.fromCircle(center: auraCenter, radius: auraRadius),
+              ),
+      );
+    }
+
+    _paintKhatamOuterRegalia(canvas, level);
+    canvas.drawShadow(bodyPath, shadow, 2.8, true);
+    _paintKhatamWeaveBody(canvas, bodyPath);
+    _paintKhatamRimAndFlourishes(canvas, bodyPath, level);
+    _paintKhatamCrowns(canvas, level);
+    _paintKhatamPlaque(canvas);
+    _paintKhatamFinialAndSparkles(canvas, level);
+  }
+
+  /// Melukis ornamen luar di belakang badan medali: sinar surya (7, 10), sayap
+  /// emas heraldis (8, 10), dan ekor pita perayaan (6, 10).
+  void _paintKhatamOuterRegalia(Canvas canvas, int level) {
+    final frontGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF2B2B2B), Color(0xFF1A1A1A)]
+                : const [Color(0xFFF4F4F4), Color(0xFFDFDFDF)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFF6D8), Color(0xFFF5C445), Color(0xFFB45309)],
+          );
+
+    final backGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF222222), Color(0xFF141414)]
+                : const [Color(0xFFEAEAEA), Color(0xFFD2D2D2)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFFFDE68A), Color(0xFFD97706), Color(0xFF92400E)],
+          );
+
+    final strokePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.95
+      ..strokeJoin = StrokeJoin.round
+      ..color = !achieved
+          ? mutedColor.withValues(alpha: 0.44)
+          : const Color(0xFF78350F).withValues(alpha: 0.52);
+
+    if (level == 7 || level == 10) {
+      final sunburst = level == 10 ? _khatamSunburst20 : _khatamSunburst16;
+      canvas.drawShadow(sunburst, shadow, 2.4, true);
+      canvas.drawPath(
+        sunburst,
+        Paint()..shader = backGrad.createShader(_bounds),
+      );
+      canvas.drawPath(sunburst, strokePaint);
+    }
+
+    if (level == 8 || level == 10) {
+      for (final wing in [_khatamLeftWing, _khatamRightWing]) {
+        canvas.drawShadow(wing, shadow, 2.0, true);
+        canvas.drawPath(
+          wing,
+          Paint()..shader = frontGrad.createShader(_bounds),
+        );
+        canvas.drawPath(wing, strokePaint);
+      }
+      final featherPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.65
+        ..strokeCap = StrokeCap.round
+        ..color = achieved
+            ? const Color(0xFFFFFBEB).withValues(alpha: 0.58)
+            : mutedColor.withValues(alpha: 0.30);
+      for (final side in const [-1.0, 1.0]) {
+        canvas.drawLine(
+          Offset(26.0 + side * 17.5, 22.0),
+          Offset(26.0 + side * 22.2, 19.6),
+          featherPaint,
+        );
+        canvas.drawLine(
+          Offset(26.0 + side * 18.0, 27.0),
+          Offset(26.0 + side * 21.8, 26.2),
+          featherPaint,
+        );
+      }
+    }
+
+    if (level == 6 || level == 10) {
+      canvas.drawPath(
+        _khatamRightRibbon,
+        Paint()..shader = backGrad.createShader(_bounds),
+      );
+      canvas.drawPath(_khatamRightRibbon, strokePaint);
+      canvas.drawPath(
+        _khatamLeftRibbon,
+        Paint()..shader = frontGrad.createShader(_bounds),
+      );
+      canvas.drawPath(_khatamLeftRibbon, strokePaint);
+    }
+  }
+
+  /// Melukis badan medali emas dengan pola anyaman belah ketupat lembut,
+  /// kilau kubah, bayangan kedalaman, dan sapuan kilap logam diagonal.
+  void _paintKhatamWeaveBody(Canvas canvas, Path bodyPath) {
+    const cx = 26.0;
+    const cy = 29.5;
+    const dx = 6.2;
+    const dy = 5.6;
+
+    final baseFill = !achieved
+        ? (isDark ? const Color(0xFF1E1E1E) : const Color(0xFFEAEAEA))
+        : const Color(0xFFD97706);
+
+    final lightTileColors = !achieved
+        ? (isDark
+              ? const [
+                  Color(0xFF252525),
+                  Color(0xFF303030),
+                  Color(0xFF2B2B2B),
+                  Color(0xFF202020),
+                ]
+              : const [
+                  Color(0xFFECECEC),
+                  Color(0xFFFAFAFA),
+                  Color(0xFFF3F3F3),
+                  Color(0xFFE4E4E4),
+                ])
+        : const [
+            Color(0xFFE6A72A),
+            Color(0xFFFFF6D1),
+            Color(0xFFF7CA4C),
+            Color(0xFFCF7E10),
+          ];
+
+    final darkTileColors = !achieved
+        ? (isDark
+              ? const [
+                  Color(0xFF181818),
+                  Color(0xFF222222),
+                  Color(0xFF1E1E1E),
+                  Color(0xFF151515),
+                ]
+              : const [
+                  Color(0xFFDDDDDD),
+                  Color(0xFFE8E8E8),
+                  Color(0xFFE2E2E2),
+                  Color(0xFFD2D2D2),
+                ])
+        : const [
+            Color(0xFFB35D08),
+            Color(0xFFEBA92B),
+            Color(0xFFD7820E),
+            Color(0xFF944805),
+          ];
+
+    canvas.save();
+    canvas.clipPath(bodyPath);
+    canvas.drawPath(bodyPath, Paint()..color = baseFill);
+
+    for (var u = -3; u <= 3; u++) {
+      for (var v = -3; v <= 3; v++) {
+        final tx = cx + (u - v) * dx;
+        final ty = cy + (u + v) * dy;
+        final isLight = (u + v).isEven;
+
+        final tile = Path()
+          ..moveTo(tx, ty - dy)
+          ..lineTo(tx + dx, ty)
+          ..lineTo(tx, ty + dy)
+          ..lineTo(tx - dx, ty)
+          ..close();
+
+        final tileRect = Rect.fromCenter(
+          center: Offset(tx, ty),
+          width: dx * 2.0,
+          height: dy * 2.0,
+        );
+
+        final tileGradient = LinearGradient(
+          begin: isLight ? Alignment.topLeft : Alignment.topRight,
+          end: isLight ? Alignment.bottomRight : Alignment.bottomLeft,
+          colors: isLight ? lightTileColors : darkTileColors,
+          stops: const [0.0, 0.25, 0.75, 1.0],
+        );
+
+        canvas.drawPath(
+          tile,
+          Paint()..shader = tileGradient.createShader(tileRect),
+        );
+      }
+    }
+
+    final seamPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.85
+      ..color = !achieved
+          ? (isDark
+                ? Colors.black.withValues(alpha: 0.36)
+                : mutedColor.withValues(alpha: 0.22))
+          : const Color(0xFF6B3404).withValues(alpha: 0.28);
+
+    final bevelPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.45
+      ..color = !achieved
+          ? (isDark
+                ? Colors.white.withValues(alpha: 0.06)
+                : Colors.white.withValues(alpha: 0.48))
+          : const Color(0xFFFFFBEB).withValues(alpha: 0.30);
+
+    for (var i = -3; i <= 3; i++) {
+      final s = i + 0.5;
+      final aStart = Offset(cx + (s - 4.0) * dx, cy + (s + 4.0) * dy);
+      final aEnd = Offset(cx + (s + 4.0) * dx, cy + (s - 4.0) * dy);
+      canvas.drawLine(aStart, aEnd, seamPaint);
+      canvas.drawLine(
+        aStart + const Offset(0.5, 0.5),
+        aEnd + const Offset(0.5, 0.5),
+        bevelPaint,
+      );
+
+      final bStart = Offset(cx + (-4.0 - s) * dx, cy + (-4.0 + s) * dy);
+      final bEnd = Offset(cx + (4.0 - s) * dx, cy + (4.0 + s) * dy);
+      canvas.drawLine(bStart, bEnd, seamPaint);
+      canvas.drawLine(
+        bStart + const Offset(-0.5, 0.5),
+        bEnd + const Offset(-0.5, 0.5),
+        bevelPaint,
+      );
+    }
+
+    canvas.drawCircle(
+      const Offset(18.5, 20.0),
+      19.0,
+      Paint()
+        ..shader =
+            RadialGradient(
+              colors: [
+                Colors.white.withValues(
+                  alpha: achieved ? 0.24 : (isDark ? 0.07 : 0.30),
+                ),
+                Colors.transparent,
+              ],
+            ).createShader(
+              Rect.fromCircle(center: const Offset(18.5, 20.0), radius: 19.0),
+            ),
+    );
+
+    canvas.drawRect(
+      _bounds,
+      Paint()
+        ..shader = LinearGradient(
+          begin: const Alignment(-0.3, -0.3),
+          end: const Alignment(0.9, 1.0),
+          colors: [
+            Colors.transparent,
+            Colors.black.withValues(
+              alpha: achieved ? 0.16 : (isDark ? 0.22 : 0.07),
+            ),
+          ],
+          stops: const [0.48, 1.0],
+        ).createShader(_bounds),
+    );
+
+    if (achieved) {
+      canvas.drawRect(
+        _bounds,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment(-1.4, -1.4),
+            end: Alignment(1.4, 1.4),
+            colors: [
+              Colors.transparent,
+              Color(0x5AFFFFFF),
+              Color(0x16FFFFFF),
+              Colors.transparent,
+            ],
+            stops: [0.18, 0.40, 0.52, 0.72],
+          ).createShader(_bounds),
+      );
+    }
+
+    canvas.restore();
+  }
+
+  /// Melukis bingkai tepi emas, alur dalam, ranting laurel (5), karangan bunga
+  /// laurel penuh (9), manik samping (2), dan lengkung mutiara tiara (9).
+  void _paintKhatamRimAndFlourishes(Canvas canvas, Path bodyPath, int level) {
+    final rimGradient = !achieved
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              mutedColor.withValues(alpha: 0.48),
+              mutedColor.withValues(alpha: 0.28),
+            ],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFFBEB), Color(0xFFF7C852), Color(0xFF8C4702)],
+            stops: [0.0, 0.45, 1.0],
+          );
+
+    canvas.drawPath(
+      bodyPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.round
+        ..shader = rimGradient.createShader(_bounds),
+    );
+
+    canvas.drawPath(
+      _scaledOutline(bodyPath, 0.88),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.75
+        ..strokeJoin = StrokeJoin.round
+        ..color = achieved
+            ? const Color(0xFF6B3404).withValues(alpha: 0.34)
+            : mutedColor.withValues(alpha: 0.22),
+    );
+
+    if (level == 2) {
+      final beadFill = achieved
+          ? const Color(0xFFFFFBEB)
+          : mutedColor.withValues(alpha: 0.48);
+      final beadStroke = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.65
+        ..color = achieved
+            ? const Color(0xFF92400E)
+            : mutedColor.withValues(alpha: 0.40);
+      for (final pos in const [Offset(5.8, 29.5), Offset(46.2, 29.5)]) {
+        canvas.drawCircle(pos, 1.65, Paint()..color = beadFill);
+        canvas.drawCircle(pos, 1.65, beadStroke);
+      }
+    }
+
+    if (level == 5) {
+      _paintKhatamLaurel(canvas, fullWreath: false);
+    } else if (level == 9) {
+      _paintKhatamLaurel(canvas, fullWreath: true);
+      final pearlFill = achieved
+          ? const Color(0xFFFFFDF5)
+          : mutedColor.withValues(alpha: 0.55);
+      final pearlStroke = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.55
+        ..color = achieved
+            ? const Color(0xFF92400E)
+            : mutedColor.withValues(alpha: 0.40);
+      for (var i = 0; i < 9; i++) {
+        final t = i / 8.0;
+        final angle = -math.pi * 0.84 + t * (math.pi * 0.68);
+        final pos = Offset(
+          26.0 + 18.6 * math.cos(angle),
+          29.5 + 18.6 * math.sin(angle),
+        );
+        final r = i == 4 ? 1.35 : 0.95;
+        canvas.drawCircle(pos, r, Paint()..color = pearlFill);
+        canvas.drawCircle(pos, r, pearlStroke);
+      }
+    }
+  }
+
+  /// Melukis untaian daun laurel emas di sekeliling sisi medali (ranting bawah
+  /// untuk Khatam ke-5, karangan penuh untuk Khatam ke-9).
+  void _paintKhatamLaurel(Canvas canvas, {required bool fullWreath}) {
+    const center = Offset(26.0, 29.5);
+    final radius = fullWreath ? 18.0 : 20.6;
+    final span = fullWreath ? 2.05 : 1.08;
+    final startOffset = fullWreath ? 0.22 : 0.42;
+    final leafCount = fullWreath ? 5 : 3;
+
+    final leafColor = achieved
+        ? const Color(0xFFFFFBEB).withValues(alpha: 0.92)
+        : mutedColor.withValues(alpha: 0.52);
+    final leafShadow = achieved
+        ? const Color(0xFF6B3404).withValues(alpha: 0.46)
+        : Colors.transparent;
+
+    for (final side in const [-1.0, 1.0]) {
+      final stem = Path();
+      const steps = 16;
+      for (var i = 0; i <= steps; i++) {
+        final t = i / steps;
+        final a = math.pi / 2.0 + side * (startOffset + t * span);
+        final px = center.dx + radius * math.cos(a);
+        final py = center.dy + radius * math.sin(a);
+        if (i == 0) {
+          stem.moveTo(px, py);
+        } else {
+          stem.lineTo(px, py);
+        }
+      }
+      if (achieved) {
+        canvas.drawPath(
+          stem.shift(const Offset(0.0, 0.45)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.85
+            ..strokeCap = StrokeCap.round
+            ..color = leafShadow,
+        );
+      }
+      canvas.drawPath(
+        stem,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.8
+          ..strokeCap = StrokeCap.round
+          ..color = leafColor,
+      );
+
+      for (var k = 0; k < leafCount; k++) {
+        final t = (k + 0.6) / leafCount;
+        final a = math.pi / 2.0 + side * (startOffset + t * span);
+        final bx = center.dx + radius * math.cos(a);
+        final by = center.dy + radius * math.sin(a);
+        final tangent = a + side * (math.pi / 2.0) - side * 0.38;
+        final tx = bx + 3.0 * math.cos(tangent);
+        final ty = by + 3.0 * math.sin(tangent);
+        final cx1 = bx + 1.7 * math.cos(tangent - side * 0.55);
+        final cy1 = by + 1.7 * math.sin(tangent - side * 0.55);
+        final cx2 = bx + 1.7 * math.cos(tangent + side * 0.55);
+        final cy2 = by + 1.7 * math.sin(tangent + side * 0.55);
+        final leaf = Path()
+          ..moveTo(bx, by)
+          ..quadraticBezierTo(cx1, cy1, tx, ty)
+          ..quadraticBezierTo(cx2, cy2, bx, by)
+          ..close();
+        if (achieved) {
+          canvas.drawPath(
+            leaf.shift(const Offset(0.0, 0.45)),
+            Paint()..color = leafShadow,
+          );
+        }
+        canvas.drawPath(leaf, Paint()..color = leafColor);
+      }
+    }
+  }
+
+  /// Melukis formasi mahkota emas sesuai hitungan khatam ke-1 hingga ke-10 agar
+  /// setiap tingkat mudah dibedakan dan tetap terbaca bersih di ukuran 48–64 px.
+  void _paintKhatamCrowns(Canvas canvas, int level) {
+    switch (level) {
+      case 1:
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(26.0, 24.5),
+          width: 22.5,
+          height: 15.2,
+          grand: true,
+        );
+      case 2:
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(17.8, 25.0),
+          width: 14.4,
+          height: 10.2,
+          rotation: -0.11,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(34.2, 25.0),
+          width: 14.4,
+          height: 10.2,
+          rotation: 0.11,
+        );
+        _drawKhatamStarAccent(canvas, const Offset(26.0, 15.4), 2.1);
+      case 3:
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(14.2, 28.4),
+          width: 11.4,
+          height: 8.2,
+          rotation: -0.15,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(37.8, 28.4),
+          width: 11.4,
+          height: 8.2,
+          rotation: 0.15,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(26.0, 20.6),
+          width: 14.4,
+          height: 10.2,
+        );
+      case 4:
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(19.4, 18.8),
+          width: 11.0,
+          height: 7.8,
+          rotation: -0.07,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(32.6, 18.8),
+          width: 11.0,
+          height: 7.8,
+          rotation: 0.07,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(14.4, 29.0),
+          width: 11.0,
+          height: 7.8,
+          rotation: -0.13,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(37.6, 29.0),
+          width: 11.0,
+          height: 7.8,
+          rotation: 0.13,
+        );
+        _drawKhatamStarAccent(canvas, const Offset(26.0, 26.2), 1.9);
+      case 5:
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(14.2, 20.2),
+          width: 9.8,
+          height: 7.0,
+          rotation: -0.16,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(37.8, 20.2),
+          width: 9.8,
+          height: 7.0,
+          rotation: 0.16,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(26.0, 16.4),
+          width: 11.2,
+          height: 8.0,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(19.0, 30.2),
+          width: 10.2,
+          height: 7.3,
+          rotation: -0.07,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(33.0, 30.2),
+          width: 10.2,
+          height: 7.3,
+          rotation: 0.07,
+        );
+      case 6:
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(14.4, 19.6),
+          width: 9.4,
+          height: 6.8,
+          rotation: -0.13,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(37.6, 19.6),
+          width: 9.4,
+          height: 6.8,
+          rotation: 0.13,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(26.0, 17.2),
+          width: 9.6,
+          height: 7.0,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(14.4, 30.0),
+          width: 9.4,
+          height: 6.8,
+          rotation: -0.10,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(37.6, 30.0),
+          width: 9.4,
+          height: 6.8,
+          rotation: 0.10,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(26.0, 28.0),
+          width: 9.6,
+          height: 7.0,
+        );
+      case 7:
+        for (var i = 0; i < 7; i++) {
+          final t = i / 6.0;
+          final angle = -math.pi * 0.86 + t * (math.pi * 0.72);
+          final pos = Offset(
+            26.0 + 13.8 * math.cos(angle),
+            27.8 + 13.8 * math.sin(angle),
+          );
+          if (i == 3) {
+            _drawKhatamStarAccent(canvas, pos, 2.25);
+          } else if (i.isOdd) {
+            _drawKhatamStarAccent(canvas, pos, 1.6);
+          } else {
+            canvas.drawCircle(
+              pos,
+              1.1,
+              Paint()
+                ..color = achieved
+                    ? const Color(0xFFFFFDF5)
+                    : mutedColor.withValues(alpha: 0.56),
+            );
+          }
+        }
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(26.0, 27.0),
+          width: 21.0,
+          height: 14.5,
+          grand: true,
+        );
+      case 8:
+        canvas.drawPath(
+          _khatamCrescent.shift(const Offset(0.0, 0.45)),
+          Paint()
+            ..color = Colors.black.withValues(alpha: achieved ? 0.30 : 0.10),
+        );
+        canvas.drawPath(
+          _khatamCrescent,
+          Paint()
+            ..color = achieved
+                ? const Color(0xFFFFFDF5)
+                : mutedColor.withValues(alpha: 0.62),
+        );
+        _drawKhatamStarAccent(canvas, const Offset(28.0, 14.8), 1.55);
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(18.0, 26.8),
+          width: 14.8,
+          height: 10.6,
+          rotation: -0.10,
+          grand: true,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(34.0, 26.8),
+          width: 14.8,
+          height: 10.6,
+          rotation: 0.10,
+          grand: true,
+        );
+      case 9:
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(14.8, 28.8),
+          width: 11.4,
+          height: 8.2,
+          rotation: -0.15,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(37.2, 28.8),
+          width: 11.4,
+          height: 8.2,
+          rotation: 0.15,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(26.0, 21.8),
+          width: 14.8,
+          height: 10.6,
+          grand: true,
+        );
+      default:
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(13.8, 28.4),
+          width: 11.8,
+          height: 8.6,
+          rotation: -0.18,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(38.2, 28.4),
+          width: 11.8,
+          height: 8.6,
+          rotation: 0.18,
+        );
+        _drawMiniCrown(
+          canvas,
+          center: const Offset(26.0, 20.6),
+          width: 16.5,
+          height: 12.2,
+          grand: true,
+        );
+    }
+  }
+
+  /// Melukis satu mahkota emas membulat yang ramah namun megah dengan puncak
+  /// bermutiara, pita bawah berpermata, bayangan halus, dan garis tepi tegas.
+  void _drawMiniCrown(
+    Canvas canvas, {
+    required Offset center,
+    required double width,
+    required double height,
+    double rotation = 0.0,
+    bool grand = false,
+  }) {
+    final hw = width / 2.0;
+    final hh = height / 2.0;
+    final bandTopY = hh * 0.54;
+    final pearlR = (width * 0.082).clamp(0.78, 1.55);
+    final leftTip = Offset(-hw * 0.90, -hh * 0.44);
+    final rightTip = Offset(hw * 0.90, -hh * 0.44);
+    final centerTip = Offset(0.0, -hh * 0.88);
+
+    final body = Path()
+      ..moveTo(-hw * 0.72, hh * 0.86)
+      ..quadraticBezierTo(0.0, hh * 1.12, hw * 0.72, hh * 0.86)
+      ..cubicTo(
+        hw * 0.78,
+        hh * 0.34,
+        hw * 0.86,
+        -hh * 0.06,
+        rightTip.dx,
+        rightTip.dy,
+      )
+      ..cubicTo(
+        hw * 0.64,
+        -hh * 0.12,
+        hw * 0.44,
+        hh * 0.06,
+        hw * 0.36,
+        -hh * 0.04,
+      )
+      ..cubicTo(
+        hw * 0.24,
+        -hh * 0.26,
+        hw * 0.14,
+        -hh * 0.64,
+        centerTip.dx,
+        centerTip.dy,
+      )
+      ..cubicTo(
+        -hw * 0.14,
+        -hh * 0.64,
+        -hw * 0.24,
+        -hh * 0.26,
+        -hw * 0.36,
+        -hh * 0.04,
+      )
+      ..cubicTo(
+        -hw * 0.44,
+        hh * 0.06,
+        -hw * 0.64,
+        -hh * 0.12,
+        leftTip.dx,
+        leftTip.dy,
+      )
+      ..cubicTo(
+        -hw * 0.86,
+        -hh * 0.06,
+        -hw * 0.78,
+        hh * 0.34,
+        -hw * 0.72,
+        hh * 0.86,
+      )
+      ..close();
+
+    final band = Path()
+      ..moveTo(-hw * 0.70, bandTopY)
+      ..quadraticBezierTo(0.0, bandTopY + hh * 0.26, hw * 0.70, bandTopY)
+      ..lineTo(hw * 0.72, hh * 0.86)
+      ..quadraticBezierTo(0.0, hh * 1.12, -hw * 0.72, hh * 0.86)
+      ..close();
+
+    final rect = Rect.fromCenter(
+      center: Offset.zero,
+      width: width,
+      height: height * 1.15,
+    );
+
+    final fillGradient = !achieved
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF3E3E3E), Color(0xFF282828)]
+                : const [Color(0xFFFAFAFA), Color(0xFFD6D6D6)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFFFFDF5),
+              Color(0xFFFEF08A),
+              Color(0xFFF59E0B),
+              Color(0xFFB45309),
+            ],
+            stops: [0.0, 0.32, 0.74, 1.0],
+          );
+
+    final bandGradient = !achieved
+        ? LinearGradient(
+            colors: isDark
+                ? const [Color(0xFF2C2C2C), Color(0xFF1E1E1E)]
+                : const [Color(0xFFE5E5E5), Color(0xFFCCCCCC)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFB45309), Color(0xFF6B2D04)],
+          );
+
+    final strokeColor = !achieved
+        ? mutedColor.withValues(alpha: 0.62)
+        : const Color(0xFF5C2804).withValues(alpha: 0.86);
+    final strokeW = (width * 0.068).clamp(0.68, 1.08);
+
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    if (rotation != 0.0) {
+      canvas.rotate(rotation);
+    }
+
+    canvas.drawPath(
+      body.shift(const Offset(0.0, 0.75)),
+      Paint()..color = Colors.black.withValues(alpha: achieved ? 0.34 : 0.14),
+    );
+
+    canvas.drawPath(body, Paint()..shader = fillGradient.createShader(rect));
+    canvas.drawPath(band, Paint()..shader = bandGradient.createShader(rect));
+
+    if (grand && achieved) {
+      canvas.drawLine(
+        Offset(0.0, -hh * 0.68),
+        Offset(0.0, bandTopY - 0.5),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.65
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFFFFFDF5).withValues(alpha: 0.75),
+      );
+    }
+
+    canvas.drawPath(
+      body,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeW
+        ..strokeJoin = StrokeJoin.round
+        ..color = strokeColor,
+    );
+
+    final pearlFill = Paint()
+      ..color = achieved
+          ? const Color(0xFFFFFDF5)
+          : mutedColor.withValues(alpha: 0.56);
+    final pearlStroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeW * 0.72
+      ..color = strokeColor;
+
+    for (final tip in [leftTip, rightTip, centerTip]) {
+      final r = tip == centerTip ? pearlR * 1.15 : pearlR;
+      canvas.drawCircle(tip, r, pearlFill);
+      canvas.drawCircle(tip, r, pearlStroke);
+    }
+
+    final jewelR = (width * 0.072).clamp(0.7, 1.35);
+    canvas.drawCircle(
+      Offset(0.0, (bandTopY + hh * 0.96) * 0.5),
+      jewelR,
+      Paint()
+        ..color = achieved
+            ? const Color(0xFFFFFBEB)
+            : mutedColor.withValues(alpha: 0.58),
+    );
+    if (grand) {
+      for (final side in const [-1.0, 1.0]) {
+        canvas.drawCircle(
+          Offset(side * hw * 0.38, (bandTopY + hh * 0.92) * 0.5),
+          jewelR * 0.68,
+          Paint()
+            ..color = achieved
+                ? const Color(0xFFFDE68A)
+                : mutedColor.withValues(alpha: 0.45),
+        );
+      }
+    }
+
+    canvas.restore();
+  }
+
+  /// Melukis aksen bintang 4 sudut mungil di antara mahkota Khatam.
+  void _drawKhatamStarAccent(Canvas canvas, Offset center, double outerR) {
+    final star = _buildKetupatStar(center, outerR, outerR * 0.36);
+    canvas.drawPath(
+      star.shift(const Offset(0.0, 0.4)),
+      Paint()..color = Colors.black.withValues(alpha: achieved ? 0.32 : 0.12),
+    );
+    canvas.drawPath(
+      star,
+      Paint()
+        ..color = achieved
+            ? const Color(0xFFFFFDF5)
+            : mutedColor.withValues(alpha: 0.58),
+    );
+  }
+
+  /// Melukis plak label 'Ke-N' bernuansa emas tua berbingkai 24K agar angka
+  /// khatam kontras dan terbaca tajam di semua ukuran.
+  void _paintKhatamPlaque(Canvas canvas) {
+    const center = Offset(26.0, 44.0);
+    final plaqueRect = Rect.fromCenter(
+      center: center,
+      width: 31.0,
+      height: 10.6,
+    );
+    final plaqueRRect = RRect.fromRectAndRadius(
+      plaqueRect,
+      const Radius.circular(5.3),
+    );
+
+    canvas.drawRRect(
+      plaqueRRect.shift(const Offset(0.0, 0.85)),
+      Paint()..color = Colors.black.withValues(alpha: achieved ? 0.34 : 0.14),
+    );
+
+    final fillGradient = !achieved
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF282828), Color(0xFF1A1A1A)]
+                : const [Color(0xFFF3F3F3), Color(0xFFE0E0E0)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF6B2F06), Color(0xFF3E1802)],
+          );
+
+    final borderGradient = !achieved
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              mutedColor.withValues(alpha: 0.55),
+              mutedColor.withValues(alpha: 0.32),
+            ],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFFBEB), Color(0xFFF7C852), Color(0xFFB45309)],
+          );
+
+    canvas.drawRRect(
+      plaqueRRect,
+      Paint()..shader = fillGradient.createShader(plaqueRect),
+    );
+    canvas.drawRRect(
+      plaqueRRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.25
+        ..shader = borderGradient.createShader(plaqueRect),
+    );
+
+    final rivetColor = achieved
+        ? const Color(0xFFFDE68A)
+        : mutedColor.withValues(alpha: 0.45);
+    canvas.drawCircle(
+      const Offset(12.8, 44.0),
+      0.85,
+      Paint()..color = rivetColor,
+    );
+    canvas.drawCircle(
+      const Offset(39.2, 44.0),
+      0.85,
+      Paint()..color = rivetColor,
+    );
+  }
+
+  /// Melukis mahkota/bintang puncak serta kilau emas yang tetap jelas di tema
+  /// terang maupun gelap.
+  void _paintKhatamFinialAndSparkles(Canvas canvas, int level) {
+    if (level == 3 || level == 7 || level == 10) {
+      canvas.drawPath(
+        _khatamTopStar,
+        Paint()
+          ..color = achieved
+              ? (isDark ? const Color(0xFFFFFBEB) : const Color(0xFFF59E0B))
+              : mutedColor.withValues(alpha: 0.50),
+      );
+      if (achieved) {
+        canvas.drawPath(
+          _khatamTopStar,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.55
+            ..color = isDark
+                ? const Color(0xFFD97706).withValues(alpha: 0.70)
+                : const Color(0xFFB45309).withValues(alpha: 0.55),
+        );
+        canvas.drawCircle(
+          const Offset(26.0, 5.2),
+          0.7,
+          Paint()..color = const Color(0xFFFFFDF5),
+        );
+      }
+    } else if (level == 1 || level == 5 || level == 6) {
+      final jewelCenter = const Offset(26.0, 7.6);
+      canvas.drawCircle(
+        jewelCenter,
+        1.75,
+        Paint()
+          ..color = achieved
+              ? const Color(0xFFFFFBEB)
+              : mutedColor.withValues(alpha: 0.52),
+      );
+      canvas.drawCircle(
+        jewelCenter,
+        1.75,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.75
+          ..color = achieved
+              ? const Color(0xFFB45309)
+              : mutedColor.withValues(alpha: 0.44),
+      );
+    }
+
+    if (!achieved) return;
+
+    _drawKetupatSparkle(
+      canvas,
+      const Offset(41.2, 11.4),
+      level >= 7 ? 2.45 : 2.15,
+      isKhatam: true,
+    );
+    _drawKetupatSparkle(
+      canvas,
+      const Offset(10.8, 13.0),
+      level >= 7 ? 1.85 : 1.6,
+      isKhatam: true,
+    );
+    if (level >= 3) {
+      _drawKetupatSparkle(
+        canvas,
+        const Offset(42.4, 38.6),
+        1.55,
+        isKhatam: true,
+      );
+    }
+    if (level >= 8) {
+      _drawKetupatSparkle(canvas, const Offset(9.6, 38.6), 1.5, isKhatam: true);
+    }
   }
 
   /// Melukis kedua lencana ketupat Ramadan: bentuk chubby yang elegan dengan
@@ -2172,6 +3466,7 @@ class _TrophyBadgePainter extends CustomPainter {
       oldDelegate.mutedColor != mutedColor ||
       oldDelegate.ornamented != ornamented ||
       oldDelegate.showLabel != showLabel ||
+      oldDelegate.crownCount != crownCount ||
       oldDelegate.base != base ||
       oldDelegate.rim != rim ||
       oldDelegate.line != line ||

@@ -73,7 +73,7 @@ void main() {
     });
   });
 
-  test('semua 45 lencana punya kode stabil dan unik', () {
+  test('semua 48 lencana punya kode stabil dan unik', () {
     final all = [
       ...kJuzTrophies,
       ...kActivityTrophies,
@@ -83,7 +83,8 @@ void main() {
     ];
     final codes = all.map((t) => t.code).toList();
 
-    expect(all.length, 45);
+    expect(all.length, 48);
+    expect(kAllTrophies.length, 48);
     expect(codes, everyElement(isNotNull));
     expect(codes.toSet().length, all.length);
     expect(kJuzTrophies.last.code, 'juz_30');
@@ -103,6 +104,27 @@ void main() {
       ]),
     );
   });
+
+  test(
+    'katalog khatam lengkap dari ke-1 sampai ke-10 berurutan bernuansa emas',
+    () {
+      expect(kKhatamTrophies.length, 10);
+
+      for (var i = 0; i < 10; i++) {
+        final n = i + 1;
+        final trophy = kKhatamTrophies[i];
+
+        expect(trophy.target, n);
+        expect(trophy.code, 'khatam_$n');
+        expect(trophy.label, 'Ke-$n');
+        expect(trophy.title, 'Khatam ke-$n');
+        expect(trophy.tier, TrophyTier.legendary);
+        expect(trophy.shape, TrophyShape.khatamCrown);
+        expect(trophy.crownCount, n);
+        expect(milestoneTrophyByCode('khatam_$n'), same(trophy));
+      }
+    },
+  );
 
   test('koleksi langka memuat lencana eksklusif Anggota Pro berbentuk sovereign emas', () {
     final proMember = kSpecialTrophies.firstWhere(
@@ -140,21 +162,18 @@ void main() {
     expect(ramadan.description, isNot(contains('2027')));
   });
 
-  test(
-    'koleksi langka memuat lencana Khatam Ramadan 1448 H berbentuk ketupat emas',
-    () {
-      final khatamRamadan = kSpecialTrophies.firstWhere(
-        (t) => t.code == 'ramadan_khatam_2027',
-      );
+  test('koleksi langka memuat lencana Khatam Ramadan 1448 H berbentuk ketupat emas', () {
+    final khatamRamadan = kSpecialTrophies.firstWhere(
+      (t) => t.code == 'ramadan_khatam_2027',
+    );
 
-      expect(khatamRamadan.isSpecial, isTrue);
-      expect(khatamRamadan.tier, TrophyTier.legendary);
-      expect(khatamRamadan.shape, TrophyShape.ketupatKhatam);
-      expect(khatamRamadan.label, '1448 H');
-      expect(khatamRamadan.title, 'Khatam Ramadan 1448 H');
-      expect(khatamRamadan.description, isNot(contains('2027')));
-    },
-  );
+    expect(khatamRamadan.isSpecial, isTrue);
+    expect(khatamRamadan.tier, TrophyTier.legendary);
+    expect(khatamRamadan.shape, TrophyShape.ketupatKhatam);
+    expect(khatamRamadan.label, '1448 H');
+    expect(khatamRamadan.title, 'Khatam Ramadan 1448 H');
+    expect(khatamRamadan.description, isNot(contains('2027')));
+  });
 
   test('sortedByTier menaruh lencana tertinggi lebih dulu', () {
     final sorted = [

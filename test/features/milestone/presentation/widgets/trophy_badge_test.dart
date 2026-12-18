@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_reveal_dialog.dart';
 
 /// Membungkus daftar lencana dengan tema tertentu untuk pengujian render.
 Widget _wrapWithTheme(ThemeData theme, Widget child) {
@@ -64,36 +65,45 @@ void main() {
     testWidgets('tetap merender bentuk lencana lain dengan normal', (
       tester,
     ) async {
+      final trophies = [
+        milestoneTrophyByCode('juz_1')!,
+        milestoneTrophyByCode('juz_10')!,
+        milestoneTrophyByCode('juz_20')!,
+        milestoneTrophyByCode('juz_25')!,
+        milestoneTrophyByCode('juz_30')!,
+        milestoneTrophyByCode('activity_600')!,
+        milestoneTrophyByCode('activity_700')!,
+        milestoneTrophyByCode('activity_800')!,
+        milestoneTrophyByCode('activity_900')!,
+        milestoneTrophyByCode('activity_1000')!,
+        milestoneTrophyByCode('streak_75')!,
+        milestoneTrophyByCode('streak_100')!,
+        milestoneTrophyByCode('ramadan_presence_2027')!,
+        milestoneTrophyByCode('ramadan_khatam_2027')!,
+        milestoneTrophyByCode('supporter_qurafy')!,
+        milestoneTrophyByCode('first_pro_member')!,
+      ];
+
       await tester.pumpWidget(
         _wrapWithTheme(
           QurafyTheme.light,
-          const Wrap(
-            children: [
-              TrophyBadge(
-                target: 1,
-                tier: TrophyTier.common,
-                achieved: true,
-                shape: TrophyShape.shield,
-              ),
-              TrophyBadge(
-                target: 30,
-                tier: TrophyTier.legendary,
-                achieved: true,
-                shape: TrophyShape.crown,
-              ),
-              TrophyBadge(
-                target: 600,
-                tier: TrophyTier.legendary,
-                achieved: true,
-                shape: TrophyShape.dome,
-              ),
-              TrophyBadge(
-                target: 1,
-                tier: TrophyTier.legendary,
-                achieved: false,
-                shape: TrophyShape.sovereign,
-              ),
-            ],
+          SingleChildScrollView(
+            child: Wrap(
+              spacing: 8.0,
+              runSpacing: 8.0,
+              children: [
+                for (final trophy in trophies)
+                  TrophyBadge(
+                    target: trophy.target,
+                    tier: trophy.tier,
+                    achieved: trophy.code != 'first_pro_member',
+                    shape: trophy.shape,
+                    icon: trophy.icon,
+                    customLabel: trophy.customLabel,
+                    crownCount: trophy.crownCount,
+                  ),
+              ],
+            ),
           ),
         ),
       );
@@ -101,7 +111,99 @@ void main() {
 
       expect(find.text('30'), findsOneWidget);
       expect(find.text('600'), findsOneWidget);
+      expect(find.text('1000'), findsOneWidget);
+      expect(find.text('100'), findsOneWidget);
+      expect(find.byType(TripleCrownBadge), findsNWidgets(2));
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group('TrophyBadge khatam gold crowns', () {
+    testWidgets(
+      'merender semua 10 lencana Khatam di tema terang/gelap, achieved/locked, dan berbagai ukuran',
+      (tester) async {
+        for (final theme in [QurafyTheme.light, QurafyTheme.dark]) {
+          for (final achieved in [true, false]) {
+            for (final size in const [26.0, 48.0, 64.0, 168.0]) {
+              await tester.pumpWidget(
+                _wrapWithTheme(
+                  theme,
+                  SingleChildScrollView(
+                    child: Wrap(
+                      spacing: 8.0,
+                      runSpacing: 8.0,
+                      children: [
+                        for (final trophy in kKhatamTrophies)
+                          TrophyBadge(
+                            target: trophy.target,
+                            tier: trophy.tier,
+                            achieved: achieved,
+                            shape: trophy.shape,
+                            crownCount: trophy.crownCount,
+                            size: size,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+              await tester.pump();
+
+              expect(find.byType(TrophyBadge), findsNWidgets(10));
+              for (var n = 1; n <= 10; n++) {
+                expect(find.text('Ke-$n'), findsOneWidget);
+              }
+              expect(tester.takeException(), isNull);
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'TrophyRevealBadge merender lencana Khatam emas di ukuran 168 tanpa galat',
+      (tester) async {
+        final samples = [
+          milestoneTrophyByCode('khatam_1')!,
+          milestoneTrophyByCode('khatam_4')!,
+          milestoneTrophyByCode('khatam_6')!,
+          milestoneTrophyByCode('khatam_9')!,
+          milestoneTrophyByCode('khatam_10')!,
+        ];
+
+        for (final achieved in [true, false]) {
+          await tester.pumpWidget(
+            _wrapWithTheme(
+              QurafyTheme.dark,
+              SingleChildScrollView(
+                child: Wrap(
+                  spacing: 12.0,
+                  runSpacing: 12.0,
+                  children: [
+                    for (final trophy in samples)
+                      TrophyRevealBadge(
+                        trophy: trophy,
+                        achieved: achieved,
+                        progress: 1.0,
+                        ambientRotation: 0.25,
+                        size: 168.0,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(find.byType(TrophyRevealBadge), findsNWidgets(samples.length));
+          expect(find.text('Ke-1'), findsOneWidget);
+          expect(find.text('Ke-4'), findsOneWidget);
+          expect(find.text('Ke-6'), findsOneWidget);
+          expect(find.text('Ke-9'), findsOneWidget);
+          expect(find.text('Ke-10'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
   });
 }
