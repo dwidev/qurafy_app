@@ -146,6 +146,12 @@ class QfProMedalBadge extends StatelessWidget {
         achieved: true,
         shape: pro?.shape ?? TrophyShape.sovereign,
         icon: pro?.icon ?? LucideIcons.crown,
+        customLabel: pro?.customLabel,
+        imageAsset: pro?.imageAsset,
+        crownCount: pro?.crownCount,
+        juzLevel: pro?.juzLevel,
+        activityLevel: pro?.activityLevel,
+        streakLevel: pro?.streakLevel,
         size: size,
       ),
     );

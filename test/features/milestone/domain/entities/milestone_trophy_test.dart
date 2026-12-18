@@ -241,4 +241,96 @@ void main() {
       'Menuntaskan seluruh 30 juz Al-Qur\'an dengan istiqamah.',
     );
   });
+
+  test('katalog activity lengkap 17 tingkat memakai bentuk khas activity yang unik', () {
+    const expectedTargets = [
+      1,
+      10,
+      25,
+      50,
+      75,
+      100,
+      150,
+      200,
+      250,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900,
+      1000,
+    ];
+    expect(kActivityTrophies.length, expectedTargets.length);
+
+    for (var i = 0; i < expectedTargets.length; i++) {
+      final target = expectedTargets[i];
+      final trophy = kActivityTrophies[i];
+
+      expect(trophy.target, target);
+      expect(trophy.code, 'activity_$target');
+      expect(trophy.label, '$target');
+      expect(trophy.title, '$target jadwal');
+      expect(trophy.shape, TrophyShape.activity);
+      expect(trophy.activityLevel, i + 1);
+      expect(milestoneTrophyByCode('activity_$target'), same(trophy));
+    }
+
+    final activity1000 = kActivityTrophies.last;
+    expect(activity1000.tier, TrophyTier.legendary);
+    expect(activity1000.shape, TrophyShape.activity);
+    expect(activity1000.shape, isNot(TrophyShape.tripleCrown));
+    expect(activity1000.activityLevel, 17);
+    expect(
+      MilestoneTrophyNarrative.resolve(activity1000),
+      'Dedikasi menuntaskan 1000 jadwal tilawah harian bersama Qurafy.',
+    );
+  });
+
+  test('katalog streak lengkap 7 tingkat memakai streakLevel unik 1..7 dan puncak streakRadiant', () {
+    const expectedTargets = [10, 20, 30, 40, 50, 75, 100];
+    const expectedShapes = [
+      TrophyShape.shield,
+      TrophyShape.octagon,
+      TrophyShape.octagon,
+      TrophyShape.rosette,
+      TrophyShape.rosette,
+      TrophyShape.star,
+      TrophyShape.streakRadiant,
+    ];
+    expect(kStreakTrophies.length, expectedTargets.length);
+
+    for (var i = 0; i < expectedTargets.length; i++) {
+      final target = expectedTargets[i];
+      final trophy = kStreakTrophies[i];
+
+      expect(trophy.target, target);
+      expect(trophy.code, 'streak_$target');
+      expect(trophy.label, '$target');
+      expect(trophy.title, '$target hari streak');
+      expect(trophy.shape, expectedShapes[i]);
+      expect(trophy.streakLevel, i + 1);
+      expect(milestoneTrophyByCode('streak_$target'), same(trophy));
+    }
+
+    expect(
+      milestoneTrophyByCode('streak_20')!.streakLevel,
+      isNot(milestoneTrophyByCode('streak_30')!.streakLevel),
+    );
+    expect(
+      milestoneTrophyByCode('streak_40')!.streakLevel,
+      isNot(milestoneTrophyByCode('streak_50')!.streakLevel),
+    );
+
+    final streak100 = kStreakTrophies.last;
+    expect(streak100.tier, TrophyTier.legendary);
+    expect(streak100.shape, TrophyShape.streakRadiant);
+    expect(streak100.shape, isNot(TrophyShape.tripleCrown));
+    expect(streak100.streakLevel, 7);
+    expect(
+      MilestoneTrophyNarrative.resolve(streak100),
+      'Konsisten menjaga rutinitas membaca Al-Qur\'an selama 100 hari streak.',
+    );
+  });
 }

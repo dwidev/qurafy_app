@@ -200,4 +200,55 @@ void main() {
       expect(row1[1].left, lessThan(row1[2].left));
     },
   );
+
+  testWidgets(
+    'TrophyRevealDialog dan share card tidak overflow pada 320dp dengan textScale 1.3',
+    (tester) async {
+      tester.view.physicalSize = const Size(320.0, 800.0);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const progress = MilestoneProgress(
+        juzCompleted: 30,
+        schedulesCompleted: 1000,
+        khatamCount: 10,
+        longestStreakDays: 100,
+        specialUnlocked: [
+          SpecialMilestone(code: 'ramadan_khatam_2027'),
+          SpecialMilestone(code: 'first_pro_member'),
+        ],
+      );
+      when(() => useCase(const NoParams()))
+          .thenAnswer((_) async => const Right(progress));
+
+      await tester.pumpWidget(_buildMilestoneApp(cubit: cubit));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        _tileByCode('ramadan_khatam_2027'),
+        300.0,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(_tileByCode('ramadan_khatam_2027'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1200));
+
+      expect(find.text('Khatam Ramadan 1448 H'), findsWidgets);
+      final shareButton = find.widgetWithText(InkWell, 'Bagikan');
+      expect(shareButton, findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(shareButton);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(find.text('Edit'), findsOneWidget);
+      expect(find.text('Simpan'), findsOneWidget);
+      expect(find.text('Salin Teks'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

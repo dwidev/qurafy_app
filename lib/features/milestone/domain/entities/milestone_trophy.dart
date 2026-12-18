@@ -44,6 +44,12 @@ enum TrophyShape {
 
   /// Permata berfaset emas berbingkai bezel berkilau dengan ikon hati-tangan untuk Pendukung Qurafy.
   supporterGem,
+
+  /// Lencana khas keluarga Activity (lembar dan kitab jadwal tilawah) bertingkat level 1–17.
+  activity,
+
+  /// Bintang istiqamah 12-sinar emas 24K berujung nyala api dan untaian laurel khusus 100 hari streak.
+  streakRadiant,
 }
 
 /// Tingkat kelangkaan trofi.
@@ -108,6 +114,12 @@ class MilestoneTrophy {
   /// Tingkat ornamen keluarga Juz dari 1 (1 juz) hingga 7 (30 juz penuh).
   final int? juzLevel;
 
+  /// Tingkat ornamen keluarga Activity dari 1 (1 jadwal) hingga 17 (1000 jadwal).
+  final int? activityLevel;
+
+  /// Tingkat polesan dan ornamen keluarga Streak dari 1 (10 hari) hingga 7 (100 hari).
+  final int? streakLevel;
+
   const MilestoneTrophy({
     required this.target,
     required this.tier,
@@ -122,6 +134,8 @@ class MilestoneTrophy {
     this.code,
     this.crownCount,
     this.juzLevel,
+    this.activityLevel,
+    this.streakLevel,
   });
 }
 
@@ -248,11 +262,14 @@ const List<MilestoneTrophy> kJuzTrophies = [
   ),
 ];
 
-/// Kegiatan: jumlah jadwal yang sudah dituntaskan bersama Qurafy.
+/// Kegiatan: jumlah jadwal tilawah yang sudah dituntaskan bersama Qurafy,
+/// berbentuk lembar hingga kitab jadwal agung bertingkat level 1–17.
 const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 1,
     tier: TrophyTier.common,
+    shape: TrophyShape.activity,
+    activityLevel: 1,
     label: '1',
     title: '1 jadwal',
     code: 'activity_1',
@@ -260,6 +277,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 10,
     tier: TrophyTier.common,
+    shape: TrophyShape.activity,
+    activityLevel: 2,
     label: '10',
     title: '10 jadwal',
     code: 'activity_10',
@@ -267,6 +286,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 25,
     tier: TrophyTier.common,
+    shape: TrophyShape.activity,
+    activityLevel: 3,
     label: '25',
     title: '25 jadwal',
     code: 'activity_25',
@@ -274,6 +295,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 50,
     tier: TrophyTier.common,
+    shape: TrophyShape.activity,
+    activityLevel: 4,
     label: '50',
     title: '50 jadwal',
     code: 'activity_50',
@@ -281,6 +304,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 75,
     tier: TrophyTier.common,
+    shape: TrophyShape.activity,
+    activityLevel: 5,
     label: '75',
     title: '75 jadwal',
     code: 'activity_75',
@@ -288,6 +313,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 100,
     tier: TrophyTier.rare,
+    shape: TrophyShape.activity,
+    activityLevel: 6,
     label: '100',
     title: '100 jadwal',
     code: 'activity_100',
@@ -295,6 +322,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 150,
     tier: TrophyTier.rare,
+    shape: TrophyShape.activity,
+    activityLevel: 7,
     label: '150',
     title: '150 jadwal',
     code: 'activity_150',
@@ -302,6 +331,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 200,
     tier: TrophyTier.rare,
+    shape: TrophyShape.activity,
+    activityLevel: 8,
     label: '200',
     title: '200 jadwal',
     code: 'activity_200',
@@ -309,6 +340,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 250,
     tier: TrophyTier.epic,
+    shape: TrophyShape.activity,
+    activityLevel: 9,
     label: '250',
     title: '250 jadwal',
     code: 'activity_250',
@@ -316,6 +349,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 300,
     tier: TrophyTier.epic,
+    shape: TrophyShape.activity,
+    activityLevel: 10,
     label: '300',
     title: '300 jadwal',
     code: 'activity_300',
@@ -323,7 +358,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 400,
     tier: TrophyTier.mythic,
-    shape: TrophyShape.star,
+    shape: TrophyShape.activity,
+    activityLevel: 11,
     label: '400',
     title: '400 jadwal',
     code: 'activity_400',
@@ -331,7 +367,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 500,
     tier: TrophyTier.legendary,
-    shape: TrophyShape.crown,
+    shape: TrophyShape.activity,
+    activityLevel: 12,
     label: '500',
     title: '500 jadwal',
     code: 'activity_500',
@@ -339,7 +376,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 600,
     tier: TrophyTier.legendary,
-    shape: TrophyShape.dome,
+    shape: TrophyShape.activity,
+    activityLevel: 13,
     label: '600',
     title: '600 jadwal',
     code: 'activity_600',
@@ -347,7 +385,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 700,
     tier: TrophyTier.legendary,
-    shape: TrophyShape.mihrab,
+    shape: TrophyShape.activity,
+    activityLevel: 14,
     label: '700',
     title: '700 jadwal',
     code: 'activity_700',
@@ -355,7 +394,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 800,
     tier: TrophyTier.legendary,
-    shape: TrophyShape.lantern,
+    shape: TrophyShape.activity,
+    activityLevel: 15,
     label: '800',
     title: '800 jadwal',
     code: 'activity_800',
@@ -363,7 +403,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 900,
     tier: TrophyTier.legendary,
-    shape: TrophyShape.shamsa,
+    shape: TrophyShape.activity,
+    activityLevel: 16,
     label: '900',
     title: '900 jadwal',
     code: 'activity_900',
@@ -371,7 +412,8 @@ const List<MilestoneTrophy> kActivityTrophies = [
   MilestoneTrophy(
     target: 1000,
     tier: TrophyTier.legendary,
-    shape: TrophyShape.tripleCrown,
+    shape: TrophyShape.activity,
+    activityLevel: 17,
     label: '1000',
     title: '1000 jadwal',
     code: 'activity_1000',
@@ -473,11 +515,14 @@ const List<MilestoneTrophy> kKhatamTrophies = [
   ),
 ];
 
-/// Tangga istiqamah: jumlah hari membaca berturut-turut tanpa jeda.
+/// Tangga istiqamah: jumlah hari membaca berturut-turut tanpa jeda, dengan
+/// siluet ringan terpoles halus bertingkat level 1–7 hingga puncak 100 hari.
 const List<MilestoneTrophy> kStreakTrophies = [
   MilestoneTrophy(
     target: 10,
     tier: TrophyTier.common,
+    shape: TrophyShape.shield,
+    streakLevel: 1,
     label: '10',
     title: '10 hari streak',
     code: 'streak_10',
@@ -485,6 +530,8 @@ const List<MilestoneTrophy> kStreakTrophies = [
   MilestoneTrophy(
     target: 20,
     tier: TrophyTier.rare,
+    shape: TrophyShape.octagon,
+    streakLevel: 2,
     label: '20',
     title: '20 hari streak',
     code: 'streak_20',
@@ -492,6 +539,8 @@ const List<MilestoneTrophy> kStreakTrophies = [
   MilestoneTrophy(
     target: 30,
     tier: TrophyTier.rare,
+    shape: TrophyShape.octagon,
+    streakLevel: 3,
     label: '30',
     title: '30 hari streak',
     code: 'streak_30',
@@ -499,6 +548,8 @@ const List<MilestoneTrophy> kStreakTrophies = [
   MilestoneTrophy(
     target: 40,
     tier: TrophyTier.epic,
+    shape: TrophyShape.rosette,
+    streakLevel: 4,
     label: '40',
     title: '40 hari streak',
     code: 'streak_40',
@@ -506,6 +557,8 @@ const List<MilestoneTrophy> kStreakTrophies = [
   MilestoneTrophy(
     target: 50,
     tier: TrophyTier.epic,
+    shape: TrophyShape.rosette,
+    streakLevel: 5,
     label: '50',
     title: '50 hari streak',
     code: 'streak_50',
@@ -514,6 +567,7 @@ const List<MilestoneTrophy> kStreakTrophies = [
     target: 75,
     tier: TrophyTier.mythic,
     shape: TrophyShape.star,
+    streakLevel: 6,
     label: '75',
     title: '75 hari streak',
     code: 'streak_75',
@@ -521,7 +575,8 @@ const List<MilestoneTrophy> kStreakTrophies = [
   MilestoneTrophy(
     target: 100,
     tier: TrophyTier.legendary,
-    shape: TrophyShape.tripleCrown,
+    shape: TrophyShape.streakRadiant,
+    streakLevel: 7,
     label: '100',
     title: '100 hari streak',
     code: 'streak_100',

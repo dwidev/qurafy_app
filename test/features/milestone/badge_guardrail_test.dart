@@ -3,8 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/milestone_l10n.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/milestone_preview_card.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/milestone_trophy_tile.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_reveal_dialog.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 /// Membangun aplikasi test ber-tema Qurafy berisi seluruh lencana dalam `Wrap`
@@ -43,6 +48,8 @@ Widget _buildRenderHarness({
                       imageAsset: trophy.imageAsset,
                       crownCount: trophy.crownCount,
                       juzLevel: trophy.juzLevel,
+                      activityLevel: trophy.activityLevel,
+                      streakLevel: trophy.streakLevel,
                       size: size,
                     ),
                   ),
@@ -110,6 +117,8 @@ void main() {
         TrophyShape.ketupat,
         TrophyShape.ketupatKhatam,
         TrophyShape.tripleCrown,
+        TrophyShape.activity,
+        TrophyShape.streakRadiant,
       };
 
       expect(kJuzTrophies, hasLength(7));
@@ -144,6 +153,86 @@ void main() {
       expect(juz30.label, isNot(khatam1.label));
     });
 
+    test('activity trophies have 17 unique shape/level identities separate from other families and legacy defaults', () {
+      const expectedTargets = [
+        1,
+        10,
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000,
+      ];
+      const forbiddenShapes = <TrophyShape>{
+        TrophyShape.shield,
+        TrophyShape.octagon,
+        TrophyShape.rosette,
+        TrophyShape.star,
+        TrophyShape.crown,
+        TrophyShape.dome,
+        TrophyShape.mihrab,
+        TrophyShape.lantern,
+        TrophyShape.shamsa,
+        TrophyShape.khatamCrown,
+        TrophyShape.juz,
+        TrophyShape.ketupat,
+        TrophyShape.ketupatKhatam,
+        TrophyShape.sovereign,
+        TrophyShape.supporterGem,
+        TrophyShape.pioneerMedallion,
+        TrophyShape.dawnHorizon,
+        TrophyShape.nightLantern,
+        TrophyShape.tripleCrown,
+        TrophyShape.streakRadiant,
+      };
+
+      expect(kActivityTrophies, hasLength(17));
+      final identities = <(TrophyShape?, int?)>{};
+
+      for (var index = 0; index < kActivityTrophies.length; index++) {
+        final trophy = kActivityTrophies[index];
+        final expectedTarget = expectedTargets[index];
+        expect(trophy.target, expectedTarget);
+        expect(trophy.code, 'activity_$expectedTarget');
+        expect(trophy.label, '$expectedTarget');
+        expect(trophy.title, '$expectedTarget jadwal');
+        expect(trophy.shape, TrophyShape.activity);
+        expect(trophy.activityLevel, index + 1);
+        expect(forbiddenShapes.contains(trophy.shape), isFalse);
+        identities.add((trophy.shape, trophy.activityLevel));
+      }
+
+      expect(identities, hasLength(17));
+
+      for (final trophy in kAllTrophies) {
+        if (!kActivityTrophies.contains(trophy)) {
+          expect(trophy.shape, isNot(TrophyShape.activity));
+        }
+      }
+
+      final activity1000 = milestoneTrophyByCode('activity_1000')!;
+      final khatam10 = milestoneTrophyByCode('khatam_10')!;
+      final streak100 = milestoneTrophyByCode('streak_100')!;
+      expect(activity1000.shape, TrophyShape.activity);
+      expect(activity1000.activityLevel, 17);
+      expect(activity1000.shape, isNot(TrophyShape.tripleCrown));
+      expect(activity1000.shape, isNot(TrophyShape.khatamCrown));
+      expect(activity1000.shape, isNot(TrophyShape.juz));
+      expect(activity1000.shape, isNot(TrophyShape.crown));
+      expect(activity1000.shape, isNot(khatam10.shape));
+      expect(activity1000.shape, isNot(streak100.shape));
+    });
+
     test('special trophies have 7 unique shapes (4 redesigned + ketupat + polished sovereign) separate from other families', () {
       const expectedShapes = <String, TrophyShape>{
         'pioneer_qurafy': TrophyShape.pioneerMedallion,
@@ -168,6 +257,8 @@ void main() {
         TrophyShape.tripleCrown,
         TrophyShape.khatamCrown,
         TrophyShape.juz,
+        TrophyShape.activity,
+        TrophyShape.streakRadiant,
       };
 
       expect(kSpecialTrophies, hasLength(7));
@@ -206,6 +297,162 @@ void main() {
         }
       }
     });
+
+    test('streak trophies have unique streakLevel 1..7, break 20/30 and 40/50 twins, replace streak_100 tripleCrown, and own shield/octagon/rosette/star exclusively', () {
+      const expectedTargets = [10, 20, 30, 40, 50, 75, 100];
+      const expectedShapes = [
+        TrophyShape.shield,
+        TrophyShape.octagon,
+        TrophyShape.octagon,
+        TrophyShape.rosette,
+        TrophyShape.rosette,
+        TrophyShape.star,
+        TrophyShape.streakRadiant,
+      ];
+      const forbiddenPeakShapes = <TrophyShape>{
+        TrophyShape.tripleCrown,
+        TrophyShape.khatamCrown,
+        TrophyShape.juz,
+        TrophyShape.ketupat,
+        TrophyShape.ketupatKhatam,
+        TrophyShape.sovereign,
+        TrophyShape.supporterGem,
+        TrophyShape.pioneerMedallion,
+        TrophyShape.dawnHorizon,
+        TrophyShape.nightLantern,
+        TrophyShape.activity,
+        TrophyShape.crown,
+      };
+      const streakOwnedShapes = <TrophyShape>{
+        TrophyShape.shield,
+        TrophyShape.octagon,
+        TrophyShape.rosette,
+        TrophyShape.star,
+        TrophyShape.streakRadiant,
+      };
+
+      expect(kStreakTrophies, hasLength(7));
+      final levels = <int>{};
+      final identities = <(TrophyShape?, int?)>{};
+
+      for (var index = 0; index < kStreakTrophies.length; index++) {
+        final trophy = kStreakTrophies[index];
+        final expectedTarget = expectedTargets[index];
+        expect(trophy.target, expectedTarget);
+        expect(trophy.code, 'streak_$expectedTarget');
+        expect(trophy.label, '$expectedTarget');
+        expect(trophy.title, '$expectedTarget hari streak');
+        expect(trophy.shape, expectedShapes[index]);
+        expect(trophy.streakLevel, index + 1);
+        levels.add(trophy.streakLevel!);
+        identities.add((trophy.shape, trophy.streakLevel));
+      }
+
+      expect(levels, equals({1, 2, 3, 4, 5, 6, 7}));
+      expect(identities, hasLength(7));
+
+      final streak20 = milestoneTrophyByCode('streak_20')!;
+      final streak30 = milestoneTrophyByCode('streak_30')!;
+      final streak40 = milestoneTrophyByCode('streak_40')!;
+      final streak50 = milestoneTrophyByCode('streak_50')!;
+      expect(streak20.shape, TrophyShape.octagon);
+      expect(streak30.shape, TrophyShape.octagon);
+      expect(streak20.streakLevel, isNot(streak30.streakLevel));
+      expect((
+        streak20.shape,
+        streak20.streakLevel,
+      ), isNot((streak30.shape, streak30.streakLevel)));
+      expect(streak40.shape, TrophyShape.rosette);
+      expect(streak50.shape, TrophyShape.rosette);
+      expect(streak40.streakLevel, isNot(streak50.streakLevel));
+      expect((
+        streak40.shape,
+        streak40.streakLevel,
+      ), isNot((streak50.shape, streak50.streakLevel)));
+
+      final streak100 = milestoneTrophyByCode('streak_100')!;
+      expect(streak100.tier, TrophyTier.legendary);
+      expect(streak100.code, 'streak_100');
+      expect(streak100.label, '100');
+      expect(streak100.title, '100 hari streak');
+      expect(streak100.shape, TrophyShape.streakRadiant);
+      expect(streak100.streakLevel, 7);
+      expect(forbiddenPeakShapes.contains(streak100.shape), isFalse);
+
+      for (final trophy in kAllTrophies) {
+        expect(trophy.shape, isNot(TrophyShape.tripleCrown));
+        if (!kStreakTrophies.contains(trophy)) {
+          expect(streakOwnedShapes.contains(trophy.shape), isFalse);
+        }
+      }
+    });
+
+    test('no legacy shapes are used anywhere in kAllTrophies (sovereign reserved solely for first_pro_member)', () {
+      const legacyShapes = <TrophyShape>{
+        TrophyShape.crown,
+        TrophyShape.tripleCrown,
+        TrophyShape.dome,
+        TrophyShape.mihrab,
+        TrophyShape.lantern,
+        TrophyShape.shamsa,
+        TrophyShape.gem,
+        TrophyShape.gate,
+        TrophyShape.celestial,
+        TrophyShape.crescent,
+      };
+
+      for (final trophy in kAllTrophies) {
+        expect(trophy.shape, isNotNull, reason: 'trophy=${trophy.code}');
+        expect(
+          legacyShapes.contains(trophy.shape),
+          isFalse,
+          reason:
+              'trophy=${trophy.code} must not use legacy shape ${trophy.shape}',
+        );
+        if (trophy.shape == TrophyShape.sovereign) {
+          expect(trophy.code, 'first_pro_member');
+        }
+      }
+    });
+
+    testWidgets(
+      'all 48 trophies have consistent metadata and zero 2027 strings in UI labels, titles, and l10n (id & en)',
+      (tester) async {
+        for (final locale in const [Locale('id'), Locale('en')]) {
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: locale,
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              home: Builder(
+                builder: (context) {
+                  for (final trophy in kAllTrophies) {
+                    final localizedTitle = localizedMilestoneTitle(
+                      context,
+                      trophy,
+                    );
+                    final localizedDesc = localizedMilestoneDescription(
+                      context,
+                      trophy,
+                    );
+                    expect(trophy.label, isNotEmpty);
+                    expect(trophy.title, isNotEmpty);
+                    expect(localizedTitle, isNotEmpty);
+                    expect(localizedDesc, isNotEmpty);
+                    expect(trophy.label, isNot(contains('2027')));
+                    expect(trophy.title, isNot(contains('2027')));
+                    expect(trophy.description ?? '', isNot(contains('2027')));
+                    expect(localizedTitle, isNot(contains('2027')));
+                    expect(localizedDesc, isNot(contains('2027')));
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          );
+        }
+      },
+    );
   });
 
   group('Milestone badge render guardrails', () {
@@ -328,5 +575,148 @@ void main() {
         );
       }
     }
+
+    testWidgets(
+      'call sites forward all TrophyBadge parameters and MilestonePreviewCard fits 320dp at textScale 1.3',
+      (tester) async {
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = const Size(320.0, 900.0);
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final samples = [
+          milestoneTrophyByCode('juz_30')!,
+          milestoneTrophyByCode('activity_1000')!,
+          milestoneTrophyByCode('khatam_10')!,
+          milestoneTrophyByCode('streak_100')!,
+          milestoneTrophyByCode('pioneer_qurafy')!,
+          milestoneTrophyByCode('supporter_qurafy')!,
+          milestoneTrophyByCode('first_pro_member')!,
+        ];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            debugShowCheckedModeBanner: false,
+            locale: const Locale('id'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            theme: QurafyTheme.light,
+            builder: (context, child) {
+              final mq = MediaQuery.of(context);
+              return MediaQuery(
+                data: mq.copyWith(textScaler: const TextScaler.linear(1.3)),
+                child: child!,
+              );
+            },
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  children: [
+                    MilestonePreviewCard(
+                      juzCompleted: 30,
+                      schedulesCompleted: 1000,
+                      khatamCount: 10,
+                      currentStreak: 100,
+                      unlockedSpecialTitles: const {
+                        'Perintis Qurafy',
+                        'Anggota Pro',
+                      },
+                      onSeeAll: () {},
+                    ),
+                    const SizedBox(height: 16.0),
+                    const QfProMedalBadge(size: 48.0),
+                    Wrap(
+                      spacing: 8.0,
+                      runSpacing: 8.0,
+                      children: [
+                        for (final trophy in samples) ...[
+                          KeyedSubtree(
+                            key: ValueKey<String>('tile_${trophy.code}'),
+                            child: SizedBox(
+                              width: 90.0,
+                              child: MilestoneTrophyTile(
+                                trophy: trophy,
+                                achieved: true,
+                                isNext: false,
+                                caption: 'Tercapai',
+                                size: 64.0,
+                              ),
+                            ),
+                          ),
+                          KeyedSubtree(
+                            key: ValueKey<String>('reveal_${trophy.code}'),
+                            child: TrophyRevealBadge(
+                              trophy: trophy,
+                              achieved: true,
+                              progress: 1.0,
+                              ambientRotation: 0.0,
+                              size: 168.0,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        for (final trophy in samples) {
+          for (final prefix in const ['tile', 'reveal']) {
+            final badge = tester.widget<TrophyBadge>(
+              find.descendant(
+                of: find.byKey(ValueKey<String>('${prefix}_${trophy.code}')),
+                matching: find.byType(TrophyBadge),
+              ),
+            );
+            expect(
+              badge.shape,
+              trophy.shape,
+              reason: '${prefix}_${trophy.code}',
+            );
+            expect(badge.icon, trophy.icon, reason: '${prefix}_${trophy.code}');
+            expect(
+              badge.customLabel,
+              trophy.customLabel,
+              reason: '${prefix}_${trophy.code}',
+            );
+            expect(
+              badge.imageAsset,
+              trophy.imageAsset,
+              reason: '${prefix}_${trophy.code}',
+            );
+            expect(
+              badge.crownCount,
+              trophy.crownCount,
+              reason: '${prefix}_${trophy.code}',
+            );
+            expect(
+              badge.juzLevel,
+              trophy.juzLevel,
+              reason: '${prefix}_${trophy.code}',
+            );
+            expect(
+              badge.activityLevel,
+              trophy.activityLevel,
+              reason: '${prefix}_${trophy.code}',
+            );
+            expect(
+              badge.streakLevel,
+              trophy.streakLevel,
+              reason: '${prefix}_${trophy.code}',
+            );
+          }
+        }
+
+        expect(find.text('2027'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

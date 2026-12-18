@@ -665,6 +665,9 @@ class _ExclusiveBadgeBannerState extends State<_ExclusiveBadgeBanner>
 /// mekar, berputar 3D satu putaran penuh pada sumbu Y, lalu memantulkan sapuan
 /// kilau cahaya tanpa latar sinar tambahan.
 class _SpinningGoldMedal extends StatelessWidget {
+  static const double _medalSize = 48.0;
+  static const double _medalHeight = _medalSize * 60.0 / 52.0;
+
   final double progress;
 
   const _SpinningGoldMedal({required this.progress});
@@ -684,13 +687,15 @@ class _SpinningGoldMedal extends StatelessWidget {
       target: trophy.target,
       tier: trophy.tier,
       achieved: true,
-      size: 48.0,
+      size: _medalSize,
       shape: trophy.shape,
       icon: trophy.icon,
       customLabel: trophy.customLabel,
       imageAsset: trophy.imageAsset,
       crownCount: trophy.crownCount,
       juzLevel: trophy.juzLevel,
+      activityLevel: trophy.activityLevel,
+      streakLevel: trophy.streakLevel,
     );
     if (shine > 0.0 && shine < 1.0) {
       medal = ShaderMask(
@@ -710,8 +715,8 @@ class _SpinningGoldMedal extends StatelessWidget {
     }
 
     return SizedBox(
-      width: 48.0,
-      height: 55.0,
+      width: _medalSize,
+      height: _medalHeight,
       child: Transform.scale(
         scale: scale,
         child: Transform(

@@ -28,9 +28,9 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 | Keluarga | Jumlah | Bentuk sekarang | Catatan |
 |---|---|---|---|
 | Juz | 7 (1,5,10,15,20,25,30) | `TrophyShape.juz` (`juzLevel` 1–7): pembatas mushaf → kartus → rub-el-hizb → shamsa → mushaf terbuka 30 juz | Selesai di Fase 1; tiap level unik, `juz_30` ("Khatam 30 juz") terpisah tegas dari `khatam_1` |
-| Activity | 17 (1–1000) | 1–75 perisai common; 100 oktagon; 150/200 oktagon; 250/300 rosette; 400 bintang; 500 mahkota; 600 dome; 700 mihrab; 800 lantern; 900 shamsa; 1000 tripleCrown | Bentuk legendary campur; `activity_1000` meminjam tripleCrown milik keluarga Khatam |
-| Streak | 5 (10–100) | default per tier (perlu dicek detail) | Berpotensi kembar di beberapa level |
-| Khatam | 10 (1–10) | `khatamCrown` emas, jumlah mahkota = N | Selesai di PR #170 (menunggu merge) |
+| Activity | 17 (1–1000) | `TrophyShape.activity` (`activityLevel` 1–17): kartu jadwal → folio berjilid → kitab jadwal emas → kitab jadwal tilawah terbuka 1000 | Selesai di Fase 3A; ke-17 level unik tanpa meminjam default tier maupun `tripleCrown` |
+| Streak | 7 (10–100) | `shield`, `octagon`, `rosette`, `star` terpoles halus + puncak `streakRadiant` (`streakLevel` 1–7) | Selesai di Fase 3B; poles halus ala `sovereign`, kembar 20/30 & 40/50 dipecah halus, `streak_100` ganti `tripleCrown` jadi bintang istiqamah 12-sinar + api + laurel |
+| Khatam | 10 (1–10) | `khatamCrown` emas, jumlah mahkota = N | Selesai di PR #170; rel onboarding ikut diselaraskan di Fase 4 |
 | Special | 7 | `pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`, `ketupat`, `supporterGem`, `sovereign` (dipoles halus) | Selesai di Fase 2 untuk 4 redesain (`supporterGem` menggantikan `supporterRibbon` sesuai koreksi CEO) + ketupat + polish halus Anggota Pro/`sovereign` (bentuk tetap koin fluted bezel + laurel + crown) |
 
 ## Fase 0 — Fondasi & guardrail (1 PR kecil, sebelum redesign massal) — SELESAI
@@ -94,35 +94,125 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 
 ## Fase 3 — Activity & Streak
 
-**Masalah:** 17 badge activity banyak yang kembar; puncak legendary meminjam
-bentuk keluarga lain; streak kemungkinan sama.
+### Fase 3A — Activity (17 badge jadwal) — SELESAI
 
-**Rancangan activity:**
-- Kelompokkan tangga: 1/10/25/50/75 (awal), 100/150/200 (menengah), 250/300
-  (atas), 400–1000 (legendary).
-- Buat bentuk khas "jadwal/tilawah" yang bertambah ornamennya; hindari
-  `tripleCrown` di `activity_1000` — ganti ikon puncak khusus activity.
-- Evaluasi apakah 17 item perlu tetap semua di grid atau ada yang digabung
-  (perubahan katalog target/code hanya jika disepakati; code server tetap).
+- [x] Identitas khas keluarga Activity (`TrophyShape.activity` + `activityLevel`
+  1–17) bertema lembar hingga kitab jadwal tilawah yang tumbuh ornamennya per
+  tahap: 1/10/25/50/75 (awal — kartu jadwal, cincin pengikat 1–3, lipatan sudut,
+  tumpukan lembar, tab indeks, sudut serong + segel centang), 100/150/200
+  (menengah — folio berkubah, plak berlekuk, jilid spiral 4 cincin), 250/300
+  (atas — folio bahu berlekuk & kitab sudut kuping berbingkai emas + pita),
+  400–900 (puncak — plak zamrud laurel, folio emas, kitab bahu bertingkat jam
+  tilawah, pita kembar, sayap halaman, sinar latar). Tidak ada lagi yang memakai
+  bentuk bawaan tier maupun meminjam bentuk keluarga lain.
+- [x] **`activity_1000` redesain puncak khas Activity** (bukan `tripleCrown`/
+  mahkota): bingkai kitab jadwal agung emas 24K beralas zamrud gelap + kitab
+  jadwal tilawah terbuka (3 baris centang zamrud & emblem jam tilawah) + segel
+  centang-bintang puncak + pita kembar + plak angka `1000` kontras, terbaca di
+  48–64 px pada mode terang/gelap dan achieved/locked. Code server
+  `activity_1`..`activity_1000`, label, judul, dan deskripsi tetap.
+- [x] `activityLevel` diteruskan di seluruh call site `TrophyBadge`
+  (`MilestoneTrophyTile`, `MilestonePreviewCard`, `TrophyRevealDialog`/
+  `TrophyRevealBadge`, `TodayScheduleHeroCard`, `OnboardingIntroPage`,
+  `SupportQurafyPage`).
+- [x] Inventaris dan guardrail/unit/widget test diperbarui
+  (`docs/milestone-badge-inventory.md`, `badge_guardrail_test.dart`,
+  `milestone_trophy_test.dart`, `trophy_badge_test.dart`).
 
-**Rancangan streak:**
-- Bentuk khas api/bintang yang menyala bertambah sesuai level; pastikan 10–100
-  tidak sekadar beda angka.
+### Fase 3B — Streak (7 badge istiqamah) — SELESAI
 
-**Acceptance:** tidak ada badge activity/streak yang identik bentuknya dengan
-keluarga lain; semua level terbaca di 48 px; golden test + analyze + test
-milestone lulus.
+- [x] Polesan ringan ala `sovereign` Pro pada seluruh 7 lencana Streak
+  (`streakLevel` 1–7) dengan tetap mempertahankan siluet ringan dasar untuk
+  `streak_10`–`streak_75` (`shield`, `octagon`, `rosette`, `star`): gradasi
+  berpahat, bevel rim metalik, garis relief dalam, kilau adaptif terang/gelap,
+  serta kondisi terkunci monokrom yang tetap tajam di 48–64 px. Pemanggilan
+  bentuk generik (`shield`/`octagon`/`rosette`/`star`) tanpa `streakLevel` tetap
+  berjalan normal seperti semula.
+- [x] Pemecahan kembar secara halus tanpa mengganti konsep dasar:
+  - `streak_20` (`streakLevel: 2`) vs `streak_30` (`streakLevel: 3`) pada
+    `octagon` rare dibedakan lewat bingkai dalam ganda ber-8 paku sudut, puncak
+    tiga titik bintang, chevron bawah, dan kilau ganda pada `streak_30`.
+  - `streak_40` (`streakLevel: 4`) vs `streak_50` (`streakLevel: 5`) pada
+    `rosette` epic dibedakan lewat 8 mutiara emas pada kelopak, cincin ganda,
+    tiga bintang puncak, serta untaian laurel bawah tipis pada `streak_50`.
+- [x] **`streak_100` redesain puncak khas Istiqamah (`TrophyShape.streakRadiant`)**
+  menggantikan `tripleCrown` warisan Khatam: bintang istiqamah 12-sinar emas 24K
+  berfaset, lidah api istiqamah di puncak, sumur medali emas kontras untuk angka
+  `100`, untaian laurel emas bertingkat, dan 3 kilau adaptif; tetap `tier:
+  legendary`, `code: 'streak_100'`, label `'100'`, judul `'100 hari streak'`,
+  dengan radiance legendary di `TrophyRevealDialog`.
+- [x] `streakLevel` diteruskan di seluruh call site `TrophyBadge`
+  (`MilestoneTrophyTile`, `MilestonePreviewCard`, `TrophyRevealDialog`/
+  `TrophyRevealBadge`, `TodayScheduleHeroCard`, `OnboardingIntroPage`,
+  `SupportQurafyPage`).
+- [x] Inventaris dan guardrail/unit/widget test diperbarui
+  (`docs/milestone-badge-inventory.md`, `badge_guardrail_test.dart`,
+  `milestone_trophy_test.dart`, `trophy_badge_test.dart`).
 
-**Estimasi:** 1–2 task agy + 1 PR (bisa dipecah activity dan streak).
+## Fase 4 — Hierarki warna, reveal, share card, QA — SELESAI
 
-## Fase 4 — Hierarki warna, reveal, share card, QA
-
-- Review hierarki warna: emas khusus Khatam/puncak, legendary lain punya aksen
-  pembeda (mis. emas + zamrud/langit) bila perlu.
-- Pastikan `trophy_reveal_dialog`, share card, onboarding intro, dan hero
-  menampilkan varian baru dengan benar (radiance per tier/shape).
-- QA visual di device (light/dark, locked/achieved, 320 dp, 1.3× text).
-- Perbarui dokumentasi `design-inventory.md`/spec milestone bila ada.
+- [x] **Audit seluruh call site & penerusan parameter**: diverifikasi lintas
+  `MilestonePage` / `MilestoneActivityPage` / `MilestoneTrophyTile`,
+  `MilestonePreviewCard`, `TrophyRevealDialog` / `TrophyRevealBadge`,
+  `TrophyShareCard`, `TodayScheduleHeroCard`, `OnboardingIntroPage`,
+  `SupportQurafyPage`, `SubscriptionPlansPage`, `AnalyticsPaywallOverlay`,
+  `ProfileCard`, dan `QfProMedalBadge`.
+  - Diperbaiki: dua lencana `TrophyShape.crown` warisan di rel
+    `OnboardingIntroPage` diganti ke `khatam_1` dan `khatam_3` (`khatamCrown`),
+    dan `customLabel` diselaraskan ke `trophy.customLabel`.
+  - Diperbaiki: `QfProMedalBadge` kini meneruskan seluruh parameter opsional
+    `TrophyBadge` dari `first_pro_member` (`customLabel`, `imageAsset`,
+    `crownCount`, `juzLevel`, `activityLevel`, `streakLevel`).
+  - Diperbaiki: kotak medali putar `_SpinningGoldMedal` di `SupportQurafyPage`
+    diselaraskan ke rasio tepat `52:60` (`48 * 60 / 52`).
+- [x] **Audit visual/teknis 48/64/168 px, 320 dp + textScale 1.3, reveal &
+  share card**:
+  - Diperbaiki: 7 overflow layout pada `TrophyRevealDialog` (baris aksi awal
+    `Tutup | Bagikan` + lebar kartu adaptif <= `333 dp`) dan `TrophyShareCard`
+    (header `PENCAPAIAN · 1448 H`, watermark footer, tombol kembali top bar,
+    dan baris 4 tombol aksi bawah) saat layar `320 dp` + `textScale 1.3`.
+  - Diperbaiki: titik ke-4 sinar horizontal pada `_RadiantBackdropPainter._drawSparkle`
+    dan `_TrophyBadgePainter._drawSparkle` yang sebelumnya miring/tidak simetris,
+    skala posisi sparkle terhadap radius radiant, serta penghentian
+    `_ambientController` saat berpindah ke trofi non-radiant di carousel.
+  - Terverifikasi: plak `Ke-N` (Khatam), plak `30` / judul `Khatam 30 juz`
+    (`juz_30`), plak `1000` (`activity_1000`), dan ikon Pro (`sovereign`)
+    menggunakan `FittedBox` dalam kotak presisi dengan kontras tinggi di mode
+    terang/gelap dan achieved/locked.
+- [x] **Audit hierarki warna, shape warisan, dan teks UI/l10n**:
+  - Hierarki warna legendary sudah terpisah tegas tanpa perlu perubahan konsep:
+    Khatam 1–10 memakai emas murni + mahkota + plak perunggu gelap; `juz_30`
+    memakai cakram & plak zamrud + mushaf terbuka; `activity_500`–`1000`
+    memakai kitab jadwal beraksen zamrud + plak zamrud `1000`; `streak_100`
+    memakai bintang 12-sinar + lidah api; Special memakai ketupat, permata
+    8-sisi `heartHandshake`, dan koin fluted `crown`.
+  - Terverifikasi nol sisa teks `'2027'` di seluruh l10n (`id`/`en`) dan UI
+    label/title/description (hanya kode server `ramadan_*_2027` yang dipertahankan).
+  - Terverifikasi nol shape warisan (`crown`, `tripleCrown`, `dome`, `mihrab`,
+    `lantern`, `shamsa`, `gem`, `gate`, `celestial`, `crescent`) dipakai di
+    `kAllTrophies` maupun rel onboarding (pengecualian tunggal `sovereign`
+    khusus `first_pro_member`).
+- [x] **Guardrail test & dokumentasi diperbarui**:
+  - Ditambahkan guardrail di `badge_guardrail_test.dart` (larangan shape
+    warisan katalog, nol teks `2027` di semua label/title/description/l10n
+    `id` & `en`, penerusan penuh parameter call site + `MilestonePreviewCard`
+    320 dp / 1.3×), `milestone_page_test.dart` (reveal + share card 320 dp /
+    1.3×), `onboarding_intro_page_test.dart` (tanpa `TrophyShape.crown`,
+    memuat `khatam_1` & `khatam_3`), dan `qf_pro_badge_test.dart`.
+  - `docs/milestone-badge-inventory.md` dan `docs/milestone-badge-redesign-roadmap.md`
+    diselaraskan dengan kondisi final.
+- **Sisa catatan QA manual untuk CEO (di device/emulator)**:
+  - Cek visual berdampingan pada layar Pencapaian (light & dark, achieved &
+    locked) untuk memastikan bobot kilau emas `khatam_1..10` vs `juz_30`,
+    `activity_500..1000`, `streak_100`, `supporter_qurafy`, dan `first_pro_member`
+    sudah sesuai selera akhir produk.
+  - Cek visual animasi reveal + transisi kartu bagikan (mode edit latar foto &
+    gradasi) pada perangkat berlayar sempit (`320–360 dp`) dengan skala teks
+    sistem besar (`1.3×`).
+  - Cek visual rel onboarding slide *start journey* (ketuk `khatam_1`,
+    `khatam_3`, `first_pro_member`, dan `streak_*`) serta medali Pro pada
+    `ProfileCard` (16 px), `AnalyticsPaywallOverlay` (30 px), dan
+    `SubscriptionPlansPage` (54 px).
 
 ## Backlog / belum diputuskan
 
