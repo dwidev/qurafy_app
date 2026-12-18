@@ -107,13 +107,9 @@ class PurchaseCubit extends Cubit<PurchaseState> {
       }
 
       // Ikat pembelian ke akun Qurafy lewat hash, bukan user id asli. Server
-      // memakai obfuscatedAccountId ini untuk mengenali pemilik saat restore.
-      final userId = (await _getCurrentUser(const NoParams()))
-          .getOrElse((_) => null)
-          ?.id;
-      final applicationUserName = (userId == null || userId.isEmpty)
-          ? null
-          : obfuscatedAccountIdFor(userId);
+      // memakai obfuscatedAccountId (Play) / appAccountToken UUID (iOS) ini
+      // untuk mengenali pemilik saat restore dan verifikasi.
+      final applicationUserName = await _applicationUserName();
       final launched = await _billing.buySubscription(
         productId,
         applicationUserName: applicationUserName,
@@ -128,6 +124,15 @@ class PurchaseCubit extends Cubit<PurchaseState> {
     }
   }
 
+  Future<String?> _applicationUserName() async {
+    final userId = (await _getCurrentUser(const NoParams()))
+        .getOrElse((_) => null)
+        ?.id;
+    return (userId == null || userId.isEmpty)
+        ? null
+        : purchaseApplicationUserNameFor(userId);
+  }
+
   /// Membeli produk consumable (dukungan Qurafy). Tidak melewati gate
   /// kepemilikan langganan karena produk ini memang bisa dibeli berulang.
   ///
@@ -137,20 +142,36 @@ class PurchaseCubit extends Cubit<PurchaseState> {
   Future<void> buyConsumable(String productId) async {
     if (state.isBusy) return;
     emit(const PurchaseState(status: PurchaseStatus.purchasing));
+    final applicationUserName = await _applicationUserName();
 
     try {
       await _reconciler.clearOwnedSupportPurchases();
-      if (await _billing.buyConsumable(productId)) return;
+      if (await _billing.buyConsumable(
+        productId,
+        applicationUserName: applicationUserName,
+      )) {
+        return;
+      }
 
       await _reconciler.clearOwnedSupportPurchases();
-      if (await _billing.buyConsumable(productId)) return;
+      if (await _billing.buyConsumable(
+        productId,
+        applicationUserName: applicationUserName,
+      )) {
+        return;
+      }
       if (!isClosed) emit(const PurchaseState(status: PurchaseStatus.error));
     } on BillingException catch (e) {
       final alreadyOwned = e.message.toLowerCase().contains('already');
       if (alreadyOwned) {
         try {
           await _reconciler.clearOwnedSupportPurchases();
-          if (await _billing.buyConsumable(productId)) return;
+          if (await _billing.buyConsumable(
+            productId,
+            applicationUserName: applicationUserName,
+          )) {
+            return;
+          }
         } on BillingException {
           // Jatuh ke error di bawah.
         }

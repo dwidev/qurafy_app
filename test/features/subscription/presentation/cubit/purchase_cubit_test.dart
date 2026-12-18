@@ -210,6 +210,10 @@ void main() {
       await cubit.buyConsumable('qurafy_support_19k');
 
       expect(billing.consumableCalls, ['qurafy_support_19k']);
+      expect(
+        billing.consumableApplicationUserNames.single,
+        obfuscatedAccountIdFor('user-1'),
+      );
       expect(billing.buyCalls, isEmpty);
       expect(cubit.state.status, PurchaseStatus.purchasing);
     },

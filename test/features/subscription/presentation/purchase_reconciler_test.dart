@@ -758,6 +758,58 @@ void main() {
       },
     );
 
+    test('PURCHASE_ACCOUNT_MISMATCH: tanpa error, tanpa entitlement, tidak diulang', () async {
+      when(
+        () => repository.verifyPurchase(
+          productId: any(named: 'productId'),
+          purchaseToken: any(named: 'purchaseToken'),
+          transactionId: any(named: 'transactionId'),
+        ),
+      ).thenThrow(
+        const ServerException(
+          message: 'Akun pembelian tidak cocok',
+          code: 'PURCHASE_ACCOUNT_MISMATCH',
+          statusCode: 409,
+        ),
+      );
+
+      final reconciler = newReconciler();
+      final events = <PurchaseVerificationEvent>[];
+      final subscription = reconciler.verificationResults.listen(events.add);
+      await start(reconciler);
+      clearInteractions(repository);
+
+      billing.emit(_purchase());
+      await pumpEventQueue();
+
+      expect(events.where((event) => event.isFailed), isEmpty);
+      expect(applied, 0);
+      verify(
+        () => repository.verifyPurchase(
+          productId: _productId,
+          purchaseToken: 'token-1',
+          transactionId: 'order-1',
+        ),
+      ).called(1);
+
+      clearInteractions(repository);
+      billing.restoredPurchases = [
+        _purchase(status: BillingPurchaseStatus.restored),
+      ];
+      now = now.add(PurchaseReconciler.resumeRefreshInterval);
+      await reconciler.onResume();
+      await pumpEventQueue();
+
+      verifyNever(
+        () => repository.verifyPurchase(
+          productId: any(named: 'productId'),
+          purchaseToken: any(named: 'purchaseToken'),
+          transactionId: any(named: 'transactionId'),
+        ),
+      );
+      await subscription.cancel();
+    });
+
     test('setelah stop, token asing boleh diverifikasi lagi', () async {
       when(
         () => repository.verifyPurchase(
