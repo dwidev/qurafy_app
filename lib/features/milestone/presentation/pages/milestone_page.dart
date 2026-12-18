@@ -166,7 +166,7 @@ class _MilestoneShelfList extends StatelessWidget {
             progress: 0,
             unit: '',
             size: 64.0,
-            perRow: 2,
+            perRow: 3,
             info: [QfInfoSection(l10n.milestoneInfoSpecial)],
             isAchieved: (t) => t.code != null && unlockedCodes.contains(t.code),
             captionBuilder: (t, achieved) {
@@ -312,14 +312,18 @@ class _TrophyShelf extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          context.l10n.milestoneProgressOf(
-                            achievedCount,
-                            trophies.length,
-                          ),
-                          style: typography.caption.copyWith(
-                            fontSize: 12.0,
-                            color: colors.muted,
+                        Flexible(
+                          child: Text(
+                            context.l10n.milestoneProgressOf(
+                              achievedCount,
+                              trophies.length,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: typography.caption.copyWith(
+                              fontSize: 12.0,
+                              color: colors.muted,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 2.0),
