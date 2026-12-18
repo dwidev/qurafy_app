@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/milestone_l10n.dart';
@@ -376,7 +377,8 @@ void main() {
 
               expect(find.byType(TrophyBadge), findsNWidgets(4));
               expect(find.byType(Image), findsOneWidget);
-              expect(find.byType(Icon), findsNothing);
+              expect(find.byType(Icon), findsOneWidget);
+              expect(find.byIcon(LucideIcons.heartHandshake), findsOneWidget);
               expect(tester.takeException(), isNull);
             }
           }
@@ -423,8 +425,41 @@ void main() {
             findsNWidgets(specials.length),
           );
           expect(find.byType(Image), findsOneWidget);
-          expect(find.byType(Icon), findsNothing);
+          expect(find.byType(Icon), findsOneWidget);
+          expect(find.byIcon(LucideIcons.heartHandshake), findsOneWidget);
           expect(tester.takeException(), isNull);
+        }
+      },
+    );
+
+    testWidgets(
+      'Pendukung Qurafy memakai supporterGem dengan ikon heartHandshake di tengah (achieved/locked, terang/gelap)',
+      (tester) async {
+        final supporter = milestoneTrophyByCode('supporter_qurafy')!;
+
+        for (final theme in [QurafyTheme.light, QurafyTheme.dark]) {
+          for (final achieved in [true, false]) {
+            for (final size in const [48.0, 64.0, 168.0]) {
+              await tester.pumpWidget(
+                _wrapWithTheme(
+                  theme,
+                  TrophyBadge(
+                    target: supporter.target,
+                    tier: supporter.tier,
+                    achieved: achieved,
+                    shape: supporter.shape,
+                    icon: supporter.icon,
+                    size: size,
+                  ),
+                ),
+              );
+              await tester.pump();
+
+              expect(find.byType(TrophyBadge), findsOneWidget);
+              expect(find.byIcon(LucideIcons.heartHandshake), findsOneWidget);
+              expect(tester.takeException(), isNull);
+            }
+          }
         }
       },
     );

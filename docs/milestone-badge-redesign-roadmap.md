@@ -31,7 +31,7 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 | Activity | 17 (1–1000) | 1–75 perisai common; 100 oktagon; 150/200 oktagon; 250/300 rosette; 400 bintang; 500 mahkota; 600 dome; 700 mihrab; 800 lantern; 900 shamsa; 1000 tripleCrown | Bentuk legendary campur; `activity_1000` meminjam tripleCrown milik keluarga Khatam |
 | Streak | 5 (10–100) | default per tier (perlu dicek detail) | Berpotensi kembar di beberapa level |
 | Khatam | 10 (1–10) | `khatamCrown` emas, jumlah mahkota = N | Selesai di PR #170 (menunggu merge) |
-| Special | 7 | `pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`, `ketupat`, `supporterRibbon`, `sovereign` (lama) | Selesai di Fase 2 untuk 4 redesain + ketupat; Anggota Pro/`sovereign` dipertahankan sesuai keputusan CEO |
+| Special | 7 | `pioneerMedallion`, `ketupatKhatam`, `dawnHorizon`, `nightLantern`, `ketupat`, `supporterGem`, `sovereign` (lama) | Selesai di Fase 2 untuk 4 redesain (`supporterGem` menggantikan `supporterRibbon` sesuai koreksi CEO) + ketupat; Anggota Pro/`sovereign` dipertahankan |
 
 ## Fase 0 — Fondasi & guardrail (1 PR kecil, sebelum redesign massal) — SELESAI
 
@@ -76,9 +76,12 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 - [x] **Penjaga Malam** (`night_guard`): bentuk custom `nightLantern` berupa
   lentera malam membulat bergantung dengan cahaya lilin hangat, bulan sabit,
   dan bintang pada palet malam tenang yang tetap jelas saat terkunci.
-- [x] **Pendukung Qurafy** (`supporter_qurafy`): bentuk custom
-  `supporterRibbon` berupa medali roseta sampanye-emas berjuntai pita sutra
-  apresiasi hangat dengan motif hati emas yang didekap dua lengkung tangan.
+- [x] **Pendukung Qurafy** (`supporter_qurafy`): bentuk custom `supporterGem`
+  (menggantikan `supporterRibbon` yang dihapus sesuai koreksi CEO) — kembali ke
+  konsep permata emas + ikon `LucideIcons.heartHandshake` yang dipoles bergaya
+  emerald-cut berfaset 8 sisi dengan bingkai bezel bercakar, meja tengah kontras,
+  dan kilau bintang adaptif. Halaman `Dukung Qurafy` (`SupportQurafyPage`) kini
+  memakai `TrophyBadge` bersama sehingga tampil identik di seluruh permukaan.
 - [x] **Anggota Pro** (`first_pro_member`): **tidak diubah** sesuai keputusan CEO — tetap memakai desain lama `sovereign` (koin emas ber-bezel fluted + laurel + mahkota tengah) dan `icon: LucideIcons.crown`; redesain sovereign dari draf awal Fase 2 di-revert, radiance legendary lama dipertahankan.
 - [x] **Khatam Ramadan** & **Ramadan** (`ketupatKhatam` / `ketupat`):
   dipertahankan utuh apa adanya.

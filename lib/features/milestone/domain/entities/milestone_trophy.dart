@@ -42,8 +42,8 @@ enum TrophyShape {
   /// Lencana lentera malam membulat dengan cahaya hangat, bulan sabit, dan bintang.
   nightLantern,
 
-  /// Medali pita apresiasi hangat bermotif hati dan dekapan tangan untuk Pendukung Qurafy.
-  supporterRibbon,
+  /// Permata berfaset emas berbingkai bezel berkilau dengan ikon hati-tangan untuk Pendukung Qurafy.
+  supporterGem,
 }
 
 /// Tingkat kelangkaan trofi.
@@ -587,7 +587,7 @@ const List<MilestoneTrophy> kSpecialTrophies = [
   MilestoneTrophy(
     target: 1,
     tier: TrophyTier.legendary,
-    shape: TrophyShape.supporterRibbon,
+    shape: TrophyShape.supporterGem,
     icon: LucideIcons.heartHandshake,
     label: 'Pendukung',
     title: 'Pendukung Qurafy',

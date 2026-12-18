@@ -36,7 +36,7 @@ bool _isLegendaryRevealTrophy(MilestoneTrophy trophy) =>
     trophy.shape == TrophyShape.celestial ||
     trophy.shape == TrophyShape.ketupatKhatam ||
     trophy.shape == TrophyShape.khatamCrown ||
-    trophy.shape == TrophyShape.supporterRibbon ||
+    trophy.shape == TrophyShape.supporterGem ||
     trophy.shape == TrophyShape.sovereign;
 
 /// Menentukan apakah trofi mendapat cahaya radiant zamrud tingkat mythic atau

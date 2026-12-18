@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
@@ -150,7 +151,7 @@ void main() {
         'dawn_guard': TrophyShape.dawnHorizon,
         'night_guard': TrophyShape.nightLantern,
         'ramadan_presence_2027': TrophyShape.ketupat,
-        'supporter_qurafy': TrophyShape.supporterRibbon,
+        'supporter_qurafy': TrophyShape.supporterGem,
         'first_pro_member': TrophyShape.sovereign,
       };
       const forbiddenShapes = <TrophyShape>{
@@ -184,6 +185,13 @@ void main() {
 
       final pioneer = milestoneTrophyByCode('pioneer_qurafy')!;
       expect(pioneer.imageAsset, 'assets/logo.png');
+
+      final supporter = milestoneTrophyByCode('supporter_qurafy')!;
+      expect(supporter.tier, TrophyTier.legendary);
+      expect(supporter.shape, TrophyShape.supporterGem);
+      expect(supporter.icon, LucideIcons.heartHandshake);
+      expect(supporter.label, 'Pendukung');
+      expect(supporter.title, 'Pendukung Qurafy');
 
       for (final trophy in kAllTrophies) {
         if (!kSpecialTrophies.contains(trophy)) {

@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
 import 'package:qurafy_app/features/subscription/data/datasources/billing_service.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/billing_product.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/purchase_cubit.dart';
@@ -182,4 +185,50 @@ void main() {
     expect(find.text('Verifikasi gagal'), findsOneWidget);
     expect(find.text('Pilih dukungan'), findsOneWidget);
   });
+
+  testWidgets(
+    'banner medali eksklusif memakai TrophyBadge bersama supporter_qurafy berdimensi 48x55 dan dapat diputar ulang',
+    (tester) async {
+      await pumpPage(tester);
+
+      final supporter = milestoneTrophyByCode('supporter_qurafy')!;
+      final badgeFinder = find.byType(TrophyBadge);
+      expect(badgeFinder, findsOneWidget);
+
+      final badge = tester.widget<TrophyBadge>(badgeFinder);
+      expect(badge.target, supporter.target);
+      expect(badge.tier, TrophyTier.legendary);
+      expect(badge.achieved, isTrue);
+      expect(badge.shape, TrophyShape.supporterGem);
+      expect(badge.icon, LucideIcons.heartHandshake);
+      expect(badge.size, 48.0);
+
+      expect(
+        find.descendant(
+          of: badgeFinder,
+          matching: find.byIcon(LucideIcons.heartHandshake),
+        ),
+        findsOneWidget,
+      );
+
+      final badgeSize = tester.getSize(badgeFinder);
+      expect(badgeSize.width, 48.0);
+      expect(badgeSize.height, 55.0);
+
+      final spinTransformFinder = find.ancestor(
+        of: badgeFinder,
+        matching: find.byType(Transform),
+      );
+      expect(spinTransformFinder, findsAtLeastNWidgets(2));
+
+      await tester.tap(badgeFinder);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(TrophyBadge), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(find.byType(ShaderMask), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

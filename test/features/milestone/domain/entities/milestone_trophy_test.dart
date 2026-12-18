@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 
 void main() {
@@ -138,15 +139,17 @@ void main() {
     expect(proMember.description, isNotEmpty);
   });
 
-  test('koleksi langka memuat lencana Pendukung Qurafy berbentuk medali pita apresiasi', () {
+  test('koleksi langka memuat lencana Pendukung Qurafy berbentuk permata emas dengan ikon hati-tangan', () {
     final supporter = kSpecialTrophies.firstWhere(
       (t) => t.code == 'supporter_qurafy',
     );
 
     expect(supporter.isSpecial, isTrue);
+    expect(supporter.label, 'Pendukung');
     expect(supporter.title, 'Pendukung Qurafy');
     expect(supporter.tier, TrophyTier.legendary);
-    expect(supporter.shape, TrophyShape.supporterRibbon);
+    expect(supporter.shape, TrophyShape.supporterGem);
+    expect(supporter.icon, LucideIcons.heartHandshake);
     expect(supporter.description, isNotEmpty);
   });
 

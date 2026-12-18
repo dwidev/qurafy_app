@@ -126,11 +126,11 @@ class TrophyBadge extends StatelessWidget {
         ? (juzLevel ?? _inferJuzLevel(target)).clamp(1, 7)
         : juzLevel;
     final isPioneer = resolvedShape == TrophyShape.pioneerMedallion;
+    final isSupporterGem = resolvedShape == TrophyShape.supporterGem;
     final isCustomIllustratedSpecial =
         isKetupat ||
         resolvedShape == TrophyShape.dawnHorizon ||
-        resolvedShape == TrophyShape.nightLantern ||
-        resolvedShape == TrophyShape.supporterRibbon;
+        resolvedShape == TrophyShape.nightLantern;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final rimTop = isKetupat || isKhatamCrown
         ? TrophyPalette.legendaryRim
@@ -224,6 +224,11 @@ class TrophyBadge extends StatelessWidget {
               bodyStyle: typography.body,
               mutedColor: colors.muted,
               isDark: isDark,
+            )
+          else if (showLabel && isSupporterGem)
+            _buildSupporterGemCenter(
+              bodyStyle: typography.body,
+              mutedColor: colors.muted,
             )
           else if (showLabel && !isCustomIllustratedSpecial)
             Transform.translate(
@@ -467,6 +472,49 @@ class TrophyBadge extends StatelessWidget {
     );
   }
 
+  /// Membangun ikon hati-tangan di meja tengah permata Pendukung Qurafy agar
+  /// kontras, proporsional, dan tetap terbaca jelas dari ukuran 48 hingga 168 px.
+  Widget _buildSupporterGemCenter({
+    required TextStyle bodyStyle,
+    required Color mutedColor,
+  }) {
+    final centerBox = size * 0.42;
+
+    return SizedBox(
+      width: centerBox,
+      height: centerBox,
+      child: FittedBox(
+        fit: BoxFit.contain,
+        child: icon != null
+            ? Icon(
+                icon,
+                size: size * 0.36,
+                color: achieved ? const Color(0xFFFFFDF7) : mutedColor,
+                shadows: achieved
+                    ? [
+                        Shadow(
+                          color: const Color(0xFF4A1D03)
+                              .withValues(alpha: 0.65),
+                          offset: const Offset(0.0, 1.0),
+                          blurRadius: 2.4,
+                        ),
+                      ]
+                    : null,
+              )
+            : Text(
+                customLabel ?? '$target',
+                maxLines: 1,
+                style: bodyStyle.copyWith(
+                  fontSize: size * 0.28,
+                  height: 1.0,
+                  fontWeight: FontWeight.w700,
+                  color: achieved ? const Color(0xFFFFFDF7) : mutedColor,
+                ),
+              ),
+      ),
+    );
+  }
+
   LinearGradient _fill(Color top, Color bottom) => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
@@ -638,7 +686,7 @@ class _TrophyBadgePainter extends CustomPainter {
     TrophyShape.pioneerMedallion => _pioneerCrest,
     TrophyShape.dawnHorizon => _dawnBody,
     TrophyShape.nightLantern => _nightLanternBody,
-    TrophyShape.supporterRibbon => _supporterBody,
+    TrophyShape.supporterGem => _supporterGemOuter,
     TrophyShape.tripleCrown => _crown,
   };
 
@@ -743,14 +791,43 @@ class _TrophyBadgePainter extends CustomPainter {
     1.85,
     0.66,
   );
-  static final Path _supporterBody = _buildSupporterBody();
-  static final Path _supporterLeftRibbon = _buildSupporterRibbonTail(
-    side: -1.0,
+  static final List<Offset> _supporterGemOuterVertices =
+      _buildSupporterGemVertices(
+        left: 5.5,
+        right: 46.5,
+        top: 4.5,
+        bottom: 55.5,
+        chamfer: 11.5,
+      );
+  static final List<Offset> _supporterGemGirdleVertices =
+      _buildSupporterGemVertices(
+        left: 8.1,
+        right: 43.9,
+        top: 7.1,
+        bottom: 52.9,
+        chamfer: 10.4,
+      );
+  static final List<Offset> _supporterGemTableVertices =
+      _buildSupporterGemVertices(
+        left: 13.1,
+        right: 38.9,
+        top: 12.1,
+        bottom: 47.9,
+        chamfer: 7.6,
+      );
+  static final Path _supporterGemOuter = _polygonPath(
+    _supporterGemOuterVertices,
   );
-  static final Path _supporterRightRibbon = _buildSupporterRibbonTail(
-    side: 1.0,
+  static final Path _supporterGemGirdle = _polygonPath(
+    _supporterGemGirdleVertices,
   );
-  static final Path _supporterHeart = _buildSupporterHeart();
+  static final Path _supporterGemTable = _polygonPath(
+    _supporterGemTableVertices,
+  );
+  static final Path _supporterGemTableEcho = _scaledOutline(
+    _supporterGemTable,
+    0.86,
+  );
 
   static final Path _crownBaseBand = Path()
     ..moveTo(10.0, 45.0)
@@ -1158,8 +1235,8 @@ class _TrophyBadgePainter extends CustomPainter {
       return;
     }
 
-    if (shape == TrophyShape.supporterRibbon) {
-      _paintSupporterRibbonBadge(canvas);
+    if (shape == TrophyShape.supporterGem) {
+      _paintSupporterGemBadge(canvas);
       canvas.restore();
       return;
     }
@@ -5032,50 +5109,32 @@ class _TrophyBadgePainter extends CustomPainter {
     return Path.combine(PathOperation.difference, outer, inner);
   }
 
-  /// Badan medali bunga sepuluh kelopak empuk untuk lencana Pendukung Qurafy.
-  static Path _buildSupporterBody() {
-    final path = Path();
-    const steps = 120;
-    const center = Offset(26.0, 24.8);
-    for (var i = 0; i <= steps; i++) {
-      final angle = i * 2.0 * math.pi / steps;
-      final radius = 18.0 + 1.45 * math.cos(10.0 * angle);
-      final x = center.dx + radius * math.cos(angle);
-      final y = center.dy + radius * math.sin(angle);
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
+  /// Menghitung delapan titik sudut potongan permata emerald-cut yang simetris
+  /// terhadap pusat lencana `(26, 30)`.
+  static List<Offset> _buildSupporterGemVertices({
+    required double left,
+    required double right,
+    required double top,
+    required double bottom,
+    required double chamfer,
+  }) => [
+    Offset(left + chamfer, top),
+    Offset(right - chamfer, top),
+    Offset(right, top + chamfer),
+    Offset(right, bottom - chamfer),
+    Offset(right - chamfer, bottom),
+    Offset(left + chamfer, bottom),
+    Offset(left, bottom - chamfer),
+    Offset(left, top + chamfer),
+  ];
+
+  /// Mengubah daftar titik sudut menjadi `Path` poligon tertutup.
+  static Path _polygonPath(List<Offset> points) {
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var i = 1; i < points.length; i++) {
+      path.lineTo(points[i].dx, points[i].dy);
     }
     return path..close();
-  }
-
-  /// Ekor pita sutra apresiasi menjuntai lebar dengan potongan ekor burung walet
-  /// di bawah medali Pendukung Qurafy.
-  static Path _buildSupporterRibbonTail({required double side}) {
-    double px(double dx) => 26.0 + side * dx;
-    return Path()
-      ..moveTo(px(1.8), 39.2)
-      ..lineTo(px(11.6), 37.8)
-      ..cubicTo(px(13.6), 44.2, px(15.2), 49.8, px(16.6), 55.8)
-      ..lineTo(px(9.6), 53.0)
-      ..lineTo(px(5.4), 56.6)
-      ..cubicTo(px(4.2), 50.8, px(3.0), 45.2, px(1.8), 39.2)
-      ..close();
-  }
-
-  /// Motif hati empuk simetris di pusat medali apresiasi Pendukung Qurafy.
-  static Path _buildSupporterHeart() {
-    return Path()
-      ..moveTo(26.0, 30.8)
-      ..cubicTo(20.6, 27.6, 18.0, 24.4, 18.0, 21.4)
-      ..cubicTo(18.0, 18.8, 20.0, 17.2, 22.3, 17.2)
-      ..cubicTo(24.0, 17.2, 25.3, 18.2, 26.0, 19.4)
-      ..cubicTo(26.7, 18.2, 28.0, 17.2, 29.7, 17.2)
-      ..cubicTo(32.0, 17.2, 34.0, 18.8, 34.0, 21.4)
-      ..cubicTo(34.0, 24.4, 31.4, 27.6, 26.0, 30.8)
-      ..close();
   }
 
   /// Melukis kilau bintang empat sudut yang adaptif terhadap tema terang/gelap
@@ -6004,11 +6063,11 @@ class _TrophyBadgePainter extends CustomPainter {
     }
   }
 
-  /// Melukis lencana Pendukung Qurafy (`supporter_qurafy`): medali roseta
-  /// sampanye-emas berjuntai pita sutra apresiasi hangat dengan pusat hati emas
-  /// yang didekap dua lengkung tangan penuh kepedulian.
-  void _paintSupporterRibbonBadge(Canvas canvas) {
-    const center = Offset(26.0, 24.8);
+  /// Melukis lencana Pendukung Qurafy (`supporter_qurafy`): permata potongan
+  /// emerald-cut berbingkai bezel emas dengan delapan faset mahkota bertingkat,
+  /// cakar pengikat sudut, kilau kristal, dan meja tengah untuk ikon hati-tangan.
+  void _paintSupporterGemBadge(Canvas canvas) {
+    const center = Offset(26.0, 30.0);
 
     if (achieved) {
       canvas.drawCircle(
@@ -6017,105 +6076,57 @@ class _TrophyBadgePainter extends CustomPainter {
         Paint()
           ..shader = RadialGradient(
             colors: [
-              const Color(0xFFFDA4AF).withValues(alpha: 0.42),
-              const Color(0xFFF59E0B).withValues(alpha: 0.22),
+              const Color(0xFFFDE68A).withValues(alpha: 0.48),
+              const Color(0xFFF59E0B).withValues(alpha: 0.20),
               Colors.transparent,
             ],
-            stops: const [0.0, 0.58, 1.0],
+            stops: const [0.0, 0.56, 1.0],
           ).createShader(Rect.fromCircle(center: center, radius: 26.5)),
       );
     }
 
-    final ribbonGrad = !achieved
-        ? LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: isDark
-                ? const [Color(0xFF2B2B2B), Color(0xFF181818)]
-                : const [Color(0xFFEBEBEB), Color(0xFFD2D2D2)],
-          )
-        : const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFFB7185), Color(0xFFE11D48), Color(0xFF881337)],
-            stops: [0.0, 0.50, 1.0],
-          );
-    final ribbonStroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.95
-      ..strokeJoin = StrokeJoin.round
-      ..color = achieved
-          ? const Color(0xFFFDE68A)
-          : mutedColor.withValues(alpha: 0.48);
+    canvas.drawShadow(_supporterGemOuter, shadow, 3.0, true);
 
-    for (final ribbon in [_supporterLeftRibbon, _supporterRightRibbon]) {
-      canvas.drawShadow(ribbon, shadow, 2.2, true);
-      canvas.drawPath(
-        ribbon,
-        Paint()..shader = ribbonGrad.createShader(_bounds),
-      );
-      canvas.drawPath(ribbon, ribbonStroke);
-    }
-
-    canvas.drawShadow(_supporterBody, shadow, 3.0, true);
-    final bodyGrad = !achieved
+    final bezelGrad = !achieved
         ? LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: isDark
-                ? const [Color(0xFF343434), Color(0xFF1E1E1E)]
-                : const [Color(0xFFF3F3F3), Color(0xFFD8D8D8)],
+                ? const [Color(0xFF363636), Color(0xFF1D1D1D)]
+                : const [Color(0xFFF3F3F3), Color(0xFFD5D5D5)],
           )
         : const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color(0xFFFFFBEB),
+              Color(0xFFFFFDF5),
               Color(0xFFF7C852),
-              Color(0xFFD97706),
-              Color(0xFF92400E),
+              Color(0xFFC26B09),
+              Color(0xFF78350F),
             ],
-            stops: [0.0, 0.34, 0.72, 1.0],
+            stops: [0.0, 0.30, 0.72, 1.0],
           );
 
-    canvas.save();
-    canvas.clipPath(_supporterBody);
     canvas.drawPath(
-      _supporterBody,
-      Paint()..shader = bodyGrad.createShader(_bounds),
+      _supporterGemOuter,
+      Paint()..shader = bezelGrad.createShader(_bounds),
     );
-    canvas.drawCircle(
-      const Offset(19.0, 16.0),
-      17.0,
-      Paint()
-        ..shader =
-            RadialGradient(
-              colors: [
-                Colors.white.withValues(
-                  alpha: achieved ? 0.30 : (isDark ? 0.06 : 0.28),
-                ),
-                Colors.transparent,
-              ],
-            ).createShader(
-              Rect.fromCircle(center: const Offset(19.0, 16.0), radius: 17.0),
-            ),
-    );
-    canvas.restore();
 
     canvas.drawPath(
-      _supporterBody,
+      _supporterGemOuter,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.35
-        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = 1.25
+        ..strokeJoin = StrokeJoin.miter
+        ..strokeMiterLimit = 3.0
         ..shader =
             (achieved
                     ? const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          Color(0xFFFFFDF5),
-                          Color(0xFFF7C852),
+                          Color(0xFFFFFEF8),
+                          Color(0xFFFDE68A),
                           Color(0xFF78350F),
                         ],
                       )
@@ -6128,63 +6139,150 @@ class _TrophyBadgePainter extends CustomPainter {
                 .createShader(_bounds),
     );
 
-    const innerR = 13.9;
-    final innerRect = Rect.fromCircle(center: center, radius: innerR);
-    canvas.drawCircle(
-      center,
-      innerR + 0.7,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0
-        ..color = achieved
-            ? const Color(0xFF78350F).withValues(alpha: 0.52)
-            : mutedColor.withValues(alpha: 0.38),
-    );
-    canvas.drawCircle(
-      center,
-      innerR,
+    final achievedFacetPairs = const <(Color, Color)>[
+      (Color(0xFFFFFDF5), Color(0xFFFDE68A)),
+      (Color(0xFFFDE68A), Color(0xFFF59E0B)),
+      (Color(0xFFE59819), Color(0xFFA14908)),
+      (Color(0xFF92400E), Color(0xFF5C2606)),
+      (Color(0xFF78350F), Color(0xFFB45309)),
+      (Color(0xFFB45309), Color(0xFF78350F)),
+      (Color(0xFFFCD34D), Color(0xFFD97706)),
+      (Color(0xFFFFFEF8), Color(0xFFFCD34D)),
+    ];
+    final lockedFacetPairs = isDark
+        ? const <(Color, Color)>[
+            (Color(0xFF3C3C3C), Color(0xFF2D2D2D)),
+            (Color(0xFF343434), Color(0xFF262626)),
+            (Color(0xFF2B2B2B), Color(0xFF202020)),
+            (Color(0xFF222222), Color(0xFF181818)),
+            (Color(0xFF1E1E1E), Color(0xFF262626)),
+            (Color(0xFF262626), Color(0xFF1B1B1B)),
+            (Color(0xFF333333), Color(0xFF252525)),
+            (Color(0xFF3F3F3F), Color(0xFF2F2F2F)),
+          ]
+        : const <(Color, Color)>[
+            (Color(0xFFFAFAFA), Color(0xFFEAEAEA)),
+            (Color(0xFFF1F1F1), Color(0xFFDFDFDF)),
+            (Color(0xFFE6E6E6), Color(0xFFD5D5D5)),
+            (Color(0xFFD8D8D8), Color(0xFFC8C8C8)),
+            (Color(0xFFD4D4D4), Color(0xFFDFDFDF)),
+            (Color(0xFFDDDDDD), Color(0xFFCCCCCC)),
+            (Color(0xFFEDEDED), Color(0xFFDBDBDB)),
+            (Color(0xFFFFFFFF), Color(0xFFECECEC)),
+          ];
+    final facetPairs = achieved ? achievedFacetPairs : lockedFacetPairs;
+
+    for (var i = 0; i < 8; i++) {
+      final next = (i + 1) % 8;
+      final g1 = _supporterGemGirdleVertices[i];
+      final g2 = _supporterGemGirdleVertices[next];
+      final t2 = _supporterGemTableVertices[next];
+      final t1 = _supporterGemTableVertices[i];
+      final facetPath = Path()
+        ..moveTo(g1.dx, g1.dy)
+        ..lineTo(g2.dx, g2.dy)
+        ..lineTo(t2.dx, t2.dy)
+        ..lineTo(t1.dx, t1.dy)
+        ..close();
+      final pair = facetPairs[i];
+      canvas.drawPath(
+        facetPath,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [pair.$1, pair.$2],
+          ).createShader(facetPath.getBounds()),
+      );
+    }
+
+    final tableBounds = _supporterGemTable.getBounds();
+    canvas.save();
+    canvas.clipPath(_supporterGemTable);
+    canvas.drawPath(
+      _supporterGemTable,
       Paint()
         ..shader =
             (achieved
                     ? const RadialGradient(
-                        center: Alignment(-0.25, -0.35),
-                        radius: 1.12,
+                        center: Alignment(-0.22, -0.32),
+                        radius: 1.16,
                         colors: [
-                          Color(0xFFE11D48),
-                          Color(0xFF9F1239),
-                          Color(0xFF4C0519),
+                          Color(0xFFE59B1F),
+                          Color(0xFFC26A0B),
+                          Color(0xFF7C3206),
                         ],
-                        stops: [0.0, 0.58, 1.0],
+                        stops: [0.0, 0.56, 1.0],
                       )
                     : LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: isDark
-                            ? const [Color(0xFF232323), Color(0xFF141414)]
-                            : const [Color(0xFFE6E6E6), Color(0xFFD2D2D2)],
+                            ? const [Color(0xFF252525), Color(0xFF151515)]
+                            : const [Color(0xFFE8E8E8), Color(0xFFD3D3D3)],
                       ))
-                .createShader(innerRect),
+                .createShader(tableBounds),
     );
-    canvas.drawCircle(
-      center,
-      innerR,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.15
-        ..color = achieved
-            ? const Color(0xFFFDE68A)
-            : mutedColor.withValues(alpha: 0.46),
-    );
-
     if (achieved) {
+      canvas.drawRect(
+        tableBounds,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment(-1.25, -1.25),
+            end: Alignment(1.25, 1.25),
+            colors: [
+              Colors.transparent,
+              Color(0x46FFFBEB),
+              Color(0x14FFFFFF),
+              Colors.transparent,
+            ],
+            stops: [0.14, 0.36, 0.50, 0.72],
+          ).createShader(tableBounds),
+      );
       canvas.drawPath(
-        _supporterHeart.shift(const Offset(0.0, 0.6)),
-        Paint()..color = Colors.black.withValues(alpha: 0.34),
+        _supporterGemTableEcho,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.65
+          ..strokeJoin = StrokeJoin.miter
+          ..color = const Color(0xFFFFFBEB).withValues(alpha: 0.22),
       );
     }
+    canvas.restore();
+
+    final ridgePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.72
+      ..color = achieved
+          ? const Color(0xFFFFFBEB).withValues(alpha: 0.52)
+          : mutedColor.withValues(alpha: 0.34);
+    for (var i = 0; i < 8; i++) {
+      canvas.drawLine(
+        _supporterGemGirdleVertices[i],
+        _supporterGemTableVertices[i],
+        ridgePaint,
+      );
+    }
+
     canvas.drawPath(
-      _supporterHeart,
+      _supporterGemGirdle,
       Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.85
+        ..strokeJoin = StrokeJoin.miter
+        ..strokeMiterLimit = 3.0
+        ..color = achieved
+            ? const Color(0xFF78350F).withValues(alpha: 0.56)
+            : mutedColor.withValues(alpha: 0.42),
+    );
+
+    canvas.drawPath(
+      _supporterGemTable,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.92
+        ..strokeJoin = StrokeJoin.miter
+        ..strokeMiterLimit = 3.0
         ..shader =
             (achieved
                     ? const LinearGradient(
@@ -6193,104 +6291,87 @@ class _TrophyBadgePainter extends CustomPainter {
                         colors: [
                           Color(0xFFFFFDF5),
                           Color(0xFFFDE68A),
-                          Color(0xFFF59E0B),
+                          Color(0xFFD97706),
                         ],
                       )
                     : LinearGradient(
                         colors: [
-                          mutedColor.withValues(alpha: 0.74),
-                          mutedColor.withValues(alpha: 0.54),
+                          mutedColor.withValues(alpha: 0.50),
+                          mutedColor.withValues(alpha: 0.30),
                         ],
                       ))
-                .createShader(const Rect.fromLTWH(18.0, 17.0, 16.0, 14.0)),
+                .createShader(tableBounds),
     );
-    if (achieved) {
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: const Offset(21.6, 20.6),
-          width: 2.4,
-          height: 1.4,
-        ),
-        Paint()..color = Colors.white.withValues(alpha: 0.85),
-      );
-    }
 
-    final handsPaint = Paint()
+    const chamferIndices = [1, 3, 5, 7];
+    final prongShadow = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.95
+      ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round
+      ..color = Colors.black.withValues(alpha: achieved ? 0.28 : 0.12);
+    final prongPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.05
+      ..strokeCap = StrokeCap.round
+      ..shader = bezelGrad.createShader(_bounds);
+    final prongHighlight = Paint()
       ..color = achieved
-          ? const Color(0xFFFFF7ED)
-          : mutedColor.withValues(alpha: 0.62);
-    final leftHand = Path()
-      ..moveTo(24.6, 34.4)
-      ..cubicTo(19.6, 33.8, 15.8, 30.2, 15.6, 25.6);
-    final rightHand = Path()
-      ..moveTo(27.4, 34.4)
-      ..cubicTo(32.4, 33.8, 36.2, 30.2, 36.4, 25.6);
+          ? const Color(0xFFFFFDF5).withValues(alpha: 0.85)
+          : mutedColor.withValues(alpha: 0.45);
 
-    if (achieved) {
-      final handShadow = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.1
-        ..strokeCap = StrokeCap.round
-        ..color = Colors.black.withValues(alpha: 0.30);
-      canvas.drawPath(leftHand.shift(const Offset(0.0, 0.5)), handShadow);
-      canvas.drawPath(rightHand.shift(const Offset(0.0, 0.5)), handShadow);
-    }
-    canvas.drawPath(leftHand, handsPaint);
-    canvas.drawPath(rightHand, handsPaint);
-
-    final knotRect = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: const Offset(26.0, 41.6),
-        width: 7.4,
-        height: 3.6,
-      ),
-      const Radius.circular(1.8),
-    );
-    canvas.drawRRect(
-      knotRect,
-      Paint()
-        ..shader =
-            (achieved
-                    ? const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0xFFFFFBEB), Color(0xFFD97706)],
-                      )
-                    : LinearGradient(
-                        colors: [
-                          mutedColor.withValues(alpha: 0.55),
-                          mutedColor.withValues(alpha: 0.36),
-                        ],
-                      ))
-                .createShader(knotRect.outerRect),
-    );
-    canvas.drawRRect(
-      knotRect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.75
-        ..color = achieved
-            ? const Color(0xFF78350F).withValues(alpha: 0.65)
-            : mutedColor.withValues(alpha: 0.46),
-    );
-
-    if (achieved) {
-      _drawSpecialSparkle(
-        canvas,
-        const Offset(42.2, 11.6),
-        2.2,
-        haloColor: const Color(0xFFF43F5E),
-        lightRayColor: const Color(0xFFE11D48),
+    for (final index in chamferIndices) {
+      final next = (index + 1) % 8;
+      final outerMid = Offset.lerp(
+        _supporterGemOuterVertices[index],
+        _supporterGemOuterVertices[next],
+        0.5,
+      )!;
+      final girdleMid = Offset.lerp(
+        _supporterGemGirdleVertices[index],
+        _supporterGemGirdleVertices[next],
+        0.5,
+      )!;
+      final start = Offset.lerp(outerMid, girdleMid, -0.08)!;
+      final end = Offset.lerp(outerMid, girdleMid, 1.18)!;
+      canvas.drawLine(
+        start + const Offset(0.0, 0.45),
+        end + const Offset(0.0, 0.45),
+        prongShadow,
       );
+      canvas.drawLine(start, end, prongPaint);
+      canvas.drawCircle(Offset.lerp(start, end, 0.35)!, 0.55, prongHighlight);
+    }
+
+    for (final studY in const [5.8, 54.2]) {
+      final stud = Path()
+        ..moveTo(26.0, studY - 1.05)
+        ..lineTo(27.25, studY)
+        ..lineTo(26.0, studY + 1.05)
+        ..lineTo(24.75, studY)
+        ..close();
+      canvas.drawPath(
+        stud,
+        Paint()
+          ..color = achieved
+              ? const Color(0xFFFFFDF5)
+              : mutedColor.withValues(alpha: 0.55),
+      );
+    }
+
+    if (achieved) {
       _drawSpecialSparkle(
         canvas,
-        const Offset(9.6, 13.6),
-        1.65,
+        const Offset(40.8, 13.6),
+        2.2,
         haloColor: const Color(0xFFF59E0B),
         lightRayColor: const Color(0xFFD97706),
+      );
+      _drawSpecialSparkle(
+        canvas,
+        const Offset(11.2, 45.2),
+        1.55,
+        haloColor: const Color(0xFFFBBF24),
+        lightRayColor: const Color(0xFFB45309),
       );
     }
   }
