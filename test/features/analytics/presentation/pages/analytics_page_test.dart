@@ -9,9 +9,12 @@ import 'package:qurafy_app/core/constants/feature_keys.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/date_period_tabs.dart';
+import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
+import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_comparison.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_data.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_duration.dart';
@@ -256,6 +259,22 @@ void main() {
       // Overlay paywall tampil, dan tidak ada request analytics sama sekali
       // (historis = Pro, gated server `422 ANALYTICS_PRO_REQUIRED`).
       expect(find.byType(AnalyticsPaywallOverlay), findsOneWidget);
+      final medalFinder = find.descendant(
+        of: find.byType(AnalyticsPaywallOverlay),
+        matching: find.byType(QfProMedalBadge),
+      );
+      expect(medalFinder, findsOneWidget);
+      final trophyFinder = find.descendant(
+        of: medalFinder,
+        matching: find.byType(TrophyBadge),
+      );
+      expect(trophyFinder, findsOneWidget);
+      final trophy = tester.widget<TrophyBadge>(trophyFinder);
+      expect(trophy.shape, TrophyShape.sovereign);
+      expect(trophy.tier, TrophyTier.legendary);
+      expect(trophy.achieved, isTrue);
+      expect(trophy.icon, LucideIcons.crown);
+      expect(trophy.size, 30.0);
       verifyNever(() => getAnalytics(any()));
     },
   );

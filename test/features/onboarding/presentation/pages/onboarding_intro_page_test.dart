@@ -8,7 +8,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_reveal_dialog.dart';
 import 'package:qurafy_app/features/onboarding/presentation/cubit/onboarding_intro_cubit.dart';
 import 'package:qurafy_app/features/onboarding/presentation/pages/onboarding_intro_page.dart';
 import 'package:qurafy_app/features/onboarding/domain/entities/onboarding_permission_status.dart';
@@ -441,6 +445,35 @@ void main() {
       await tester.pumpAndSettle();
       expect(platform.playCount(logoId), 1);
       expect(_logoFade(tester).opacity.value, 0.0);
+    },
+  );
+
+  testWidgets(
+    'slide start journey menampilkan badge Pro tengah memakai TrophyBadge sovereign first_pro_member',
+    (tester) async {
+      await _pumpPage(tester);
+
+      await tester.drag(find.byType(PageView), const Offset(-400, 0));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(PageView), const Offset(-400, 0));
+      await tester.pumpAndSettle();
+
+      final centerTrophyFinder = find.descendant(
+        of: find.byType(TrophyRevealBadge),
+        matching: find.byType(TrophyBadge),
+      );
+      expect(centerTrophyFinder, findsOneWidget);
+
+      final centerTrophy = tester.widget<TrophyBadge>(centerTrophyFinder);
+      final pro = milestoneTrophyByCode('first_pro_member')!;
+      expect(centerTrophy.target, pro.target);
+      expect(centerTrophy.tier, TrophyTier.legendary);
+      expect(centerTrophy.achieved, isTrue);
+      expect(centerTrophy.shape, TrophyShape.sovereign);
+      expect(centerTrophy.icon, LucideIcons.crown);
+      expect(tester.takeException(), isNull);
+
+      await _disposeTree(tester);
     },
   );
 }

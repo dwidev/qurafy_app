@@ -4,6 +4,10 @@ import 'package:qurafy_app/features/subscription/domain/entities/subscription_hi
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
+import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
@@ -261,6 +265,24 @@ void main() {
         expect(find.text('Qurafy Pro Bulanan'), findsOneWidget);
         expect(find.text('Jeda tanpa batas'), findsOneWidget);
         expect(find.text('Durasi bebas'), findsOneWidget);
+
+        final medalFinder = find.byType(QfProMedalBadge);
+        expect(medalFinder, findsOneWidget);
+        final trophyFinder = find.descendant(
+          of: medalFinder,
+          matching: find.byType(TrophyBadge),
+        );
+        expect(trophyFinder, findsOneWidget);
+        final trophy = tester.widget<TrophyBadge>(trophyFinder);
+        expect(trophy.shape, TrophyShape.sovereign);
+        expect(trophy.tier, TrophyTier.legendary);
+        expect(trophy.achieved, isTrue);
+        expect(trophy.icon, LucideIcons.crown);
+        expect(trophy.size, 54.0);
+
+        final medalSize = tester.getSize(medalFinder);
+        expect(medalSize.width, closeTo(54.0, 0.1));
+        expect(medalSize.height, closeTo(54.0 * 60.0 / 52.0, 0.1));
       },
     );
 

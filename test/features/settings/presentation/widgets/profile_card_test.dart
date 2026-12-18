@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
+import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/settings_widgets.dart';
@@ -124,6 +128,57 @@ void main() {
 
       final clip = tester.widget<ClipRRect>(find.byType(ClipRRect).first);
       expect(clip.borderRadius, BorderRadius.circular(12));
+    });
+  });
+
+  group('ProfileCard — badge Pro sovereign', () {
+    testWidgets(
+      'pengguna Pro menampilkan QfProMedalBadge 16px yang mendelegasikan ke TrophyBadge sovereign',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const ProfileCard(
+              name: 'Fahmi',
+              email: 'fahmi@example.com',
+              isPro: true,
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final medalFinder = find.byType(QfProMedalBadge);
+        expect(medalFinder, findsOneWidget);
+        final trophyFinder = find.descendant(
+          of: medalFinder,
+          matching: find.byType(TrophyBadge),
+        );
+        expect(trophyFinder, findsOneWidget);
+
+        final trophy = tester.widget<TrophyBadge>(trophyFinder);
+        expect(trophy.shape, TrophyShape.sovereign);
+        expect(trophy.tier, TrophyTier.legendary);
+        expect(trophy.achieved, isTrue);
+        expect(trophy.icon, LucideIcons.crown);
+        expect(trophy.size, 16.0);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('pengguna non-Pro tidak menampilkan QfProMedalBadge', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          const ProfileCard(
+            name: 'Fahmi',
+            email: 'fahmi@example.com',
+            isPro: false,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(QfProMedalBadge), findsNothing);
     });
   });
 }
