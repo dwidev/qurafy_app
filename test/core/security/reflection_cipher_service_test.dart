@@ -26,6 +26,11 @@ void main() {
           memoryStorage[key] = val;
         });
 
+    when(() => mockSecureStorage.delete(any())).thenAnswer((invocation) async {
+      final key = invocation.positionalArguments[0] as String;
+      memoryStorage.remove(key);
+    });
+
     service = ReflectionCipherServiceImpl(mockSecureStorage);
   });
 
@@ -111,6 +116,19 @@ void main() {
         ),
         throwsA(anything),
       );
+    });
+
+    test('deleteMasterKey only removes the deleted user key', () async {
+      await service.getOrCreateMasterKey('user-a');
+      await service.getOrCreateMasterKey('user-b');
+
+      await service.deleteMasterKey('user-a');
+
+      expect(
+        memoryStorage.containsKey('reflection_master_key_user-a'),
+        isFalse,
+      );
+      expect(memoryStorage.containsKey('reflection_master_key_user-b'), isTrue);
     });
   });
 }

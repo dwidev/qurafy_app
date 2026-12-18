@@ -10,8 +10,14 @@ abstract class RegisterModule {
   @lazySingleton
   Dio get dio => Dio();
 
+  /// Token dan master key tidak boleh ikut backup terenkripsi/iCloud atau
+  /// berpindah perangkat; Android tetap memakai default AES-GCM + RSA-OAEP.
   @lazySingleton
-  FlutterSecureStorage get secureStorage => const FlutterSecureStorage();
+  FlutterSecureStorage get secureStorage => const FlutterSecureStorage(
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
+  );
 
   @preResolve
   Future<SharedPreferences> get sharedPreferences =>

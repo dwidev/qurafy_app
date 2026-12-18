@@ -45,6 +45,23 @@ class LegalPage extends StatefulWidget {
   static String termsUrl({String? language, String? theme}) =>
       buildLegalUrl(path: '/webview/terms', language: language, theme: theme);
 
+  /// Hanya domain web Qurafy yang boleh dimuat di WebView halaman legal;
+  /// navigasi ke domain asing diblokir agar WebView tidak jadi browser bebas.
+  static bool isAllowedNavigationUrl(String rawUrl) {
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) return false;
+    final base = Uri.parse(AppEnv.webBaseUrl);
+    final allowedHosts = <String>{
+      base.host.toLowerCase(),
+      if (base.host.toLowerCase().startsWith('www.'))
+        base.host.toLowerCase().substring(4),
+    };
+    final schemeOk =
+        uri.scheme == base.scheme ||
+        (base.scheme == 'http' && uri.scheme == 'https');
+    return schemeOk && allowedHosts.contains(uri.host.toLowerCase());
+  }
+
   final String title;
   final String? url;
   final String? path;
@@ -99,6 +116,10 @@ class _LegalPageState extends State<LegalPage> {
               _isLoading = false;
             });
           },
+          onNavigationRequest: (request) =>
+              LegalPage.isAllowedNavigationUrl(request.url)
+              ? NavigationDecision.navigate
+              : NavigationDecision.prevent,
         ),
       );
 

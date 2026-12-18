@@ -55,6 +55,9 @@ class _FakeCipher implements ReflectionCipherService {
 
   @override
   Future<List<int>> getOrCreateMasterKey(String userId) async => const [];
+
+  @override
+  Future<void> deleteMasterKey(String userId) async {}
 }
 
 class _FakeAuthRepository implements AuthRepository {
