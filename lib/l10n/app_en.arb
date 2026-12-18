@@ -1652,6 +1652,7 @@
       }
     }
   },
+  "milestoneTitleJuzKhatam": "30-juz Khatam",
   "milestoneTitleKhatamOrdinal": "Khatam #{count}",
   "@milestoneTitleKhatamOrdinal": {
     "placeholders": {

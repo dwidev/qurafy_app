@@ -29,6 +29,9 @@ enum TrophyShape {
 
   /// Medali emas bermahkota khusus tangga Khatam ke-1 hingga ke-10.
   khatamCrown,
+
+  /// Lencana khas keluarga Juz (mushaf dan rub-el-hizb) bertingkat level 1–7.
+  juz,
 }
 
 /// Tingkat kelangkaan trofi.
@@ -90,6 +93,9 @@ class MilestoneTrophy {
   /// Jumlah mahkota atau tingkat ornamen emas untuk lencana tangga Khatam (1–10).
   final int? crownCount;
 
+  /// Tingkat ornamen keluarga Juz dari 1 (1 juz) hingga 7 (30 juz penuh).
+  final int? juzLevel;
+
   const MilestoneTrophy({
     required this.target,
     required this.tier,
@@ -103,6 +109,7 @@ class MilestoneTrophy {
     this.description,
     this.code,
     this.crownCount,
+    this.juzLevel,
   });
 }
 
@@ -145,7 +152,7 @@ enum MilestoneTrophyNarrative {
     if (title.contains('khatam ke-')) {
       return 'Dedikasi menuntaskan ${trophy.title} 30 juz Al-Qur\'an bersama Qurafy.';
     }
-    if (title == 'khatam') {
+    if (title == 'khatam' || title == 'khatam 30 juz') {
       return 'Menuntaskan seluruh 30 juz Al-Qur\'an dengan istiqamah.';
     }
     if (title.contains('juz')) {
@@ -161,11 +168,14 @@ enum MilestoneTrophyNarrative {
   }
 }
 
-/// Tangga juz: dari perisai awal hingga mahkota emas di juz ke-30 (Khatam).
+/// Tangga juz: lencana khas mushaf dan rub-el-hizb yang meningkat ornamennya
+/// dari 1 juz hingga puncak Al-Qur'an lengkap 30 juz.
 const List<MilestoneTrophy> kJuzTrophies = [
   MilestoneTrophy(
     target: 1,
     tier: TrophyTier.common,
+    shape: TrophyShape.juz,
+    juzLevel: 1,
     label: '1',
     title: '1 juz',
     code: 'juz_1',
@@ -173,6 +183,8 @@ const List<MilestoneTrophy> kJuzTrophies = [
   MilestoneTrophy(
     target: 5,
     tier: TrophyTier.common,
+    shape: TrophyShape.juz,
+    juzLevel: 2,
     label: '5',
     title: '5 juz',
     code: 'juz_5',
@@ -180,6 +192,8 @@ const List<MilestoneTrophy> kJuzTrophies = [
   MilestoneTrophy(
     target: 10,
     tier: TrophyTier.rare,
+    shape: TrophyShape.juz,
+    juzLevel: 3,
     label: '10',
     title: '10 juz',
     code: 'juz_10',
@@ -187,6 +201,8 @@ const List<MilestoneTrophy> kJuzTrophies = [
   MilestoneTrophy(
     target: 15,
     tier: TrophyTier.rare,
+    shape: TrophyShape.juz,
+    juzLevel: 4,
     label: '15',
     title: '15 juz',
     code: 'juz_15',
@@ -194,6 +210,8 @@ const List<MilestoneTrophy> kJuzTrophies = [
   MilestoneTrophy(
     target: 20,
     tier: TrophyTier.epic,
+    shape: TrophyShape.juz,
+    juzLevel: 5,
     label: '20',
     title: '20 juz',
     code: 'juz_20',
@@ -201,7 +219,8 @@ const List<MilestoneTrophy> kJuzTrophies = [
   MilestoneTrophy(
     target: 25,
     tier: TrophyTier.mythic,
-    shape: TrophyShape.star,
+    shape: TrophyShape.juz,
+    juzLevel: 6,
     label: '25',
     title: '25 juz',
     code: 'juz_25',
@@ -209,9 +228,10 @@ const List<MilestoneTrophy> kJuzTrophies = [
   MilestoneTrophy(
     target: 30,
     tier: TrophyTier.legendary,
-    shape: TrophyShape.crown,
-    label: 'Khatam',
-    title: 'Khatam',
+    shape: TrophyShape.juz,
+    juzLevel: 7,
+    label: '30 juz',
+    title: 'Khatam 30 juz',
     code: 'juz_30',
   ),
 ];

@@ -41,6 +41,7 @@ Widget _buildRenderHarness({
                       customLabel: trophy.customLabel,
                       imageAsset: trophy.imageAsset,
                       crownCount: trophy.crownCount,
+                      juzLevel: trophy.juzLevel,
                       size: size,
                     ),
                   ),
@@ -94,6 +95,52 @@ void main() {
         expect(trophy.crownCount, expectedTarget);
         expect(trophy.shape, TrophyShape.khatamCrown);
       }
+    });
+
+    test('juz trophies have unique shape/level identities separate from khatam and legacy defaults', () {
+      const expectedTargets = [1, 5, 10, 15, 20, 25, 30];
+      const forbiddenShapes = <TrophyShape>{
+        TrophyShape.shield,
+        TrophyShape.octagon,
+        TrophyShape.rosette,
+        TrophyShape.star,
+        TrophyShape.crown,
+        TrophyShape.khatamCrown,
+        TrophyShape.ketupat,
+        TrophyShape.ketupatKhatam,
+        TrophyShape.tripleCrown,
+      };
+
+      expect(kJuzTrophies, hasLength(7));
+      final identities = <(TrophyShape?, int?)>{};
+
+      for (var index = 0; index < kJuzTrophies.length; index++) {
+        final trophy = kJuzTrophies[index];
+        final expectedTarget = expectedTargets[index];
+        expect(trophy.target, expectedTarget);
+        expect(trophy.code, 'juz_$expectedTarget');
+        expect(trophy.shape, TrophyShape.juz);
+        expect(trophy.juzLevel, index + 1);
+        expect(forbiddenShapes.contains(trophy.shape), isFalse);
+        identities.add((trophy.shape, trophy.juzLevel));
+      }
+
+      expect(identities, hasLength(7));
+
+      for (final trophy in kAllTrophies) {
+        if (!kJuzTrophies.contains(trophy)) {
+          expect(trophy.shape, isNot(TrophyShape.juz));
+        }
+      }
+
+      final juz30 = milestoneTrophyByCode('juz_30')!;
+      final khatam1 = milestoneTrophyByCode('khatam_1')!;
+      expect(juz30.shape, isNot(khatam1.shape));
+      expect(juz30.shape, isNot(TrophyShape.crown));
+      expect(juz30.label, '30 juz');
+      expect(juz30.title, 'Khatam 30 juz');
+      expect(juz30.title, isNot(khatam1.title));
+      expect(juz30.label, isNot(khatam1.label));
     });
   });
 

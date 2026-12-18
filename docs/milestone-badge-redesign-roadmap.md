@@ -27,7 +27,7 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 
 | Keluarga | Jumlah | Bentuk sekarang | Catatan |
 |---|---|---|---|
-| Juz | 7 (1,5,10,15,20,25,30) | default per tier; 25 bintang, 30 mahkota | Banyak bentuk kembar (1 & 5 perisai; 10 & 15 oktagon); `juz_30` "Khatam" bentrok visual dengan `khatam_1` |
+| Juz | 7 (1,5,10,15,20,25,30) | `TrophyShape.juz` (`juzLevel` 1–7): pembatas mushaf → kartus → rub-el-hizb → shamsa → mushaf terbuka 30 juz | Selesai di Fase 1; tiap level unik, `juz_30` ("Khatam 30 juz") terpisah tegas dari `khatam_1` |
 | Activity | 17 (1–1000) | 1–75 perisai common; 100 oktagon; 150/200 oktagon; 250/300 rosette; 400 bintang; 500 mahkota; 600 dome; 700 mihrab; 800 lantern; 900 shamsa; 1000 tripleCrown | Bentuk legendary campur; `activity_1000` meminjam tripleCrown milik keluarga Khatam |
 | Streak | 5 (10–100) | default per tier (perlu dicek detail) | Berpotensi kembar di beberapa level |
 | Khatam | 10 (1–10) | `khatamCrown` emas, jumlah mahkota = N | Selesai di PR #170 (menunggu merge) |
@@ -45,27 +45,24 @@ dikerjakan di PR terpisah yang di-stack di atas #171; lihat
 - [x] Dummy preview di worktree utama tidak ikut commit (Fase 0 dikerjakan di
   worktree terpisah).
 
-## Fase 1 — Juz 1–30 (prioritas tertinggi)
+## Fase 1 — Juz 1–30 (prioritas tertinggi) — SELESAI
 
-**Masalah:** tangga juz paling sering dilihat pengguna (progres utama), tetapi
-bentuknya paling generik; `juz_30` bentrok dengan `khatam_1`.
-
-**Rancangan:**
-- Identitas keluarga "juz": bingkai/ornamen bertambah seiring level (mis.
-  bintang kecil, lengkungan, medali), atau seri bentuk bertahap yang jelas
-  bedanya dari perisai activity/streak.
-- Tentukan perlakuan level: 1/5 (awal), 10/15 (tengah), 20/25 (atas), 30
-  (puncak).
-- **`juz_30` redesain khusus** "Al-Qur'an lengkap 30 juz" (motif mushaf/kitab
-  atau bintang 30) — jangan lagi mahkota emas yang sama dengan `khatam_1`.
-- Label/teks: `juz_30` tetap "Khatam" atau pertimbangkan "30 juz / Khatam
-  pertama" agar tidak rancu dengan "Khatam ke-1"; perubahan teks mengikuti
-  l10n dan dicek ke pengguna.
-
-**Acceptance:** 7 badge juz unik, terbaca 48 px, `juz_30` ≠ `khatam_1` secara
-visual, golden test + analyze + test milestone lulus.
-
-**Estimasi:** 1 task agy + 1 PR.
+- [x] Identitas khas keluarga Juz (`TrophyShape.juz` + `juzLevel` 1–7) dengan
+  siluet dan ornamen bertahap dari pembatas mushaf (`juz_1`, `juz_5`), plak
+  lengkung + mushaf mini (`juz_10`), kartus 4-kelopak (`juz_15`), rub-el-hizb
+  (`juz_20`), hingga shamsa 12-kelopak ber-laurel (`juz_25`) — tidak lagi
+  memakai bentuk bawaan tier (`shield`/`octagon`/`rosette`/`star`/`crown`).
+- [x] **`juz_30` redesain khusus** "Al-Qur'an lengkap 30 juz": medali zamrud
+  berbingkai rub-el-hizb emas 24K + motif mushaf terbuka + bintang puncak
+  (tanpa mahkota) + plak angka `30`, terpisah tegas dari `khatam_1`.
+- [x] Teks UI diperjelas: label `'30 juz'` dan title `'Khatam 30 juz'`
+  (key l10n baru `milestoneTitleJuzKhatam` id/en: `"Khatam 30 juz"` /
+  `"30-juz Khatam"`), code server `juz_1`..`juz_30` tetap.
+- [x] `juzLevel` diteruskan di seluruh permukaan (`MilestoneTrophyTile`,
+  `MilestonePreviewCard`, `TrophyRevealDialog`/`TrophyRevealBadge` + radiance
+  mythic/legendary, `TodayScheduleHeroCard`, `OnboardingIntroPage`).
+- [x] Inventaris dan guardrail test diperbarui (`badge_guardrail_test.dart`,
+  `milestone_trophy_test.dart`, `trophy_badge_test.dart`).
 
 ## Fase 2 — Special trophies
 

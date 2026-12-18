@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/milestone_l10n.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_reveal_dialog.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 /// Membungkus daftar lencana dengan tema tertentu untuk pengujian render.
 Widget _wrapWithTheme(ThemeData theme, Widget child) {
@@ -101,6 +103,7 @@ void main() {
                     icon: trophy.icon,
                     customLabel: trophy.customLabel,
                     crownCount: trophy.crownCount,
+                    juzLevel: trophy.juzLevel,
                   ),
               ],
             ),
@@ -202,6 +205,130 @@ void main() {
           expect(find.text('Ke-9'), findsOneWidget);
           expect(find.text('Ke-10'), findsOneWidget);
           expect(tester.takeException(), isNull);
+        }
+      },
+    );
+  });
+
+  group('TrophyBadge juz family', () {
+    testWidgets(
+      'merender semua 7 lencana Juz di tema terang/gelap, achieved/locked, dan berbagai ukuran',
+      (tester) async {
+        for (final theme in [QurafyTheme.light, QurafyTheme.dark]) {
+          for (final achieved in [true, false]) {
+            for (final size in const [26.0, 48.0, 64.0, 168.0]) {
+              await tester.pumpWidget(
+                _wrapWithTheme(
+                  theme,
+                  SingleChildScrollView(
+                    child: Wrap(
+                      spacing: 8.0,
+                      runSpacing: 8.0,
+                      children: [
+                        for (final trophy in kJuzTrophies)
+                          TrophyBadge(
+                            target: trophy.target,
+                            tier: trophy.tier,
+                            achieved: achieved,
+                            shape: trophy.shape,
+                            juzLevel: trophy.juzLevel,
+                            size: size,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+              await tester.pump();
+
+              expect(find.byType(TrophyBadge), findsNWidgets(7));
+              for (final target in const [1, 5, 10, 15, 20, 25, 30]) {
+                expect(find.text('$target'), findsOneWidget);
+              }
+              expect(tester.takeException(), isNull);
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'TrophyRevealBadge merender lencana Juz termasuk puncak 30 juz di ukuran 168 tanpa galat',
+      (tester) async {
+        final samples = [
+          milestoneTrophyByCode('juz_1')!,
+          milestoneTrophyByCode('juz_10')!,
+          milestoneTrophyByCode('juz_20')!,
+          milestoneTrophyByCode('juz_25')!,
+          milestoneTrophyByCode('juz_30')!,
+        ];
+
+        for (final achieved in [true, false]) {
+          await tester.pumpWidget(
+            _wrapWithTheme(
+              QurafyTheme.dark,
+              SingleChildScrollView(
+                child: Wrap(
+                  spacing: 12.0,
+                  runSpacing: 12.0,
+                  children: [
+                    for (final trophy in samples)
+                      TrophyRevealBadge(
+                        trophy: trophy,
+                        achieved: achieved,
+                        progress: 1.0,
+                        ambientRotation: 0.25,
+                        size: 168.0,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(find.byType(TrophyRevealBadge), findsNWidgets(samples.length));
+          expect(find.text('1'), findsOneWidget);
+          expect(find.text('10'), findsOneWidget);
+          expect(find.text('20'), findsOneWidget);
+          expect(find.text('25'), findsOneWidget);
+          expect(find.text('30'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+
+    testWidgets(
+      'localizedMilestoneTitle memisahkan juz_30 dari khatam_1 pada locale id dan en',
+      (tester) async {
+        final juz30 = milestoneTrophyByCode('juz_30')!;
+        final khatam1 = milestoneTrophyByCode('khatam_1')!;
+
+        for (final entry in <(Locale, String, String)>[
+          (const Locale('id'), 'Khatam 30 juz', 'Khatam ke-1'),
+          (const Locale('en'), '30-juz Khatam', 'Khatam #1'),
+        ]) {
+          late String juz30Title;
+          late String khatam1Title;
+
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: entry.$1,
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              home: Builder(
+                builder: (context) {
+                  juz30Title = localizedMilestoneTitle(context, juz30);
+                  khatam1Title = localizedMilestoneTitle(context, khatam1);
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          );
+
+          expect(juz30Title, entry.$2);
+          expect(khatam1Title, entry.$3);
+          expect(juz30Title, isNot(khatam1Title));
         }
       },
     );
