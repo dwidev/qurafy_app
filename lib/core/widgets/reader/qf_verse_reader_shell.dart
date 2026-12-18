@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
 
+import '../../constants/feature_flags.dart';
 import '../../localization/locale_cubit.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../features/haid/presentation/widgets/haid_quran_notice.dart';
@@ -325,7 +326,9 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
   /// Engages the shield only for focus sessions. Non-focus sessions never lock
   /// other apps.
   void _applyFocusLock() {
-    if (!_isFocusMode || _focusLockApplied) return;
+    if (!FeatureFlags.focusLockEnabled || !_isFocusMode || _focusLockApplied) {
+      return;
+    }
     _focusLockApplied = true;
     widget.focusLockBloc?.add(const FocusLockApplyRequested());
   }

@@ -9,6 +9,7 @@ import '../../data/quran_data.dart';
 import '../../design_system/spacing.dart';
 import '../../di/injection.dart';
 import '../../extensions/context_extension.dart';
+import '../../constants/feature_flags.dart';
 import '../../reader/reader_completion_policy.dart';
 import '../../reader/reading_session_draft.dart';
 import '../../reader/reading_session_start_time.dart';
@@ -296,7 +297,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
       // Sesi tersimpan membawa preferensi fokusnya sendiri, dan shield-nya
       // sudah dilepas reconcile cold-start di splash. Pasang lagi sekarang,
       // jangan tunggu user menjawab dialog pemulihan.
-      _isFocusMode = stored.isFocusMode;
+      _isFocusMode = FeatureFlags.focusLockEnabled && stored.isFocusMode;
       _applyFocusLock();
       // Bekukan durasi ke storage lokal **sebelum** dialog muncul. Tanpa ini,
       // `startedAtMillis` di draft tetap "berjalan" (wall-clock), sehingga bila
@@ -348,7 +349,9 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
   /// Memasang shield hanya kalau sesi ini sesi fokus. Sesi biasa tidak boleh
   /// mengunci aplikasi lain.
   void _applyFocusLock() {
-    if (!_isFocusMode || _focusLockApplied) return;
+    if (!FeatureFlags.focusLockEnabled || !_isFocusMode || _focusLockApplied) {
+      return;
+    }
     _focusLockApplied = true;
     widget.focusLockBloc?.add(const FocusLockApplyRequested());
   }
@@ -365,7 +368,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
   }) {
     if (!mounted) return;
     _accumulatedSeconds = frozenElapsedSeconds;
-    _isFocusMode = stored.isFocusMode;
+    _isFocusMode = FeatureFlags.focusLockEnabled && stored.isFocusMode;
     // Timer baru berjalan dari angka beku saat "Lanjutkan" ditekan — waktu yang
     // user habiskan menunggu di dialog recovery tidak ikut dihitung.
     _startedAtMillis = DateTime.now().millisecondsSinceEpoch;
