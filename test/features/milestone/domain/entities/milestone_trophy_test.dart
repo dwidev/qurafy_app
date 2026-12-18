@@ -128,17 +128,33 @@ void main() {
     expect(supporter.description, isNotEmpty);
   });
 
-  test('koleksi langka memuat lencana Ramadan 2027 berbentuk ketupat', () {
+  test('koleksi langka memuat lencana Ramadan 1448 H berbentuk ketupat', () {
     final ramadan = kSpecialTrophies.firstWhere(
-      (t) => t.title == 'Ramadan 2027',
+      (t) => t.title == 'Ramadan 1448 H',
     );
 
     expect(ramadan.isSpecial, isTrue);
     expect(ramadan.tier, TrophyTier.rare);
     expect(ramadan.shape, TrophyShape.ketupat);
     expect(ramadan.label, '1448 H');
-    expect(ramadan.description, isNotEmpty);
+    expect(ramadan.description, isNot(contains('2027')));
   });
+
+  test(
+    'koleksi langka memuat lencana Khatam Ramadan 1448 H berbentuk ketupat emas',
+    () {
+      final khatamRamadan = kSpecialTrophies.firstWhere(
+        (t) => t.code == 'ramadan_khatam_2027',
+      );
+
+      expect(khatamRamadan.isSpecial, isTrue);
+      expect(khatamRamadan.tier, TrophyTier.legendary);
+      expect(khatamRamadan.shape, TrophyShape.ketupatKhatam);
+      expect(khatamRamadan.label, '1448 H');
+      expect(khatamRamadan.title, 'Khatam Ramadan 1448 H');
+      expect(khatamRamadan.description, isNot(contains('2027')));
+    },
+  );
 
   test('sortedByTier menaruh lencana tertinggi lebih dulu', () {
     final sorted = [

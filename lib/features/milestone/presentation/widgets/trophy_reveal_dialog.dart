@@ -393,7 +393,8 @@ class _TrophyRevealState extends State<_TrophyReveal>
       _trophy.shape == TrophyShape.shamsa ||
       _trophy.shape == TrophyShape.gate ||
       _trophy.shape == TrophyShape.gem ||
-      _trophy.shape == TrophyShape.celestial;
+      _trophy.shape == TrophyShape.celestial ||
+      _trophy.shape == TrophyShape.ketupatKhatam;
 
   bool get _isStar =>
       _trophy.shape == TrophyShape.star ||
@@ -776,7 +777,8 @@ class TrophyRevealBadge extends StatelessWidget {
             source.shape == TrophyShape.shamsa ||
             source.shape == TrophyShape.gate ||
             source.shape == TrophyShape.gem ||
-            source.shape == TrophyShape.celestial);
+            source.shape == TrophyShape.celestial ||
+            source.shape == TrophyShape.ketupatKhatam);
     final isStar =
         source != null &&
         (source.shape == TrophyShape.star ||

@@ -1625,7 +1625,7 @@
   "milestoneDescPioneer": "An honorary badge for early Qurafy readers in the launch year.",
   "milestoneDescProMember": "An exclusive honorary badge for first-time Qurafy Pro members.",
   "milestoneDescRamadanKhatam": "Completed all 30 juz of the Qur'an during the holy month of Ramadan 1448 AH.",
-  "milestoneDescRamadanPresence": "Rare collection: showed up and read with Qurafy during Ramadan 1448 AH / 2027.",
+  "milestoneDescRamadanPresence": "Rare collection: showed up and read with Qurafy during Ramadan 1448 AH.",
   "milestoneDescSchedule": "Dedication to completing {count} daily reading schedules with Qurafy.",
   "@milestoneDescSchedule": {
     "placeholders": {
@@ -1663,7 +1663,7 @@
   "milestoneTitleNightGuardian": "Night Guardian",
   "milestoneTitlePioneer": "Qurafy Pioneer",
   "milestoneTitleProMember": "Pro Member",
-  "milestoneTitleRamadanKhatam": "Ramadan Khatam 2027",
+  "milestoneTitleRamadanKhatam": "Khatam Ramadan 1448 H",
   "milestoneTitleSchedule": "{count, plural, =1{1 schedule} other{{count} schedules}}",
   "@milestoneTitleSchedule": {
     "placeholders": {
