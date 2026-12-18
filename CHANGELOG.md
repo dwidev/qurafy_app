@@ -5,7 +5,20 @@ Versi mengikuti `version:` di `pubspec.yaml` (`X.Y.Z+N`), dan tag git selalu `v<
 
 ## [Unreleased]
 
-## [1.0.0+11] - belum dirilis
+## [1.0.0+12] - belum dirilis
+
+Rilis produksi pertama Qurafy.
+
+Onboarding profil (target bacaan harian, gender, efek Jumat), tracker haid
+dengan data di server (Haid Pause, selesai haid dengan pilihan tetap/mundurkan
+target khatam, pengingat salat dan puasa berhenti saat haid), pencapaian
+reaktif tanpa restart dan reset antar akun, redesign seluruh badge milestone
+(Juz 1-30, Khatam 1-10 emas, Activity 1-1000, Istiqamah 10-100, koleksi
+Ramadan, Special) termasuk badge Qurafy Pro yang diselaraskan di semua
+permukaan, serta perbaikan tema Pro kembali ke default saat langganan
+berakhir dan layout reveal/share di layar kecil.
+
+## [1.0.0+11] - dipakai build sebelumnya
 
 Onboarding profil (target bacaan harian, gender, efek Jumat), tracker haid
 dengan data di server (prompt hari haid, edit/hapus siklus, pengingat salat
