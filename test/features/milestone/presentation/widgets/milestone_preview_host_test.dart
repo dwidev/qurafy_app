@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_progress.dart';
 import 'package:qurafy_app/features/milestone/domain/usecases/get_milestones_use_case.dart';
@@ -69,5 +72,82 @@ void main() {
 
     expect(find.text('Anggota Pro'), findsOneWidget);
     verifyNever(() => useCase(const NoParams()));
+  });
+
+  const userA = MilestoneProgress(
+    juzCompleted: 1,
+    schedulesCompleted: 1,
+    longestStreakDays: 10,
+    specialUnlocked: [SpecialMilestone(code: 'first_pro_member')],
+  );
+
+  Widget hostApp({required bool showHost}) {
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<MilestoneCubit>.value(value: milestoneCubit),
+        BlocProvider<EntitlementCubit>.value(value: entitlementCubit),
+      ],
+      child: MaterialApp(
+        locale: const Locale('id'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: QurafyTheme.light,
+        home: Scaffold(body: showHost ? const MilestonePreviewHost() : const SizedBox()),
+      ),
+    );
+  }
+
+  testWidgets('ganti akun A ke B langsung membuang angka A tanpa buka Lihat semua', (
+    tester,
+  ) async {
+    final pendingB = Completer<Either<Failure, MilestoneProgress>>();
+    var call = 0;
+    when(() => useCase(const NoParams())).thenAnswer((_) {
+      call++;
+      return call == 1 ? Future.value(const Right(userA)) : pendingB.future;
+    });
+    await tester.pumpWidget(hostApp(showHost: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Streak 10 hari'), findsOneWidget);
+    expect(find.text('Anggota Pro'), findsOneWidget);
+
+    // Reset saat logout/ganti akun: host masih terpasang.
+    milestoneCubit.reset();
+    await tester.pumpAndSettle();
+    expect(find.text('Streak 10 hari'), findsNothing);
+    expect(find.text('Anggota Pro'), findsNothing);
+    expect(find.text('1 jadwal'), findsNothing);
+
+    pendingB.complete(const Right(MilestoneProgress(schedulesCompleted: 0)));
+    await tester.pumpAndSettle();
+    expect(find.text('Anggota Pro'), findsNothing);
+    expect(find.text('Pencapaian'), findsOneWidget);
+    verify(() => useCase(const NoParams())).called(2);
+  });
+
+  testWidgets('reset saat host tidak terpasang lalu dipasang lagi memuat data akun baru', (
+    tester,
+  ) async {
+    final pendingB = Completer<Either<Failure, MilestoneProgress>>();
+    var call = 0;
+    when(() => useCase(const NoParams())).thenAnswer((_) {
+      call++;
+      return call == 1 ? Future.value(const Right(userA)) : pendingB.future;
+    });
+    await tester.pumpWidget(hostApp(showHost: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Streak 10 hari'), findsOneWidget);
+
+    await tester.pumpWidget(hostApp(showHost: false));
+    milestoneCubit.reset();
+
+    await tester.pumpWidget(hostApp(showHost: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Streak 10 hari'), findsNothing);
+
+    pendingB.complete(const Right(MilestoneProgress()));
+    await tester.pumpAndSettle();
+    expect(find.text('Anggota Pro'), findsNothing);
+    verify(() => useCase(const NoParams())).called(2);
   });
 }
