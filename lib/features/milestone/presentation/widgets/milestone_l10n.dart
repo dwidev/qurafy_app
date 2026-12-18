@@ -10,7 +10,7 @@ String localizedMilestoneTitle(BuildContext context, MilestoneTrophy trophy) {
   final l10n = context.l10n;
   final code = trophy.code ?? '';
   return switch (code) {
-    'juz_30' => l10n.milestoneTagKhatam,
+    'juz_30' => l10n.milestoneTitleJuzKhatam,
     'pioneer_qurafy' => l10n.milestoneTitlePioneer,
     'ramadan_khatam_2027' => l10n.milestoneTitleRamadanKhatam,
     'dawn_guard' => l10n.milestoneTitleDawnGuardian,

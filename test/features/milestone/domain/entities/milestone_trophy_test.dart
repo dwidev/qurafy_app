@@ -190,4 +190,28 @@ void main() {
       'juz_5',
     ]);
   });
+
+  test('katalog juz lengkap 7 tingkat memakai bentuk khas juz yang unik', () {
+    const expectedTargets = [1, 5, 10, 15, 20, 25, 30];
+    expect(kJuzTrophies.length, expectedTargets.length);
+
+    for (var i = 0; i < expectedTargets.length; i++) {
+      final target = expectedTargets[i];
+      final trophy = kJuzTrophies[i];
+
+      expect(trophy.target, target);
+      expect(trophy.code, 'juz_$target');
+      expect(trophy.shape, TrophyShape.juz);
+      expect(trophy.juzLevel, i + 1);
+      expect(milestoneTrophyByCode('juz_$target'), same(trophy));
+    }
+
+    final juz30 = kJuzTrophies.last;
+    expect(juz30.label, '30 juz');
+    expect(juz30.title, 'Khatam 30 juz');
+    expect(
+      MilestoneTrophyNarrative.resolve(juz30),
+      'Menuntaskan seluruh 30 juz Al-Qur\'an dengan istiqamah.',
+    );
+  });
 }

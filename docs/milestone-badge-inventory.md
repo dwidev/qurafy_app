@@ -3,9 +3,9 @@
 Status per 18 Des 2026, sinkron dengan `kAllTrophies` (48 trofi) di
 `lib/features/milestone/domain/entities/milestone_trophy.dart`.
 
-Dokumen ini adalah baseline Fase 0 roadmap redesign badge: mencatat semua
-trofi, bentuk efektif yang dipakai, kepemilikan bentuk per keluarga, dan
-overlap yang diketahui. **Aturan: `TrophyShape` tidak boleh dipinjam antar
+Dokumen ini mencatat semua trofi, bentuk efektif yang dipakai, kepemilikan
+bentuk per keluarga, dan overlap yang diketahui (diperbarui pasca Fase 1:
+redesign keluarga Juz 1–30). **Aturan: `TrophyShape` tidak boleh dipinjam antar
 keluarga.** Bentuk generik bawaan tier (`shield`, `octagon`, `rosette`,
 `star`, `crown`) hanya warisan sementara sampai keluarga bersangkutan punya
 bentuk khas di fase redesign.
@@ -14,7 +14,7 @@ bentuk khas di fase redesign.
 
 | Keluarga | Konstanta | Jumlah | Bentuk efektif saat ini |
 |---|---|---|---|
-| Juz | `kJuzTrophies` | 7 | default tier (`shield`, `octagon`, `rosette`), `star` (25), `crown` (30) |
+| Juz | `kJuzTrophies` | 7 | `juz` semua (1–30), `juzLevel` = 1–7 (pembatas mushaf -> kartus -> rub-el-hizb -> shamsa -> mushaf terbuka 30) |
 | Activity | `kActivityTrophies` | 17 | default tier (`shield`, `octagon`, `rosette`), `star` (400), `crown` (500), `dome` (600), `mihrab` (700), `lantern` (800), `shamsa` (900), `tripleCrown` (1000) |
 | Khatam | `kKhatamTrophies` | 10 | `khatamCrown` semua (1-10), `crownCount` = N |
 | Streak | `kStreakTrophies` | 7 | default tier (`shield`, `octagon`, `rosette`), `star` (75), `tripleCrown` (100) |
@@ -23,19 +23,20 @@ bentuk khas di fase redesign.
 
 Default tier -> bentuk: `common` -> `shield`, `rare` -> `octagon`,
 `epic` -> `rosette`, `mythic` -> `star`, `legendary` -> `crown`.
-`khatamCrown` adalah bentuk khusus keluarga Khatam dan tidak punya default tier.
+`khatamCrown` khusus keluarga Khatam dan `juz` khusus keluarga Juz; keduanya
+tidak memakai bentuk bawaan tier.
 
 ## Tabel semua trofi
 
 | Code | Keluarga | Target | Tier | TrophyShape (deklarasi) | Bentuk efektif | Label | Title |
 |---|---|---|---|---|---|---|---|
-| `juz_1` | Juz | 1 | common | default tier | `shield` | `1` | 1 juz |
-| `juz_5` | Juz | 5 | common | default tier | `shield` | `5` | 5 juz |
-| `juz_10` | Juz | 10 | rare | default tier | `octagon` | `10` | 10 juz |
-| `juz_15` | Juz | 15 | rare | default tier | `octagon` | `15` | 15 juz |
-| `juz_20` | Juz | 20 | epic | default tier | `rosette` | `20` | 20 juz |
-| `juz_25` | Juz | 25 | mythic | `star` | `star` | `25` | 25 juz |
-| `juz_30` | Juz | 30 | legendary | `crown` | `crown` | `Khatam` | Khatam |
+| `juz_1` | Juz | 1 | common | `juz` (`juzLevel: 1`) | `juz` (level 1, pembatas mushaf) | `1` | 1 juz |
+| `juz_5` | Juz | 5 | common | `juz` (`juzLevel: 2`) | `juz` (level 2, pembatas berlekuk + rumbai) | `5` | 5 juz |
+| `juz_10` | Juz | 10 | rare | `juz` (`juzLevel: 3`) | `juz` (level 3, plak lengkung + mushaf mini) | `10` | 10 juz |
+| `juz_15` | Juz | 15 | rare | `juz` (`juzLevel: 4`) | `juz` (level 4, kartus 4-kelopak + pita) | `15` | 15 juz |
+| `juz_20` | Juz | 20 | epic | `juz` (`juzLevel: 5`) | `juz` (level 5, rub-el-hizb + pita tengah) | `20` | 20 juz |
+| `juz_25` | Juz | 25 | mythic | `juz` (`juzLevel: 6`) | `juz` (level 6, shamsa 12-kelopak + laurel) | `25` | 25 juz |
+| `juz_30` | Juz | 30 | legendary | `juz` (`juzLevel: 7`) | `juz` (level 7, rub-el-hizb zamrud-emas + mushaf terbuka + plak 30) | `30 juz` | Khatam 30 juz |
 | `activity_1` | Activity | 1 | common | default tier | `shield` | `1` | 1 jadwal |
 | `activity_10` | Activity | 10 | common | default tier | `shield` | `10` | 10 jadwal |
 | `activity_25` | Activity | 25 | common | default tier | `shield` | `25` | 25 jadwal |
@@ -82,16 +83,17 @@ Default tier -> bentuk: `common` -> `shield`, `rare` -> `octagon`,
 
 | Bentuk | Pemilik sah | Pemakaian saat ini | Catatan |
 |---|---|---|---|
-| `shield` | default `common` (sementara) | `juz_1`, `juz_5`, `activity_1/10/25/50/75`, `streak_10` | Belum ada identitas keluarga; ganti di Fase 1/3 |
-| `octagon` | default `rare` (sementara) | `juz_10`, `juz_15`, `activity_100/150/200`, `streak_20`, `streak_30` | Belum ada identitas keluarga |
-| `rosette` | default `epic` (sementara) | `juz_20`, `activity_250/300`, `streak_40`, `streak_50` | Belum ada identitas keluarga |
-| `star` | default `mythic` (sementara) | `juz_25`, `activity_400`, `streak_75` | Belum ada identitas keluarga |
-| `crown` | default `legendary` (sementara) | `juz_30`, `activity_500` | Warisan; `juz_30` bentrok visual dengan `khatam_1` |
+| `juz` | **Juz saja** (Fase 1) | `juz_1` - `juz_30` | Siluet dan ornamen mushaf/rub-el-hizb bertingkat sesuai `juzLevel` 1–7; puncak `juz_30` zamrud-emas dengan mushaf terbuka + plak `30` (bukan mahkota) |
+| `shield` | default `common` (sementara) | `activity_1/10/25/50/75`, `streak_10` | Belum ada identitas keluarga; ganti di Fase 3 |
+| `octagon` | default `rare` (sementara) | `activity_100/150/200`, `streak_20`, `streak_30` | Belum ada identitas keluarga |
+| `rosette` | default `epic` (sementara) | `activity_250/300`, `streak_40`, `streak_50` | Belum ada identitas keluarga |
+| `star` | default `mythic` (sementara) | `activity_400`, `streak_75` | Belum ada identitas keluarga |
+| `crown` | default `legendary` (sementara) | `activity_500` | Warisan; ganti di Fase 3 |
 | `tripleCrown` | warisan Khatam (tidak boleh dipinjam lagi) | `activity_1000`, `streak_100` | `TripleCrownBadge`; lihat overlap di bawah |
 | `khatamCrown` | **Khatam saja** (PR #170) | `khatam_1` - `khatam_10` | Emas, mahkota/ornamen mengikuti `crownCount` |
 | `ketupat` | **Special Ramadan saja** (PR #169) | `ramadan_presence_2027` | Ketupat ceria |
 | `ketupatKhatam` | **Special Ramadan saja** (PR #169) | `ramadan_khatam_2027` | Ketupat emas + bulan-bintang |
-| `dome` | belum dimiliki keluarga | `activity_600` | Kandidat bentuk khas Activity atau Juz |
+| `dome` | belum dimiliki keluarga | `activity_600` | Kandidat bentuk khas Activity |
 | `mihrab` | belum dimiliki keluarga | `activity_700`, `night_guard` | Dipakai Activity dan Special |
 | `lantern` | belum dimiliki keluarga | `activity_800`, `dawn_guard` | Dipakai Activity dan Special |
 | `shamsa` | belum dimiliki keluarga | `activity_900`, `pioneer_qurafy` | Dipakai Activity dan Special |
@@ -101,30 +103,27 @@ Default tier -> bentuk: `common` -> `shield`, `rare` -> `octagon`,
 
 ## Duplikasi & overlap yang diketahui
 
-1. **`juz_30` "Khatam" vs `khatam_1` "Khatam ke-1"**: sama-sama puncak emas
-   bermahkota dan sama-sama berlabel "Khatam"; `juz_30` memakai `crown`
-   generik sedangkan `khatam_1` memakai `khatamCrown`. Wajib dibedakan di
-   Fase 1.
-2. **`activity_1000` vs `khatam_10`**: keduanya tiga mahkota emas
+1. **`activity_1000` vs `khatam_10`**: keduanya tiga mahkota emas
    (`tripleCrown` vs `khatamCrown`); `tripleCrown` adalah bentuk warisan
    Khatam yang masih dipinjam `activity_1000` dan `streak_100`.
-3. **`activity_1000` vs `streak_100`**: identik — sama-sama `tripleCrown`
+2. **`activity_1000` vs `streak_100`**: identik — sama-sama `tripleCrown`
    legendary, hanya beda angka (1000 vs 100).
-4. **`juz_30` vs `activity_500`**: identik — sama-sama `crown` legendary.
-5. **Kembar default per tier di dalam/antar keluarga**:
-   - `shield` common: `juz_1`, `juz_5`, `activity_1/10/25/50/75`, `streak_10`.
-   - `octagon` rare: `juz_10`, `juz_15`, `activity_100/150/200`,
-     `streak_20`, `streak_30`.
-   - `rosette` epic: `juz_20`, `activity_250/300`, `streak_40`, `streak_50`.
-   - `star` mythic: `juz_25`, `activity_400`, `streak_75`.
-6. **Activity vs Special memakai bentuk yang sama**: `activity_700` &
+3. **Kembar default per tier di dalam/antar keluarga Activity & Streak**:
+   - `shield` common: `activity_1/10/25/50/75`, `streak_10`.
+   - `octagon` rare: `activity_100/150/200`, `streak_20`, `streak_30`.
+   - `rosette` epic: `activity_250/300`, `streak_40`, `streak_50`.
+   - `star` mythic: `activity_400`, `streak_75`.
+4. **Activity vs Special memakai bentuk yang sama**: `activity_700` &
    `night_guard` (`mihrab`), `activity_800` & `dawn_guard` (`lantern`),
    `activity_900` & `pioneer_qurafy` (`shamsa`). Special juga memakai
    `imageAsset`/`icon` berbeda, tetapi siluetnya tetap sama.
-7. **Special yang sudah unik**: `ramadan_khatam_2027` (`ketupatKhatam`),
+5. **Special yang sudah unik**: `ramadan_khatam_2027` (`ketupatKhatam`),
    `ramadan_presence_2027` (`ketupat`), `supporter_qurafy` (`gem`),
    `first_pro_member` (`sovereign`). `pioneer_qurafy` masih `shamsa` generik
    dengan logo polos sebagai `imageAsset` (Fase 2).
+
+*(Tuntas di Fase 1: overlap `juz_30` vs `khatam_1`, `juz_30` vs `activity_500`,
+dan kembar bentuk bawaan tier pada keluarga Juz sudah dihapus seluruhnya.)*
 
 ## Guardrail otomatis
 
@@ -134,6 +133,9 @@ Default tier -> bentuk: `common` -> `shield`, `rare` -> `octagon`,
   `milestoneTrophyByCode`;
 - jumlah keluarga tetap: Juz 7, Activity 17, Khatam 10, Streak 7, Special 7,
   total 48; `kKhatamTrophies` berurutan target 1-10 dengan `crownCount` 1-10;
+- seluruh 7 lencana Juz memakai `TrophyShape.juz` dengan `juzLevel` unik 1–7,
+  tidak meminjam shape milik Khatam/Special/warisan default, serta `juz_30`
+  terpisah secara visual dan teks dari `khatam_1`;
 - seluruh 48 badge dirender pada ukuran 48 px, `achieved` true/false, tema
   light/dark, tanpa exception/overflow.
 

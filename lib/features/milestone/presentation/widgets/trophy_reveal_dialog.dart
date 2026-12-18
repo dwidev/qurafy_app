@@ -398,8 +398,7 @@ class _TrophyRevealState extends State<_TrophyReveal>
       _trophy.shape == TrophyShape.khatamCrown;
 
   bool get _isStar =>
-      _trophy.shape == TrophyShape.star ||
-      (_trophy.shape == null && _trophy.tier == TrophyTier.mythic);
+      _trophy.shape == TrophyShape.star || _trophy.tier == TrophyTier.mythic;
 
   bool get _hasRadiance => _isLegendary || _isStar;
 
@@ -747,6 +746,7 @@ class TrophyRevealBadge extends StatelessWidget {
           customLabel: source.customLabel,
           imageAsset: source.imageAsset,
           crownCount: source.crownCount,
+          juzLevel: source.juzLevel,
           ornamented: true,
         );
 
@@ -784,8 +784,7 @@ class TrophyRevealBadge extends StatelessWidget {
             source.shape == TrophyShape.khatamCrown);
     final isStar =
         source != null &&
-        (source.shape == TrophyShape.star ||
-            (source.shape == null && source.tier == TrophyTier.mythic));
+        (source.shape == TrophyShape.star || source.tier == TrophyTier.mythic);
     final hasRadiance = isLegendary || isStar;
 
     return SizedBox(

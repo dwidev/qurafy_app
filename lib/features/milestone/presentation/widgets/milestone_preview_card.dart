@@ -460,6 +460,7 @@ class _MilestoneTrackItem extends StatelessWidget {
                   customLabel: trophy.customLabel,
                   imageAsset: trophy.imageAsset,
                   crownCount: trophy.crownCount,
+                  juzLevel: trophy.juzLevel,
                 ),
               ],
             ),

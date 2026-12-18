@@ -41,6 +41,9 @@ class TrophyBadge extends StatelessWidget {
   /// Jumlah mahkota atau tingkat ornamen emas untuk lencana tangga Khatam (1–10).
   final int? crownCount;
 
+  /// Tingkat ornamen keluarga Juz dari 1 (1 juz) hingga 7 (30 juz penuh).
+  final int? juzLevel;
+
   const TrophyBadge({
     super.key,
     required this.target,
@@ -54,7 +57,19 @@ class TrophyBadge extends StatelessWidget {
     this.customLabel,
     this.imageAsset,
     this.crownCount,
+    this.juzLevel,
   });
+
+  /// Memetakan ambang angka juz ke tingkat visual 1–7 saat [juzLevel] tidak diisi.
+  static int _inferJuzLevel(int target) => switch (target) {
+    <= 1 => 1,
+    <= 5 => 2,
+    <= 10 => 3,
+    <= 15 => 4,
+    <= 20 => 5,
+    <= 25 => 6,
+    _ => 7,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +121,10 @@ class TrophyBadge extends StatelessWidget {
     final resolvedCrownCount = isKhatamCrown
         ? (crownCount ?? target).clamp(1, 10)
         : crownCount;
+    final isJuz = resolvedShape == TrophyShape.juz;
+    final resolvedJuzLevel = isJuz
+        ? (juzLevel ?? _inferJuzLevel(target)).clamp(1, 7)
+        : juzLevel;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final rimTop = isKetupat || isKhatamCrown
         ? TrophyPalette.legendaryRim
@@ -152,6 +171,7 @@ class TrophyBadge extends StatelessWidget {
                 ornamented: ornamented,
                 showLabel: showLabel,
                 crownCount: resolvedCrownCount,
+                juzLevel: resolvedJuzLevel,
               ),
             ),
           ),
@@ -186,6 +206,12 @@ class TrophyBadge extends StatelessWidget {
                   ),
                 ),
               ),
+            )
+          else if (showLabel && isJuz)
+            _buildJuzLabel(
+              bodyStyle: typography.body,
+              mutedColor: colors.muted,
+              level: resolvedJuzLevel!,
             )
           else if (showLabel && !isKetupat)
             Transform.translate(
@@ -307,6 +333,72 @@ class TrophyBadge extends StatelessWidget {
     );
   }
 
+  /// Membangun label angka keluarga Juz agar posisi dan kontrasnya tepat di
+  /// setiap tingkat ornamen (pusat medali untuk level 1–6, plak bawah untuk level 7).
+  Widget _buildJuzLabel({
+    required TextStyle bodyStyle,
+    required Color mutedColor,
+    required int level,
+  }) {
+    final isPeak = level == 7;
+    final offsetY = switch (level) {
+      7 => size * (14.5 / 52.0),
+      3 => size * (5.0 / 52.0),
+      1 || 2 => size * (1.8 / 52.0),
+      _ => size * (0.2 / 52.0),
+    };
+    final boxWidth = switch (level) {
+      7 => size * (21.0 / 52.0),
+      3 => size * 0.42,
+      1 || 2 => size * 0.44,
+      _ => size * 0.42,
+    };
+    final boxHeight = switch (level) {
+      7 => size * (8.2 / 52.0),
+      3 => size * 0.28,
+      1 || 2 => size * 0.34,
+      _ => size * 0.32,
+    };
+    final fontSize = switch (level) {
+      7 => size * 0.21,
+      3 => size * 0.30,
+      1 || 2 => size * 0.33,
+      _ => size * 0.31,
+    };
+
+    return Transform.translate(
+      offset: Offset(0.0, offsetY),
+      child: SizedBox(
+        width: boxWidth,
+        height: boxHeight,
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: Text(
+            customLabel ?? '$target',
+            maxLines: 1,
+            style: bodyStyle.copyWith(
+              fontSize: fontSize,
+              height: 1.0,
+              fontWeight: isPeak ? FontWeight.w800 : FontWeight.w700,
+              letterSpacing: isPeak ? -0.2 : -0.5,
+              color: achieved ? const Color(0xFFFFFDF5) : mutedColor,
+              shadows: achieved
+                  ? [
+                      Shadow(
+                        color: (isPeak ? const Color(0xFF022C22) : Colors.black)
+                            .withValues(alpha: isPeak ? 0.72 : 0.48),
+                        offset: const Offset(0.0, 0.9),
+                        blurRadius: isPeak ? 1.6 : 1.8,
+                      ),
+                    ]
+                  : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   LinearGradient _fill(Color top, Color bottom) => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
@@ -418,6 +510,7 @@ class _TrophyBadgePainter extends CustomPainter {
   final bool ornamented;
   final bool showLabel;
   final int? crownCount;
+  final int? juzLevel;
 
   const _TrophyBadgePainter({
     required this.shape,
@@ -435,6 +528,7 @@ class _TrophyBadgePainter extends CustomPainter {
     this.ornamented = false,
     this.showLabel = true,
     this.crownCount,
+    this.juzLevel,
   });
 
   static const LinearGradient _crownGoldGradient = LinearGradient(
@@ -472,6 +566,7 @@ class _TrophyBadgePainter extends CustomPainter {
     TrophyShape.ketupatKhatam => _ketupat,
     TrophyShape.sovereign => _sovereign,
     TrophyShape.khatamCrown => _khatamCushion,
+    TrophyShape.juz => _juzBookmark,
     TrophyShape.tripleCrown => _crown,
   };
 
@@ -518,6 +613,26 @@ class _TrophyBadgePainter extends CustomPainter {
     2.45,
     0.9,
   );
+  static final Path _juzBookmark = _buildJuzBookmark();
+  static final Path _juzScallopedBookmark = _buildJuzScallopedBookmark();
+  static final Path _juzArchPlaque = _buildJuzArchPlaque();
+  static final Path _juzQuatrefoil = _buildJuzQuatrefoil();
+  static final Path _juzRubElHizb = _buildJuzRubElHizb(
+    center: const Offset(26.0, 30.0),
+    baseR: 19.6,
+    amp: 2.25,
+  );
+  static final Path _juzShamsa = _buildJuzShamsa();
+  static final Path _juzGrandFrame = _buildJuzRubElHizb(
+    center: const Offset(26.0, 29.0),
+    baseR: 21.1,
+    amp: 2.25,
+  );
+  static final Path _juzGrandInnerDisc = Path()
+    ..addOval(Rect.fromCircle(center: const Offset(26.0, 29.0), radius: 17.5));
+  static final Path _juzPairRibbonLeft = _buildJuzPairRibbon(side: -1.0);
+  static final Path _juzPairRibbonRight = _buildJuzPairRibbon(side: 1.0);
+  static final Path _juzCenterRibbon = _buildJuzCenterRibbon();
 
   static final Path _crownBaseBand = Path()
     ..moveTo(10.0, 45.0)
@@ -897,6 +1012,12 @@ class _TrophyBadgePainter extends CustomPainter {
 
     if (shape == TrophyShape.khatamCrown) {
       _paintKhatamCrownBadge(canvas);
+      canvas.restore();
+      return;
+    }
+
+    if (shape == TrophyShape.juz) {
+      _paintJuzBadge(canvas);
       canvas.restore();
       return;
     }
@@ -2567,6 +2688,1304 @@ class _TrophyBadgePainter extends CustomPainter {
     }
   }
 
+  /// Siluet pembatas mushaf membulat lembut dengan lekuk pita bawah untuk level 1 (1 juz).
+  static Path _buildJuzBookmark() {
+    return Path()
+      ..moveTo(26.0, 9.2)
+      ..cubicTo(34.2, 9.2, 41.6, 13.6, 41.6, 21.8)
+      ..lineTo(41.0, 47.4)
+      ..cubicTo(40.9, 50.6, 38.6, 52.2, 36.2, 50.8)
+      ..quadraticBezierTo(30.4, 47.4, 26.0, 46.8)
+      ..quadraticBezierTo(21.6, 47.4, 15.8, 50.8)
+      ..cubicTo(13.4, 52.2, 11.1, 50.6, 11.0, 47.4)
+      ..lineTo(10.4, 21.8)
+      ..cubicTo(10.4, 13.6, 17.8, 9.2, 26.0, 9.2)
+      ..close();
+  }
+
+  /// Siluet pembatas mushaf berlekuk bahu lembut dengan ujung rumbai untuk level 2 (5 juz).
+  static Path _buildJuzScallopedBookmark() {
+    return Path()
+      ..moveTo(26.0, 8.2)
+      ..cubicTo(32.5, 8.6, 38.2, 13.0, 39.2, 19.6)
+      ..cubicTo(42.2, 22.8, 43.8, 26.4, 43.8, 30.2)
+      ..cubicTo(43.8, 35.6, 41.2, 39.6, 38.4, 43.0)
+      ..cubicTo(35.0, 47.2, 30.8, 50.4, 26.0, 52.2)
+      ..cubicTo(21.2, 50.4, 17.0, 47.2, 13.6, 43.0)
+      ..cubicTo(10.8, 39.6, 8.2, 35.6, 8.2, 30.2)
+      ..cubicTo(8.2, 26.4, 9.8, 22.8, 12.8, 19.6)
+      ..cubicTo(13.8, 13.0, 19.5, 8.6, 26.0, 8.2)
+      ..close();
+  }
+
+  /// Siluet plak lengkung Islami (ogee arch) membulat untuk level 3 (10 juz).
+  static Path _buildJuzArchPlaque() {
+    return Path()
+      ..moveTo(26.0, 7.2)
+      ..cubicTo(29.8, 10.6, 36.2, 12.6, 41.0, 18.6)
+      ..cubicTo(44.4, 23.0, 44.8, 30.4, 44.2, 38.6)
+      ..cubicTo(43.6, 46.2, 38.4, 51.4, 26.0, 52.6)
+      ..cubicTo(13.6, 51.4, 8.4, 46.2, 7.8, 38.6)
+      ..cubicTo(7.2, 30.4, 7.6, 23.0, 11.0, 18.6)
+      ..cubicTo(15.8, 12.6, 22.2, 10.6, 26.0, 7.2)
+      ..close();
+  }
+
+  /// Siluet kartus 4-kelopak (quatrefoil) iluminasi tepi mushaf untuk level 4 (15 juz).
+  static Path _buildJuzQuatrefoil() {
+    final path = Path();
+    const steps = 112;
+    for (var i = 0; i <= steps; i++) {
+      final angle = -math.pi / 2.0 + i * 2.0 * math.pi / steps;
+      final radius = 18.8 + 2.85 * math.cos(4.0 * (angle + math.pi / 2.0));
+      final x = 26.0 + radius * math.cos(angle);
+      final y = 30.0 + radius * 1.03 * math.sin(angle);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    return path..close();
+  }
+
+  /// Siluet medali Rub el-Hizb 8 puncak membulat ramah untuk level 5 (20 juz)
+  /// dan bingkai luar puncak level 7 (30 juz).
+  static Path _buildJuzRubElHizb({
+    required Offset center,
+    required double baseR,
+    required double amp,
+  }) {
+    final path = Path();
+    const steps = 128;
+    for (var i = 0; i <= steps; i++) {
+      final angle = -math.pi / 2.0 + i * 2.0 * math.pi / steps;
+      final radius = baseR + amp * math.cos(8.0 * (angle + math.pi / 2.0));
+      final x = center.dx + radius * math.cos(angle);
+      final y = center.dy + radius * math.sin(angle);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    return path..close();
+  }
+
+  /// Siluet medali shamsa mushaf 12 kelopak lembut untuk level 6 (25 juz).
+  static Path _buildJuzShamsa() {
+    final path = Path();
+    const steps = 144;
+    for (var i = 0; i <= steps; i++) {
+      final angle = -math.pi / 2.0 + i * 2.0 * math.pi / steps;
+      final radius = 19.9 + 1.85 * math.cos(12.0 * (angle + math.pi / 2.0));
+      final x = 26.0 + radius * math.cos(angle);
+      final y = 30.0 + radius * math.sin(angle);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    return path..close();
+  }
+
+  /// Ekor pita pembatas kitab berpasangan di bawah medali Juz level 4, 6, dan 7.
+  static Path _buildJuzPairRibbon({required double side}) {
+    double px(double dx) => 26.0 + side * dx;
+    return Path()
+      ..moveTo(px(2.0), 46.2)
+      ..cubicTo(px(4.8), 50.0, px(7.2), 53.4, px(9.4), 56.8)
+      ..lineTo(px(5.8), 55.8)
+      ..lineTo(px(4.0), 57.4)
+      ..cubicTo(px(2.4), 53.6, px(1.0), 50.0, px(0.2), 46.6)
+      ..close();
+  }
+
+  /// Pita pembatas kitab tunggal berekor belah di bawah Rub el-Hizb level 5 (20 juz).
+  static Path _buildJuzCenterRibbon() {
+    return Path()
+      ..moveTo(19.6, 46.8)
+      ..lineTo(32.4, 46.8)
+      ..lineTo(31.4, 57.2)
+      ..lineTo(26.0, 54.4)
+      ..lineTo(20.6, 57.2)
+      ..close();
+  }
+
+  /// Mengembalikan siluet badan utama keluarga Juz untuk level 1–6.
+  Path _juzBodyPath(int level) => switch (level) {
+    1 => _juzBookmark,
+    2 => _juzScallopedBookmark,
+    3 => _juzArchPlaque,
+    4 => _juzQuatrefoil,
+    5 => _juzRubElHizb,
+    _ => _juzShamsa,
+  };
+
+  /// Melukis seluruh lencana keluarga Juz (1–30 juz) dengan bahasa visual
+  /// pembatas mushaf dan iluminasi Rub el-Hizb yang makin kaya tiap tingkat.
+  void _paintJuzBadge(Canvas canvas) {
+    final level = (juzLevel ?? 1).clamp(1, 7);
+    if (level == 7) {
+      _paintJuzKhatamPeak(canvas);
+      return;
+    }
+
+    if (achieved && level >= 5) {
+      final auraCenter = const Offset(26.0, 30.0);
+      final auraRadius = level == 6 ? 26.8 : 25.0;
+      final innerColor = level == 6
+          ? const Color(0xFF6EE7B7).withValues(alpha: 0.42)
+          : const Color(0xFFD3B072).withValues(alpha: 0.34);
+      final midColor = level == 6
+          ? const Color(0xFF10B981).withValues(alpha: 0.14)
+          : const Color(0xFF9F1239).withValues(alpha: 0.12);
+      canvas.drawCircle(
+        auraCenter,
+        auraRadius,
+        Paint()
+          ..shader =
+              RadialGradient(
+                colors: [innerColor, midColor, Colors.transparent],
+                stops: const [0.0, 0.56, 1.0],
+              ).createShader(
+                Rect.fromCircle(center: auraCenter, radius: auraRadius),
+              ),
+      );
+    }
+
+    _paintJuzBackRibbons(canvas, level);
+
+    final bodyPath = _juzBodyPath(level);
+    canvas.drawShadow(bodyPath, shadow, 2.6, true);
+    _paintJuzBodySurface(canvas, bodyPath, level);
+    _paintJuzOrnaments(canvas, level);
+  }
+
+  /// Melukis pita pembatas kitab di belakang medali Juz (level 4, 5, dan 6).
+  void _paintJuzBackRibbons(Canvas canvas, int level) {
+    if (level < 4) return;
+
+    final ribbonGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF2A2A2A), Color(0xFF191919)]
+                : const [Color(0xFFEFEFEF), Color(0xFFD8D8D8)],
+          )
+        : switch (level) {
+            4 => const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF60A5FA), Color(0xFF1E4E79), Color(0xFF0A2337)],
+            ),
+            5 => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF9F2B52), Color(0xFF4C1125)],
+            ),
+            _ => const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF34D399), Color(0xFF065F46), Color(0xFF022C22)],
+            ),
+          };
+
+    final strokeColor = !achieved
+        ? mutedColor.withValues(alpha: 0.45)
+        : switch (level) {
+            4 => const Color(0xFFDBEAFE).withValues(alpha: 0.58),
+            5 => TrophyPalette.epicRim.withValues(alpha: 0.78),
+            _ => TrophyPalette.mythicRim.withValues(alpha: 0.76),
+          };
+
+    final strokePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9
+      ..strokeJoin = StrokeJoin.round
+      ..color = strokeColor;
+
+    if (level == 5) {
+      canvas.drawShadow(_juzCenterRibbon, shadow, 1.8, true);
+      canvas.drawPath(
+        _juzCenterRibbon,
+        Paint()..shader = ribbonGrad.createShader(_bounds),
+      );
+      canvas.drawPath(_juzCenterRibbon, strokePaint);
+      return;
+    }
+
+    for (final ribbon in [_juzPairRibbonRight, _juzPairRibbonLeft]) {
+      canvas.drawShadow(ribbon, shadow, 1.8, true);
+      canvas.drawPath(
+        ribbon,
+        Paint()..shader = ribbonGrad.createShader(_bounds),
+      );
+      canvas.drawPath(ribbon, strokePaint);
+    }
+  }
+
+  /// Melukis permukaan medali Juz (gradasi tier, tekstur lembut, kilau kubah,
+  /// bayangan tepi, dan bingkai logam).
+  void _paintJuzBodySurface(Canvas canvas, Path bodyPath, int level) {
+    final fillShader = base.createShader(_bounds);
+    canvas.drawPath(bodyPath, Paint()..shader = fillShader);
+
+    canvas.save();
+    canvas.clipPath(bodyPath);
+
+    if (level >= 4) {
+      final meshColor = achieved
+          ? Colors.white.withValues(alpha: level >= 5 ? 0.08 : 0.06)
+          : (isDark
+                ? Colors.white.withValues(alpha: 0.04)
+                : mutedColor.withValues(alpha: 0.07));
+      final meshPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.55
+        ..color = meshColor;
+      for (var d = -36.0; d <= 36.0; d += 7.5) {
+        canvas.drawLine(
+          Offset(26.0 + d - 24.0, 6.0),
+          Offset(26.0 + d + 24.0, 54.0),
+          meshPaint,
+        );
+        canvas.drawLine(
+          Offset(26.0 + d + 24.0, 6.0),
+          Offset(26.0 + d - 24.0, 54.0),
+          meshPaint,
+        );
+      }
+    }
+
+    canvas.drawCircle(
+      const Offset(19.0, 20.5),
+      18.5,
+      Paint()
+        ..shader =
+            RadialGradient(
+              colors: [
+                Colors.white.withValues(
+                  alpha: achieved ? 0.22 : (isDark ? 0.06 : 0.28),
+                ),
+                Colors.transparent,
+              ],
+            ).createShader(
+              Rect.fromCircle(center: const Offset(19.0, 20.5), radius: 18.5),
+            ),
+    );
+
+    canvas.drawRect(
+      _shadeBounds,
+      Paint()..shader = shade.createShader(_shadeBounds),
+    );
+    canvas.drawRect(
+      _insetBounds,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [inset, Colors.transparent],
+        ).createShader(_insetBounds),
+    );
+
+    canvas.restore();
+
+    canvas.drawPath(
+      bodyPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.round
+        ..shader = rim.createShader(_bounds),
+    );
+
+    if (level <= 3) {
+      canvas.drawPath(
+        _scaledOutline(bodyPath, 0.84),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.85
+          ..strokeJoin = StrokeJoin.round
+          ..color = line,
+      );
+    } else {
+      final ringRadius = level == 4 ? 14.2 : (level == 5 ? 15.0 : 15.6);
+      final ringColor = !achieved
+          ? mutedColor.withValues(alpha: 0.30)
+          : switch (level) {
+              4 => Colors.white.withValues(alpha: 0.44),
+              5 => TrophyPalette.epicRim.withValues(alpha: 0.82),
+              _ => TrophyPalette.mythicRim.withValues(alpha: 0.82),
+            };
+      canvas.drawCircle(
+        const Offset(26.0, 30.0),
+        ringRadius,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.95
+          ..color = ringColor,
+      );
+      if (level >= 5) {
+        canvas.drawCircle(
+          const Offset(26.0, 30.0),
+          ringRadius - 2.0,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.55
+            ..color = ringColor.withValues(alpha: achieved ? 0.45 : 0.22),
+        );
+      }
+    }
+  }
+
+  /// Melukis ornamen pembeda tiap tingkat keluarga Juz (level 1–6) agar
+  /// progres visual dari 1 juz hingga 25 juz terasa bertahap dan mudah dibedakan.
+  void _paintJuzOrnaments(Canvas canvas, int level) {
+    final accentFill = !achieved
+        ? mutedColor.withValues(alpha: 0.54)
+        : switch (level) {
+            1 || 2 => const Color(0xFFF1F5F9),
+            3 || 4 => const Color(0xFFE0F2FE),
+            5 => const Color(0xFFFDE68A),
+            _ => const Color(0xFFA7F3D0),
+          };
+    final accentStroke = !achieved
+        ? mutedColor.withValues(alpha: 0.42)
+        : switch (level) {
+            1 || 2 => const Color(0xFF334155),
+            3 || 4 => const Color(0xFF0A2337),
+            5 => const Color(0xFF58142B),
+            _ => const Color(0xFF022C22),
+          };
+
+    switch (level) {
+      case 1:
+        _drawJuzBead(
+          canvas,
+          const Offset(26.0, 8.2),
+          1.9,
+          accentFill,
+          accentStroke,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(22.6, 17.8)
+            ..quadraticBezierTo(24.3, 16.5, 26.0, 17.8)
+            ..quadraticBezierTo(27.7, 16.5, 29.4, 17.8),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.05
+            ..strokeCap = StrokeCap.round
+            ..color = achieved
+                ? Colors.white.withValues(alpha: 0.58)
+                : mutedColor.withValues(alpha: 0.36),
+        );
+      case 2:
+        _drawJuzStarFinial(
+          canvas,
+          const Offset(26.0, 7.2),
+          2.6,
+          fill: accentFill,
+          stroke: accentStroke,
+        );
+        _drawJuzBead(
+          canvas,
+          const Offset(8.2, 30.2),
+          1.6,
+          accentFill,
+          accentStroke,
+        );
+        _drawJuzBead(
+          canvas,
+          const Offset(43.8, 30.2),
+          1.6,
+          accentFill,
+          accentStroke,
+        );
+        final tassel = Path()
+          ..moveTo(26.0, 51.8)
+          ..cubicTo(27.8, 53.8, 28.0, 55.8, 26.0, 57.0)
+          ..cubicTo(24.0, 55.8, 24.2, 53.8, 26.0, 51.8)
+          ..close();
+        canvas.drawPath(tassel, Paint()..color = accentFill);
+        canvas.drawPath(
+          tassel,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.65
+            ..color = accentStroke,
+        );
+      case 3:
+        _drawJuzBead(
+          canvas,
+          const Offset(26.0, 6.8),
+          2.0,
+          accentFill,
+          accentStroke,
+        );
+        _drawJuzStarFinial(
+          canvas,
+          const Offset(16.0, 12.2),
+          1.8,
+          fill: accentFill,
+          stroke: accentStroke,
+        );
+        _drawJuzStarFinial(
+          canvas,
+          const Offset(36.0, 12.2),
+          1.8,
+          fill: accentFill,
+          stroke: accentStroke,
+        );
+        _paintMiniOpenMushaf(canvas, const Offset(26.0, 20.6));
+        _drawJuzBead(
+          canvas,
+          const Offset(26.0, 52.0),
+          1.5,
+          accentFill,
+          accentStroke,
+        );
+        if (achieved) {
+          _drawJuzSparkle(
+            canvas,
+            const Offset(41.5, 13.5),
+            1.7,
+            haloColor: const Color(0xFF38BDF8),
+            lightRayColor: const Color(0xFF0369A1),
+          );
+        }
+      case 4:
+        _drawJuzBead(
+          canvas,
+          const Offset(22.4, 7.6),
+          1.3,
+          accentFill,
+          accentStroke,
+        );
+        _drawJuzBead(
+          canvas,
+          const Offset(29.6, 7.6),
+          1.3,
+          accentFill,
+          accentStroke,
+        );
+        _drawJuzBead(
+          canvas,
+          const Offset(26.0, 6.0),
+          2.1,
+          accentFill,
+          accentStroke,
+        );
+        _drawJuzBead(
+          canvas,
+          const Offset(6.2, 30.0),
+          1.6,
+          accentFill,
+          accentStroke,
+        );
+        _drawJuzBead(
+          canvas,
+          const Offset(45.8, 30.0),
+          1.6,
+          accentFill,
+          accentStroke,
+        );
+        if (achieved) {
+          _drawJuzSparkle(
+            canvas,
+            const Offset(41.8, 13.0),
+            1.9,
+            haloColor: const Color(0xFF38BDF8),
+            lightRayColor: const Color(0xFF0369A1),
+          );
+        }
+      case 5:
+        _drawJuzStarFinial(
+          canvas,
+          const Offset(26.0, 5.8),
+          2.8,
+          fill: accentFill,
+          stroke: accentStroke,
+        );
+        for (var i = 0; i < 8; i++) {
+          final angle = -math.pi / 2.0 + i * math.pi / 4.0;
+          final pos = Offset(
+            26.0 + 18.6 * math.cos(angle),
+            30.0 + 18.6 * math.sin(angle),
+          );
+          canvas.drawCircle(
+            pos,
+            i == 0 ? 1.15 : 0.9,
+            Paint()..color = accentFill.withValues(alpha: achieved ? 0.9 : 0.5),
+          );
+        }
+        if (achieved) {
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.2, 12.2),
+            2.1,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFB45309),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(9.8, 14.0),
+            1.5,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFB45309),
+          );
+        }
+      default:
+        _drawJuzStarFinial(
+          canvas,
+          const Offset(26.0, 5.4),
+          2.9,
+          fill: achieved ? const Color(0xFFFFFDF5) : accentFill,
+          stroke: accentStroke,
+        );
+        _drawJuzStarFinial(
+          canvas,
+          const Offset(16.6, 8.8),
+          1.85,
+          fill: accentFill,
+          stroke: accentStroke,
+        );
+        _drawJuzStarFinial(
+          canvas,
+          const Offset(35.4, 8.8),
+          1.85,
+          fill: accentFill,
+          stroke: accentStroke,
+        );
+        _paintJuzLaurelSprigs(
+          canvas,
+          center: const Offset(26.0, 30.0),
+          radius: 17.6,
+          leafColor: achieved
+              ? const Color(0xFFA7F3D0).withValues(alpha: 0.92)
+              : mutedColor.withValues(alpha: 0.50),
+          shadowColor: achieved
+              ? const Color(0xFF022C22).withValues(alpha: 0.45)
+              : Colors.transparent,
+        );
+        if (achieved) {
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.6, 12.0),
+            2.25,
+            haloColor: const Color(0xFF10B981),
+            lightRayColor: const Color(0xFF059669),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(9.4, 13.6),
+            1.65,
+            haloColor: const Color(0xFF10B981),
+            lightRayColor: const Color(0xFF059669),
+          );
+          _drawJuzSparkle(
+            canvas,
+            const Offset(42.0, 40.6),
+            1.45,
+            haloColor: const Color(0xFFF59E0B),
+            lightRayColor: const Color(0xFFD97706),
+          );
+        }
+    }
+  }
+
+  /// Melukis lencana puncak keluarga Juz (`juz_30`): medali zamrud berbingkai
+  /// Rub el-Hizb emas 24K dengan mushaf Al-Qur'an terbuka, bintang puncak
+  /// (tanpa mahkota), dan plak angka 30 agar terpisah tegas dari `khatam_1`.
+  void _paintJuzKhatamPeak(Canvas canvas) {
+    const center = Offset(26.0, 29.0);
+
+    if (achieved) {
+      canvas.drawCircle(
+        center,
+        27.6,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              const Color(0xFF6EE7B7).withValues(alpha: 0.42),
+              const Color(0xFFF59E0B).withValues(alpha: 0.24),
+              Colors.transparent,
+            ],
+            stops: const [0.0, 0.56, 1.0],
+          ).createShader(Rect.fromCircle(center: center, radius: 27.6)),
+      );
+    }
+
+    final ribbonGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF282828), Color(0xFF171717)]
+                : const [Color(0xFFEDEDED), Color(0xFFD6D6D6)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF10B981), Color(0xFF065F46), Color(0xFF022C22)],
+          );
+    final ribbonStroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.95
+      ..strokeJoin = StrokeJoin.round
+      ..color = achieved
+          ? const Color(0xFFF7C852)
+          : mutedColor.withValues(alpha: 0.45);
+    for (final ribbon in [_juzPairRibbonRight, _juzPairRibbonLeft]) {
+      canvas.drawShadow(ribbon, shadow, 2.0, true);
+      canvas.drawPath(
+        ribbon,
+        Paint()..shader = ribbonGrad.createShader(_bounds),
+      );
+      canvas.drawPath(ribbon, ribbonStroke);
+    }
+
+    canvas.drawShadow(_juzGrandFrame, shadow, 3.0, true);
+    final outerFrameGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [Color(0xFF333333), Color(0xFF1E1E1E)]
+                : const [Color(0xFFF3F3F3), Color(0xFFD9D9D9)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFFFF8DC),
+              Color(0xFFF7C852),
+              Color(0xFFD97706),
+              Color(0xFF92400E),
+            ],
+            stops: [0.0, 0.34, 0.72, 1.0],
+          );
+    canvas.drawPath(
+      _juzGrandFrame,
+      Paint()..shader = outerFrameGrad.createShader(_bounds),
+    );
+    canvas.drawPath(
+      _juzGrandFrame,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.25
+        ..strokeJoin = StrokeJoin.round
+        ..color = achieved
+            ? const Color(0xFF78350F).withValues(alpha: 0.56)
+            : mutedColor.withValues(alpha: 0.48),
+    );
+
+    for (var i = 0; i < 8; i++) {
+      final angle = -math.pi / 2.0 + i * math.pi / 4.0;
+      final tip = Offset(
+        center.dx + 20.6 * math.cos(angle),
+        center.dy + 20.6 * math.sin(angle),
+      );
+      canvas.drawCircle(
+        tip,
+        0.95,
+        Paint()
+          ..color = achieved
+              ? const Color(0xFFFFFDF5)
+              : mutedColor.withValues(alpha: 0.48),
+      );
+    }
+
+    final discRect = Rect.fromCircle(center: center, radius: 17.5);
+    final innerDiscGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [Color(0xFF232323), Color(0xFF141414)]
+                : const [Color(0xFFE7E7E7), Color(0xFFD4D4D4)],
+          )
+        : const RadialGradient(
+            center: Alignment(-0.25, -0.35),
+            radius: 1.12,
+            colors: [Color(0xFF10996B), Color(0xFF065F46), Color(0xFF022C22)],
+            stops: [0.0, 0.62, 1.0],
+          );
+
+    canvas.save();
+    canvas.clipPath(_juzGrandInnerDisc);
+    canvas.drawPath(
+      _juzGrandInnerDisc,
+      Paint()..shader = innerDiscGrad.createShader(discRect),
+    );
+    final patternPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.5
+      ..color = achieved
+          ? const Color(0xFF6EE7B7).withValues(alpha: 0.16)
+          : mutedColor.withValues(alpha: 0.14);
+    for (var i = 0; i < 8; i++) {
+      final angle = i * math.pi / 4.0;
+      canvas.drawLine(
+        center,
+        Offset(
+          center.dx + 17.5 * math.cos(angle),
+          center.dy + 17.5 * math.sin(angle),
+        ),
+        patternPaint,
+      );
+    }
+    canvas.drawCircle(center, 12.2, patternPaint);
+    canvas.restore();
+
+    canvas.drawPath(
+      _juzGrandInnerDisc,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.35
+        ..shader =
+            (achieved
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFFFFFBEB),
+                          Color(0xFFF7C852),
+                          Color(0xFF92400E),
+                        ],
+                      )
+                    : LinearGradient(
+                        colors: [
+                          mutedColor.withValues(alpha: 0.52),
+                          mutedColor.withValues(alpha: 0.30),
+                        ],
+                      ))
+                .createShader(discRect),
+    );
+
+    _paintJuzLaurelSprigs(
+      canvas,
+      center: center,
+      radius: 15.2,
+      leafColor: achieved
+          ? const Color(0xFFFDE68A).withValues(alpha: 0.85)
+          : mutedColor.withValues(alpha: 0.44),
+      shadowColor: achieved
+          ? const Color(0xFF022C22).withValues(alpha: 0.48)
+          : Colors.transparent,
+    );
+
+    _paintOpenMushaf(canvas, const Offset(26.0, 26.8));
+    _paintJuzPeakPlaque(canvas);
+
+    _drawJuzBead(
+      canvas,
+      const Offset(21.4, 6.2),
+      1.15,
+      achieved ? const Color(0xFFFFFDF5) : mutedColor.withValues(alpha: 0.50),
+      achieved ? const Color(0xFF92400E) : mutedColor.withValues(alpha: 0.40),
+    );
+    _drawJuzBead(
+      canvas,
+      const Offset(30.6, 6.2),
+      1.15,
+      achieved ? const Color(0xFFFFFDF5) : mutedColor.withValues(alpha: 0.50),
+      achieved ? const Color(0xFF92400E) : mutedColor.withValues(alpha: 0.40),
+    );
+    _drawJuzStarFinial(
+      canvas,
+      const Offset(26.0, 4.7),
+      2.8,
+      fill: achieved
+          ? (isDark ? const Color(0xFFFFFBEB) : const Color(0xFFF59E0B))
+          : mutedColor.withValues(alpha: 0.52),
+      stroke: achieved
+          ? const Color(0xFF92400E).withValues(alpha: 0.65)
+          : mutedColor.withValues(alpha: 0.42),
+    );
+
+    if (achieved) {
+      _drawJuzSparkle(
+        canvas,
+        const Offset(43.2, 11.4),
+        2.35,
+        haloColor: const Color(0xFFF59E0B),
+        lightRayColor: const Color(0xFFD97706),
+      );
+      _drawJuzSparkle(
+        canvas,
+        const Offset(8.8, 12.8),
+        1.75,
+        haloColor: const Color(0xFF10B981),
+        lightRayColor: const Color(0xFF059669),
+      );
+      _drawJuzSparkle(
+        canvas,
+        const Offset(42.4, 39.0),
+        1.55,
+        haloColor: const Color(0xFFF59E0B),
+        lightRayColor: const Color(0xFFD97706),
+      );
+    }
+  }
+
+  /// Melukis ikon mushaf Al-Qur'an terbuka yang ramah, tebal, dan tajam di
+  /// tengah lencana `juz_30`: sampul emas-zamrud, dua halaman gading melengkung,
+  /// garis ayat halus, pita pembatas, dan bintang cahaya di atas punggung kitab.
+  void _paintOpenMushaf(Canvas canvas, Offset center) {
+    final cx = center.dx;
+    final cy = center.dy;
+
+    final coverPath = Path()
+      ..moveTo(cx, cy - 5.4)
+      ..quadraticBezierTo(cx - 6.6, cy - 8.2, cx - 12.2, cy - 5.8)
+      ..lineTo(cx - 11.4, cy + 5.6)
+      ..quadraticBezierTo(cx - 5.8, cy + 4.2, cx, cy + 7.2)
+      ..quadraticBezierTo(cx + 5.8, cy + 4.2, cx + 11.4, cy + 5.6)
+      ..lineTo(cx + 12.2, cy - 5.8)
+      ..quadraticBezierTo(cx + 6.6, cy - 8.2, cx, cy - 5.4)
+      ..close();
+
+    canvas.drawPath(
+      coverPath.shift(const Offset(0.0, 0.9)),
+      Paint()..color = Colors.black.withValues(alpha: achieved ? 0.36 : 0.14),
+    );
+
+    final coverGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF3A3A3A), Color(0xFF232323)]
+                : const [Color(0xFFDFDFDF), Color(0xFFC8C8C8)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFDE68A), Color(0xFFD97706), Color(0xFF92400E)],
+          );
+    canvas.drawPath(
+      coverPath,
+      Paint()
+        ..shader = coverGrad.createShader(
+          Rect.fromCenter(center: center, width: 25.0, height: 15.0),
+        ),
+    );
+    canvas.drawPath(
+      coverPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.85
+        ..strokeJoin = StrokeJoin.round
+        ..color = achieved
+            ? const Color(0xFF5C2804).withValues(alpha: 0.78)
+            : mutedColor.withValues(alpha: 0.56),
+    );
+
+    final leftPage = Path()
+      ..moveTo(cx, cy - 5.6)
+      ..cubicTo(cx - 3.0, cy - 8.0, cx - 7.6, cy - 7.8, cx - 10.6, cy - 6.0)
+      ..lineTo(cx - 10.0, cy + 3.8)
+      ..cubicTo(cx - 7.0, cy + 2.4, cx - 2.8, cy + 2.8, cx, cy + 5.4)
+      ..close();
+
+    final rightPage = Path()
+      ..moveTo(cx, cy - 5.6)
+      ..cubicTo(cx + 3.0, cy - 8.0, cx + 7.6, cy - 7.8, cx + 10.6, cy - 6.0)
+      ..lineTo(cx + 10.0, cy + 3.8)
+      ..cubicTo(cx + 7.0, cy + 2.4, cx + 2.8, cy + 2.8, cx, cy + 5.4)
+      ..close();
+
+    final leftPageGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: isDark
+                ? const [Color(0xFF474747), Color(0xFF313131)]
+                : const [Color(0xFFFAFAFA), Color(0xFFE2E2E2)],
+          )
+        : const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [Color(0xFFFFFDF7), Color(0xFFFEF3C7)],
+          );
+    final rightPageGrad = !achieved
+        ? LinearGradient(
+            begin: Alignment.centerRight,
+            end: Alignment.centerLeft,
+            colors: isDark
+                ? const [Color(0xFF424242), Color(0xFF2C2C2C)]
+                : const [Color(0xFFF6F6F6), Color(0xFFDCDCDC)],
+          )
+        : const LinearGradient(
+            begin: Alignment.centerRight,
+            end: Alignment.centerLeft,
+            colors: [Color(0xFFFFFBEB), Color(0xFFFDE68A)],
+          );
+
+    final pageRect = Rect.fromCenter(center: center, width: 22.0, height: 14.0);
+    canvas.drawPath(
+      leftPage,
+      Paint()..shader = leftPageGrad.createShader(pageRect),
+    );
+    canvas.drawPath(
+      rightPage,
+      Paint()..shader = rightPageGrad.createShader(pageRect),
+    );
+
+    final pageBorder = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.72
+      ..strokeJoin = StrokeJoin.round
+      ..color = achieved
+          ? const Color(0xFFB45309).withValues(alpha: 0.72)
+          : mutedColor.withValues(alpha: 0.55);
+    canvas.drawPath(leftPage, pageBorder);
+    canvas.drawPath(rightPage, pageBorder);
+
+    final textLinePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.72
+      ..strokeCap = StrokeCap.round
+      ..color = achieved
+          ? const Color(0xFF065F46).withValues(alpha: 0.55)
+          : mutedColor.withValues(alpha: 0.44);
+
+    for (var row = 0; row < 3; row++) {
+      final dy = -3.4 + row * 2.55;
+      canvas.drawPath(
+        Path()
+          ..moveTo(cx - 8.1, cy + dy)
+          ..quadraticBezierTo(cx - 5.2, cy + dy - 0.8, cx - 2.3, cy + dy + 0.3),
+        textLinePaint,
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(cx + 2.3, cy + dy + 0.3)
+          ..quadraticBezierTo(cx + 5.2, cy + dy - 0.8, cx + 8.1, cy + dy),
+        textLinePaint,
+      );
+    }
+
+    canvas.drawLine(
+      Offset(cx, cy - 5.6),
+      Offset(cx, cy + 5.6),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9
+        ..color = achieved
+            ? const Color(0xFF92400E).withValues(alpha: 0.82)
+            : mutedColor.withValues(alpha: 0.62),
+    );
+
+    final bookmark = Path()
+      ..moveTo(cx - 1.25, cy + 5.0)
+      ..lineTo(cx + 1.25, cy + 5.0)
+      ..lineTo(cx + 1.25, cy + 9.4)
+      ..lineTo(cx, cy + 8.2)
+      ..lineTo(cx - 1.25, cy + 9.4)
+      ..close();
+    canvas.drawPath(
+      bookmark,
+      Paint()
+        ..color = achieved
+            ? const Color(0xFFF59E0B)
+            : mutedColor.withValues(alpha: 0.55),
+    );
+    canvas.drawPath(
+      bookmark,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.45
+        ..color = achieved
+            ? const Color(0xFFFFFDF5).withValues(alpha: 0.85)
+            : mutedColor.withValues(alpha: 0.40),
+    );
+
+    _drawJuzStarFinial(
+      canvas,
+      Offset(cx, cy - 10.6),
+      2.05,
+      fill: achieved
+          ? const Color(0xFFFFFDF5)
+          : mutedColor.withValues(alpha: 0.56),
+      stroke: achieved
+          ? const Color(0xFFD97706).withValues(alpha: 0.65)
+          : mutedColor.withValues(alpha: 0.38),
+    );
+  }
+
+  /// Melukis ikon mushaf terbuka mungil untuk hiasan atas pada lencana level 3 (10 juz).
+  void _paintMiniOpenMushaf(Canvas canvas, Offset center) {
+    final cx = center.dx;
+    final cy = center.dy;
+    final pageFill = achieved
+        ? const Color(0xFFF0F9FF)
+        : mutedColor.withValues(alpha: 0.52);
+    final pageStroke = achieved
+        ? const Color(0xFF0A2337).withValues(alpha: 0.68)
+        : mutedColor.withValues(alpha: 0.42);
+
+    final left = Path()
+      ..moveTo(cx, cy - 1.8)
+      ..quadraticBezierTo(cx - 3.2, cy - 3.6, cx - 6.2, cy - 2.0)
+      ..lineTo(cx - 5.8, cy + 2.6)
+      ..quadraticBezierTo(cx - 3.0, cy + 1.5, cx, cy + 3.1)
+      ..close();
+    final right = Path()
+      ..moveTo(cx, cy - 1.8)
+      ..quadraticBezierTo(cx + 3.2, cy - 3.6, cx + 6.2, cy - 2.0)
+      ..lineTo(cx + 5.8, cy + 2.6)
+      ..quadraticBezierTo(cx + 3.0, cy + 1.5, cx, cy + 3.1)
+      ..close();
+
+    final fillPaint = Paint()..color = pageFill;
+    final strokePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.65
+      ..strokeJoin = StrokeJoin.round
+      ..color = pageStroke;
+    canvas.drawPath(left, fillPaint);
+    canvas.drawPath(right, fillPaint);
+    canvas.drawPath(left, strokePaint);
+    canvas.drawPath(right, strokePaint);
+  }
+
+  /// Melukis plak angka 30 bernuansa zamrud gelap berbingkai emas 24K pada
+  /// lencana puncak `juz_30` agar angka 30 terbaca kontras di ukuran 48–64 px.
+  void _paintJuzPeakPlaque(Canvas canvas) {
+    const center = Offset(26.0, 44.5);
+    final plaqueRect = Rect.fromCenter(
+      center: center,
+      width: 27.0,
+      height: 10.6,
+    );
+    final plaqueRRect = RRect.fromRectAndRadius(
+      plaqueRect,
+      const Radius.circular(5.3),
+    );
+
+    canvas.drawRRect(
+      plaqueRRect.shift(const Offset(0.0, 0.85)),
+      Paint()..color = Colors.black.withValues(alpha: achieved ? 0.36 : 0.14),
+    );
+
+    final fillGradient = !achieved
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF282828), Color(0xFF1A1A1A)]
+                : const [Color(0xFFF3F3F3), Color(0xFFE0E0E0)],
+          )
+        : const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF065F46), Color(0xFF022C22)],
+          );
+
+    final borderGradient = !achieved
+        ? LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              mutedColor.withValues(alpha: 0.55),
+              mutedColor.withValues(alpha: 0.32),
+            ],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFFBEB), Color(0xFFF7C852), Color(0xFFB45309)],
+          );
+
+    canvas.drawRRect(
+      plaqueRRect,
+      Paint()..shader = fillGradient.createShader(plaqueRect),
+    );
+    canvas.drawRRect(
+      plaqueRRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.25
+        ..shader = borderGradient.createShader(plaqueRect),
+    );
+
+    final rivetColor = achieved
+        ? const Color(0xFFFDE68A)
+        : mutedColor.withValues(alpha: 0.45);
+    canvas.drawCircle(
+      const Offset(15.2, 44.5),
+      0.85,
+      Paint()..color = rivetColor,
+    );
+    canvas.drawCircle(
+      const Offset(36.8, 44.5),
+      0.85,
+      Paint()..color = rivetColor,
+    );
+  }
+
+  /// Melukis sepasang ranting laurel mungil di tepi bawah-samping medali Juz
+  /// tingkat atas (level 6 dan 7).
+  void _paintJuzLaurelSprigs(
+    Canvas canvas, {
+    required Offset center,
+    required double radius,
+    required Color leafColor,
+    required Color shadowColor,
+  }) {
+    for (final side in const [-1.0, 1.0]) {
+      final stem = Path();
+      const steps = 14;
+      for (var i = 0; i <= steps; i++) {
+        final t = i / steps;
+        final a = math.pi / 2.0 + side * (0.48 + t * 0.96);
+        final px = center.dx + radius * math.cos(a);
+        final py = center.dy + radius * math.sin(a);
+        if (i == 0) {
+          stem.moveTo(px, py);
+        } else {
+          stem.lineTo(px, py);
+        }
+      }
+      if (achieved) {
+        canvas.drawPath(
+          stem.shift(const Offset(0.0, 0.4)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.75
+            ..strokeCap = StrokeCap.round
+            ..color = shadowColor,
+        );
+      }
+      canvas.drawPath(
+        stem,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.72
+          ..strokeCap = StrokeCap.round
+          ..color = leafColor,
+      );
+
+      for (var k = 0; k < 3; k++) {
+        final t = (k + 0.55) / 3.0;
+        final a = math.pi / 2.0 + side * (0.48 + t * 0.96);
+        final bx = center.dx + radius * math.cos(a);
+        final by = center.dy + radius * math.sin(a);
+        final tangent = a + side * (math.pi / 2.0) - side * 0.36;
+        final tx = bx + 2.6 * math.cos(tangent);
+        final ty = by + 2.6 * math.sin(tangent);
+        final cx1 = bx + 1.45 * math.cos(tangent - side * 0.55);
+        final cy1 = by + 1.45 * math.sin(tangent - side * 0.55);
+        final cx2 = bx + 1.45 * math.cos(tangent + side * 0.55);
+        final cy2 = by + 1.45 * math.sin(tangent + side * 0.55);
+        final leaf = Path()
+          ..moveTo(bx, by)
+          ..quadraticBezierTo(cx1, cy1, tx, ty)
+          ..quadraticBezierTo(cx2, cy2, bx, by)
+          ..close();
+        if (achieved) {
+          canvas.drawPath(
+            leaf.shift(const Offset(0.0, 0.4)),
+            Paint()..color = shadowColor,
+          );
+        }
+        canvas.drawPath(leaf, Paint()..color = leafColor);
+      }
+    }
+  }
+
+  /// Melukis mutiara/manik kecil berbingkai halus untuk ornamen keluarga Juz.
+  void _drawJuzBead(
+    Canvas canvas,
+    Offset center,
+    double radius,
+    Color fill,
+    Color stroke,
+  ) {
+    canvas.drawCircle(center, radius, Paint()..color = fill);
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.65
+        ..color = stroke,
+    );
+  }
+
+  /// Melukis bintang 4-sudut puncak untuk mahkota hias keluarga Juz.
+  void _drawJuzStarFinial(
+    Canvas canvas,
+    Offset center,
+    double outerR, {
+    required Color fill,
+    required Color stroke,
+  }) {
+    final star = _buildKetupatStar(center, outerR, outerR * 0.37);
+    canvas.drawPath(star, Paint()..color = fill);
+    canvas.drawPath(
+      star,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.55
+        ..strokeJoin = StrokeJoin.round
+        ..color = stroke,
+    );
+    if (achieved) {
+      canvas.drawCircle(
+        center,
+        outerR * 0.25,
+        Paint()..color = const Color(0xFFFFFDF5),
+      );
+    }
+  }
+
+  /// Melukis kilau bintang 4-sudut keluarga Juz yang adaptif di tema terang dan gelap.
+  void _drawJuzSparkle(
+    Canvas canvas,
+    Offset center,
+    double r, {
+    required Color haloColor,
+    required Color lightRayColor,
+  }) {
+    final rayColor = isDark
+        ? Colors.white.withValues(alpha: 0.95)
+        : lightRayColor;
+    canvas.drawCircle(
+      center,
+      r * 1.15,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            haloColor.withValues(alpha: isDark ? 0.50 : 0.32),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromCircle(center: center, radius: r * 1.15)),
+    );
+    final rayPath = Path()
+      ..moveTo(center.dx, center.dy - r * 1.55)
+      ..lineTo(center.dx + r * 0.28, center.dy)
+      ..lineTo(center.dx, center.dy + r * 1.55)
+      ..lineTo(center.dx - r * 0.28, center.dy)
+      ..close()
+      ..moveTo(center.dx - r * 1.55, center.dy)
+      ..lineTo(center.dx, center.dy + r * 0.28)
+      ..lineTo(center.dx + r * 1.55, center.dy)
+      ..lineTo(center.dx, center.dy - r * 0.28)
+      ..close();
+    canvas.drawPath(rayPath, Paint()..color = rayColor);
+    canvas.drawCircle(
+      center,
+      r * 0.34,
+      Paint()..color = const Color(0xFFFFFDF5),
+    );
+  }
+
   /// Melukis kedua lencana ketupat Ramadan: bentuk chubby yang elegan dengan
   /// anyaman 3x3 tegas, pita daun atas-bawah, serta aksen khusus per varian
   /// (wajah ceria untuk Ramadan, bulan-bintang emas untuk Khatam Ramadan).
@@ -3467,6 +4886,7 @@ class _TrophyBadgePainter extends CustomPainter {
       oldDelegate.ornamented != ornamented ||
       oldDelegate.showLabel != showLabel ||
       oldDelegate.crownCount != crownCount ||
+      oldDelegate.juzLevel != juzLevel ||
       oldDelegate.base != base ||
       oldDelegate.rim != rim ||
       oldDelegate.line != line ||
