@@ -1,0 +1,150 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
+import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
+import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+
+/// Membangun aplikasi test ber-tema Qurafy berisi seluruh lencana dalam `Wrap`
+/// di dalam `SingleChildScrollView` untuk memverifikasi render tanpa overflow.
+Widget _buildRenderHarness({
+  required ThemeData theme,
+  required bool achieved,
+  required double size,
+}) {
+  return MaterialApp(
+    debugShowCheckedModeBanner: false,
+    locale: const Locale('id'),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    theme: theme,
+    home: Builder(
+      builder: (context) {
+        return Scaffold(
+          backgroundColor: context.colors.paper,
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16.0),
+            child: Wrap(
+              spacing: 12.0,
+              runSpacing: 12.0,
+              children: [
+                for (final trophy in kAllTrophies)
+                  KeyedSubtree(
+                    key: ValueKey<String>('guardrail_${trophy.code}'),
+                    child: TrophyBadge(
+                      target: trophy.target,
+                      tier: trophy.tier,
+                      achieved: achieved,
+                      shape: trophy.shape,
+                      icon: trophy.icon,
+                      customLabel: trophy.customLabel,
+                      imageAsset: trophy.imageAsset,
+                      crownCount: trophy.crownCount,
+                      size: size,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+void main() {
+  group('Milestone badge catalog guardrails', () {
+    test('all trophies have non-empty unique codes resolvable by lookup', () {
+      final codes = <String>[];
+      for (final trophy in kAllTrophies) {
+        expect(trophy.code, isNotNull);
+        expect(trophy.code, isNotEmpty);
+        codes.add(trophy.code!);
+        expect(milestoneTrophyByCode(trophy.code!), same(trophy));
+      }
+
+      expect(codes.toSet().length, kAllTrophies.length);
+    });
+
+    test('each trophy family and combined catalog match exact counts', () {
+      expect(kJuzTrophies, hasLength(7));
+      expect(kActivityTrophies, hasLength(17));
+      expect(kKhatamTrophies, hasLength(10));
+      expect(kStreakTrophies, hasLength(7));
+      expect(kSpecialTrophies, hasLength(7));
+      expect(kAllTrophies, hasLength(48));
+
+      final combined = <MilestoneTrophy>[
+        ...kJuzTrophies,
+        ...kActivityTrophies,
+        ...kKhatamTrophies,
+        ...kStreakTrophies,
+        ...kSpecialTrophies,
+      ];
+      expect(kAllTrophies, orderedEquals(combined));
+    });
+
+    test('khatam trophies have sequential targets 1 through 10', () {
+      expect(kKhatamTrophies, hasLength(10));
+      for (var index = 0; index < 10; index++) {
+        final expectedTarget = index + 1;
+        final trophy = kKhatamTrophies[index];
+        expect(trophy.target, expectedTarget);
+        expect(trophy.crownCount, expectedTarget);
+        expect(trophy.shape, TrophyShape.khatamCrown);
+      }
+    });
+  });
+
+  group('Milestone badge render guardrails', () {
+    for (final entry in <(String, ThemeData)>[
+      ('light', QurafyTheme.light),
+      ('dark', QurafyTheme.dark),
+    ]) {
+      for (final achieved in const [true, false]) {
+        final status = achieved ? 'achieved' : 'locked';
+        testWidgets(
+          'renders all ${kAllTrophies.length} trophies at 48px without exception or overflow (${entry.$1}, $status)',
+          (tester) async {
+            final flutterErrors = <FlutterErrorDetails>[];
+            final previousOnError = FlutterError.onError;
+            FlutterError.onError = flutterErrors.add;
+            addTearDown(() {
+              FlutterError.onError = previousOnError;
+            });
+
+            tester.view.devicePixelRatio = 1.0;
+            tester.view.physicalSize = const Size(400.0, 900.0);
+            addTearDown(() {
+              tester.view.resetPhysicalSize();
+              tester.view.resetDevicePixelRatio();
+            });
+
+            await tester.pumpWidget(
+              _buildRenderHarness(
+                theme: entry.$2,
+                achieved: achieved,
+                size: 48.0,
+              ),
+            );
+            await tester.pump();
+
+            for (final trophy in kAllTrophies) {
+              final finder = find.byKey(
+                ValueKey<String>('guardrail_${trophy.code}'),
+              );
+              expect(finder, findsOneWidget);
+              final renderSize = tester.getSize(finder);
+              expect(renderSize.width, greaterThan(0.0));
+              expect(renderSize.height, greaterThan(0.0));
+            }
+
+            expect(tester.takeException(), isNull);
+            expect(flutterErrors, isEmpty);
+          },
+        );
+      }
+    }
+  });
+}
