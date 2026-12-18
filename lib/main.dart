@@ -294,12 +294,13 @@ class _MyAppState extends State<MyApp> {
         child: BlocListener<AuthBloc, AuthState>(
           // Saat keluar dari akun, kembalikan preferensi tamu — jangan biarkan
           // preferensi user login terbawa ke sesi tanpa login.
+          // AuthBloc selalu melewati AuthLoading sebelum Authenticated/
+          // Unauthenticated, jadi jangan syaratkan state sebelumnya.
           listenWhen: (previous, current) =>
-              (previous is Unauthenticated && current is Authenticated) ||
-              (previous is Authenticated && current is Unauthenticated) ||
-              (previous is Authenticated &&
-                  current is Authenticated &&
-                  previous.user.id != current.user.id),
+              (current is Unauthenticated && previous is! Unauthenticated) ||
+              (current is Authenticated &&
+                  (previous is! Authenticated ||
+                      previous.user.id != current.user.id)),
           listener: (context, state) {
             if (state is Unauthenticated) {
               context.read<HaidCubit>().reset();
