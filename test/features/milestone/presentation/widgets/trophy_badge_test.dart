@@ -465,13 +465,13 @@ void main() {
     );
 
     testWidgets(
-      'Anggota Pro memakai sovereign berpoles halus dengan crown di tengah (achieved/locked, terang/gelap, 48/64/168 px)',
+      'Anggota Pro memakai sovereign berpoles halus dengan crown di tengah (achieved/locked, terang/gelap, 16/30/48/64/168 px)',
       (tester) async {
         final pro = milestoneTrophyByCode('first_pro_member')!;
 
         for (final theme in [QurafyTheme.light, QurafyTheme.dark]) {
           for (final achieved in [true, false]) {
-            for (final size in const [48.0, 64.0, 168.0]) {
+            for (final size in const [16.0, 30.0, 48.0, 64.0, 168.0]) {
               await tester.pumpWidget(
                 _wrapWithTheme(
                   theme,

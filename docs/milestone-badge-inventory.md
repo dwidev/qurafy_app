@@ -97,7 +97,7 @@ tidak memakai bentuk bawaan tier.
 | `dawnHorizon` | **Special saja** (Fase 2) | `dawn_guard` | Jendela cakrawala matahari terbit + sabit tipis + awan fajar hangat |
 | `nightLantern` | **Special saja** (Fase 2) | `night_guard` | Lentera malam membulat bernyala hangat + bulan sabit & bintang tenang |
 | `supporterGem` | **Special saja** (Fase 2, koreksi CEO) | `supporter_qurafy` | Permata emerald-cut emas berfaset + bezel bercakar + kilau + ikon `heartHandshake`; menggantikan `supporterRibbon` yang dihapus, dipakai bersama di Pencapaian & halaman Dukung Qurafy lewat `TrophyBadge` |
-| `sovereign` | **Special Pro saja** (Fase 2, dipoles halus) | `first_pro_member` | Koin emas 24K ber-bezel bergelombang halus (*fluted bezel*) + cincin relief bertingkat + untaian laurel berpasangan + kait bawah + mahkota tengah (`LucideIcons.crown`) + kilau adaptif light/dark; bentuk & identitas inti dipertahankan, dipoles halus di Fase 2 sesuai arahan CEO, dipakai konsisten di semua permukaan milestone termasuk `OnboardingIntroPage` lewat `TrophyBadge` |
+| `sovereign` | **Special Pro saja** (Fase 2, dipoles halus & diselaraskan lintas permukaan) | `first_pro_member` | Koin emas 24K ber-bezel bergelombang halus (*fluted bezel*) + cincin relief bertingkat + untaian laurel berpasangan + kait bawah + mahkota tengah (`LucideIcons.crown`) + kilau adaptif light/dark (skala detail adaptif: penuh di >= 34 px, ringkas tajam di 16–30 px); dipakai bersama di Pencapaian dan seluruh permukaan Qurafy Pro: `SubscriptionPlansPage` (banner medali Pro 54 px), `OnboardingIntroPage` (start journey rail 116 px), `AnalyticsPaywallOverlay` (paywall analitik 30 px), dan Pengaturan (`ProfileCard` 16 px) melalui `TrophyBadge` / `QfProMedalBadge` tanpa painter koin duplikat |
 | `dome` | belum dimiliki keluarga | `activity_600` | Kandidat bentuk khas Activity (Fase 3) |
 | `mihrab` | belum dimiliki keluarga | `activity_700` | Hanya Activity; tidak lagi dipakai Special (Fase 3) |
 | `lantern` | belum dimiliki keluarga | `activity_800` | Hanya Activity; tidak lagi dipakai Special (Fase 3) |
@@ -143,7 +143,10 @@ bentuk custom unik masing-masing.)*
   tetap memakai `supporterGem` + `LucideIcons.heartHandshake` secara konsisten
   di seluruh permukaan (termasuk `SupportQurafyPage`), dan `first_pro_member`
   tetap mempertahankan `sovereign` (legendary) + `LucideIcons.crown` + label
-  `'Pro'` + judul `'Anggota Pro'` dengan polesan halus;
+  `'Pro'` + judul `'Anggota Pro'` dengan polesan halus serta dipakai bersama di
+  seluruh permukaan Qurafy Pro (`SubscriptionPlansPage`, `OnboardingIntroPage`,
+  `AnalyticsPaywallOverlay`, dan Pengaturan `ProfileCard`) lewat `TrophyBadge`
+  dan `QfProMedalBadge`;
 - seluruh 48 badge dirender pada ukuran 48 px, `achieved` true/false, tema
   light/dark, tanpa exception/overflow.
 

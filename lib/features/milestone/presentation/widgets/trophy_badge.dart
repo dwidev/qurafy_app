@@ -6,6 +6,12 @@ import 'package:qurafy_app/core/design_system/trophy_palette.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 
+/// Ambang lebar minimum (px) bagi lencana `sovereign` untuk menampilkan detail
+/// penuh (ukiran alur bezel, untaian laurel, dan kilau bintang); di bawah batas
+/// ini lencana tetap memakai koin emas ber-bezel bergelombang dengan mahkota
+/// lebih besar agar tajam pada ukuran kecil (mis. 16 px dan 30 px).
+const double _kSovereignDetailedMinSize = 34.0;
+
 /// Lencana trofi Qurafy — visual medali perisai untuk pencapaian tilawah.
 class TrophyBadge extends StatelessWidget {
   /// Angka pencapaian, dicetak sebagai angka Arab di tengah perisai.
@@ -523,19 +529,21 @@ class TrophyBadge extends StatelessWidget {
   }
 
   /// Membangun ikon mahkota di pusat koin emas Anggota Pro (`sovereign`) agar
-  /// proporsional di dalam bingkai untaian laurel dan tetap tajam pada 48–168 px.
+  /// proporsional di dalam bingkai untaian laurel pada ukuran penuh (>= 34 px)
+  /// dan tetap besar serta terbaca tajam pada ukuran ringkas (16–30 px).
   Widget _buildSovereignCenter({
     required TextStyle bodyStyle,
     required Color mutedColor,
     required bool isDark,
   }) {
-    final centerBox = size * 0.345;
+    final detailed = size >= _kSovereignDetailedMinSize;
+    final centerBox = detailed ? size * 0.345 : size * 0.44;
     final iconColor = achieved
         ? const Color(0xFFFFFDF7)
         : (isDark ? mutedColor.withValues(alpha: 0.90) : mutedColor);
 
     return Transform.translate(
-      offset: Offset(0.0, -size * 0.008),
+      offset: Offset(0.0, detailed ? -size * 0.008 : 0.0),
       child: SizedBox(
         width: centerBox,
         height: centerBox,
@@ -544,22 +552,23 @@ class TrophyBadge extends StatelessWidget {
           child: icon != null
               ? Icon(
                   icon,
-                  size: size * 0.34,
+                  size: detailed ? size * 0.34 : size * 0.44,
                   color: iconColor,
                   shadows: achieved
                       ? [
                           Shadow(
                             color: const Color(0xFF4A1D03)
                                 .withValues(alpha: 0.78),
-                            offset: const Offset(0.0, 1.0),
-                            blurRadius: 2.2,
+                            offset: Offset(0.0, detailed ? 1.0 : 0.6),
+                            blurRadius: detailed ? 2.2 : 1.1,
                           ),
-                          Shadow(
-                            color: const Color(0xFF78350F)
-                                .withValues(alpha: 0.45),
-                            offset: const Offset(0.0, 0.3),
-                            blurRadius: 0.8,
-                          ),
+                          if (detailed)
+                            Shadow(
+                              color: const Color(0xFF78350F)
+                                  .withValues(alpha: 0.45),
+                              offset: const Offset(0.0, 0.3),
+                              blurRadius: 0.8,
+                            ),
                         ]
                       : null,
                 )
@@ -1305,7 +1314,10 @@ class _TrophyBadgePainter extends CustomPainter {
     }
 
     if (shape == TrophyShape.sovereign) {
-      _paintSovereignBadge(canvas);
+      _paintSovereignBadge(
+        canvas,
+        detailed: size.width >= _kSovereignDetailedMinSize,
+      );
       canvas.restore();
       return;
     }
@@ -6441,10 +6453,12 @@ class _TrophyBadgePainter extends CustomPainter {
   }
 
   /// Melukis koin emas 24K Anggota Pro (`sovereign`) ber-bezel bergelombang
-  /// halus (*fluted bezel*) dengan ukiran alur bezel, cincin relief bertingkat,
-  /// sumur medali emas berkilau, untaian daun laurel berpasangan, kait bawah,
-  /// dan kilau bintang adaptif untuk mode terang/gelap serta status terkunci.
-  void _paintSovereignBadge(Canvas canvas) {
+  /// halus (*fluted bezel*) dengan skala detail adaptif: pada ukuran penuh
+  /// (`detailed == true`, >= 34 px) menampilkan ukiran alur bezel, cincin
+  /// relief bertingkat, untaian daun laurel berpasangan, kait bawah, dan kilau
+  /// bintang adaptif; pada ukuran kecil (< 34 px) menyederhanakan ornamen
+  /// mikro agar siluet bezel, gradasi emas, dan mahkota tengah tetap tajam.
+  void _paintSovereignBadge(Canvas canvas, {required bool detailed}) {
     const coinCenter = Offset(26.0, 30.0);
     const bezelOuterRadius = 24.5;
     const innerRadius = 18.25;
@@ -6455,7 +6469,7 @@ class _TrophyBadgePainter extends CustomPainter {
     final innerRect = Rect.fromCircle(center: coinCenter, radius: innerRadius);
     final innerDiscPath = Path()..addOval(innerRect);
 
-    if (achieved) {
+    if (achieved && detailed) {
       canvas.drawCircle(
         coinCenter,
         27.0,
@@ -6471,7 +6485,7 @@ class _TrophyBadgePainter extends CustomPainter {
       );
     }
 
-    canvas.drawShadow(_sovereign, shadow, 3.0, true);
+    canvas.drawShadow(_sovereign, shadow, detailed ? 3.0 : 1.4, true);
 
     final bezelGrad = !achieved
         ? LinearGradient(
@@ -6510,52 +6524,54 @@ class _TrophyBadgePainter extends CustomPainter {
     canvas.save();
     canvas.clipPath(_sovereign);
 
-    for (var k = 0; k < 20; k++) {
-      final valleyAngle = (k + 0.5) * 2.0 * math.pi / 20.0;
-      canvas.drawLine(
-        Offset(
-          coinCenter.dx + 19.9 * math.cos(valleyAngle),
-          coinCenter.dy + 19.9 * math.sin(valleyAngle),
-        ),
-        Offset(
-          coinCenter.dx + 22.1 * math.cos(valleyAngle),
-          coinCenter.dy + 22.1 * math.sin(valleyAngle),
-        ),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.65
-          ..strokeCap = StrokeCap.round
-          ..color = achieved
-              ? const Color(0xFF6B2F04).withValues(alpha: 0.32)
-              : mutedColor.withValues(alpha: isDark ? 0.28 : 0.24),
-      );
+    if (detailed) {
+      for (var k = 0; k < 20; k++) {
+        final valleyAngle = (k + 0.5) * 2.0 * math.pi / 20.0;
+        canvas.drawLine(
+          Offset(
+            coinCenter.dx + 19.9 * math.cos(valleyAngle),
+            coinCenter.dy + 19.9 * math.sin(valleyAngle),
+          ),
+          Offset(
+            coinCenter.dx + 22.1 * math.cos(valleyAngle),
+            coinCenter.dy + 22.1 * math.sin(valleyAngle),
+          ),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.65
+            ..strokeCap = StrokeCap.round
+            ..color = achieved
+                ? const Color(0xFF6B2F04).withValues(alpha: 0.32)
+                : mutedColor.withValues(alpha: isDark ? 0.28 : 0.24),
+        );
 
-      final crestAngle = k * 2.0 * math.pi / 20.0;
-      final lightFactor =
-          ((-math.cos(crestAngle) - math.sin(crestAngle)) * 0.35 + 0.5).clamp(
-            0.0,
-            1.0,
-          );
-      canvas.drawLine(
-        Offset(
-          coinCenter.dx + 20.3 * math.cos(crestAngle),
-          coinCenter.dy + 20.3 * math.sin(crestAngle),
-        ),
-        Offset(
-          coinCenter.dx + 23.6 * math.cos(crestAngle),
-          coinCenter.dy + 23.6 * math.sin(crestAngle),
-        ),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.72
-          ..strokeCap = StrokeCap.round
-          ..color = achieved
-              ? const Color(0xFFFFFDF5)
-                    .withValues(alpha: 0.14 + 0.42 * lightFactor)
-              : Colors.white.withValues(
-                  alpha: (isDark ? 0.09 : 0.38) * lightFactor,
-                ),
-      );
+        final crestAngle = k * 2.0 * math.pi / 20.0;
+        final lightFactor =
+            ((-math.cos(crestAngle) - math.sin(crestAngle)) * 0.35 + 0.5).clamp(
+              0.0,
+              1.0,
+            );
+        canvas.drawLine(
+          Offset(
+            coinCenter.dx + 20.3 * math.cos(crestAngle),
+            coinCenter.dy + 20.3 * math.sin(crestAngle),
+          ),
+          Offset(
+            coinCenter.dx + 23.6 * math.cos(crestAngle),
+            coinCenter.dy + 23.6 * math.sin(crestAngle),
+          ),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.72
+            ..strokeCap = StrokeCap.round
+            ..color = achieved
+                ? const Color(0xFFFFFDF5)
+                      .withValues(alpha: 0.14 + 0.42 * lightFactor)
+                : Colors.white.withValues(
+                    alpha: (isDark ? 0.09 : 0.38) * lightFactor,
+                  ),
+        );
+      }
     }
 
     if (achieved) {
@@ -6581,7 +6597,7 @@ class _TrophyBadgePainter extends CustomPainter {
       _sovereign,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.25
+        ..strokeWidth = detailed ? 1.25 : 1.65
         ..strokeJoin = StrokeJoin.round
         ..shader =
             (achieved
@@ -6612,7 +6628,7 @@ class _TrophyBadgePainter extends CustomPainter {
       19.75,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.25
+        ..strokeWidth = detailed ? 1.25 : 1.45
         ..color = achieved
             ? const Color(0xFF5C2604).withValues(alpha: 0.58)
             : mutedColor.withValues(alpha: isDark ? 0.42 : 0.36),
@@ -6623,7 +6639,7 @@ class _TrophyBadgePainter extends CustomPainter {
       18.85,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.35
+        ..strokeWidth = detailed ? 1.35 : 1.55
         ..shader =
             (achieved
                     ? const LinearGradient(
@@ -6728,6 +6744,8 @@ class _TrophyBadgePainter extends CustomPainter {
         ).createShader(innerRect),
     );
     canvas.restore();
+
+    if (!detailed) return;
 
     canvas.drawCircle(
       coinCenter,
