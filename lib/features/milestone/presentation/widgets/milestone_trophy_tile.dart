@@ -52,6 +52,7 @@ class MilestoneTrophyTile extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space1),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               TrophyBadge(
                 target: trophy.target,
@@ -65,32 +66,28 @@ class MilestoneTrophyTile extends StatelessWidget {
                 crownCount: trophy.crownCount,
               ),
               const SizedBox(height: QurafySpacing.space2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  style: typography.caption.copyWith(
-                    fontSize: 11.0,
-                    height: 1.2,
-                    fontWeight: isNext ? FontWeight.w600 : FontWeight.w400,
-                    color: achieved ? colors.ink : colors.muted,
-                  ),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: typography.caption.copyWith(
+                  fontSize: 11.0,
+                  height: 1.2,
+                  fontWeight: isNext ? FontWeight.w600 : FontWeight.w400,
+                  color: achieved ? colors.ink : colors.muted,
                 ),
               ),
               const SizedBox(height: 2.0),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  caption,
-                  maxLines: 1,
-                  style: typography.caption.copyWith(
-                    fontSize: 10.0,
-                    height: 1.2,
-                    color: achieved || isNext
-                        ? colors.accentDeep
-                        : colors.muted,
-                  ),
+              Text(
+                caption,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: typography.caption.copyWith(
+                  fontSize: 10.0,
+                  height: 1.2,
+                  color: achieved || isNext ? colors.accentDeep : colors.muted,
                 ),
               ),
             ],
