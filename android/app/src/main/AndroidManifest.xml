@@ -24,6 +24,13 @@
     <!-- Izin Akses Lokasi untuk Waktu Sholat -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- geolocator_android menambahkan izin + service foreground location lewat
+         manifest plugin. Qurafy hanya memakai lokasi sekali ambil saat app di
+         depan (waktu sholat), bukan stream/foreground location; cabut keduanya
+         dari manifest rilis agar Play tidak meminta deklarasi FGS lokasi. -->
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_LOCATION"
+        tools:node="remove"/>
 
     <!-- FOREGROUND_SERVICE + SPECIAL_USE tetap di sini untuk LiveActivityService
          (kartu timer sesi baca), satu-satunya service specialUse di rilis.
@@ -79,6 +86,9 @@
              Tipe `specialUse` dipakai karena tidak ada kategori yang cocok untuk
              kartu status sesi baca; tidak diekspor: hanya Qurafy yang boleh
              menyalakannya. -->
+        <service
+            android:name="com.baseflow.geolocator.GeolocatorLocationService"
+            tools:node="remove"/>
         <service
             android:name=".liveactivity.LiveActivityService"
             android:exported="false"
