@@ -20,6 +20,10 @@ class StorageKeys {
   /// (`ReadingSessionDraft`). Nilai `read_focus_session` dipertahankan dari
   /// versi lama (`FocusSession`) agar draft yang sedang berjalan tidak hilang.
   static const String focusSession = 'read_focus_session';
+
+  /// Hitungan zikir bebas perangkat; dibersihkan saat logout agar akun baru
+  /// mulai dari nol.
+  static const String zikirSession = 'zikir_session';
   static const String focusLockConfig = 'read_focus_lock_config';
   static const String weeklyRecapDismissed = 'weekly_recap_dismissed';
   static const String locationOnboardingDone = 'onboarding_location_done';

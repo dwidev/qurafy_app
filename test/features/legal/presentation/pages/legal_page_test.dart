@@ -31,5 +31,31 @@ void main() {
 
       expect(url, '${AppEnv.webBaseUrl}/webview/privacy');
     });
+
+    test('navigasi WebView hanya mengizinkan domain web Qurafy', () {
+      expect(
+        LegalPage.isAllowedNavigationUrl(
+          '${AppEnv.webBaseUrl}/webview/privacy',
+        ),
+        isTrue,
+      );
+      expect(
+        LegalPage.isAllowedNavigationUrl('https://qurafy.site/webview/terms'),
+        isTrue,
+      );
+      expect(
+        LegalPage.isAllowedNavigationUrl(
+          'https://evil.example/webview/privacy',
+        ),
+        isFalse,
+      );
+      expect(
+        LegalPage.isAllowedNavigationUrl(
+          'http://www.qurafy.site/webview/privacy',
+        ),
+        isFalse,
+      );
+      expect(LegalPage.isAllowedNavigationUrl('javascript:alert(1)'), isFalse);
+    });
   });
 }

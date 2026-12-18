@@ -203,7 +203,7 @@ class PurchaseReconciler {
     )) {
       final token = item.purchaseToken;
       if (token.isEmpty) continue;
-      debugPrint('[support] owned ${item.productId} token=${_logToken(token)}');
+      debugPrint('[support] owned ${item.productId}');
 
       var verified = false;
       try {
@@ -229,7 +229,7 @@ class PurchaseReconciler {
 
       final consumed = await _billing.consumePurchase(token);
       if (!consumed) {
-        debugPrint('[support] consume gagal ${_logToken(token)}');
+        debugPrint('[support] consume gagal ${item.productId}');
         continue;
       }
       debugPrint('[support] consumed ${item.productId}');
@@ -243,9 +243,6 @@ class PurchaseReconciler {
     final userId = _userId;
     if (userId != null) await _tokenStore.remove(userId, token);
   }
-
-  String _logToken(String token) =>
-      token.length <= 8 ? token : token.substring(0, 8);
 
   Future<void> onResume() async {
     if (!_started) return;

@@ -32,6 +32,11 @@ abstract class ReflectionCipherService {
     required String encryptionIv,
     required String userId,
   });
+
+  /// Hapus master key milik [userId] — hanya untuk alur hapus akun, bukan
+  /// logout biasa (refleksi terenkripsi harus tetap bisa dibuka saat login
+  /// kembali di perangkat yang sama).
+  Future<void> deleteMasterKey(String userId);
 }
 
 @LazySingleton(as: ReflectionCipherService)
@@ -64,6 +69,10 @@ class ReflectionCipherServiceImpl implements ReflectionCipherService {
     await _secureStorageService.write(key, base64Encode(keyBytes));
     return keyBytes;
   }
+
+  @override
+  Future<void> deleteMasterKey(String userId) =>
+      _secureStorageService.delete(_storageKey(userId));
 
   @override
   Future<EncryptedReflectionPayload> encrypt({

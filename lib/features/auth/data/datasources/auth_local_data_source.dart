@@ -68,7 +68,14 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
   Future<void> clearAuthData() async {
     try {
       await _secureStorage.clearTokens();
-      await _prefs.remove(StorageKeys.userProfile);
+      // Draft sesi baca, hitungan zikir, dan riwayat putar bersifat
+      // perangkat; jangan sampai akun berikutnya mewarisi sisa sesi akun lama.
+      await Future.wait([
+        _prefs.remove(StorageKeys.userProfile),
+        _prefs.remove(StorageKeys.focusSession),
+        _prefs.remove(StorageKeys.zikirSession),
+        _prefs.remove(StorageKeys.playbackHistory),
+      ]);
     } catch (_) {
       throw const CacheException(code: 'CACHE_ERROR');
     }

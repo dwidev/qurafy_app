@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/constants/storage_keys.dart';
 import '../../../../core/storage/qurafy_preference_store.dart';
 import '../../domain/entities/tasflow.dart';
 import '../../domain/zikir_catalog.dart';
@@ -30,7 +31,7 @@ enum ZikirTapResult {
 /// menghasilkan satu penulisan; state terakhir tetap ditulis saat cubit ditutup.
 @injectable
 class ZikirCounterCubit extends Cubit<ZikirCounterState> {
-  static const String storageKey = 'zikir_session';
+  static const String storageKey = StorageKeys.zikirSession;
   static const Duration writeDelay = Duration(milliseconds: 400);
 
   final QurafyPreferenceStore _store;
