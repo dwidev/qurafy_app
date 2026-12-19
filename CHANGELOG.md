@@ -5,6 +5,12 @@ Versi mengikuti `version:` di `pubspec.yaml` (`X.Y.Z+N`), dan tag git selalu `v<
 
 ## [Unreleased]
 
+## [1.0.0+14] - belum dirilis
+
+Cabut izin Advertising ID (`com.google.android.gms.permission.AD_ID`) dari
+manifest rilis karena Qurafy tidak memakai iklan/ID iklan; deklarasi "Tidak
+menggunakan ID iklan" di Play Console menjadi sesuai.
+
 ## [1.0.0+13] - belum dirilis
 
 Rilis perdana Qurafy: onboarding profil, tracker haid server (Haid Pause,
