@@ -31,6 +31,12 @@
     <uses-permission
         android:name="android.permission.FOREGROUND_SERVICE_LOCATION"
         tools:node="remove"/>
+    <!-- Firebase/Crashlytics transitive library menyertakan AD_ID; Qurafy tidak
+         memakai iklan/Advertising ID, jadi cabut agar deklarasi Play "Tidak
+         menggunakan ID iklan" sesuai manifest. -->
+    <uses-permission
+        android:name="com.google.android.gms.permission.AD_ID"
+        tools:node="remove"/>
 
     <!-- FOREGROUND_SERVICE + SPECIAL_USE tetap di sini untuk LiveActivityService
          (kartu timer sesi baca), satu-satunya service specialUse di rilis.
