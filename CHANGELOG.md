@@ -5,6 +5,12 @@ Versi mengikuti `version:` di `pubspec.yaml` (`X.Y.Z+N`), dan tag git selalu `v<
 
 ## [Unreleased]
 
+## [1.0.0+15] - belum dirilis
+
+Build ulang setelah pembaruan secret Basic Auth prod di CI: APK/AAB prod
+memakai APP_KEY/APP_SECRET yang cocok dengan BASIC_AUTH_USER/PASSWORD backend
+v0.0.3. Tidak ada perubahan fitur.
+
 ## [1.0.0+14] - belum dirilis
 
 Cabut izin Advertising ID (`com.google.android.gms.permission.AD_ID`) dari
