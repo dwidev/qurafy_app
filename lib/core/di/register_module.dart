@@ -13,11 +13,7 @@ abstract class RegisterModule {
   /// Token dan master key tidak boleh ikut backup terenkripsi/iCloud atau
   /// berpindah perangkat; Android tetap memakai default AES-GCM + RSA-OAEP.
   @lazySingleton
-  FlutterSecureStorage get secureStorage => const FlutterSecureStorage(
-    iOptions: IOSOptions(
-      accessibility: KeychainAccessibility.first_unlock_this_device,
-    ),
-  );
+  FlutterSecureStorage get secureStorage => const FlutterSecureStorage();
 
   @preResolve
   Future<SharedPreferences> get sharedPreferences =>
