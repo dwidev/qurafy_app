@@ -1811,7 +1811,7 @@ void main() {
           find.byKey(RamadanPlannerContextBanner.duringBannerKey),
           findsOneWidget,
         );
-        expect(find.text('Target khatam: 5 Mar 2027'), findsOneWidget);
+        expect(find.text('Target khatam: 5 Mar 2027'), findsNothing);
 
         await tester.pumpWidget(
           _buildRamadanShellApp(
