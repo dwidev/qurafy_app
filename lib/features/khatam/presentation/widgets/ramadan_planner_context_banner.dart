@@ -16,9 +16,9 @@ import '../../domain/entities/khatam_plan.dart';
 ///
 /// Tampil sebagai overlay blur satu kali per pengguna/rencana saat tema
 /// Ramadan aktif dan [plan] bersinggungan dengan Ramadan 1448 H:
-/// - Varian khatam di bulan Ramadan: dua lencana eksklusif (Ramadan 1448 H dan
-///   Khatam Ramadan 1448 H) berjajar horizontal di tengah.
-/// - Varian khatam lewat Ramadan: satu lencana (Ramadan 1448 H).
+/// - Kedua varian (khatam di bulan Ramadan maupun lewat Ramadan) menampilkan
+///   dua lencana eksklusif (Ramadan 1448 H dan Khatam Ramadan 1448 H) berjajar
+///   horizontal di tengah.
 ///
 /// Dilengkapi info lencana eksklusif, tombol tutup, switch dummy pratinjau
 /// varian, dan tombol teks "Mulai perjalanan". Overlay tampil setiap kali
@@ -265,19 +265,16 @@ class _RamadanPlannerOverlayState extends State<_RamadanPlannerOverlay> {
                                     colors: colors,
                                     typography: typography,
                                   ),
-                                  if (!_after) ...[
-                                    const SizedBox(width: 20.0),
-                                    _OverlayBadge(
-                                      key: RamadanPlannerContextBanner
-                                          .khatamBadgeKey,
-                                      trophy: khatamTrophy,
-                                      label:
-                                          l10n.ramadanCollectionKhatamTitle,
-                                      badgeSize: _badgeSize,
-                                      colors: colors,
-                                      typography: typography,
-                                    ),
-                                  ],
+                                  const SizedBox(width: 20.0),
+                                  _OverlayBadge(
+                                    key: RamadanPlannerContextBanner
+                                        .khatamBadgeKey,
+                                    trophy: khatamTrophy,
+                                    label: l10n.ramadanCollectionKhatamTitle,
+                                    badgeSize: _badgeSize,
+                                    colors: colors,
+                                    typography: typography,
+                                  ),
                                 ],
                               ),
                               const SizedBox(height: QurafySpacing.space5),

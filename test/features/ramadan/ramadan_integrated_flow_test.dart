@@ -1250,7 +1250,7 @@ void main() {
           findsOneWidget,
         );
         expect(presenceFinder, findsOneWidget);
-        expect(khatamFinder, findsNothing);
+        expect(khatamFinder, findsOneWidget);
 
         await tester.tap(
           find.byKey(RamadanPlannerContextBanner.dummySwitchKey),
@@ -1313,14 +1313,14 @@ void main() {
         );
         expect(
           find.byKey(RamadanPlannerContextBanner.khatamBadgeKey),
-          findsNothing,
+          findsOneWidget,
         );
         expect(
           find.descendant(
             of: afterFinder,
             matching: find.byType(TrophyBadge),
           ),
-          findsOneWidget,
+          findsNWidgets(2),
         );
 
         await tester.tap(
