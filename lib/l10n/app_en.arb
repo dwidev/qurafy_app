@@ -6486,5 +6486,8 @@
   "ramadanWelcomeBody": "May Ramadan 1448 H bring blessings, peace, and a meaningful khatam.",
   "ramadanWelcomeCta": "Aamiin, let's begin",
   "ramadanOverlayInfo": "Earn exclusive Ramadan 2027 badges",
-  "ramadanOverlayStart": "Start the journey"
+  "ramadanOverlayStart": "Start the journey",
+  "ramadanOverlayDuringTitle": "Alhamdulillah, your khatam journey will finish in Ramadan",
+  "ramadanOverlayAfterTitle": "Speed up your khatam to finish in Ramadan",
+  "ramadanWelcomeArabic": "رَمَضَان كَرِيم"
 }

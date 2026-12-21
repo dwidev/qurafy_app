@@ -46,7 +46,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(RamadanWelcomeOverlay.overlayKey), findsOneWidget);
       expect(find.text('Marhaban ya Ramadan'), findsOneWidget);
-      expect(find.text('RAMADAN 1448 H'), findsOneWidget);
+      expect(find.text('رَمَضَان كَرِيم'), findsOneWidget);
 
       await tester.tap(find.byKey(RamadanWelcomeOverlay.ctaKey));
       await tester.pumpAndSettle();

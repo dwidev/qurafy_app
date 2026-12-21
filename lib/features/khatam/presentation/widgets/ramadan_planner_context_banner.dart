@@ -210,15 +210,15 @@ class _RamadanPlannerOverlayState extends State<_RamadanPlannerOverlay> {
                               const SizedBox(height: QurafySpacing.space3),
                               Text(
                                 _after
-                                    ? l10n.ramadanCreateAfterTitle
-                                    : l10n.ramadanCreateDuringTitle,
+                                    ? l10n.ramadanOverlayAfterTitle
+                                    : l10n.ramadanOverlayDuringTitle,
                                 textAlign: TextAlign.center,
                                 style: typography.heading.copyWith(
                                   color: colors.ink,
-                                  fontSize: 28.0,
+                                  fontSize: 25.0,
                                   fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.5,
-                                  height: 1.2,
+                                  letterSpacing: -0.4,
+                                  height: 1.25,
                                 ),
                               ),
                               const SizedBox(height: QurafySpacing.space6),

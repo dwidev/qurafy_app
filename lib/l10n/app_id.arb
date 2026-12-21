@@ -3114,5 +3114,8 @@
   "ramadanWelcomeBody": "Semoga Ramadan 1448 H membawa keberkahan, ketenangan, dan khatam yang penuh makna.",
   "ramadanWelcomeCta": "Aamiin, mulai",
   "ramadanOverlayInfo": "Dapatkan lencana eksklusif Ramadan 2027",
-  "ramadanOverlayStart": "Mulai perjalanan"
+  "ramadanOverlayStart": "Mulai perjalanan",
+  "ramadanOverlayDuringTitle": "Alhamdulillah, lanjutan khatammu akan khatam di Ramadan",
+  "ramadanOverlayAfterTitle": "Percepat khatammu agar selesai di Ramadan",
+  "ramadanWelcomeArabic": "رَمَضَان كَرِيم"
 }
