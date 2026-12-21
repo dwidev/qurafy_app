@@ -6145,6 +6145,7 @@
     }
   },
   "ramadanHomeBannerAction": "Open",
+  "ramadanFloatingIconSemantics": "Ramadan Mode",
   "ramadanDayBadge": "Day {day} of Ramadan 1448 H",
   "@ramadanDayBadge": {
     "placeholders": {

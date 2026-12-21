@@ -13,6 +13,7 @@ import '../../../haid/presentation/bloc/haid_state.dart';
 import '../../../haid/presentation/widgets/haid_home_banner.dart';
 import '../../../haid/presentation/widgets/haid_prompt_overlay.dart';
 import '../../../ramadan/presentation/state/ramadan_preview_mode.dart';
+import '../../../ramadan/presentation/widgets/ramadan_floating_icon.dart';
 import '../../../ramadan/presentation/widgets/ramadan_home_banner.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/localization/failure_copy.dart';
@@ -573,7 +574,15 @@ class _HomePageViewState extends State<_HomePageView>
       valueListenable: RamadanPreviewMode.instance,
       builder: (context, isRamadanPreview, _) => Scaffold(
         backgroundColor: isRamadanPreview ? colors.paper : endColor,
-        body: AdhanBannerHost(child: content),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            AdhanBannerHost(child: content),
+            RamadanFloatingIcon(
+              onTap: () => context.push(AppRouter.ramadanHomePath),
+            ),
+          ],
+        ),
       ),
     );
   }

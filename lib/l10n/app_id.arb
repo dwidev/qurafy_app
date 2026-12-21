@@ -2773,6 +2773,7 @@
     }
   },
   "ramadanHomeBannerAction": "Buka",
+  "ramadanFloatingIconSemantics": "Mode Ramadan",
   "ramadanDayBadge": "Hari ke-{day} Ramadan 1448 H",
   "@ramadanDayBadge": {
     "placeholders": {
