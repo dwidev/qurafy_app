@@ -1,5 +1,9 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart' hide State;
@@ -66,6 +70,7 @@ Widget _buildPreviewShellApp({
   double textScale = 1.3,
 }) {
   return MaterialApp(
+    debugShowCheckedModeBanner: false,
     locale: locale,
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -293,6 +298,97 @@ void main() {
         );
       }
     });
+  });
+
+  group('Bukti piksel RamadanPagePatternLayer di atas Scaffold buram', () {
+    for (final brightness in [Brightness.light, Brightness.dark]) {
+      testWidgets(
+        'pola geometris benar-benar mengubah piksel di atas Scaffold ${brightness.name} buram saat preview aktif dan bersih total saat nonaktif',
+        (tester) async {
+          _configureNarrowViewport(tester);
+
+          final captureKey = GlobalKey();
+          final opaqueBg = brightness == Brightness.dark
+              ? const Color(0xFF0A0A0A)
+              : Colors.white;
+          final expectedR = (opaqueBg.r * 255.0).round();
+          final expectedG = (opaqueBg.g * 255.0).round();
+          final expectedB = (opaqueBg.b * 255.0).round();
+
+          Future<({int diffPixels, int maxDelta})> inspectCanvasPixels() async {
+            final boundary = tester.renderObject<RenderRepaintBoundary>(
+              find.byKey(captureKey),
+            );
+            final Uint8List rgba = (await tester.runAsync(() async {
+              final image = await boundary.toImage(pixelRatio: 1.0);
+              try {
+                final byteData = await image.toByteData(
+                  format: ui.ImageByteFormat.rawRgba,
+                );
+                return byteData!.buffer.asUint8List();
+              } finally {
+                image.dispose();
+              }
+            }))!;
+
+            var diffPixels = 0;
+            var maxDelta = 0;
+            for (var i = 0; i < rgba.length; i += 4) {
+              final dr = (rgba[i] - expectedR).abs();
+              final dg = (rgba[i + 1] - expectedG).abs();
+              final db = (rgba[i + 2] - expectedB).abs();
+              final pixelDelta = dr > dg
+                  ? (dr > db ? dr : db)
+                  : (dg > db ? dg : db);
+              if (pixelDelta > 0) {
+                diffPixels++;
+                if (pixelDelta > maxDelta) {
+                  maxDelta = pixelDelta;
+                }
+              }
+            }
+            return (diffPixels: diffPixels, maxDelta: maxDelta);
+          }
+
+          await tester.pumpWidget(
+            RepaintBoundary(
+              key: captureKey,
+              child: _buildPreviewShellApp(
+                brightness: brightness,
+                home: Scaffold(
+                  backgroundColor: opaqueBg,
+                  body: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final offBefore = await inspectCanvasPixels();
+          expect(offBefore.diffPixels, 0);
+          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
+
+          RamadanPreviewMode.instance.setEnabled(true);
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(RamadanPagePatternLayer.patternKey),
+            findsOneWidget,
+          );
+          final onSample = await inspectCanvasPixels();
+          expect(onSample.diffPixels, greaterThan(500));
+          expect(onSample.maxDelta, greaterThanOrEqualTo(4));
+
+          RamadanPreviewMode.instance.setEnabled(false);
+          await tester.pumpAndSettle();
+
+          final offAfter = await inspectCanvasPixels();
+          expect(offAfter.diffPixels, 0);
+          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
   });
 
   group('HomePrayerSliverAppBar dengan ornamen RamadanLanternCluster', () {

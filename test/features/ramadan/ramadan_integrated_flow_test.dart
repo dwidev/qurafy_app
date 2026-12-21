@@ -1236,20 +1236,105 @@ void main() {
             greaterThanOrEqualTo(48.0),
           );
           expect(
-            find.text('Alhamdulillah, khatammu pas di Ramadan'),
+            find.text('Alhamdulillah, targetmu akan khatam di bulan Ramadan'),
             findsOneWidget,
           );
-          expect(find.text('Target khatam 9 Mar 2027'), findsOneWidget);
+          expect(
+            find.text(
+              'Jaga ritme tilawahmu — satu halaman hari ini tetap berarti. Semoga istiqamah sampai 30 juz.',
+            ),
+            findsOneWidget,
+          );
+          expect(find.text('Target khatam: 9 Mar 2027'), findsOneWidget);
+
+          final duringBadgeCard = find.descendant(
+            of: duringFinder,
+            matching: find.byKey(RamadanPlannerContextBanner.khatamBadgeKey),
+          );
+          expect(duringBadgeCard, findsOneWidget);
+          expect(
+            find.descendant(
+              of: duringBadgeCard,
+              matching: find.text('Khatam Ramadan 1448 H'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: duringBadgeCard,
+              matching: find.textContaining('2027'),
+            ),
+            findsNothing,
+          );
+          final duringTrophyFinder = find.descendant(
+            of: duringBadgeCard,
+            matching: find.byType(TrophyBadge),
+          );
+          final duringTrophy = tester.widget<TrophyBadge>(duringTrophyFinder);
+          expect(duringTrophy.shape, TrophyShape.ketupatKhatam);
+          expect(duringTrophy.achieved, isTrue);
+          expect(duringTrophy.size, greaterThanOrEqualTo(44.0));
+          expect(
+            tester.getSize(duringTrophyFinder).width,
+            greaterThanOrEqualTo(44.0),
+          );
 
           expect(afterFinder, findsOneWidget);
           expect(find.text('Khatammu masih setelah Ramadan'), findsOneWidget);
+          expect(
+            find.text(
+              'Atur ulang agar khatam di akhir Ramadan, atau tetap bangun kebiasaan tilawah di Ramadan dan raih lencana Ramadan 1448 H.',
+            ),
+            findsOneWidget,
+          );
           expect(
             find.text(
               'Target sekarang 15 Apr 2027 · akhir Ramadan 10 Mar 2027',
             ),
             findsOneWidget,
           );
-          expect(find.text('Peluang: Khatam Ramadan 1448 H'), findsOneWidget);
+          final afterPresenceCard = find.descendant(
+            of: afterFinder,
+            matching: find.byKey(RamadanPlannerContextBanner.presenceBadgeKey),
+          );
+          final afterKhatamCard = find.descendant(
+            of: afterFinder,
+            matching: find.byKey(RamadanPlannerContextBanner.khatamBadgeKey),
+          );
+          expect(afterPresenceCard, findsOneWidget);
+          expect(afterKhatamCard, findsOneWidget);
+          expect(
+            find.descendant(
+              of: afterPresenceCard,
+              matching: find.text('Ramadan 1448 H'),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: afterKhatamCard,
+              matching: find.text('Khatam Ramadan 1448 H'),
+            ),
+            findsOneWidget,
+          );
+          final afterPresenceTrophy = tester.widget<TrophyBadge>(
+            find.descendant(
+              of: afterPresenceCard,
+              matching: find.byType(TrophyBadge),
+            ),
+          );
+          final afterKhatamTrophy = tester.widget<TrophyBadge>(
+            find.descendant(
+              of: afterKhatamCard,
+              matching: find.byType(TrophyBadge),
+            ),
+          );
+          expect(afterPresenceTrophy.shape, TrophyShape.ketupat);
+          expect(afterPresenceTrophy.achieved, isTrue);
+          expect(afterPresenceTrophy.size, greaterThanOrEqualTo(44.0));
+          expect(afterKhatamTrophy.shape, TrophyShape.ketupatKhatam);
+          expect(afterKhatamTrophy.achieved, isTrue);
+          expect(afterKhatamTrophy.size, greaterThanOrEqualTo(44.0));
           expect(find.text('Atur ulang ke Ramadan'), findsOneWidget);
           expect(
             find.byKey(RamadanBannerIllustration.illustrationKey),
@@ -1352,11 +1437,24 @@ void main() {
             findsNothing,
           );
           expect(
-            find.text('Alhamdulillah, khatammu pas di Ramadan'),
+            find.text('Alhamdulillah, targetmu akan khatam di bulan Ramadan'),
             findsOneWidget,
           );
-          expect(find.text('Target khatam 9 Mar 2027'), findsOneWidget);
+          expect(
+            find.text(
+              'Jaga ritme tilawahmu — satu halaman hari ini tetap berarti. Semoga istiqamah sampai 30 juz.',
+            ),
+            findsOneWidget,
+          );
+          expect(find.text('Target khatam: 9 Mar 2027'), findsOneWidget);
           expect(find.text('Khatam Ramadan 1448 H'), findsOneWidget);
+          expect(
+            find.descendant(
+              of: duringFinder,
+              matching: find.byKey(RamadanPlannerContextBanner.khatamBadgeKey),
+            ),
+            findsOneWidget,
+          );
           expect(
             find.descendant(
               of: duringFinder,
@@ -1369,14 +1467,18 @@ void main() {
             findsOneWidget,
           );
 
-          final duringBadge = tester.widget<TrophyBadge>(
-            find.descendant(
-              of: duringFinder,
-              matching: find.byType(TrophyBadge),
-            ),
+          final duringBadgeFinder = find.descendant(
+            of: duringFinder,
+            matching: find.byType(TrophyBadge),
           );
+          final duringBadge = tester.widget<TrophyBadge>(duringBadgeFinder);
           expect(duringBadge.shape, TrophyShape.ketupatKhatam);
           expect(duringBadge.achieved, isTrue);
+          expect(duringBadge.size, greaterThanOrEqualTo(44.0));
+          expect(
+            tester.getSize(duringBadgeFinder).width,
+            greaterThanOrEqualTo(44.0),
+          );
 
           expect(closeFinder, findsOneWidget);
           expect(tester.getSize(closeFinder).width, greaterThanOrEqualTo(48.0));
@@ -1406,7 +1508,7 @@ void main() {
       );
 
       testWidgets(
-        'afterRamadan di KhatamPlanPage menampilkan ringkasan 1 baris + chip peluang lencana + ilustrasi + pill CTA >=48dp membuka EditPlanSheet pada ${brightness.name}',
+        'afterRamadan di KhatamPlanPage menampilkan subteks penyemangat + ringkasan 1 baris + dua TrophyBadge besar + ilustrasi + pill CTA >=48dp membuka EditPlanSheet pada ${brightness.name}',
         (tester) async {
           _configureNarrowViewport(tester, size: const Size(540.0, 900.0));
           RamadanPreviewMode.instance.setEnabled(true);
@@ -1475,11 +1577,18 @@ void main() {
           expect(find.text('Khatammu masih setelah Ramadan'), findsOneWidget);
           expect(
             find.text(
+              'Atur ulang agar khatam di akhir Ramadan, atau tetap bangun kebiasaan tilawah di Ramadan dan raih lencana Ramadan 1448 H.',
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.text(
               'Target sekarang 15 Apr 2027 · akhir Ramadan 10 Mar 2027',
             ),
             findsOneWidget,
           );
-          expect(find.text('Peluang: Khatam Ramadan 1448 H'), findsOneWidget);
+          expect(find.text('Ramadan 1448 H'), findsOneWidget);
+          expect(find.text('Khatam Ramadan 1448 H'), findsOneWidget);
           expect(find.text('Atur ulang ke Ramadan'), findsOneWidget);
           expect(
             find.descendant(
@@ -1493,6 +1602,22 @@ void main() {
             findsOneWidget,
           );
 
+          final presenceBadgeFinder = find.descendant(
+            of: find.descendant(
+              of: afterFinder,
+              matching: find.byKey(
+                RamadanPlannerContextBanner.presenceBadgeKey,
+              ),
+            ),
+            matching: find.byType(TrophyBadge),
+          );
+          final khatamBadgeFinder = find.descendant(
+            of: find.descendant(
+              of: afterFinder,
+              matching: find.byKey(RamadanPlannerContextBanner.khatamBadgeKey),
+            ),
+            matching: find.byType(TrophyBadge),
+          );
           final badges = tester
               .widgetList<TrophyBadge>(
                 find.descendant(
@@ -1501,9 +1626,25 @@ void main() {
                 ),
               )
               .toList();
-          expect(badges.length, 1);
-          expect(badges.first.shape, TrophyShape.ketupatKhatam);
-          expect(badges.first.achieved, isTrue);
+          expect(badges.length, 2);
+          final presenceTrophy = tester.widget<TrophyBadge>(
+            presenceBadgeFinder,
+          );
+          final khatamTrophy = tester.widget<TrophyBadge>(khatamBadgeFinder);
+          expect(presenceTrophy.shape, TrophyShape.ketupat);
+          expect(presenceTrophy.achieved, isTrue);
+          expect(presenceTrophy.size, greaterThanOrEqualTo(44.0));
+          expect(
+            tester.getSize(presenceBadgeFinder).width,
+            greaterThanOrEqualTo(44.0),
+          );
+          expect(khatamTrophy.shape, TrophyShape.ketupatKhatam);
+          expect(khatamTrophy.achieved, isTrue);
+          expect(khatamTrophy.size, greaterThanOrEqualTo(44.0));
+          expect(
+            tester.getSize(khatamBadgeFinder).width,
+            greaterThanOrEqualTo(44.0),
+          );
 
           expect(ctaFinder, findsOneWidget);
           expect(tester.getSize(ctaFinder).height, greaterThanOrEqualTo(48.0));
@@ -1589,7 +1730,7 @@ void main() {
           find.byKey(RamadanPlannerContextBanner.duringBannerKey),
           findsOneWidget,
         );
-        expect(find.text('Target khatam 10 Mar 2027'), findsOneWidget);
+        expect(find.text('Target khatam: 10 Mar 2027'), findsOneWidget);
 
         await tester.tap(
           find.byKey(RamadanPlannerContextBanner.closeButtonKey),
@@ -1617,7 +1758,7 @@ void main() {
           find.byKey(RamadanPlannerContextBanner.duringBannerKey),
           findsOneWidget,
         );
-        expect(find.text('Target khatam 5 Mar 2027'), findsOneWidget);
+        expect(find.text('Target khatam: 5 Mar 2027'), findsOneWidget);
 
         await tester.pumpWidget(
           _buildRamadanShellApp(

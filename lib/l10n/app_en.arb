@@ -6469,7 +6469,9 @@
     }
   },
   "ramadanPlannerAfterCtaRamadan": "Adjust to Ramadan",
-  "ramadanPlannerDuringHeading": "Alhamdulillah, your khatam finishes in Ramadan",
+  "ramadanPlannerDuringHeading": "Alhamdulillah, your target will finish khatam in Ramadan",
+  "ramadanPlannerDuringMotivation": "Keep your reading rhythm — even one page today counts. May you stay steadfast all the way to 30 juz.",
+  "ramadanPlannerAfterMotivation": "Adjust your plan to finish khatam by the end of Ramadan, or keep building a Ramadan reading habit and earn the Ramadan 1448 H badge.",
   "ramadanPlannerDuringTargetLine": "Khatam target {targetDate}",
   "@ramadanPlannerDuringTargetLine": {
     "placeholders": {

@@ -120,15 +120,17 @@ class RamadanLanternStarAccent extends StatelessWidget {
 
 /// Pembungkus tingkat aplikasi yang melapiskan pola kisi geometris Islam halus
 /// (bintang delapan sudut / rub-el-hizb berulang) di atas seluruh halaman saat
-/// Mode Ramadan aktif.
+/// Mode Ramadan aktif, termasuk di atas [Scaffold] berlatar buram.
 ///
-/// Selalu statis tanpa animasi, blur, maupun bayangan, serta dibungkus
-/// [IgnorePointer], [ExcludeSemantics], dan [RepaintBoundary] agar tidak
-/// memblokir sentuhan, guliran, pembaca layar, dialog, maupun bottom sheet.
+/// Di tema terang menggunakan zamrud (alpha 0.060) dan emas (alpha 0.050),
+/// sedangkan di tema gelap menggunakan emas (alpha 0.085) dan zamrud
+/// (alpha 0.075). Selalu statis tanpa animasi, blur, maupun bayangan, serta
+/// dibungkus [IgnorePointer], [ExcludeSemantics], dan [RepaintBoundary] agar
+/// tidak memblokir sentuhan, guliran, pembaca layar, dialog, maupun sheet.
 class RamadanPagePatternLayer extends StatelessWidget {
   static const Key patternKey = ValueKey('ramadan_page_pattern_background');
   static const double defaultTileSize = 64.0;
-  static const double defaultStrokeWidth = 0.7;
+  static const double defaultStrokeWidth = 0.8;
 
   final Widget child;
   final double tileSize;
@@ -151,14 +153,12 @@ class RamadanPagePatternLayer extends StatelessWidget {
         ? RamadanOrnamentPalette.dark
         : RamadanOrnamentPalette.light;
 
-    // Di tema terang: zamrud utama + emas tipis (total opacity ~0.04–0.045).
-    // Di tema gelap: emas utama + zamrud tipis (opacity ~0.065–0.075).
     final primaryColor = isDark
-        ? palette.gold.withValues(alpha: 0.074)
-        : palette.emerald.withValues(alpha: 0.045);
+        ? palette.gold.withValues(alpha: 0.085)
+        : palette.emerald.withValues(alpha: 0.060);
     final accentColor = isDark
-        ? palette.emerald.withValues(alpha: 0.064)
-        : palette.gold.withValues(alpha: 0.038);
+        ? palette.emerald.withValues(alpha: 0.075)
+        : palette.gold.withValues(alpha: 0.050);
 
     return Stack(
       fit: StackFit.passthrough,
@@ -255,8 +255,9 @@ class RamadanBannerIllustration extends StatelessWidget {
   }
 }
 
-/// Pelukis kisi geometris Islam statis (bintang delapan sudut / rub-el-hizb
-/// dan sambungan sudut oktagonal) yang dibatasi ke ukuran viewport aktif.
+/// Pelukis kisi geometris Islam statis (bintang delapan sudut / rub-el-hizb,
+/// persegi sumbu aksen, garis sambungan antar-tile, dan belah ketupat sudut
+/// oktagonal) yang dibatasi ke ukuran viewport aktif.
 class _RamadanGeometricLatticePainter extends CustomPainter {
   static const int _maxTileColumns = 36;
   static const int _maxTileRows = 72;
@@ -300,7 +301,6 @@ class _RamadanGeometricLatticePainter extends CustomPainter {
         final left = col * tileSize;
         final cx = left + half;
 
-        // Belah ketupat luar bintang delapan sudut (rub-el-hizb).
         primaryPath
           ..moveTo(cx, cy - starRadius)
           ..lineTo(cx + starRadius, cy)
@@ -308,7 +308,6 @@ class _RamadanGeometricLatticePainter extends CustomPainter {
           ..lineTo(cx - starRadius, cy)
           ..close();
 
-        // Sambungan halus ke tepi tile membentuk kisi geometris menerus.
         primaryPath
           ..moveTo(cx, top)
           ..lineTo(cx, cy - starRadius)
@@ -319,7 +318,6 @@ class _RamadanGeometricLatticePainter extends CustomPainter {
           ..moveTo(left, cy)
           ..lineTo(cx - starRadius, cy);
 
-        // Persegi sumbu rub-el-hizb sebagai aksen warna kedua.
         accentPath.addRect(
           Rect.fromCenter(
             center: Offset(cx, cy),
@@ -328,7 +326,6 @@ class _RamadanGeometricLatticePainter extends CustomPainter {
           ),
         );
 
-        // Belah ketupat kecil di pertemuan sudut antar-tile.
         primaryPath
           ..moveTo(left, top - cornerDiamond)
           ..lineTo(left + cornerDiamond, top)
@@ -348,7 +345,7 @@ class _RamadanGeometricLatticePainter extends CustomPainter {
 
     final accentPaint = Paint()
       ..color = accentColor
-      ..strokeWidth = (strokeWidth - 0.05).clamp(0.55, 0.8)
+      ..strokeWidth = (strokeWidth - 0.05).clamp(0.65, 0.9)
       ..strokeCap = StrokeCap.square
       ..strokeJoin = StrokeJoin.miter
       ..style = PaintingStyle.stroke
