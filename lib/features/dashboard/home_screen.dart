@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/ramadan_brand.dart';
-import 'package:qurafy_app/core/design_system/ramadan_theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/avatar/qf_avatar.dart';
 import 'package:qurafy_app/features/auth/domain/entities/user.dart';
@@ -32,83 +31,69 @@ class HomeScreen extends StatelessWidget {
     final typography = context.typography;
     final l10n = context.l10n;
     final isRamadan = RamadanThemeMarker.isActiveIn(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final topBorderColor = isRamadan
-        ? RamadanOrnamentPalette.of(context).goldBorder
-              .withValues(alpha: isDark ? 0.30 : 0.42)
-        : colors.edgeSoft;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: child,
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: topBorderColor, width: 1.0)),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: currentIndex,
+        onTap: onTabSelected,
+        backgroundColor: colors.surface,
+        selectedItemColor: colors.ink,
+        unselectedItemColor: colors.faint,
+        showSelectedLabels: false,
+        showUnselectedLabels: false,
+        selectedLabelStyle: typography.caption.copyWith(
+          fontWeight: FontWeight.w600,
+          fontSize: 10.0,
         ),
-        child: BottomNavigationBar(
-          currentIndex: currentIndex,
-          onTap: onTabSelected,
-          backgroundColor: colors.surface,
-          selectedItemColor: colors.ink,
-          unselectedItemColor: colors.faint,
-          showSelectedLabels: false,
-          showUnselectedLabels: false,
-          selectedLabelStyle: typography.caption.copyWith(
-            fontWeight: FontWeight.w600,
-            fontSize: 10.0,
+        unselectedLabelStyle: typography.caption.copyWith(fontSize: 10.0),
+        type: BottomNavigationBarType.fixed,
+        items: [
+          BottomNavigationBarItem(
+            icon: _RamadanNavIcon(
+              showAccent: isRamadan && currentIndex == 0,
+              child: Icon(
+                currentIndex == 0 ? LucideIcons.home : LucideIcons.home,
+              ),
+            ),
+            label: l10n.navHome,
           ),
-          unselectedLabelStyle: typography.caption.copyWith(fontSize: 10.0),
-          type: BottomNavigationBarType.fixed,
-          items: [
-            BottomNavigationBarItem(
-              icon: _RamadanNavIcon(
-                showAccent: isRamadan && currentIndex == 0,
-                child: Icon(
-                  currentIndex == 0 ? LucideIcons.home : LucideIcons.home,
-                ),
+          BottomNavigationBarItem(
+            icon: _RamadanNavIcon(
+              showAccent: isRamadan && currentIndex == 1,
+              child: Icon(
+                currentIndex == 1 ? LucideIcons.bookOpen : LucideIcons.bookOpen,
               ),
-              label: l10n.navHome,
             ),
-            BottomNavigationBarItem(
-              icon: _RamadanNavIcon(
-                showAccent: isRamadan && currentIndex == 1,
-                child: Icon(
-                  currentIndex == 1
-                      ? LucideIcons.bookOpen
-                      : LucideIcons.bookOpen,
-                ),
+            label: l10n.navRead,
+          ),
+          BottomNavigationBarItem(
+            icon: _RamadanNavIcon(
+              showAccent: isRamadan && currentIndex == 2,
+              child: Icon(
+                currentIndex == 2 ? LucideIcons.target : LucideIcons.target,
               ),
-              label: l10n.navRead,
             ),
-            BottomNavigationBarItem(
-              icon: _RamadanNavIcon(
-                showAccent: isRamadan && currentIndex == 2,
-                child: Icon(
-                  currentIndex == 2 ? LucideIcons.target : LucideIcons.target,
-                ),
+            label: l10n.navPlan,
+          ),
+          BottomNavigationBarItem(
+            icon: _RamadanNavIcon(
+              showAccent: isRamadan && currentIndex == 3,
+              child: Icon(
+                currentIndex == 3 ? LucideIcons.usersRound : LucideIcons.users,
               ),
-              label: l10n.navPlan,
             ),
-            BottomNavigationBarItem(
-              icon: _RamadanNavIcon(
-                showAccent: isRamadan && currentIndex == 3,
-                child: Icon(
-                  currentIndex == 3
-                      ? LucideIcons.usersRound
-                      : LucideIcons.users,
-                ),
-              ),
-              label: l10n.navGroup,
+            label: l10n.navGroup,
+          ),
+          BottomNavigationBarItem(
+            icon: _RamadanNavIcon(
+              showAccent: isRamadan && currentIndex == 4,
+              child: _NavbarAvatar(isSelected: currentIndex == 4),
             ),
-            BottomNavigationBarItem(
-              icon: _RamadanNavIcon(
-                showAccent: isRamadan && currentIndex == 4,
-                child: _NavbarAvatar(isSelected: currentIndex == 4),
-              ),
-              label: l10n.navAccount,
-            ),
-          ],
-        ),
+            label: l10n.navAccount,
+          ),
+        ],
       ),
     );
   }
