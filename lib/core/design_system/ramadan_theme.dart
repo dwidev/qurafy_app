@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'colors.dart';
+import 'ramadan_ambient.dart';
 import 'typography.dart';
 
 /// Warna ornamen khusus Mode Ramadan (emas lentera, ketupat, bintang) yang
@@ -57,18 +58,29 @@ class RamadanOrnamentPalette {
 class RamadanTheme {
   RamadanTheme._();
 
-  /// Menghasilkan salinan [base] dengan palet Ramadan sesuai brightness-nya.
+  /// Menghasilkan salinan [base] dengan palet Ramadan, [RamadanThemeMarker],
+  /// serta polesan halus AppBar dan pembatas bernuansa emas sesuai brightness.
   static ThemeData themeFor(ThemeData base) {
     final isDark = base.brightness == Brightness.dark;
     final colors = isDark
         ? QurafyColors.ramadanDark
         : QurafyColors.ramadanLight;
+    final ornament = isDark
+        ? RamadanOrnamentPalette.dark
+        : RamadanOrnamentPalette.light;
     final typography =
         base.extension<QurafyTypography>() ?? QurafyTypography.standard;
+    final appBarHairline = ornament.goldBorder.withValues(
+      alpha: isDark ? 0.36 : 0.55,
+    );
+    final dividerColor = Color.alphaBlend(
+      ornament.goldBorder.withValues(alpha: isDark ? 0.22 : 0.34),
+      colors.edgeSoft,
+    );
 
     final updatedExtensions = base.extensions.values
-        .where((ext) => ext is! QurafyColors)
-        .followedBy([colors]);
+        .where((ext) => ext is! QurafyColors && ext is! RamadanThemeMarker)
+        .followedBy([colors, RamadanThemeMarker.active]);
 
     return base.copyWith(
       scaffoldBackgroundColor: colors.paper,
@@ -82,8 +94,17 @@ class RamadanTheme {
       appBarTheme: base.appBarTheme.copyWith(
         backgroundColor: colors.paper,
         foregroundColor: colors.ink,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
+        iconTheme: IconThemeData(color: colors.ink),
+        actionsIconTheme: IconThemeData(color: colors.ink),
+        titleTextStyle: typography.heading.copyWith(
+          fontWeight: FontWeight.w500,
+          color: colors.ink,
+          fontSize: 18.0,
+        ),
+        shape: Border(bottom: BorderSide(color: appBarHairline, width: 0.8)),
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
@@ -99,7 +120,7 @@ class RamadanTheme {
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: colors.edgeSoft,
+        color: dividerColor,
         thickness: 1.0,
         space: 1.0,
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:qurafy_app/core/design_system/ramadan_ambient.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
 /// Judul kecil di atas satu kelompok isian atau daftar.
@@ -13,7 +14,9 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 /// antar layar.
 ///
 /// Bila butuh keterangan tambahan di kanan (mis. "12 grup"), isi [trailing];
-/// keduanya akan sebaris dengan label di kiri.
+/// keduanya akan sebaris dengan label di kiri. Saat tema aktif menyertakan
+/// [RamadanThemeMarker], aksen vektor [RamadanCrescentStarMark] tampil halus
+/// di depan label tanpa mengubah tata letak di luar mode Ramadan.
 class QfSectionLabel extends StatelessWidget {
   final String text;
 
@@ -29,6 +32,7 @@ class QfSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final isRamadan = RamadanThemeMarker.isActiveIn(context);
 
     final label = Text(
       text,
@@ -39,18 +43,29 @@ class QfSectionLabel extends StatelessWidget {
       ),
     );
 
-    if (trailing == null && onInfo == null) return label;
+    if (trailing == null && onInfo == null) {
+      if (!isRamadan) return label;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const RamadanCrescentStarMark(size: 13.0),
+          const SizedBox(width: 6.0),
+          Flexible(child: label),
+        ],
+      );
+    }
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        // Label mengambil sisa ruang dan memendek lebih dulu; `trailing`
-        // diberi kelonggaran sendiri supaya widget kanan yang lebar (mis.
-        // navigator periode) tidak memaksa baris meluber.
         Flexible(
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (isRamadan) ...[
+                const RamadanCrescentStarMark(size: 13.0),
+                const SizedBox(width: 6.0),
+              ],
               Flexible(child: label),
               if (onInfo != null) ...[
                 const SizedBox(width: 4.0),
@@ -74,7 +89,10 @@ class QfSectionLabel extends StatelessWidget {
             ],
           ),
         ),
-        if (trailing != null) ...[const Spacer(), Flexible(child: trailing!)],
+        if (trailing != null) ...[
+          isRamadan ? const SizedBox(width: 8.0) : const Spacer(),
+          Flexible(child: trailing!),
+        ],
       ],
     );
   }

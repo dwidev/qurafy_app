@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qurafy_app/core/design_system/ramadan_ambient.dart';
+import 'package:qurafy_app/core/design_system/ramadan_theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/avatar/qf_avatar.dart';
 import 'package:qurafy_app/features/auth/domain/entities/user.dart';
@@ -9,6 +11,10 @@ import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
 
 class HomeScreen extends StatelessWidget {
+  static const Key ramadanNavActiveAccentKey = ValueKey(
+    'ramadan_nav_active_accent',
+  );
+
   final int currentIndex;
   final ValueChanged<int> onTabSelected;
   final Widget child;
@@ -25,13 +31,19 @@ class HomeScreen extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final l10n = context.l10n;
+    final isRamadan = RamadanThemeMarker.isActiveIn(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final topBorderColor = isRamadan
+        ? RamadanOrnamentPalette.of(context).goldBorder
+              .withValues(alpha: isDark ? 0.45 : 0.65)
+        : colors.edgeSoft;
 
     return Scaffold(
       backgroundColor: colors.paper,
       body: child,
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: colors.edgeSoft, width: 1.0)),
+          border: Border(top: BorderSide(color: topBorderColor, width: 1.0)),
         ),
         child: BottomNavigationBar(
           currentIndex: currentIndex,
@@ -49,36 +61,87 @@ class HomeScreen extends StatelessWidget {
           type: BottomNavigationBarType.fixed,
           items: [
             BottomNavigationBarItem(
-              icon: Icon(
-                currentIndex == 0 ? LucideIcons.home : LucideIcons.home,
+              icon: _RamadanNavIcon(
+                showAccent: isRamadan && currentIndex == 0,
+                child: Icon(
+                  currentIndex == 0 ? LucideIcons.home : LucideIcons.home,
+                ),
               ),
               label: l10n.navHome,
             ),
             BottomNavigationBarItem(
-              icon: Icon(
-                currentIndex == 1 ? LucideIcons.bookOpen : LucideIcons.bookOpen,
+              icon: _RamadanNavIcon(
+                showAccent: isRamadan && currentIndex == 1,
+                child: Icon(
+                  currentIndex == 1
+                      ? LucideIcons.bookOpen
+                      : LucideIcons.bookOpen,
+                ),
               ),
               label: l10n.navRead,
             ),
             BottomNavigationBarItem(
-              icon: Icon(
-                currentIndex == 2 ? LucideIcons.target : LucideIcons.target,
+              icon: _RamadanNavIcon(
+                showAccent: isRamadan && currentIndex == 2,
+                child: Icon(
+                  currentIndex == 2 ? LucideIcons.target : LucideIcons.target,
+                ),
               ),
               label: l10n.navPlan,
             ),
             BottomNavigationBarItem(
-              icon: Icon(
-                currentIndex == 3 ? LucideIcons.usersRound : LucideIcons.users,
+              icon: _RamadanNavIcon(
+                showAccent: isRamadan && currentIndex == 3,
+                child: Icon(
+                  currentIndex == 3
+                      ? LucideIcons.usersRound
+                      : LucideIcons.users,
+                ),
               ),
               label: l10n.navGroup,
             ),
             BottomNavigationBarItem(
-              icon: _NavbarAvatar(isSelected: currentIndex == 4),
+              icon: _RamadanNavIcon(
+                showAccent: isRamadan && currentIndex == 4,
+                child: _NavbarAvatar(isSelected: currentIndex == 4),
+              ),
               label: l10n.navAccount,
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Membungkus ikon tab navigasi dengan lencana kecil bulan sabit + bintang
+/// emas di sudut kanan atas ketika tema Ramadan aktif dan tab sedang dipilih.
+class _RamadanNavIcon extends StatelessWidget {
+  final bool showAccent;
+  final Widget child;
+
+  const _RamadanNavIcon({required this.showAccent, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!showAccent) return child;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        const Positioned(
+          top: -3.0,
+          right: -6.0,
+          child: IgnorePointer(
+            child: ExcludeSemantics(
+              child: RamadanCrescentStarMark(
+                key: HomeScreen.ramadanNavActiveAccentKey,
+                size: 10.5,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
