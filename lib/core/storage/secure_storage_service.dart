@@ -30,6 +30,7 @@ class SecureStorageService {
   Future<String?> getRefreshToken() =>
       _storage.read(key: StorageKeys.refreshToken);
 
+  /// Hapus hanya key sesi auth; key lain (mis. master key refleksi) tetap.
   Future<void> clearTokens() async {
     await _storage.delete(key: StorageKeys.accessToken);
     await _storage.delete(key: StorageKeys.refreshToken);
@@ -43,5 +44,6 @@ class SecureStorageService {
 
   Future<void> delete(String key) => _storage.delete(key: key);
 
+  /// Destruktif untuk seluruh secure storage; jangan dipakai untuk logout.
   Future<void> deleteAll() => _storage.deleteAll();
 }

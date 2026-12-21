@@ -11,9 +11,17 @@ abstract class RegisterModule {
   Dio get dio => Dio();
 
   /// Token dan master key tidak boleh ikut backup terenkripsi/iCloud atau
-  /// berpindah perangkat; Android tetap memakai default AES-GCM + RSA-OAEP.
+  /// berpindah perangkat. Android memakai AES-GCM + RSA-OAEP dan tidak
+  /// auto-reset seluruh storage saat satu key rusak (`resetOnError: false`)
+  /// supaya key refleksi pengguna lain tidak ikut terhapus; pemulihan khusus
+  /// key token dilakukan di `AuthLocalDataSourceImpl`.
   @lazySingleton
   FlutterSecureStorage get secureStorage => const FlutterSecureStorage(
+    aOptions: AndroidOptions(
+      resetOnError: false,
+      migrateOnAlgorithmChange: true,
+      migrateWithBackup: false,
+    ),
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.first_unlock_this_device,
     ),
