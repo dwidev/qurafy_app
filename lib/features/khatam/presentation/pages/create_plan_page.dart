@@ -20,6 +20,7 @@ import '../../../../core/widgets/inputs/qf_segmented_tabs.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../quran/domain/entities/position.dart';
+import '../../../ramadan/domain/entities/ramadan_plan_timing.dart';
 import '../../../ramadan/presentation/state/ramadan_preview_mode.dart';
 import '../../domain/repositories/khatam_repository.dart';
 import '../../domain/utils/khatam_plan_calculator.dart';
@@ -41,8 +42,9 @@ class CreatePlanPage extends StatelessWidget {
   /// form memakai durasi bawaan.
   final int? initialDurationDays;
 
-  /// Mengaktifkan konteks integrasi Ramadan dan memilih otomatis opsi
-  /// pertama ("Khatam saat Ramadan") ketika dibuka dari pintu masuk Ramadan.
+  /// Mengaktifkan konteks integrasi Ramadan ketika dibuka dari pintu masuk
+  /// Ramadan dengan menyetel tanggal mulai ke jendela Ramadan yang disarankan
+  /// dan durasi awal 30 hari; pengguna tetap bebas mengubah tanggal/durasi.
   final bool initialRamadanFlow;
 
   /// Bloc milik pemanggil, dikirim lewat `extra` oleh
@@ -111,7 +113,6 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
 
   bool _isSubmitting = false;
   bool _showNameError = false;
-  RamadanPlanOption _ramadanOption = RamadanPlanOption.duringRamadan;
 
   SurahModel get _currentSurah =>
       quranSurahs[(_selectedSurah - 1).clamp(0, quranSurahs.length - 1)];
@@ -125,18 +126,13 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
     // contoh referensi, bukan isian otomatis yang terasa dibuat mesin.
     _nameController = TextEditingController(text: widget.initialName ?? '');
 
-    _startDate = today;
+    _startDate = widget.initialRamadanFlow
+        ? RamadanPlanTimingWindow.recommendedStart(today)
+        : today;
     _targetDays = planDurationPresets.first;
     _targetDate = targetDateForDays(_startDate, _targetDays);
-    // Tidak ada pill durasi yang terpilih saat halaman dibuka; user memilih
-    // sendiri. _targetDays tetap terisi sebagai nilai internal untuk ringkasan.
     _selectedPresetDays = null;
 
-    // Template dari layar kosong (bila ada) menetapkan durasi awal. Logikanya
-    // sengaja sama persis dengan `_pickTargetDate`: durasi yang bukan preset
-    // (mis. template 45/365 hari) tidak memilih pill mana pun, melainkan jatuh
-    // ke "Atur sendiri" — supaya tidak ada pill yang tampak terpilih padahal
-    // angkanya berbeda.
     final initialDuration = widget.initialDurationDays;
     if (initialDuration != null) {
       final days = initialDuration.clamp(1, 3650);
@@ -144,7 +140,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
       _targetDate = targetDateForDays(_startDate, days);
       _selectedPresetDays = planDurationPresets.contains(days) ? days : null;
     } else if (widget.initialRamadanFlow) {
-      final days = _ramadanOption.durationDays;
+      const days = 30;
       _targetDays = days;
       _targetDate = targetDateForDays(_startDate, days);
       _selectedPresetDays = planDurationPresets.contains(days) ? days : null;
@@ -255,18 +251,6 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
       _selectedPresetDays = days;
       _targetDays = days;
       _targetDate = targetDateForDays(_startDate, days);
-    });
-  }
-
-  /// Memperbarui opsi rencana Ramadan (UI-only) serta menyelaraskan durasi
-  /// dan tanggal target pratinjau form tanpa mengubah alur submit existing.
-  void _selectRamadanOption(RamadanPlanOption option) {
-    final days = option.durationDays;
-    setState(() {
-      _ramadanOption = option;
-      _targetDays = days;
-      _targetDate = targetDateForDays(_startDate, days);
-      _selectedPresetDays = planDurationPresets.contains(days) ? days : null;
     });
   }
 
@@ -527,8 +511,9 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: QurafySpacing.space4),
                   child: RamadanCreatePlanSection(
-                    selectedOption: _ramadanOption,
-                    onOptionChanged: _selectRamadanOption,
+                    startDate: _startDate,
+                    targetDate: _targetDate,
+                    targetDays: _targetDays,
                   ),
                 );
               },

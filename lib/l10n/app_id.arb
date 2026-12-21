@@ -3023,5 +3023,25 @@
   "ramadanPlannerContextTitle": "Suasana Ramadan 1448 H",
   "ramadanPlannerContextStatus": "Hari ke-12 Ramadan 1448 H · 8 dari 30 juz · Istiqamah 7 hari",
   "ramadanPlannerContextBadgesLabel": "Lencana yang bisa diraih",
-  "ramadanPlannerContextCta": "Atur rencana Ramadan"
+  "ramadanPlannerContextCta": "Atur rencana Ramadan",
+  "ramadanCreateDuringTitle": "Khatam saat Ramadan",
+  "ramadanCreateDuringMessage": "Kamu akan khatam saat Ramadan.",
+  "ramadanCreateAfterTitle": "Khatam setelah Ramadan",
+  "ramadanCreateAfterMessage": "Khatam setelah Ramadan, tetapi kamu tetap membangun kebiasaan di Ramadan dan mendapatkan lencana Ramadan 1448 H.",
+  "ramadanCreateNeutralTitle": "Di luar Ramadan",
+  "ramadanCreateNeutralMessage": "Rentang tanggal ini di luar Ramadan 1448 H. Rencanamu tetap berjalan biasa tanpa lencana Ramadan.",
+  "ramadanCreateScheduleMeta": "30 juz · {days} hari · {startDate} – {targetDate}",
+  "@ramadanCreateScheduleMeta": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "startDate": {
+        "type": "String"
+      },
+      "targetDate": {
+        "type": "String"
+      }
+    }
+  }
 }

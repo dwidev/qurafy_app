@@ -549,8 +549,9 @@ class AppNavigator {
   /// target (dan pill durasi). Titik awal tetap Juz 1 — template membedakan
   /// hanya tempo, bukan titik mulai.
   ///
-  /// [ramadanFlow] membuka halaman dengan integrasi konteks Ramadan aktif dan
-  /// memilih otomatis opsi pertama ("Khatam saat Ramadan").
+  /// [ramadanFlow] membuka halaman dengan konteks Ramadan aktif, menyetel
+  /// tanggal mulai ke jendela Ramadan yang disarankan dan durasi awal 30 hari
+  /// sementara status Ramadan tetap mengikuti tanggal yang dipilih pengguna.
   static Future<T?> openCreatePlan<T>({
     required BuildContext context,
     String? initialName,

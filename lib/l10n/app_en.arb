@@ -6395,5 +6395,25 @@
   "ramadanPlannerContextTitle": "Ramadan 1448 H context",
   "ramadanPlannerContextStatus": "Day 12 of Ramadan 1448 H · 8 of 30 juz · 7-day streak",
   "ramadanPlannerContextBadgesLabel": "Badges you can earn",
-  "ramadanPlannerContextCta": "Set up Ramadan plan"
+  "ramadanPlannerContextCta": "Set up Ramadan plan",
+  "ramadanCreateDuringTitle": "Khatam during Ramadan",
+  "ramadanCreateDuringMessage": "You will finish your khatam during Ramadan.",
+  "ramadanCreateAfterTitle": "Khatam after Ramadan",
+  "ramadanCreateAfterMessage": "You will finish your khatam after Ramadan, while still building a reading habit in Ramadan and earning the Ramadan 1448 H badge.",
+  "ramadanCreateNeutralTitle": "Outside Ramadan",
+  "ramadanCreateNeutralMessage": "These dates fall outside Ramadan 1448 H. Your plan will run as usual without a Ramadan badge.",
+  "ramadanCreateScheduleMeta": "30 juz · {days} days · {startDate} – {targetDate}",
+  "@ramadanCreateScheduleMeta": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "startDate": {
+        "type": "String"
+      },
+      "targetDate": {
+        "type": "String"
+      }
+    }
+  }
 }

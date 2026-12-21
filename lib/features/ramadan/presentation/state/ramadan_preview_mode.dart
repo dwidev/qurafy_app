@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../domain/entities/ramadan_plan_timing.dart';
+
 /// State pratinjau tema Ramadan dalam memori (`false` secara bawaan).
 ///
 /// Saat bernilai `true`, pembungkus [MaterialApp] menerapkan palet tema Ramadan
@@ -14,21 +16,17 @@ class RamadanPreviewMode extends ValueNotifier<bool> {
 
   static final RamadanPreviewMode instance = RamadanPreviewMode._();
 
-  static final DateTime _ramadan1448Start = DateTime(2027, 2, 8);
-  static final DateTime _ramadan1448End = DateTime(2027, 3, 10);
-
   /// Status aktif pratinjau tema Ramadan.
   bool get isEnabled => value;
 
   /// Mengembalikan `true` bila tanggal kalender [now] masuk dalam perkiraan
-  /// jendela Ramadan 1448 H (8 Feb 2027 – 10 Mar 2027, inklusif).
+  /// jendela Ramadan 1448 H ([RamadanPlanTimingWindow.start] s.d.
+  /// [RamadanPlanTimingWindow.end], inklusif).
   ///
   /// TODO(ramadan-api): Ganti jendela perkiraan ini dengan jadwal musim Ramadan
   /// resmi dari konfigurasi server.
-  static bool isRamadanSeason(DateTime now) {
-    final day = DateTime(now.year, now.month, now.day);
-    return !day.isBefore(_ramadan1448Start) && !day.isAfter(_ramadan1448End);
-  }
+  static bool isRamadanSeason(DateTime now) =>
+      RamadanPlanTimingWindow.isWithinRamadan(now);
 
   /// Menentukan apakah entri Mode Ramadan di Beranda tampil pada waktu [now].
   bool isHomeEntryVisibleAt(DateTime now) => isEnabled || isRamadanSeason(now);
