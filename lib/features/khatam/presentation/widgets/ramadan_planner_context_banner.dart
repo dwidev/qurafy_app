@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -22,16 +24,16 @@ import '../utils/plan_formatters.dart';
 ///   untuk menyesuaikan jadwal lewat [onAdjustPlan].
 /// - [RamadanPlanTiming.duringRamadan]: banner full-bleed bernuansa zamrud
 ///   lembut dengan subteks penyemangat, tanggal target singkat, sorotan
-///   [TrophyBadge] besar Khatam Ramadan 1448 H, tombol dummy CTA, serta tombol
-///   tutup yang disimpan di memori sesi per kombinasi `plan.id` dan
-///   `plan.targetDate`.
+///   [TrophyBadge] besar Khatam Ramadan 1448 H beserta info lencana, switch
+///   dummy kecil di samping tombol tutup, serta tombol tutup yang disimpan di
+///   memori sesi per kombinasi `plan.id` dan `plan.targetDate`.
 /// - `plan == null` atau [RamadanPlanTiming.none]: tidak dirender.
 class RamadanPlannerContextBanner extends StatefulWidget {
   static const Key bannerKey = ValueKey('ramadan_planner_context_banner');
   static const Key afterBannerKey = ValueKey('ramadan_planner_banner_after');
   static const Key duringBannerKey = ValueKey('ramadan_planner_banner_during');
   static const Key adjustCtaKey = ValueKey('ramadan_planner_adjust_cta');
-  static const Key duringCtaKey = ValueKey('ramadan_planner_during_cta');
+  static const Key dummySwitchKey = ValueKey('ramadan_planner_dummy_switch');
   static const Key closeButtonKey = ValueKey('ramadan_planner_banner_close');
   static const Key khatamBadgeKey = ValueKey('ramadan_planner_badge_khatam');
   static const Key presenceBadgeKey = ValueKey(
@@ -175,10 +177,7 @@ class _AfterRamadanBannerCard extends StatelessWidget {
       key: RamadanPlannerContextBanner.afterBannerKey,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Color.alphaBlend(
-          ornament.gold.withValues(alpha: isDark ? 0.12 : 0.07),
-          colors.surface,
-        ),
+        color: colors.surface.withValues(alpha: isDark ? 0.55 : 0.62),
         border: Border(
           bottom: BorderSide(color: colors.edgeSoft, width: 1.0),
         ),
@@ -235,6 +234,7 @@ class _AfterRamadanBannerCard extends StatelessWidget {
                     key: RamadanPlannerContextBanner.presenceBadgeKey,
                     trophy: presenceTrophy,
                     label: l10n.ramadanCollectionPresenceTitle,
+                    description: l10n.ramadanCreateBadgeAfterDesc,
                     badgeSize: _badgeSize,
                     backgroundColor: colors.surface,
                     borderColor: colors.edgeSoft,
@@ -246,6 +246,7 @@ class _AfterRamadanBannerCard extends StatelessWidget {
                     key: RamadanPlannerContextBanner.khatamBadgeKey,
                     trophy: khatamTrophy,
                     label: l10n.ramadanCollectionKhatamTitle,
+                    description: l10n.ramadanCreateBadgeDuringDesc,
                     badgeSize: _badgeSize,
                     backgroundColor: colors.surface,
                     borderColor: colors.edgeSoft,
@@ -269,7 +270,7 @@ class _AfterRamadanBannerCard extends StatelessWidget {
 /// Banner full-bleed bernuansa zamrud lembut saat target rencana aktif jatuh
 /// di dalam Ramadan 1448 H, disertai sorotan [TrophyBadge] besar, tombol tutup
 /// halus di pojok kanan atas, dan tombol dummy CTA.
-class _DuringRamadanBannerCard extends StatelessWidget {
+class _DuringRamadanBannerCard extends StatefulWidget {
   static const double _badgeSize = 58.0;
 
   final KhatamPlan plan;
@@ -278,7 +279,18 @@ class _DuringRamadanBannerCard extends StatelessWidget {
   const _DuringRamadanBannerCard({required this.plan, required this.onDismiss});
 
   @override
+  State<_DuringRamadanBannerCard> createState() =>
+      _DuringRamadanBannerCardState();
+}
+
+class _DuringRamadanBannerCardState extends State<_DuringRamadanBannerCard> {
+  // Dummy switch sementara; akan dihapus setelah desain disetujui.
+  bool _dummySwitchValue = false;
+
+  @override
   Widget build(BuildContext context) {
+    final plan = widget.plan;
+    final onDismiss = widget.onDismiss;
     final colors = context.colors;
     final typography = context.typography;
     final l10n = context.l10n;
@@ -291,10 +303,7 @@ class _DuringRamadanBannerCard extends StatelessWidget {
       key: RamadanPlannerContextBanner.duringBannerKey,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Color.alphaBlend(
-          ornament.emerald.withValues(alpha: isDark ? 0.13 : 0.065),
-          colors.surface,
-        ),
+        color: colors.surface.withValues(alpha: isDark ? 0.55 : 0.62),
         border: Border(
           bottom: BorderSide(color: colors.edgeSoft, width: 1.0),
         ),
@@ -334,6 +343,16 @@ class _DuringRamadanBannerCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+              ),
+              Transform.scale(
+                scale: 0.72,
+                child: Switch.adaptive(
+                  key: RamadanPlannerContextBanner.dummySwitchKey,
+                  value: _dummySwitchValue,
+                  activeTrackColor: colors.accent,
+                  onChanged: (value) =>
+                      setState(() => _dummySwitchValue = value),
                 ),
               ),
               IconButton(
@@ -382,15 +401,11 @@ class _DuringRamadanBannerCard extends StatelessWidget {
                   key: RamadanPlannerContextBanner.khatamBadgeKey,
                   trophy: khatamTrophy,
                   label: l10n.ramadanCollectionKhatamTitle,
-                  badgeSize: _badgeSize,
+                  description: l10n.ramadanCreateBadgeDuringDesc,
+                  badgeSize: _DuringRamadanBannerCard._badgeSize,
                   backgroundColor: colors.surface,
                   borderColor: colors.edgeSoft,
-                ),
-                const SizedBox(height: 14.0),
-                _RamadanPillCta(
-                  buttonKey: RamadanPlannerContextBanner.duringCtaKey,
-                  label: l10n.ramadanPlannerDuringCta,
-                  onTap: () {},
+                  isDark: isDark,
                 ),
               ],
             ),
@@ -407,17 +422,21 @@ class _DuringRamadanBannerCard extends StatelessWidget {
 class _DuringBadgeShowcase extends StatelessWidget {
   final MilestoneTrophy? trophy;
   final String label;
+  final String description;
   final double badgeSize;
   final Color backgroundColor;
   final Color borderColor;
+  final bool isDark;
 
   const _DuringBadgeShowcase({
     super.key,
     required this.trophy,
     required this.label,
+    required this.description,
     required this.badgeSize,
     required this.backgroundColor,
     required this.borderColor,
+    required this.isDark,
   });
 
   @override
@@ -425,44 +444,68 @@ class _DuringBadgeShowcase extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: borderColor, width: 1.0),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          if (trophy != null) ...[
-            ExcludeSemantics(
-              child: TrophyBadge(
-                target: trophy!.target,
-                tier: trophy!.tier,
-                achieved: true,
-                size: badgeSize,
-                shape: trophy!.shape,
-                icon: trophy!.icon,
-                customLabel: trophy!.customLabel,
-              ),
-            ),
-            const SizedBox(width: 12.0),
-          ],
-          Expanded(
-            child: Text(
-              label,
-              style: typography.heading.copyWith(
-                color: colors.ink,
-                fontSize: 14.0,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.15,
-                height: 1.3,
-              ),
-            ),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16.0),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14.0, sigmaY: 14.0),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14.0,
+            vertical: 12.0,
           ),
-        ],
+          decoration: BoxDecoration(
+            color: backgroundColor.withValues(alpha: isDark ? 0.42 : 0.55),
+            borderRadius: BorderRadius.circular(16.0),
+            border: Border.all(color: borderColor, width: 1.0),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (trophy != null) ...[
+                ExcludeSemantics(
+                  child: TrophyBadge(
+                    target: trophy!.target,
+                    tier: trophy!.tier,
+                    achieved: true,
+                    size: badgeSize,
+                    shape: trophy!.shape,
+                    icon: trophy!.icon,
+                    customLabel: trophy!.customLabel,
+                  ),
+                ),
+                const SizedBox(width: 12.0),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      style: typography.heading.copyWith(
+                        color: colors.ink,
+                        fontSize: 14.0,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.15,
+                        height: 1.3,
+                      ),
+                    ),
+                    const SizedBox(height: 3.0),
+                    Text(
+                      description,
+                      style: typography.caption.copyWith(
+                        color: colors.body,
+                        fontSize: 12.0,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -473,6 +516,7 @@ class _DuringBadgeShowcase extends StatelessWidget {
 class _VerticalBadgeCard extends StatelessWidget {
   final MilestoneTrophy? trophy;
   final String label;
+  final String description;
   final double badgeSize;
   final Color backgroundColor;
   final Color borderColor;
@@ -481,6 +525,7 @@ class _VerticalBadgeCard extends StatelessWidget {
     super.key,
     required this.trophy,
     required this.label,
+    required this.description,
     required this.badgeSize,
     required this.backgroundColor,
     required this.borderColor,
@@ -491,43 +536,61 @@ class _VerticalBadgeCard extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 12.0),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: borderColor, width: 1.0),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          if (trophy != null) ...[
-            ExcludeSemantics(
-              child: TrophyBadge(
-                target: trophy!.target,
-                tier: trophy!.tier,
-                achieved: true,
-                size: badgeSize,
-                shape: trophy!.shape,
-                icon: trophy!.icon,
-                customLabel: trophy!.customLabel,
-              ),
-            ),
-            const SizedBox(height: 8.0),
-          ],
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: typography.caption.copyWith(
-              color: colors.ink,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              height: 1.3,
-            ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16.0),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14.0, sigmaY: 14.0),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 12.0),
+          decoration: BoxDecoration(
+            color: backgroundColor.withValues(alpha: isDark ? 0.42 : 0.55),
+            borderRadius: BorderRadius.circular(16.0),
+            border: Border.all(color: borderColor, width: 1.0),
           ),
-        ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (trophy != null) ...[
+                ExcludeSemantics(
+                  child: TrophyBadge(
+                    target: trophy!.target,
+                    tier: trophy!.tier,
+                    achieved: true,
+                    size: badgeSize,
+                    shape: trophy!.shape,
+                    icon: trophy!.icon,
+                    customLabel: trophy!.customLabel,
+                  ),
+                ),
+                const SizedBox(height: 8.0),
+              ],
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: typography.caption.copyWith(
+                  color: colors.ink,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
+                ),
+              ),
+              const SizedBox(height: 4.0),
+              Text(
+                description,
+                textAlign: TextAlign.center,
+                style: typography.caption.copyWith(
+                  color: colors.body,
+                  fontSize: 11.5,
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

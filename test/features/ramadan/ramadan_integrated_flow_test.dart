@@ -1237,18 +1237,20 @@ void main() {
             _buildRamadanShellApp(
               brightness: brightness,
               child: Scaffold(
-                body: ListView(
+                body: SingleChildScrollView(
                   controller: scrollController,
                   padding: const EdgeInsets.all(16.0),
-                  children: [
-                    RamadanPlannerContextBanner(plan: duringPlan),
-                    const SizedBox(height: 16.0),
-                    RamadanPlannerContextBanner(
-                      plan: afterPlan,
-                      onAdjustPlan: () => adjustTapped++,
-                    ),
-                    const SizedBox(height: 600.0),
-                  ],
+                  child: Column(
+                    children: [
+                      RamadanPlannerContextBanner(plan: duringPlan),
+                      const SizedBox(height: 16.0),
+                      RamadanPlannerContextBanner(
+                        plan: afterPlan,
+                        onAdjustPlan: () => adjustTapped++,
+                      ),
+                      const SizedBox(height: 600.0),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1270,7 +1272,7 @@ void main() {
 
           expect(duringFinder, findsOneWidget);
           expect(
-            find.byKey(RamadanPlannerContextBanner.duringCtaKey),
+            find.byKey(RamadanPlannerContextBanner.dummySwitchKey),
             findsOneWidget,
           );
           expect(closeFinder, findsOneWidget);
@@ -1477,13 +1479,9 @@ void main() {
           expect(duringBannerRect.left, 0.0);
           expect(duringBannerRect.right, viewportWidth);
           expect(
-            find.byKey(RamadanPlannerContextBanner.duringCtaKey),
+            find.byKey(RamadanPlannerContextBanner.dummySwitchKey),
             findsOneWidget,
           );
-          await tester.tap(
-            find.byKey(RamadanPlannerContextBanner.duringCtaKey),
-          );
-          await tester.pumpAndSettle();
           expect(
             find.byKey(RamadanPlannerContextBanner.afterBannerKey),
             findsNothing,
