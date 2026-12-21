@@ -464,7 +464,7 @@ void main() {
           );
           expect(find.byKey(RamadanRouteSurface.baseColorKey), findsOneWidget);
           expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
-          expect(find.byKey(RamadanRouteSurface.twinkleKey), findsWidgets);
+          expect(find.byKey(const ValueKey('ramadan_twinkle_backdrop')), findsNothing);
           expect(
             find.byKey(RamadanRouteSurface.topOrnamentKey),
             findsNothing,
@@ -483,7 +483,7 @@ void main() {
           expect(RamadanThemeMarker.isActiveIn(settingsContext()), isFalse);
           expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
           expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
-          expect(find.byKey(RamadanRouteSurface.twinkleKey), findsNothing);
+          expect(find.byKey(const ValueKey('ramadan_twinkle_backdrop')), findsNothing);
           expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsNothing);
           expect(tester.takeException(), isNull);
         },
@@ -1124,7 +1124,7 @@ void main() {
         );
         expect(find.byKey(RamadanRouteSurface.baseColorKey), findsOneWidget);
         expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
-        expect(find.byKey(RamadanRouteSurface.twinkleKey), findsWidgets);
+        expect(find.byKey(const ValueKey('ramadan_twinkle_backdrop')), findsNothing);
         expect(
           find.byKey(RamadanRouteSurface.topOrnamentKey),
           findsNothing,
@@ -1947,7 +1947,7 @@ void main() {
             find.byKey(RamadanRouteSurface.topOrnamentKey),
             findsNothing,
           );
-          expect(find.byKey(RamadanRouteSurface.twinkleKey), findsWidgets);
+          expect(find.byKey(const ValueKey('ramadan_twinkle_backdrop')), findsNothing);
 
           final calendarRectOn = tester.getRect(calendarActionFinder);
           final archiveRectOn = tester.getRect(archiveActionFinder);

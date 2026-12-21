@@ -301,6 +301,7 @@ class SettingsItem extends StatelessWidget {
                 if (trailingText != null) ...[
                   const SizedBox(width: QurafySpacing.space2),
                   Flexible(
+                    fit: FlexFit.tight,
                     child: Text(
                       trailingText!,
                       maxLines: 1,

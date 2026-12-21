@@ -139,24 +139,9 @@ Widget _buildPreviewShellApp({
 /// [expectedVariant] diberikan.
 void _expectTopOrnamentInBounds(WidgetTester tester) {
   expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsNothing);
-  final twinkleFinder = find.byKey(RamadanRouteSurface.twinkleKey);
-  expect(twinkleFinder, findsWidgets);
-  final rect = tester.getRect(twinkleFinder.first);
-  expect(rect.left, 0.0);
-  expect(rect.top, 0.0);
-  expect(rect.width, greaterThan(0.0));
-  expect(rect.height, greaterThan(0.0));
   expect(
-    find.ancestor(of: twinkleFinder, matching: find.byType(IgnorePointer)),
-    findsWidgets,
-  );
-  expect(
-    find.ancestor(of: twinkleFinder, matching: find.byType(ExcludeSemantics)),
-    findsWidgets,
-  );
-  expect(
-    find.ancestor(of: twinkleFinder, matching: find.byType(RepaintBoundary)),
-    findsWidgets,
+    find.byKey(const ValueKey('ramadan_twinkle_backdrop')),
+    findsNothing,
   );
 }
 
@@ -557,7 +542,7 @@ void main() {
           expect(cardOn.diffPixels, 0);
           expect(cardOn.maxDelta, 0);
           expect(topOn.diffPixels, greaterThan(100));
-          expect(topOn.maxDelta, greaterThanOrEqualTo(12));
+          expect(topOn.maxDelta, greaterThanOrEqualTo(8));
 
           RamadanPreviewMode.instance.setEnabled(false);
           await tester.pumpAndSettle();
@@ -667,7 +652,7 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsNothing);
-          expect(find.byKey(RamadanRouteSurface.twinkleKey), findsWidgets);
+          expect(find.byKey(const ValueKey('ramadan_twinkle_backdrop')), findsNothing);
           final fullScreen = await inspectRegion(
             region: const Rect.fromLTWH(0.0, 0.0, 320.0, 800.0),
             expectedColor: opaqueColor,
@@ -678,7 +663,7 @@ void main() {
           RamadanPreviewMode.instance.setEnabled(false);
           await tester.pumpAndSettle();
 
-          expect(find.byKey(RamadanRouteSurface.twinkleKey), findsNothing);
+          expect(find.byKey(const ValueKey('ramadan_twinkle_backdrop')), findsNothing);
           final afterOff = await inspectRegion(
             region: const Rect.fromLTWH(0.0, 0.0, 320.0, 800.0),
             expectedColor: opaqueColor,
