@@ -224,6 +224,7 @@ class SettingsGroup extends StatelessWidget {
 class SettingsItem extends StatelessWidget {
   final IconData icon;
   final String title;
+  final String? subtitle;
   final String? trailingText;
   final Widget? trailingWidget;
   final Widget? bottomWidget;
@@ -233,6 +234,7 @@ class SettingsItem extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
+    this.subtitle,
     this.trailingText,
     this.trailingWidget,
     this.bottomWidget,
@@ -270,26 +272,44 @@ class SettingsItem extends StatelessWidget {
                 ),
                 const SizedBox(width: QurafySpacing.space3),
                 Expanded(
-                  child: Text(
-                    title,
-                    style: typography.body.copyWith(
-                      color: colors.ink,
-                      // w500 (bukan bold): hierarki judul baris dibawa posisi
-                      // dan warna `ink`, bukan ketebalan.
-                      fontWeight: FontWeight.w500,
-                      fontSize: 14.0,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: typography.body.copyWith(
+                          color: colors.ink,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 14.0,
+                        ),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2.0),
+                        Text(
+                          subtitle!,
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 12.0,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 if (trailingText != null) ...[
-                  // `label` 13sp adalah token untuk teks pendek di samping
-                  // judul baris — bukan `caption` dengan ukuran 13 yang
-                  // memaksa ukuran token melampaui skala aslinya.
-                  Text(
-                    trailingText!,
-                    style: typography.label.copyWith(color: colors.muted),
+                  const SizedBox(width: QurafySpacing.space2),
+                  Flexible(
+                    child: Text(
+                      trailingText!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: typography.label.copyWith(color: colors.muted),
+                    ),
                   ),
-                  const SizedBox(width: 2),
+                  const SizedBox(width: 2.0),
                 ],
                 if (trailingWidget != null)
                   trailingWidget!

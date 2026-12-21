@@ -1,12 +1,21 @@
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qurafy_app/core/design_system/ramadan_theme.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/router/app_navigator.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
 import 'package:qurafy_app/features/ramadan/presentation/state/ramadan_preview_mode.dart';
 import 'package:qurafy_app/features/ramadan/presentation/widgets/ramadan_floating_icon.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
+
+class _MockKhatamPlanBloc extends MockBloc<KhatamPlanEvent, KhatamPlanState>
+    implements KhatamPlanBloc {}
 
 /// Mengonfigurasi ukuran viewport uji (bawaan 320x800, rasio piksel 1.0) dan
 /// mendaftarkan pemulihan otomatis di akhir test.
@@ -58,7 +67,7 @@ Widget _buildHostApp({
 }
 
 /// Membungkus host tombol mengambang dengan [GoRouter] nyata yang mendaftarkan
-/// rute `/` dan [AppRouter.ramadanHomePath] (`/ramadan`).
+/// rute `/` dan [AppRouter.createPlanPath] (`/khatam/create`).
 Widget _buildRouterApp({
   required GoRouter router,
   Brightness brightness = Brightness.light,
@@ -373,46 +382,62 @@ void main() {
 
   group('RamadanFloatingIcon tap vs drag & navigasi', () {
     testWidgets(
-      'tap murni menavigasi ke /ramadan, sedangkan drag tidak memicu navigasi',
+      'tap murni membuka alur buat rencana Ramadan (/khatam/create?ramadan=1), sedangkan drag tidak memicu navigasi',
       (tester) async {
         _configureViewport(tester);
         RamadanPreviewMode.instance.setEnabled(true);
 
+        final planBloc = _MockKhatamPlanBloc();
+        whenListen(
+          planBloc,
+          const Stream<KhatamPlanState>.empty(),
+          initialState: KhatamPlanEmpty(),
+        );
+        addTearDown(planBloc.close);
+
         var backgroundTaps = 0;
+        String? navigatedLocation;
+        KhatamPlanBloc? receivedBloc;
         final router = GoRouter(
           initialLocation: '/',
           routes: [
             GoRoute(
               path: '/',
-              builder: (context, state) => Scaffold(
-                body: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Center(
-                      child: ElevatedButton(
-                        key: const ValueKey('home_bg_button'),
-                        onPressed: () => backgroundTaps++,
-                        child: const Text('Home'),
+              builder: (context, state) => BlocProvider<KhatamPlanBloc>.value(
+                value: planBloc,
+                child: Scaffold(
+                  body: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Center(
+                        child: ElevatedButton(
+                          key: const ValueKey('home_bg_button'),
+                          onPressed: () => backgroundTaps++,
+                          child: const Text('Home'),
+                        ),
                       ),
-                    ),
-                    RamadanFloatingIcon(
-                      nowProvider: () => DateTime(2026, 12, 21),
-                      onTap: () => context.push(AppRouter.ramadanHomePath),
-                    ),
-                  ],
+                      RamadanFloatingIcon(
+                        nowProvider: () => DateTime(2026, 12, 21),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
             GoRoute(
-              path: AppRouter.ramadanHomePath,
-              builder: (context, state) => const Scaffold(
-                body: Center(
-                  child: Text(
-                    'RAMADAN_ROUTE_MARKER',
-                    key: ValueKey('ramadan_route_marker'),
+              path: AppRouter.createPlanPath,
+              builder: (context, state) {
+                navigatedLocation = state.uri.toString();
+                receivedBloc = state.extra as KhatamPlanBloc?;
+                return Scaffold(
+                  body: Center(
+                    child: Text(
+                      'CREATE_PLAN_RAMADAN_${state.uri.queryParameters['ramadan']}',
+                      key: const ValueKey('create_plan_ramadan_marker'),
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ],
         );
@@ -430,23 +455,87 @@ void main() {
         await tester.drag(bubbleFinder, const Offset(-12.0, 0.0));
         await tester.pumpAndSettle();
         expect(
-          find.byKey(const ValueKey('ramadan_route_marker')),
+          find.byKey(const ValueKey('create_plan_ramadan_marker')),
           findsNothing,
         );
 
         await tester.drag(bubbleFinder, const Offset(-90.0, -140.0));
         await tester.pumpAndSettle();
         expect(
-          find.byKey(const ValueKey('ramadan_route_marker')),
+          find.byKey(const ValueKey('create_plan_ramadan_marker')),
           findsNothing,
         );
 
         await tester.tap(bubbleFinder);
         await tester.pumpAndSettle();
         expect(
-          find.byKey(const ValueKey('ramadan_route_marker')),
+          find.byKey(const ValueKey('create_plan_ramadan_marker')),
           findsOneWidget,
         );
+        expect(find.text('CREATE_PLAN_RAMADAN_1'), findsOneWidget);
+        expect(navigatedLocation, '${AppRouter.createPlanPath}?ramadan=1');
+        expect(receivedBloc, same(planBloc));
+      },
+    );
+
+    testWidgets(
+      'AppNavigator.openCreatePlan meneruskan query ramadan=1 dan initialName bila diisi',
+      (tester) async {
+        _configureViewport(tester);
+
+        final planBloc = _MockKhatamPlanBloc();
+        whenListen(
+          planBloc,
+          const Stream<KhatamPlanState>.empty(),
+          initialState: KhatamPlanEmpty(),
+        );
+        addTearDown(planBloc.close);
+
+        Uri? capturedUri;
+        final router = GoRouter(
+          initialLocation: '/',
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, state) => BlocProvider<KhatamPlanBloc>.value(
+                value: planBloc,
+                child: Builder(
+                  builder: (innerContext) => Scaffold(
+                    body: Center(
+                      child: ElevatedButton(
+                        key: const ValueKey('open_ramadan_create_btn'),
+                        onPressed: () => AppNavigator.openCreatePlan(
+                          context: innerContext,
+                          ramadanFlow: true,
+                          initialName: 'Khatam Ramadan',
+                        ),
+                        child: const Text('Buka'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            GoRoute(
+              path: AppRouter.createPlanPath,
+              builder: (context, state) {
+                capturedUri = state.uri;
+                return const Scaffold(body: Text('TARGET'));
+              },
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(_buildRouterApp(router: router));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const ValueKey('open_ramadan_create_btn')));
+        await tester.pumpAndSettle();
+
+        expect(capturedUri?.path, AppRouter.createPlanPath);
+        expect(capturedUri?.queryParameters['ramadan'], '1');
+        expect(capturedUri?.queryParameters['initialName'], 'Khatam Ramadan');
       },
     );
 

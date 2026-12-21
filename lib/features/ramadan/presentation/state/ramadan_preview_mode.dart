@@ -4,7 +4,8 @@ import 'package:flutter/foundation.dart';
 ///
 /// Saat bernilai `true`, pembungkus [MaterialApp] menerapkan palet tema Ramadan
 /// (terang/gelap mengikuti brightness aktif) ke seluruh layar aplikasi dan
-/// menampilkan banner ringkas Mode Ramadan pada Beranda.
+/// menampilkan konteks Ramadan terintegrasi pada Khatam Planner serta tombol
+/// mengambang di Beranda.
 ///
 /// TODO(ramadan-api): Ganti mekanisme pratinjau ini dengan jadwal musim Ramadan
 /// otomatis dari konfigurasi server serta preferensi akun.

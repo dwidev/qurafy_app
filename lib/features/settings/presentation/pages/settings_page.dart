@@ -17,6 +17,7 @@ import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../legal/presentation/pages/legal_page.dart';
 import '../../../milestone/presentation/widgets/milestone_preview_host.dart';
+import '../../../ramadan/presentation/state/ramadan_preview_mode.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../subscription/presentation/cubit/entitlement_state.dart';
 import '../../domain/entities/user_settings.dart';
@@ -550,12 +551,27 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                               context.push(AppRouter.zikirCounterPath);
                             },
                           ),
-                          SettingsItem(
-                            icon: LucideIcons.moonStar,
-                            title: l10n.settingsRamadanMode,
-                            onTap: () {
-                              context.push(AppRouter.ramadanHomePath);
-                            },
+                          ValueListenableBuilder<bool>(
+                            valueListenable: RamadanPreviewMode.instance,
+                            builder: (context, isRamadanPreview, _) =>
+                                SettingsItem(
+                                  key: const ValueKey(
+                                    'settings_ramadan_theme_item',
+                                  ),
+                                  icon: LucideIcons.moonStar,
+                                  title: l10n.settingsRamadanThemeTitle,
+                                  subtitle: l10n.settingsRamadanThemeSubtitle,
+                                  trailingWidget: Switch.adaptive(
+                                    key: const ValueKey(
+                                      'settings_ramadan_theme_switch',
+                                    ),
+                                    value: isRamadanPreview,
+                                    activeTrackColor: context.colors.accent,
+                                    onChanged:
+                                        RamadanPreviewMode.instance.setEnabled,
+                                  ),
+                                  onTap: RamadanPreviewMode.instance.toggle,
+                                ),
                           ),
                         ],
                       ),

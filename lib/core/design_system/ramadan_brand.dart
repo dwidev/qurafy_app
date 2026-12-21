@@ -48,8 +48,8 @@ class RamadanThemeMarker extends ThemeExtension<RamadanThemeMarker> {
 /// Identitas visual tunggal Mode Ramadan: bulan sabit minimal dan satu bintang
 /// kecil dua warna (muted antique gold + deep emerald/ivory) berukuran 10–14px.
 ///
-/// Dipakai hemat hanya di titik fokal resmi: hero Ramadan Home, aksen tab aktif
-/// bottom navigation, banner ringkas, dan tombol mengambang.
+/// Dipakai hemat hanya di titik fokal resmi: aksen tab aktif bottom navigation,
+/// konteks Ramadan di Khatam Planner, dan tombol mengambang.
 class RamadanBrandMark extends StatelessWidget {
   static const Key markKey = ValueKey('ramadan_brand_mark');
 

@@ -2,14 +2,13 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/router/app_router.dart';
+import '../../../../core/router/app_navigator.dart';
 import '../state/ramadan_preview_mode.dart';
 
-/// Host tombol mengambang dalam aplikasi untuk pintu masuk Mode Ramadan di
-/// Beranda.
+/// Host tombol mengambang dalam aplikasi untuk membuka alur Rencana Khatam
+/// dengan konteks Ramadan dari Beranda.
 ///
 /// Hanya muncul saat [RamadanPreviewMode.isHomeEntryVisibleAt] bernilai `true`
 /// (pratinjau aktif atau sedang berada dalam jendela musim Ramadan 1448 H).
@@ -193,14 +192,15 @@ class _RamadanFloatingBubbleLayerState
     return _clamp(saved, bounds);
   }
 
-  /// Menjalankan aksi buka Mode Ramadan saat ketukan valid tanpa geser.
+  /// Menjalankan aksi buka alur buat rencana Khatam Ramadan saat ketukan valid
+  /// tanpa geser.
   void _handleTap() {
     final callback = widget.onTap;
     if (callback != null) {
       callback();
       return;
     }
-    context.push(AppRouter.ramadanHomePath);
+    AppNavigator.openCreatePlan(context: context, ramadanFlow: true);
   }
 
   /// Mencatat titik awal sentuhan dan menjeda animasi idle selama interaksi.

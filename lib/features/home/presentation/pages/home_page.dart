@@ -14,7 +14,6 @@ import '../../../haid/presentation/widgets/haid_home_banner.dart';
 import '../../../haid/presentation/widgets/haid_prompt_overlay.dart';
 import '../../../ramadan/presentation/state/ramadan_preview_mode.dart';
 import '../../../ramadan/presentation/widgets/ramadan_floating_icon.dart';
-import '../../../ramadan/presentation/widgets/ramadan_home_banner.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/localization/locale_cubit.dart';
@@ -303,17 +302,7 @@ class _HomePageViewState extends State<_HomePageView>
                   if (state is HomeEmpty) {
                     return Padding(
                       padding: const EdgeInsets.only(top: QurafySpacing.space4),
-                      child: Column(
-                        children: [
-                          const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: QurafySpacing.space4,
-                            ),
-                            child: RamadanHomeBanner(),
-                          ),
-                          emptyState,
-                        ],
-                      ),
+                      child: emptyState,
                     );
                   }
 
@@ -399,7 +388,6 @@ class _HomePageViewState extends State<_HomePageView>
                     hasGroup: showsGroupSection,
                     emptyState: emptyState,
                     haidBanner: const HaidHomeBanner(),
-                    ramadanBanner: const RamadanHomeBanner(),
                     shortcutSection: DashboardShortcutCards(
                       date: now,
                       habits: _habitPreview(
@@ -579,7 +567,10 @@ class _HomePageViewState extends State<_HomePageView>
           children: [
             AdhanBannerHost(child: content),
             RamadanFloatingIcon(
-              onTap: () => context.push(AppRouter.ramadanHomePath),
+              onTap: () => AppNavigator.openCreatePlan(
+                context: context,
+                ramadanFlow: true,
+              ),
             ),
           ],
         ),

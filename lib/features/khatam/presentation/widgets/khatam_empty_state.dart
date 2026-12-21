@@ -27,11 +27,16 @@ class KhatamEmptyState extends StatelessWidget {
   /// Tarik ke bawah untuk menyegarkan status rencana dari server.
   final Future<void> Function()? onRefresh;
 
+  /// Banner konteks opsional di atas hero (mis. konteks Ramadan saat pratinjau
+  /// aktif). Bila `null` atau kosong, tidak memakan ruang.
+  final Widget? headerBanner;
+
   const KhatamEmptyState({
     super.key,
     this.onCreatePlanPressed,
     this.onTemplateSelected,
     this.onRefresh,
+    this.headerBanner,
   });
 
   @override
@@ -48,6 +53,7 @@ class KhatamEmptyState extends StatelessWidget {
         QurafySpacing.space8,
       ),
       children: [
+        ?headerBanner,
         _PlanEmptyHero(onCreate: onCreatePlanPressed),
 
         const SizedBox(height: QurafySpacing.space6),

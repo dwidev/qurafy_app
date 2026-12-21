@@ -20,6 +20,7 @@ import '../../../../core/widgets/inputs/qf_segmented_tabs.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../quran/domain/entities/position.dart';
+import '../../../ramadan/presentation/state/ramadan_preview_mode.dart';
 import '../../domain/repositories/khatam_repository.dart';
 import '../../domain/utils/khatam_plan_calculator.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
@@ -28,6 +29,7 @@ import '../bloc/khatam_plan/khatam_plan_state.dart';
 import '../utils/date_picker_helper.dart';
 import '../utils/khatam_plan_templates.dart';
 import '../utils/plan_formatters.dart';
+import '../widgets/ramadan_create_plan_section.dart';
 
 typedef StartMode = KhatamStartMode;
 
@@ -38,6 +40,10 @@ class CreatePlanPage extends StatelessWidget {
   /// memilih **template** di layar kosong. `null` berarti tak ada template:
   /// form memakai durasi bawaan.
   final int? initialDurationDays;
+
+  /// Mengaktifkan konteks integrasi Ramadan dan memilih otomatis opsi
+  /// pertama ("Khatam saat Ramadan") ketika dibuka dari pintu masuk Ramadan.
+  final bool initialRamadanFlow;
 
   /// Bloc milik pemanggil, dikirim lewat `extra` oleh
   /// [AppNavigator.openCreatePlan].
@@ -53,6 +59,7 @@ class CreatePlanPage extends StatelessWidget {
     required this.khatamPlanBloc,
     this.initialName,
     this.initialDurationDays,
+    this.initialRamadanFlow = false,
   });
 
   @override
@@ -62,6 +69,7 @@ class CreatePlanPage extends StatelessWidget {
       child: _CreatePlanPageView(
         initialName: initialName,
         initialDurationDays: initialDurationDays,
+        initialRamadanFlow: initialRamadanFlow,
       ),
     );
   }
@@ -70,8 +78,13 @@ class CreatePlanPage extends StatelessWidget {
 class _CreatePlanPageView extends StatefulWidget {
   final String? initialName;
   final int? initialDurationDays;
+  final bool initialRamadanFlow;
 
-  const _CreatePlanPageView({this.initialName, this.initialDurationDays});
+  const _CreatePlanPageView({
+    this.initialName,
+    this.initialDurationDays,
+    this.initialRamadanFlow = false,
+  });
 
   @override
   State<_CreatePlanPageView> createState() => _CreatePlanPageViewState();
@@ -98,6 +111,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
 
   bool _isSubmitting = false;
   bool _showNameError = false;
+  RamadanPlanOption _ramadanOption = RamadanPlanOption.duringRamadan;
 
   SurahModel get _currentSurah =>
       quranSurahs[(_selectedSurah - 1).clamp(0, quranSurahs.length - 1)];
@@ -126,6 +140,11 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
     final initialDuration = widget.initialDurationDays;
     if (initialDuration != null) {
       final days = initialDuration.clamp(1, 3650);
+      _targetDays = days;
+      _targetDate = targetDateForDays(_startDate, days);
+      _selectedPresetDays = planDurationPresets.contains(days) ? days : null;
+    } else if (widget.initialRamadanFlow) {
+      final days = _ramadanOption.durationDays;
       _targetDays = days;
       _targetDate = targetDateForDays(_startDate, days);
       _selectedPresetDays = planDurationPresets.contains(days) ? days : null;
@@ -236,6 +255,18 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
       _selectedPresetDays = days;
       _targetDays = days;
       _targetDate = targetDateForDays(_startDate, days);
+    });
+  }
+
+  /// Memperbarui opsi rencana Ramadan (UI-only) serta menyelaraskan durasi
+  /// dan tanggal target pratinjau form tanpa mengubah alur submit existing.
+  void _selectRamadanOption(RamadanPlanOption option) {
+    final days = option.durationDays;
+    setState(() {
+      _ramadanOption = option;
+      _targetDays = days;
+      _targetDate = targetDateForDays(_startDate, days);
+      _selectedPresetDays = planDurationPresets.contains(days) ? days : null;
     });
   }
 
@@ -486,6 +517,22 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
               ),
             ),
             const SizedBox(height: QurafySpacing.space5),
+
+            ValueListenableBuilder<bool>(
+              valueListenable: RamadanPreviewMode.instance,
+              builder: (context, isRamadanPreview, _) {
+                if (!isRamadanPreview && !widget.initialRamadanFlow) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: QurafySpacing.space4),
+                  child: RamadanCreatePlanSection(
+                    selectedOption: _ramadanOption,
+                    onOptionChanged: _selectRamadanOption,
+                  ),
+                );
+              },
+            ),
 
             _PlanTemplateStrip(
               selectedDurationDays: _targetDays,

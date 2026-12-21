@@ -548,16 +548,21 @@ class AppNavigator {
   /// di layar kosong: nama saran mengisi field nama, durasi mengisi tanggal
   /// target (dan pill durasi). Titik awal tetap Juz 1 — template membedakan
   /// hanya tempo, bukan titik mulai.
+  ///
+  /// [ramadanFlow] membuka halaman dengan integrasi konteks Ramadan aktif dan
+  /// memilih otomatis opsi pertama ("Khatam saat Ramadan").
   static Future<T?> openCreatePlan<T>({
     required BuildContext context,
     String? initialName,
     int? durationDays,
+    bool ramadanFlow = false,
   }) {
     final bloc = context.read<KhatamPlanBloc>();
 
     final queryParams = <String, String>{
       'initialName': ?initialName,
       'durationDays': ?durationDays?.toString(),
+      if (ramadanFlow) 'ramadan': '1',
     };
     final query = queryParams.isEmpty
         ? ''

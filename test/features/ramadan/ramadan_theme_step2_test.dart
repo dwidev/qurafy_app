@@ -16,7 +16,6 @@ import 'package:qurafy_app/features/milestone/domain/entities/milestone_progress
 import 'package:qurafy_app/features/milestone/domain/usecases/get_milestones_use_case.dart';
 import 'package:qurafy_app/features/milestone/presentation/cubit/milestone_cubit.dart';
 import 'package:qurafy_app/features/milestone/presentation/pages/milestone_page.dart';
-import 'package:qurafy_app/features/ramadan/presentation/pages/ramadan_settings_page.dart';
 import 'package:qurafy_app/features/ramadan/presentation/state/ramadan_preview_mode.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
@@ -494,35 +493,6 @@ void main() {
           await tester.drag(find.byType(ListView), const Offset(0.0, -300.0));
           await tester.pumpAndSettle();
           expect(scrollController.offset, greaterThan(0.0));
-          expect(tester.takeException(), isNull);
-        },
-      );
-
-      testWidgets(
-        'RamadanSettingsPage merender tenang tanpa overflow dan QfSectionLabel polos pada ${brightness.name}',
-        (tester) async {
-          _configureNarrowViewport(tester);
-          RamadanPreviewMode.instance.setEnabled(true);
-
-          await tester.pumpWidget(
-            _buildPreviewShellApp(
-              brightness: brightness,
-              home: const RamadanSettingsPage(),
-            ),
-          );
-          await tester.pumpAndSettle();
-
-          expect(
-            find.byKey(const ValueKey('ramadan_ambient_overlay')),
-            findsNothing,
-          );
-          expect(
-            find.descendant(
-              of: find.byType(QfSectionLabel),
-              matching: find.byType(RamadanBrandMark),
-            ),
-            findsNothing,
-          );
           expect(tester.takeException(), isNull);
         },
       );

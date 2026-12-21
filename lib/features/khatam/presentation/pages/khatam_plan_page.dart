@@ -42,6 +42,7 @@ import '../widgets/pause_overlay_view.dart';
 import '../widgets/pause_plan_sheet.dart';
 import '../widgets/plan_timeline_header.dart';
 import '../widgets/plan_timeline_list.dart';
+import '../widgets/ramadan_planner_context_banner.dart';
 import '../widgets/recovery_plan_sheet.dart';
 import '../widgets/resume_shift_dialog.dart';
 import '../widgets/schedule_timeline_skeleton.dart';
@@ -828,6 +829,12 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                         overview: overview,
                                       ),
 
+                                    const RamadanPlannerContextBanner(
+                                      margin: EdgeInsets.only(
+                                        top: QurafySpacing.space4,
+                                      ),
+                                    ),
+
                                     // 2. Progress overview card
                                     const SizedBox(
                                       height: QurafySpacing.space4,
@@ -1028,6 +1035,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                             ),
                     )
                   : KhatamEmptyState(
+                      headerBanner: const RamadanPlannerContextBanner(
+                        margin: EdgeInsets.only(bottom: QurafySpacing.space4),
+                      ),
                       onCreatePlanPressed: () => _navigateToCreatePlan(),
                       onRefresh: () {
                         final completer = Completer<void>();
