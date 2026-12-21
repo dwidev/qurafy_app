@@ -13,6 +13,10 @@ import '../../../haid/presentation/bloc/haid_state.dart';
 import '../../../haid/presentation/widgets/haid_home_banner.dart';
 import '../../../haid/presentation/widgets/haid_prompt_overlay.dart';
 import '../../../ramadan/presentation/state/ramadan_preview_mode.dart';
+import '../../../ramadan/presentation/widgets/ramadan_welcome_overlay.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../../core/design_system/ramadan_brand.dart';
 import '../../../ramadan/presentation/widgets/ramadan_floating_icon.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/localization/failure_copy.dart';
@@ -179,6 +183,25 @@ class _HomePageViewState extends State<_HomePageView>
     settingsBloc.add(const LoadSettingsEvent());
 
     unawaited(_loadHaidAndPrompt(settingsBloc));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_maybeShowRamadanWelcome());
+    });
+  }
+
+  bool _ramadanWelcomeChecked = false;
+
+  /// Menampilkan sapaan Ramadan 1448 H satu kali per pengguna saat pertama
+  /// membuka Beranda selama tema Ramadan aktif.
+  Future<void> _maybeShowRamadanWelcome() async {
+    if (_ramadanWelcomeChecked || !mounted) return;
+    _ramadanWelcomeChecked = true;
+    if (!RamadanThemeMarker.isActiveIn(context)) return;
+    String userId = 'guest';
+    try {
+      final authState = context.read<AuthBloc>().state;
+      if (authState is Authenticated) userId = authState.user.id;
+    } catch (_) {}
+    await RamadanWelcomeOverlay.maybeShow(context, userId: userId);
   }
 
   bool _haidPromptShowing = false;

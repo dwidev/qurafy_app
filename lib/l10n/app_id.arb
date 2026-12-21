@@ -3107,5 +3107,10 @@
         "type": "String"
       }
     }
-  }
+  },
+  "ramadanWelcomeSemanticsLabel": "Sapaan menyambut Ramadan 1448 H",
+  "ramadanWelcomeEyebrow": "RAMADAN 1448 H",
+  "ramadanWelcomeTitle": "Marhaban ya Ramadan",
+  "ramadanWelcomeBody": "Semoga Ramadan 1448 H membawa keberkahan, ketenangan, dan khatam yang penuh makna.",
+  "ramadanWelcomeCta": "Aamiin, mulai"
 }
