@@ -18,15 +18,12 @@ import '../utils/plan_formatters.dart';
 ///
 /// Hanya tampil saat [RamadanPreviewMode] aktif dan [plan] bersinggungan
 /// dengan jendela Ramadan 1448 H menurut [RamadanPlanTiming.resolve]:
-/// - [RamadanPlanTiming.afterRamadan]: banner full-bleed tanpa margin kiri/
-///   kanan, subteks penyemangat, ringkasan target 1 baris, dua [TrophyBadge]
-///   besar (Ramadan 1448 H dan Khatam Ramadan 1448 H), serta pill CTA zamrud
-///   untuk menyesuaikan jadwal lewat [onAdjustPlan].
-/// - [RamadanPlanTiming.duringRamadan]: banner full-bleed bernuansa zamrud
-///   lembut dengan subteks penyemangat, tanggal target singkat, sorotan
-///   [TrophyBadge] besar Khatam Ramadan 1448 H beserta info lencana, switch
-///   dummy kecil di samping tombol tutup, serta tombol tutup yang disimpan di
-///   memori sesi per kombinasi `plan.id` dan `plan.targetDate`.
+/// - [RamadanPlanTiming.duringRamadan]: banner full-bleed netral dengan dua
+///   lencana glass disusun atas-bawah (Ramadan 1448 H dan Khatam Ramadan
+///   1448 H), tombol tutup, serta switch dummy kecil pratinjau mode lewat
+///   Ramadan.
+/// - [RamadanPlanTiming.afterRamadan]: banner full-bleed netral dengan satu
+///   lencana glass (Ramadan 1448 H) dan pill CTA untuk menyesuaikan jadwal.
 /// - `plan == null` atau [RamadanPlanTiming.none]: tidak dirender.
 class RamadanPlannerContextBanner extends StatefulWidget {
   static const Key bannerKey = ValueKey('ramadan_planner_context_banner');
@@ -191,11 +188,10 @@ class _RamadanPlannerContextBannerState
   }
 }
 
-/// Banner full-bleed bernuansa hangat lembut saat target rencana jatuh
-/// setelah Ramadan 1448 H, menyorot dua lencana Ramadan besar serta tombol
-/// untuk menyesuaikan jadwal ke akhir Ramadan.
+/// Banner full-bleed saat target rencana jatuh setelah Ramadan 1448 H: satu
+/// lencana yang masih bisa diraih (Ramadan 1448 H) dan CTA menyesuaikan jadwal.
 class _AfterRamadanBannerCard extends StatelessWidget {
-  static const double _badgeSize = 52.0;
+  static const double _badgeSize = 44.0;
 
   final KhatamPlan plan;
   final VoidCallback onAdjustPlan;
@@ -217,7 +213,6 @@ class _AfterRamadanBannerCard extends StatelessWidget {
     final ornament = RamadanOrnamentPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final presenceTrophy = milestoneTrophyByCode('ramadan_presence_2027');
-    final khatamTrophy = milestoneTrophyByCode('ramadan_khatam_2027');
     final targetShort = formatLocalizedShortDate(
       context,
       previewTargetDate ?? plan.targetDate,
@@ -230,13 +225,8 @@ class _AfterRamadanBannerCard extends StatelessWidget {
     return Container(
       key: RamadanPlannerContextBanner.afterBannerKey,
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: colors.surface.withValues(alpha: isDark ? 0.55 : 0.62),
-        border: Border(
-          bottom: BorderSide(color: colors.edgeSoft, width: 1.0),
-        ),
-      ),
-      padding: const EdgeInsets.fromLTRB(20.0, 18.0, 20.0, 18.0),
+      decoration: _bannerDecoration(colors, isDark),
+      padding: const EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 18.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -267,16 +257,7 @@ class _AfterRamadanBannerCard extends StatelessWidget {
               height: 1.25,
             ),
           ),
-          const SizedBox(height: 8.0),
-          Text(
-            l10n.ramadanPlannerAfterMotivation,
-            style: typography.body.copyWith(
-              color: colors.body,
-              fontSize: 13.0,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 10.0),
+          const SizedBox(height: 6.0),
           Text(
             l10n.ramadanPlannerAfterDatesSummary(targetShort, ramadanEndShort),
             style: typography.caption.copyWith(
@@ -285,36 +266,13 @@ class _AfterRamadanBannerCard extends StatelessWidget {
               height: 1.4,
             ),
           ),
-          const SizedBox(height: 16.0),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _VerticalBadgeCard(
-                    key: RamadanPlannerContextBanner.presenceBadgeKey,
-                    trophy: presenceTrophy,
-                    label: l10n.ramadanCollectionPresenceTitle,
-                    description: l10n.ramadanCreateBadgeAfterDesc,
-                    badgeSize: _badgeSize,
-                    backgroundColor: colors.surface,
-                    borderColor: colors.edgeSoft,
-                  ),
-                ),
-                const SizedBox(width: 10.0),
-                Expanded(
-                  child: _VerticalBadgeCard(
-                    key: RamadanPlannerContextBanner.khatamBadgeKey,
-                    trophy: khatamTrophy,
-                    label: l10n.ramadanCollectionKhatamTitle,
-                    description: l10n.ramadanCreateBadgeDuringDesc,
-                    badgeSize: _badgeSize,
-                    backgroundColor: colors.surface,
-                    borderColor: colors.edgeSoft,
-                  ),
-                ),
-              ],
-            ),
+          const SizedBox(height: 14.0),
+          _RamadanBadgeTile(
+            key: RamadanPlannerContextBanner.presenceBadgeKey,
+            trophy: presenceTrophy,
+            label: l10n.ramadanCollectionPresenceTitle,
+            badgeSize: _badgeSize,
+            isDark: isDark,
           ),
           const SizedBox(height: 16.0),
           _RamadanPillCta(
@@ -328,11 +286,10 @@ class _AfterRamadanBannerCard extends StatelessWidget {
   }
 }
 
-/// Banner full-bleed bernuansa zamrud lembut saat target rencana aktif jatuh
-/// di dalam Ramadan 1448 H, disertai sorotan [TrophyBadge] besar, tombol tutup
-/// halus di pojok kanan atas, dan tombol dummy CTA.
+/// Banner full-bleed saat target rencana jatuh di dalam Ramadan 1448 H: dua
+/// lencana glass disusun atas-bawah, tombol close, dan switch dummy kecil.
 class _DuringRamadanBannerCard extends StatelessWidget {
-  static const double _badgeSize = 58.0;
+  static const double _badgeSize = 44.0;
 
   final KhatamPlan plan;
   final VoidCallback onDismiss;
@@ -353,18 +310,14 @@ class _DuringRamadanBannerCard extends StatelessWidget {
     final l10n = context.l10n;
     final ornament = RamadanOrnamentPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final presenceTrophy = milestoneTrophyByCode('ramadan_presence_2027');
     final khatamTrophy = milestoneTrophyByCode('ramadan_khatam_2027');
     final targetShort = formatLocalizedShortDate(context, plan.targetDate);
 
     return Container(
       key: RamadanPlannerContextBanner.duringBannerKey,
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: colors.surface.withValues(alpha: isDark ? 0.55 : 0.62),
-        border: Border(
-          bottom: BorderSide(color: colors.edgeSoft, width: 1.0),
-        ),
-      ),
+      decoration: _bannerDecoration(colors, isDark),
       padding: const EdgeInsets.fromLTRB(20.0, 12.0, 8.0, 18.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -433,16 +386,7 @@ class _DuringRamadanBannerCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 6.0),
-                Text(
-                  l10n.ramadanPlannerDuringMotivation,
-                  style: typography.body.copyWith(
-                    color: colors.body,
-                    fontSize: 13.0,
-                    height: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 8.0),
+                const SizedBox(height: 2.0),
                 Text(
                   l10n.ramadanPlannerTargetDateValue(targetShort),
                   style: typography.caption.copyWith(
@@ -452,15 +396,20 @@ class _DuringRamadanBannerCard extends StatelessWidget {
                     height: 1.4,
                   ),
                 ),
-                const SizedBox(height: 16.0),
-                _DuringBadgeShowcase(
+                const SizedBox(height: 12.0),
+                _RamadanBadgeTile(
+                  key: RamadanPlannerContextBanner.presenceBadgeKey,
+                  trophy: presenceTrophy,
+                  label: l10n.ramadanCollectionPresenceTitle,
+                  badgeSize: _badgeSize,
+                  isDark: isDark,
+                ),
+                const SizedBox(height: 10.0),
+                _RamadanBadgeTile(
                   key: RamadanPlannerContextBanner.khatamBadgeKey,
                   trophy: khatamTrophy,
                   label: l10n.ramadanCollectionKhatamTitle,
-                  description: l10n.ramadanCreateBadgeDuringDesc,
                   badgeSize: _badgeSize,
-                  backgroundColor: colors.surface,
-                  borderColor: colors.edgeSoft,
                   isDark: isDark,
                 ),
               ],
@@ -472,26 +421,26 @@ class _DuringRamadanBannerCard extends StatelessWidget {
   }
 }
 
-/// Panel sorotan lencana utama pada banner `duringRamadan` berisi [TrophyBadge]
-/// besar, label lencana jelas, serta ilustrasi vektor selebratif yang aman di
-/// lebar 320dp + skala teks 1.3x.
-class _DuringBadgeShowcase extends StatelessWidget {
+BoxDecoration _bannerDecoration(QurafyColors colors, bool isDark) {
+  return BoxDecoration(
+    color: colors.surface.withValues(alpha: isDark ? 0.55 : 0.62),
+    border: Border(bottom: BorderSide(color: colors.edgeSoft, width: 1.0)),
+  );
+}
+
+/// Baris lencana glass ringkas: [TrophyBadge] + judul lencana tanpa deskripsi
+/// panjang.
+class _RamadanBadgeTile extends StatelessWidget {
   final MilestoneTrophy? trophy;
   final String label;
-  final String description;
   final double badgeSize;
-  final Color backgroundColor;
-  final Color borderColor;
   final bool isDark;
 
-  const _DuringBadgeShowcase({
+  const _RamadanBadgeTile({
     super.key,
     required this.trophy,
     required this.label,
-    required this.description,
     required this.badgeSize,
-    required this.backgroundColor,
-    required this.borderColor,
     required this.isDark,
   });
 
@@ -501,22 +450,18 @@ class _DuringBadgeShowcase extends StatelessWidget {
     final typography = context.typography;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16.0),
+      borderRadius: BorderRadius.circular(14.0),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 14.0, sigmaY: 14.0),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 14.0,
-            vertical: 12.0,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
           decoration: BoxDecoration(
-            color: backgroundColor.withValues(alpha: isDark ? 0.42 : 0.55),
-            borderRadius: BorderRadius.circular(16.0),
-            border: Border.all(color: borderColor, width: 1.0),
+            color: colors.surface.withValues(alpha: isDark ? 0.42 : 0.55),
+            borderRadius: BorderRadius.circular(14.0),
+            border: Border.all(color: colors.edgeSoft, width: 1.0),
           ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               if (trophy != null) ...[
                 ExcludeSemantics(
@@ -533,116 +478,16 @@ class _DuringBadgeShowcase extends StatelessWidget {
                 const SizedBox(width: 12.0),
               ],
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      label,
-                      style: typography.heading.copyWith(
-                        color: colors.ink,
-                        fontSize: 14.0,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.15,
-                        height: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 3.0),
-                    Text(
-                      description,
-                      style: typography.caption.copyWith(
-                        color: colors.body,
-                        fontSize: 12.0,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Kartu lencana vertikal ringkas untuk menampilkan [TrophyBadge] besar beserta
-/// judulnya berdampingan pada banner `afterRamadan`.
-class _VerticalBadgeCard extends StatelessWidget {
-  final MilestoneTrophy? trophy;
-  final String label;
-  final String description;
-  final double badgeSize;
-  final Color backgroundColor;
-  final Color borderColor;
-
-  const _VerticalBadgeCard({
-    super.key,
-    required this.trophy,
-    required this.label,
-    required this.description,
-    required this.badgeSize,
-    required this.backgroundColor,
-    required this.borderColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16.0),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14.0, sigmaY: 14.0),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 12.0),
-          decoration: BoxDecoration(
-            color: backgroundColor.withValues(alpha: isDark ? 0.42 : 0.55),
-            borderRadius: BorderRadius.circular(16.0),
-            border: Border.all(color: borderColor, width: 1.0),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              if (trophy != null) ...[
-                ExcludeSemantics(
-                  child: TrophyBadge(
-                    target: trophy!.target,
-                    tier: trophy!.tier,
-                    achieved: true,
-                    size: badgeSize,
-                    shape: trophy!.shape,
-                    icon: trophy!.icon,
-                    customLabel: trophy!.customLabel,
+                child: Text(
+                  label,
+                  style: typography.heading.copyWith(
+                    color: colors.ink,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.1,
+                    height: 1.3,
                   ),
                 ),
-                const SizedBox(height: 8.0),
-              ],
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: typography.caption.copyWith(
-                  color: colors.ink,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  height: 1.3,
-                ),
-              ),
-              const SizedBox(height: 4.0),
-              Text(
-                description,
-                textAlign: TextAlign.center,
-                style: typography.caption.copyWith(
-                  color: colors.body,
-                  fontSize: 11.5,
-                  height: 1.35,
-                ),
               ),
             ],
           ),
@@ -652,8 +497,7 @@ class _VerticalBadgeCard extends StatelessWidget {
   }
 }
 
-/// Tombol pill zamrud (>=48dp) pada banner `afterRamadan` untuk menyesuaikan
-/// target khatam ke bulan Ramadan.
+/// Tombol pill zamrud (>=48dp) untuk menyesuaikan target khatam.
 class _RamadanPillCta extends StatelessWidget {
   static const double _pillRadius = 999.0;
 

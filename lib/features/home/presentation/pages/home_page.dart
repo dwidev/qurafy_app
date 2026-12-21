@@ -183,6 +183,7 @@ class _HomePageViewState extends State<_HomePageView>
     settingsBloc.add(const LoadSettingsEvent());
 
     unawaited(_loadHaidAndPrompt(settingsBloc));
+    RamadanPreviewMode.instance.addListener(_onRamadanModeChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_maybeShowRamadanWelcome());
     });
@@ -190,12 +191,21 @@ class _HomePageViewState extends State<_HomePageView>
 
   bool _ramadanWelcomeChecked = false;
 
+  /// Beranda tetap ter-mount di IndexedStack; saat tema Ramadan dinyalakan
+  /// dari Pengaturan, cek ulang sapaan setelah frame tema diterapkan.
+  void _onRamadanModeChanged() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_maybeShowRamadanWelcome());
+    });
+  }
+
   /// Menampilkan sapaan Ramadan 1448 H satu kali per pengguna saat pertama
   /// membuka Beranda selama tema Ramadan aktif.
   Future<void> _maybeShowRamadanWelcome() async {
     if (_ramadanWelcomeChecked || !mounted) return;
-    _ramadanWelcomeChecked = true;
     if (!RamadanThemeMarker.isActiveIn(context)) return;
+    _ramadanWelcomeChecked = true;
     String userId = 'guest';
     try {
       final authState = context.read<AuthBloc>().state;
@@ -249,6 +259,7 @@ class _HomePageViewState extends State<_HomePageView>
 
   @override
   void dispose() {
+    RamadanPreviewMode.instance.removeListener(_onRamadanModeChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
