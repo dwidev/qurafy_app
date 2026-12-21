@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../design_system/ramadan_brand.dart';
-import '../../../design_system/ramadan_theme.dart';
 import '../../../design_system/spacing.dart';
 import '../../../extensions/context_extension.dart';
 import '../qf_reciter_audio_avatar.dart';
@@ -85,11 +84,8 @@ class QfMushafHeader extends StatelessWidget {
         children: [
           Container(
             height: 52,
-            padding: EdgeInsets.only(
-              left: QurafySpacing.space3,
-              right: isRamadan
-                  ? RamadanTheme.topOrnamentActionsRightPadding
-                  : QurafySpacing.space3,
+            padding: const EdgeInsets.symmetric(
+              horizontal: QurafySpacing.space3,
             ),
             child: Row(
               children: [
@@ -150,35 +146,27 @@ class QfMushafHeader extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Flexible(
-                              child: Text(
-                                surahName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: typography.body.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.ink,
-                                  fontSize: 14.5,
-                                ),
+                            Text(
+                              surahName,
+                              style: typography.body.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: colors.ink,
+                                fontSize: 14.5,
                               ),
                             ),
                             if (surahNameArabic.isNotEmpty) ...[
                               const SizedBox(width: QurafySpacing.space2),
-                              Flexible(
-                                child: Text(
-                                  surahNameArabic,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textDirection: TextDirection.rtl,
-                                  style: TextStyle(
-                                    fontFamily: 'Scheherazade New',
-                                    fontFamilyFallback: const [
-                                      'Noto Naskh Arabic',
-                                      'serif',
-                                    ],
-                                    fontSize: 15.0,
-                                    color: colors.muted,
-                                  ),
+                              Text(
+                                surahNameArabic,
+                                textDirection: TextDirection.rtl,
+                                style: TextStyle(
+                                  fontFamily: 'Scheherazade New',
+                                  fontFamilyFallback: const [
+                                    'Noto Naskh Arabic',
+                                    'serif',
+                                  ],
+                                  fontSize: 15.0,
+                                  color: colors.muted,
                                 ),
                               ),
                             ],
@@ -190,8 +178,6 @@ class QfMushafHeader extends StatelessWidget {
                             juzNumber,
                             pageNumber,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: typography.caption.copyWith(
                             color: colors.muted,
                             fontSize: 11.5,

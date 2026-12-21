@@ -63,13 +63,12 @@ void main() {
       expect(themed.extension<RecitationFeedbackColors>(), isNotNull);
       expect(themed.scaffoldBackgroundColor, Colors.transparent);
       expect(themed.appBarTheme.backgroundColor, Colors.transparent);
-      expect(
-        themed.appBarTheme.actionsPadding,
-        const EdgeInsets.only(
-          right: RamadanTheme.topOrnamentActionsRightPadding,
-        ),
-      );
+      expect(themed.appBarTheme.actionsPadding, isNull);
       expect(QurafyTheme.light.appBarTheme.actionsPadding, isNull);
+      expect(RamadanTheme.topOrnamentLeftInset, 8.0);
+      expect(RamadanTheme.topOrnamentTopOffset, kToolbarHeight + 6.0);
+      expect(RamadanTheme.topOrnamentWidth, 60.0);
+      expect(RamadanTheme.topOrnamentHeight, 46.0);
       expect(themed.colorScheme.surface, const Color(0xFFFFFFFF));
     });
 
@@ -91,12 +90,7 @@ void main() {
       expect(themed.extension<RecitationFeedbackColors>(), isNotNull);
       expect(themed.scaffoldBackgroundColor, Colors.transparent);
       expect(themed.appBarTheme.backgroundColor, Colors.transparent);
-      expect(
-        themed.appBarTheme.actionsPadding,
-        const EdgeInsets.only(
-          right: RamadanTheme.topOrnamentActionsRightPadding,
-        ),
-      );
+      expect(themed.appBarTheme.actionsPadding, isNull);
       expect(QurafyTheme.dark.appBarTheme.actionsPadding, isNull);
       expect(themed.colorScheme.surface, const Color(0xFF171717));
     });

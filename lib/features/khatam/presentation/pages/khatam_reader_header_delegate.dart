@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/ramadan_brand.dart';
-import '../../../../core/design_system/ramadan_theme.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
@@ -121,19 +120,16 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
             ),
           ),
 
+          // Center header label: "MODE KHATAM · TARGET BACAAN" (Expanded only)
           Positioned(
             top: statusBarHeight + 18,
             left: 56,
-            right: isRamadan
-                ? RamadanTheme.topOrnamentActionsRightPadding
-                : 56.0,
+            right: 56,
             child: Center(
               child: Opacity(
                 opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
                 child: Text(
                   l10n.khatamReaderModeBadge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontWeight: FontWeight.bold,
@@ -191,10 +187,9 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
             ),
           ),
 
+          // Timer Pill: sliding from right of card to the header corner
           Positioned(
-            right: isRamadan
-                ? _lerp(16.0, RamadanTheme.topOrnamentActionsRightPadding, t)
-                : 16.0,
+            right: 16,
             top: _lerp(minExtent + 12, statusBarHeight + 9, t),
             child: Row(
               mainAxisSize: MainAxisSize.min,

@@ -485,10 +485,17 @@ void main() {
           final settingsOrnamentRect = tester.getRect(
             find.byKey(RamadanRouteSurface.topOrnamentKey),
           );
-          expect(settingsOrnamentRect.top, greaterThanOrEqualTo(0.0));
-          expect(settingsOrnamentRect.bottom, lessThan(100.0));
-          expect(settingsOrnamentRect.right, lessThanOrEqualTo(320.0));
-          expect(settingsOrnamentRect.left, greaterThanOrEqualTo(240.0));
+          expect(settingsOrnamentRect.left, greaterThanOrEqualTo(0.0));
+          expect(settingsOrnamentRect.left, lessThanOrEqualTo(40.0));
+          expect(settingsOrnamentRect.right, lessThanOrEqualTo(120.0));
+          expect(
+            settingsOrnamentRect.top,
+            greaterThanOrEqualTo(kToolbarHeight),
+          );
+          expect(
+            settingsOrnamentRect.bottom,
+            lessThanOrEqualTo(kToolbarHeight + 80.0),
+          );
           expect(
             find.byKey(const ValueKey('ramadan_page_corner_ornament')),
             findsNothing,
@@ -1127,6 +1134,7 @@ void main() {
           find.byKey(const ValueKey('ramadan_page_corner_ornament')),
           findsNothing,
         );
+        final archiveRectOff = tester.getRect(find.byIcon(LucideIcons.archive));
 
         RamadanPreviewMode.instance.setEnabled(true);
         await tester.pumpAndSettle();
@@ -1152,14 +1160,19 @@ void main() {
         final emptyOrnamentRect = tester.getRect(
           find.byKey(RamadanRouteSurface.topOrnamentKey),
         );
-        expect(emptyOrnamentRect.top, greaterThanOrEqualTo(0.0));
-        expect(emptyOrnamentRect.bottom, lessThan(100.0));
-        expect(emptyOrnamentRect.right, lessThanOrEqualTo(320.0));
-        expect(emptyOrnamentRect.left, greaterThanOrEqualTo(240.0));
+        final archiveRectOn = tester.getRect(find.byIcon(LucideIcons.archive));
+        final emptyAppBarRect = tester.getRect(find.byType(AppBar));
+        expect(emptyOrnamentRect.left, greaterThanOrEqualTo(0.0));
+        expect(emptyOrnamentRect.left, lessThanOrEqualTo(40.0));
+        expect(emptyOrnamentRect.right, lessThanOrEqualTo(120.0));
+        expect(emptyOrnamentRect.top, greaterThanOrEqualTo(kToolbarHeight));
         expect(
-          tester.getRect(find.byIcon(LucideIcons.archive)).right,
-          lessThanOrEqualTo(emptyOrnamentRect.left),
+          emptyOrnamentRect.bottom,
+          lessThanOrEqualTo(kToolbarHeight + 80.0),
         );
+        expect(archiveRectOn, archiveRectOff);
+        expect(emptyOrnamentRect.overlaps(emptyAppBarRect), isFalse);
+        expect(emptyOrnamentRect.overlaps(archiveRectOn), isFalse);
         expect(
           find.byKey(const ValueKey('ramadan_page_corner_ornament')),
           findsNothing,
@@ -1405,9 +1418,10 @@ void main() {
           expect(afterKhatamTrophy.achieved, isTrue);
           expect(afterKhatamTrophy.size, greaterThanOrEqualTo(44.0));
           expect(find.text('Atur ulang ke Ramadan'), findsOneWidget);
+          expect(find.text('RAMADAN 1448 H'), findsNWidgets(2));
           expect(
             find.byKey(RamadanBannerIllustration.illustrationKey),
-            findsNWidgets(2),
+            findsNothing,
           );
           expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
           expect(tester.takeException(), isNull);
@@ -1525,9 +1539,16 @@ void main() {
           expect(
             find.descendant(
               of: duringFinder,
-              matching: find.byKey(RamadanBannerIllustration.illustrationKey),
+              matching: find.text('RAMADAN 1448 H'),
             ),
             findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: duringFinder,
+              matching: find.byKey(RamadanBannerIllustration.illustrationKey),
+            ),
+            findsNothing,
           );
           expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
 
@@ -1658,9 +1679,16 @@ void main() {
           expect(
             find.descendant(
               of: afterFinder,
-              matching: find.byKey(RamadanBannerIllustration.illustrationKey),
+              matching: find.text('RAMADAN 1448 H'),
             ),
             findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: afterFinder,
+              matching: find.byKey(RamadanBannerIllustration.illustrationKey),
+            ),
+            findsNothing,
           );
           expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
 
@@ -1893,10 +1921,9 @@ void main() {
 
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets(
-        'KhatamPlanPage aktif dengan 3 ikon AppBar + actionsPadding Ramadan menempatkan ornamen utuh di kanan atas, ikon tidak tertutup ornamen dan menu aksi dapat di-tap pada ${brightness.name}',
+        'KhatamPlanPage aktif dengan 3 ikon AppBar mempertahankan posisi normal tanpa geser, ornamen kiri berada di bawah AppBar, dan menu aksi dapat di-tap pada ${brightness.name}',
         (tester) async {
           _configureNarrowViewport(tester, size: const Size(540.0, 900.0));
-          RamadanPreviewMode.instance.setEnabled(true);
 
           final planBloc = _MockKhatamPlanBloc();
           final haidCubit = _MockHaidCubit();
@@ -1944,18 +1971,48 @@ void main() {
           );
           await tester.pumpAndSettle();
 
+          final calendarActionFinder = find.byIcon(LucideIcons.calendarDays);
+          final archiveActionFinder = find.byIcon(LucideIcons.archive);
+          final moreActionFinder = find.byIcon(LucideIcons.moreVertical);
+          expect(calendarActionFinder, findsOneWidget);
+          expect(archiveActionFinder, findsOneWidget);
+          expect(moreActionFinder, findsOneWidget);
+
+          final calendarRectOff = tester.getRect(calendarActionFinder);
+          final archiveRectOff = tester.getRect(archiveActionFinder);
+          final moreRectOff = tester.getRect(moreActionFinder);
+
+          RamadanPreviewMode.instance.setEnabled(true);
+          await tester.pumpAndSettle();
+
           final ornamentFinder = find.byKey(RamadanRouteSurface.topOrnamentKey);
           expect(ornamentFinder, findsOneWidget);
+          expect(
+            find.byKey(
+              RamadanTopOrnament.keyForVariant(
+                RamadanTopOrnamentVariant.planner,
+              ),
+            ),
+            findsOneWidget,
+          );
           final ornamentRect = tester.getRect(ornamentFinder);
-          expect(ornamentRect.top, greaterThanOrEqualTo(0.0));
-          expect(ornamentRect.bottom, lessThan(100.0));
-          expect(ornamentRect.right, lessThanOrEqualTo(540.0));
-          expect(ornamentRect.left, greaterThanOrEqualTo(460.0));
+          final appBarRect = tester.getRect(find.byType(AppBar));
+          expect(ornamentRect.left, greaterThanOrEqualTo(0.0));
+          expect(ornamentRect.left, lessThanOrEqualTo(40.0));
+          expect(ornamentRect.right, lessThanOrEqualTo(120.0));
+          expect(ornamentRect.top, greaterThanOrEqualTo(kToolbarHeight));
+          expect(ornamentRect.bottom, lessThanOrEqualTo(kToolbarHeight + 80.0));
 
-          final moreActionFinder = find.byIcon(LucideIcons.moreVertical);
-          expect(moreActionFinder, findsOneWidget);
-          final moreActionRect = tester.getRect(moreActionFinder);
-          expect(moreActionRect.right, lessThanOrEqualTo(ornamentRect.left));
+          final calendarRectOn = tester.getRect(calendarActionFinder);
+          final archiveRectOn = tester.getRect(archiveActionFinder);
+          final moreRectOn = tester.getRect(moreActionFinder);
+          expect(calendarRectOn, calendarRectOff);
+          expect(archiveRectOn, archiveRectOff);
+          expect(moreRectOn, moreRectOff);
+          expect(ornamentRect.overlaps(appBarRect), isFalse);
+          expect(ornamentRect.overlaps(calendarRectOn), isFalse);
+          expect(ornamentRect.overlaps(archiveRectOn), isFalse);
+          expect(ornamentRect.overlaps(moreRectOn), isFalse);
           expect(tester.takeException(), isNull);
 
           await tester.tap(moreActionFinder);

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/ramadan_brand.dart';
-import '../../../../core/design_system/ramadan_theme.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/reader/qf_reciter_audio_avatar.dart';
 
@@ -73,15 +72,6 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
     final headerColor = isRamadan && !overlapsContent
         ? Colors.transparent
         : colors.paper;
-    final hasSecondarySlot =
-        (isAudioPlaying && reciterId != null) || onTajweedInfoPressed != null;
-    final actionSlotWidth =
-        (hasSecondarySlot ? 40.0 : 0.0) +
-        (onPreferencesPressed != null ? 48.0 : 0.0);
-    final actionsRight = isRamadan
-        ? RamadanTheme.topOrnamentActionsRightPadding
-        : 4.0;
-    final titleRight = isRamadan ? actionsRight + actionSlotWidth + 4.0 : 56.0;
 
     return Container(
       decoration: BoxDecoration(
@@ -90,6 +80,7 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
       ),
       child: Stack(
         children: [
+          // Back Button
           Positioned(
             top: statusBarHeight + 4,
             left: 4,
@@ -103,10 +94,11 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
             ),
           ),
 
+          // Surah Name (centered)
           Positioned(
             top: statusBarHeight + 16,
             left: 56,
-            right: titleRight,
+            right: 56,
             child: Center(
               child: Text(
                 surahName,
@@ -123,7 +115,7 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
 
           Positioned(
             top: statusBarHeight + 4,
-            right: actionsRight,
+            right: 4,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

@@ -264,8 +264,12 @@ class RamadanLanternStarAccent extends StatelessWidget {
 ///    tetap bersih tanpa motif,
 /// 3. [child] (isi halaman, dibungkus [KeyedSubtree] agar state dan posisi gulir
 ///    terjaga saat pratinjau Ramadan dinyalakan atau dimatikan),
-/// 4. [RamadanTopOrnament] DI FOREGROUND pojok kanan atas area aman dengan
-///    varian yang disesuaikan terhadap [routeName] atau [variant].
+/// 4. [RamadanTopOrnament] DI FOREGROUND sisi kiri tepat di bawah area
+///    [AppBar] ([RamadanTheme.topOrnamentLeftInset],
+///    `MediaQuery.paddingOf(context).top + RamadanTheme.topOrnamentTopOffset`)
+///    dengan varian yang disesuaikan terhadap [routeName] atau [variant]
+///    (dikecualikan untuk [RamadanTopOrnamentVariant.home] karena Beranda sudah
+///    memiliki ornamen tajuk [RamadanLanternCluster] sendiri).
 ///
 /// Ketika [onlyWhenThemeActive] bernilai `true` dan tema Ramadan tidak aktif,
 /// widget ini hanya merender [child] langsung tanpa tambahan lapisan apa pun.
@@ -368,7 +372,7 @@ class _RamadanRouteSurfaceState extends State<RamadanRouteSurface> {
             resolvedVariant != RamadanTopOrnamentVariant.home)
           Positioned(
             top: topInset + RamadanTheme.topOrnamentTopOffset,
-            left: RamadanTheme.topOrnamentRightInset,
+            left: RamadanTheme.topOrnamentLeftInset,
             child: RamadanTopOrnament(
               variant: resolvedVariant,
               ornamentKey: RamadanRouteSurface.topOrnamentKey,

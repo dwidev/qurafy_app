@@ -123,16 +123,15 @@ class RamadanOrnamentPalette {
 /// Helper tema Mode Ramadan 1448 H yang mempertahankan palet warna permukaan
 /// bawaan Qurafy sembari membuat latar [Scaffold] dan [AppBar] transparan agar
 /// latar geometris Ramadan tampak di belakang konten, sementara kartu dan
-/// permukaan buram tetap bersih dan area pojok kanan atas [AppBar] disisakan
-/// bagi ornamen atas foreground.
+/// permukaan buram tetap bersih, `actionsPadding` [AppBar] tetap normal tanpa
+/// pergeseran, dan ornamen atas diletakkan di sisi kiri di bawah area [AppBar].
 class RamadanTheme {
   RamadanTheme._();
 
   static const double topOrnamentWidth = 60.0;
   static const double topOrnamentHeight = 46.0;
-  static const double topOrnamentTopOffset = 4.0;
-  static const double topOrnamentRightInset = 8.0;
-  static const double topOrnamentActionsRightPadding = 0.0;
+  static const double topOrnamentTopOffset = kToolbarHeight + 6.0;
+  static const double topOrnamentLeftInset = 8.0;
 
   /// Mengembalikan builder transisi bawaan untuk [platform] tanpa membungkus
   /// ganda apabila [existing] sudah berupa [RamadanRoutePageTransitionsBuilder].
@@ -154,7 +153,7 @@ class RamadanTheme {
   /// ([QurafyColors.ramadanLight] / [QurafyColors.ramadanDark]), penanda
   /// [RamadanThemeMarker.active], [ThemeData.scaffoldBackgroundColor] dan
   /// [AppBarTheme.backgroundColor] transparan, [AppBarTheme.actionsPadding]
-  /// kanan agar ikon aksi bergeser menjauhi ornamen pojok kanan atas, serta
+  /// dibiarkan normal (`null`) agar ikon aksi tidak bergeser, serta
   /// [PageTransitionsTheme] yang membungkus setiap rute buram dengan
   /// [RamadanRouteSurface].
   static ThemeData themeFor(ThemeData base) {

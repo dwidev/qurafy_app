@@ -648,13 +648,10 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
               appBar: AppBar(
                 centerTitle: false,
                 title: Column(
-                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       l10n.khatamPlannerTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: typography.heading.copyWith(
                         fontWeight: FontWeight.bold,
                         color: colors.ink,
@@ -662,8 +659,6 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                     ),
                     Text(
                       hasActivePlan ? plan.name : l10n.khatamPlannerTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: typography.caption.copyWith(color: colors.muted),
                     ),
                   ],

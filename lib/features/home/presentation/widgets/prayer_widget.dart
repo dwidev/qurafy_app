@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qurafy_app/core/design_system/ramadan_brand.dart';
 import 'package:qurafy_app/core/design_system/ramadan_ornaments.dart';
-import 'package:qurafy_app/core/design_system/ramadan_theme.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
@@ -220,9 +219,7 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
                     Positioned(
                       top: headerTop,
                       left: QurafySpacing.space4,
-                      right: isRamadan
-                          ? RamadanTheme.topOrnamentActionsRightPadding
-                          : QurafySpacing.space4,
+                      right: QurafySpacing.space4,
                       child: DashboardHeader(
                         activeTime: PrayerType.dzuhur,
                         isLoading: true,
@@ -410,9 +407,7 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
                     key: const ValueKey('dashboard_header_bar'),
                     top: headerTop,
                     left: QurafySpacing.space4,
-                    right: isRamadan
-                        ? RamadanTheme.topOrnamentActionsRightPadding
-                        : QurafySpacing.space4,
+                    right: QurafySpacing.space4,
                     child: DashboardHeader(
                       key: const ValueKey('dashboard_header'),
                       activeTime: active,
