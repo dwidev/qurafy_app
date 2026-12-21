@@ -364,10 +364,11 @@ class _RamadanRouteSurfaceState extends State<RamadanRouteSurface> {
           ),
         ),
         childSubtree,
-        if (widget.showTopOrnament)
+        if (widget.showTopOrnament &&
+            resolvedVariant != RamadanTopOrnamentVariant.home)
           Positioned(
             top: topInset + RamadanTheme.topOrnamentTopOffset,
-            right: RamadanTheme.topOrnamentRightInset,
+            left: RamadanTheme.topOrnamentRightInset,
             child: RamadanTopOrnament(
               variant: resolvedVariant,
               ornamentKey: RamadanRouteSurface.topOrnamentKey,

@@ -132,7 +132,7 @@ class RamadanTheme {
   static const double topOrnamentHeight = 46.0;
   static const double topOrnamentTopOffset = 4.0;
   static const double topOrnamentRightInset = 8.0;
-  static const double topOrnamentActionsRightPadding = 68.0;
+  static const double topOrnamentActionsRightPadding = 0.0;
 
   /// Mengembalikan builder transisi bawaan untuk [platform] tanpa membungkus
   /// ganda apabila [existing] sudah berupa [RamadanRoutePageTransitionsBuilder].
@@ -198,9 +198,6 @@ class RamadanTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        actionsPadding: const EdgeInsets.only(
-          right: topOrnamentActionsRightPadding,
-        ),
         iconTheme: IconThemeData(color: colors.ink),
         actionsIconTheme: IconThemeData(color: colors.ink),
         titleTextStyle: typography.heading.copyWith(
