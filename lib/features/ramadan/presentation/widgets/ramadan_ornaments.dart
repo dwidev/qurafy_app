@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/ramadan_theme.dart';
 
-/// Ikon vektor ketupat anyaman lucu dan hangat untuk penanda hari selesai,
-/// streak, dan aksen visual Mode Ramadan 1448 H.
+/// Emblem garis minimal berbentuk ketupat geometris monoline tanpa gradasi
+/// atau hiasan ekor, disiapkan hanya untuk pemakaian hemat bila diperlukan.
 class KetupatMark extends StatelessWidget {
   final double size;
   final Color? primaryColor;
@@ -14,7 +14,7 @@ class KetupatMark extends StatelessWidget {
 
   const KetupatMark({
     super.key,
-    this.size = 24.0,
+    this.size = 20.0,
     this.primaryColor,
     this.secondaryColor,
     this.weaveColor,
@@ -23,112 +23,83 @@ class KetupatMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = RamadanOrnamentPalette.of(context);
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(
-        painter: _KetupatPainter(
-          primary: primaryColor ?? palette.ketupatLight,
-          secondary: secondaryColor ?? palette.ketupatDark,
-          weave: weaveColor ?? palette.goldSoft,
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(
+          painter: _KetupatMonolinePainter(
+            strokeColor: primaryColor ?? palette.ketupatDark,
+            accentColor: weaveColor ?? secondaryColor ?? palette.gold,
+          ),
         ),
       ),
     );
   }
 }
 
-/// Pelukis ketupat belah ketupat dengan anyaman lembut dan pita ekor kecil.
-class _KetupatPainter extends CustomPainter {
-  final Color primary;
-  final Color secondary;
-  final Color weave;
+/// Pelukis belah ketupat geometris bergaris tipis dengan dua garis anyam
+/// sederhana tanpa gradien, bayangan, atau pita ekor.
+class _KetupatMonolinePainter extends CustomPainter {
+  final Color strokeColor;
+  final Color accentColor;
 
-  const _KetupatPainter({
-    required this.primary,
-    required this.secondary,
-    required this.weave,
+  const _KetupatMonolinePainter({
+    required this.strokeColor,
+    required this.accentColor,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+
     final w = size.width;
     final h = size.height;
     final cx = w * 0.5;
-    final topY = h * 0.12;
-    final midY = h * 0.48;
-    final bottomY = h * 0.84;
-    final halfW = w * 0.36;
+    final cy = h * 0.5;
+    final half = math.min(w, h) * 0.38;
+    final strokeWidth = (w * 0.06).clamp(1.0, 1.5);
 
-    final stemPaint = Paint()
-      ..color = secondary
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = (w * 0.065).clamp(1.2, 2.4)
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawLine(Offset(cx, h * 0.02), Offset(cx, topY), stemPaint);
-
-    final tailPathLeft = Path()
-      ..moveTo(cx - w * 0.04, bottomY - h * 0.02)
-      ..quadraticBezierTo(cx - w * 0.14, h * 0.94, cx - w * 0.22, h * 0.97);
-    final tailPathRight = Path()
-      ..moveTo(cx + w * 0.04, bottomY - h * 0.02)
-      ..quadraticBezierTo(cx + w * 0.14, h * 0.94, cx + w * 0.22, h * 0.97);
-    canvas.drawPath(tailPathLeft, stemPaint);
-    canvas.drawPath(tailPathRight, stemPaint);
-
-    final bodyPath = Path()
-      ..moveTo(cx, topY)
-      ..lineTo(cx + halfW, midY)
-      ..lineTo(cx, bottomY)
-      ..lineTo(cx - halfW, midY)
+    final diamond = Path()
+      ..moveTo(cx, cy - half)
+      ..lineTo(cx + half, cy)
+      ..lineTo(cx, cy + half)
+      ..lineTo(cx - half, cy)
       ..close();
 
-    final bodyPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [primary, secondary],
-      ).createShader(Offset.zero & size);
-    canvas.drawPath(bodyPath, bodyPaint);
-
-    canvas.save();
-    canvas.clipPath(bodyPath);
-    final weavePaint = Paint()
-      ..color = weave.withValues(alpha: 0.42)
+    final outerPaint = Paint()
+      ..color = strokeColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = (w * 0.055).clamp(0.9, 1.8);
+      ..strokeWidth = strokeWidth
+      ..strokeJoin = StrokeJoin.round;
 
-    for (final offset in [-0.16, 0.0, 0.16]) {
-      canvas.drawLine(
-        Offset(cx - halfW + w * offset, topY),
-        Offset(cx + halfW + w * offset, bottomY),
-        weavePaint,
-      );
-      canvas.drawLine(
-        Offset(cx + halfW + w * offset, topY),
-        Offset(cx - halfW + w * offset, bottomY),
-        weavePaint,
-      );
-    }
-    canvas.restore();
-
-    final outlinePaint = Paint()
-      ..color = secondary.withValues(alpha: 0.55)
+    final latticePaint = Paint()
+      ..color = accentColor.withValues(alpha: 0.72)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = (w * 0.045).clamp(0.8, 1.5);
-    canvas.drawPath(bodyPath, outlinePaint);
+      ..strokeWidth = (strokeWidth * 0.85).clamp(0.85, 1.25);
+
+    canvas.drawPath(diamond, outerPaint);
+    canvas.drawLine(
+      Offset(cx - half * 0.5, cy - half * 0.5),
+      Offset(cx + half * 0.5, cy + half * 0.5),
+      latticePaint,
+    );
+    canvas.drawLine(
+      Offset(cx + half * 0.5, cy - half * 0.5),
+      Offset(cx - half * 0.5, cy + half * 0.5),
+      latticePaint,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _KetupatPainter oldDelegate) {
-    return oldDelegate.primary != primary ||
-        oldDelegate.secondary != secondary ||
-        oldDelegate.weave != weave;
+  bool shouldRepaint(covariant _KetupatMonolinePainter oldDelegate) {
+    return oldDelegate.strokeColor != strokeColor ||
+        oldDelegate.accentColor != accentColor;
   }
 }
 
-/// Lencana vektor ringkas bergambar bulan sabit hangat, bintang kecil, dan
-/// siluet lentera untuk banner Beranda maupun kepala kartu Ramadan.
+/// Emblem garis minimal bulan sabit dan satu bintang kecil tanpa lingkaran
+/// glow latar.
 class RamadanCompactMotif extends StatelessWidget {
   final double size;
   final Color? crescentColor;
@@ -136,7 +107,7 @@ class RamadanCompactMotif extends StatelessWidget {
 
   const RamadanCompactMotif({
     super.key,
-    this.size = 36.0,
+    this.size = 24.0,
     this.crescentColor,
     this.starColor,
   });
@@ -144,41 +115,39 @@ class RamadanCompactMotif extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = RamadanOrnamentPalette.of(context);
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(
-        painter: _RamadanCompactMotifPainter(
-          crescent: crescentColor ?? palette.crescent,
-          star: starColor ?? palette.star,
-          glow: palette.goldSoft,
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(
+          painter: _RamadanCompactMotifPainter(
+            crescent: crescentColor ?? palette.crescent,
+            star: starColor ?? palette.star,
+          ),
         ),
       ),
     );
   }
 }
 
-/// Pelukis lencana bulan sabit dan bintang sudut empat yang bersih dan lucu.
+/// Pelukis emblem ringkas bulan sabit + satu bintang empat sudut tanpa glow.
 class _RamadanCompactMotifPainter extends CustomPainter {
   final Color crescent;
   final Color star;
-  final Color glow;
 
   const _RamadanCompactMotifPainter({
     required this.crescent,
     required this.star,
-    required this.glow,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+
     final w = size.width;
     final h = size.height;
-    final center = Offset(w * 0.44, h * 0.54);
-    final outerR = w * 0.31;
-
-    final glowPaint = Paint()..color = glow.withValues(alpha: 0.7);
-    canvas.drawCircle(Offset(w * 0.5, h * 0.5), w * 0.46, glowPaint);
+    final center = Offset(w * 0.43, h * 0.54);
+    final outerR = w * 0.34;
 
     final outerCircle = Path()
       ..addOval(Rect.fromCircle(center: center, radius: outerR));
@@ -186,7 +155,7 @@ class _RamadanCompactMotifPainter extends CustomPainter {
       ..addOval(
         Rect.fromCircle(
           center: Offset(center.dx + outerR * 0.42, center.dy - outerR * 0.24),
-          radius: outerR * 0.86,
+          radius: outerR * 0.84,
         ),
       );
     final moonPath = Path.combine(
@@ -198,28 +167,22 @@ class _RamadanCompactMotifPainter extends CustomPainter {
 
     _drawFourPointStar(
       canvas,
-      Offset(w * 0.72, h * 0.30),
-      w * 0.12,
+      Offset(w * 0.76, h * 0.28),
+      w * 0.14,
       Paint()..color = star,
-    );
-    _drawFourPointStar(
-      canvas,
-      Offset(w * 0.78, h * 0.56),
-      w * 0.07,
-      Paint()..color = star.withValues(alpha: 0.85),
     );
   }
 
   @override
   bool shouldRepaint(covariant _RamadanCompactMotifPainter oldDelegate) {
-    return oldDelegate.crescent != crescent ||
-        oldDelegate.star != star ||
-        oldDelegate.glow != glow;
+    return oldDelegate.crescent != crescent || oldDelegate.star != star;
   }
 }
 
-/// Latar ornamen geometris halus dengan bulan sabit, lentera gantung, dan
-/// bintang berkilau untuk kartu hero Ramadan dan kartu pratinjau bagikan.
+/// Latar halus khusus kartu hero Ramadan Home dan kartu cerita bagikan:
+/// satu lengkungan mihrab tipis bergaris emas redup dan satu pola geometris
+/// 8-sudut (rub-el-hizb) beropasitas rendah tanpa lentera, bintang bertebaran,
+/// atau glow.
 class RamadanHeroOrnamentBackground extends StatelessWidget {
   final bool onDarkSurface;
 
@@ -229,32 +192,29 @@ class RamadanHeroOrnamentBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = RamadanOrnamentPalette.of(context);
     return IgnorePointer(
-      child: RepaintBoundary(
-        child: CustomPaint(
-          painter: _RamadanHeroOrnamentPainter(
-            gold: onDarkSurface ? const Color(0xFFF6C453) : palette.gold,
-            emerald: onDarkSurface
-                ? const Color(0xFF34D399)
-                : palette.ketupatLight,
-            onDarkSurface: onDarkSurface,
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: _RamadanHeroOrnamentPainter(
+              gold: onDarkSurface ? const Color(0xFFC6A15B) : palette.gold,
+              onDarkSurface: onDarkSurface,
+            ),
+            size: Size.infinite,
           ),
-          size: Size.infinite,
         ),
       ),
     );
   }
 }
 
-/// Pelukis ornamen geometris halus 8-sudut, lentera gantung, bulan sabit, dan
-/// bintang di sudut kanan atas tanpa mengganggu keterbacaan teks utama.
+/// Pelukis satu lengkungan mihrab hairline dan satu motif geometris 8-sudut
+/// (rub-el-hizb) tipis beropasitas rendah di area kartu hero.
 class _RamadanHeroOrnamentPainter extends CustomPainter {
   final Color gold;
-  final Color emerald;
   final bool onDarkSurface;
 
   const _RamadanHeroOrnamentPainter({
     required this.gold,
-    required this.emerald,
     required this.onDarkSurface,
   });
 
@@ -262,154 +222,55 @@ class _RamadanHeroOrnamentPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
 
-    final latticeAlpha = onDarkSurface ? 0.08 : 0.09;
+    final archPaint = Paint()
+      ..color = gold.withValues(alpha: onDarkSurface ? 0.16 : 0.18)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9;
+
+    final inset = 10.0;
+    final archTop = inset;
+    final archSpringY = math.min(size.height * 0.32, 68.0);
+    final midX = size.width * 0.5;
+    final leftX = inset;
+    final rightX = size.width - inset;
+
+    final mihrabPath = Path()
+      ..moveTo(leftX, size.height - inset)
+      ..lineTo(leftX, archSpringY)
+      ..quadraticBezierTo(leftX, archTop + 14.0, midX, archTop)
+      ..quadraticBezierTo(rightX, archTop + 14.0, rightX, archSpringY)
+      ..lineTo(rightX, size.height - inset);
+    canvas.drawPath(mihrabPath, archPaint);
+
     final latticePaint = Paint()
-      ..color = gold.withValues(alpha: latticeAlpha)
+      ..color = gold.withValues(alpha: onDarkSurface ? 0.08 : 0.09)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
+      ..strokeWidth = 0.8;
 
-    _drawEightPointStar(
-      canvas,
-      Offset(size.width * 0.88, size.height * 0.78),
-      math.min(size.width, size.height) * 0.24,
-      latticePaint,
-    );
-    _drawEightPointStar(
-      canvas,
-      Offset(size.width * 0.10, size.height * 0.86),
-      math.min(size.width, size.height) * 0.14,
-      Paint()
-        ..color = emerald.withValues(alpha: latticeAlpha)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0,
-    );
-
-    final lanternX = size.width - 34.0;
-    final cordPaint = Paint()
-      ..color = gold.withValues(alpha: onDarkSurface ? 0.45 : 0.35)
-      ..strokeWidth = 1.2;
-    canvas.drawLine(Offset(lanternX, 0.0), Offset(lanternX, 20.0), cordPaint);
-    _drawMiniLantern(canvas, Offset(lanternX, 20.0), 18.0);
-
-    final secondLanternX = size.width - 66.0;
-    canvas.drawLine(
-      Offset(secondLanternX, 0.0),
-      Offset(secondLanternX, 11.0),
-      cordPaint,
-    );
-    _drawMiniLantern(canvas, Offset(secondLanternX, 11.0), 12.5);
-
-    final crescentCenter = Offset(size.width - 96.0, 26.0);
-    final outerCircle = Path()
-      ..addOval(Rect.fromCircle(center: crescentCenter, radius: 11.0));
-    final innerCircle = Path()
-      ..addOval(
-        Rect.fromCircle(
-          center: Offset(crescentCenter.dx + 4.8, crescentCenter.dy - 2.6),
-          radius: 9.4,
-        ),
-      );
-    final moon = Path.combine(
-      PathOperation.difference,
-      outerCircle,
-      innerCircle,
-    );
-    canvas.drawPath(
-      moon,
-      Paint()..color = gold.withValues(alpha: onDarkSurface ? 0.65 : 0.45),
-    );
-
-    final starPaint = Paint()
-      ..color = gold.withValues(alpha: onDarkSurface ? 0.60 : 0.42);
-    _drawFourPointStar(canvas, Offset(size.width - 84.0, 44.0), 4.5, starPaint);
-    _drawFourPointStar(canvas, Offset(size.width - 52.0, 48.0), 3.2, starPaint);
-    _drawFourPointStar(
-      canvas,
-      Offset(size.width - 118.0, 18.0),
-      3.0,
-      starPaint,
-    );
+    final radius = math.min(size.width, size.height) * 0.24;
+    final center = Offset(size.width - radius * 0.45, radius * 0.55);
+    _drawRubElHizb(canvas, center, radius, latticePaint);
+    _drawRubElHizb(canvas, center, radius * 0.58, latticePaint);
   }
 
-  /// Menggambar satu lentera bulat bergaya lembut lengkap dengan cahaya hangat.
-  void _drawMiniLantern(Canvas canvas, Offset topCenter, double height) {
-    final capWidth = height * 0.56;
-    final bodyWidth = height * 0.72;
-    final bodyTop = topCenter.dy + height * 0.18;
-    final bodyBottom = topCenter.dy + height * 0.88;
-
-    final glowPaint = Paint()
-      ..color = gold.withValues(alpha: onDarkSurface ? 0.22 : 0.16);
-    canvas.drawCircle(
-      Offset(topCenter.dx, (bodyTop + bodyBottom) * 0.5),
-      height * 0.68,
-      glowPaint,
-    );
-
-    final capPath = Path()
-      ..moveTo(topCenter.dx, topCenter.dy)
-      ..lineTo(topCenter.dx + capWidth * 0.5, bodyTop)
-      ..lineTo(topCenter.dx - capWidth * 0.5, bodyTop)
-      ..close();
-
-    final strokePaint = Paint()
-      ..color = gold.withValues(alpha: onDarkSurface ? 0.72 : 0.52)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    final fillPaint = Paint()
-      ..color = gold.withValues(alpha: onDarkSurface ? 0.24 : 0.18);
-
-    canvas.drawPath(capPath, fillPaint);
-    canvas.drawPath(capPath, strokePaint);
-
-    final bodyRect = RRect.fromRectAndRadius(
-      Rect.fromLTRB(
-        topCenter.dx - bodyWidth * 0.5,
-        bodyTop,
-        topCenter.dx + bodyWidth * 0.5,
-        bodyBottom,
-      ),
-      Radius.circular(bodyWidth * 0.36),
-    );
-    canvas.drawRRect(bodyRect, fillPaint);
-    canvas.drawRRect(bodyRect, strokePaint);
-
-    canvas.drawCircle(
-      Offset(topCenter.dx, (bodyTop + bodyBottom) * 0.52),
-      height * 0.14,
-      Paint()..color = gold.withValues(alpha: onDarkSurface ? 0.88 : 0.68),
-    );
-
-    canvas.drawLine(
-      Offset(topCenter.dx, bodyBottom),
-      Offset(topCenter.dx, topCenter.dy + height),
-      strokePaint,
-    );
-  }
-
-  /// Menggambar motif geometris rub-el-hizb (dua persegi diputar 45 derajat).
-  void _drawEightPointStar(
+  /// Menggambar satu motif rub-el-hizb (dua persegi diputar 45 derajat) halus.
+  void _drawRubElHizb(
     Canvas canvas,
     Offset center,
     double radius,
     Paint paint,
   ) {
-    final rect = Rect.fromCenter(
-      center: center,
-      width: radius * 1.4,
-      height: radius * 1.4,
+    final side = radius * 1.38;
+    canvas.drawRect(
+      Rect.fromCenter(center: center, width: side, height: side),
+      paint,
     );
-    canvas.drawRect(rect, paint);
 
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate(math.pi / 4.0);
     canvas.drawRect(
-      Rect.fromCenter(
-        center: Offset.zero,
-        width: radius * 1.4,
-        height: radius * 1.4,
-      ),
+      Rect.fromCenter(center: Offset.zero, width: side, height: side),
       paint,
     );
     canvas.restore();
@@ -418,19 +279,18 @@ class _RamadanHeroOrnamentPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _RamadanHeroOrnamentPainter oldDelegate) {
     return oldDelegate.gold != gold ||
-        oldDelegate.emerald != emerald ||
         oldDelegate.onDarkSurface != onDarkSurface;
   }
 }
 
-/// Menggambar bintang berkilau empat sudut pada [center] dengan radius [radius].
+/// Menggambar bintang empat sudut halus pada [center] berjari-jari [radius].
 void _drawFourPointStar(
   Canvas canvas,
   Offset center,
   double radius,
   Paint paint,
 ) {
-  final inner = radius * 0.32;
+  final inner = radius * 0.30;
   final path = Path()
     ..moveTo(center.dx, center.dy - radius)
     ..quadraticBezierTo(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/ramadan_brand.dart';
 import '../../../../core/design_system/ramadan_theme.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
@@ -8,14 +9,12 @@ import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../state/ramadan_preview_mode.dart';
 import '../state/ramadan_ui_controller.dart';
-import '../widgets/ramadan_ornaments.dart';
 import '../widgets/ramadan_status_view.dart';
 
 /// Layar Pengaturan Mode Ramadan 1448 H (`/ramadan/settings`).
 ///
-/// Menyediakan toggle pratinjau Tema Ramadan (menerapkan palet Ramadan ke
-/// seluruh aplikasi secara langsung), toggle pengingat ibadah Ramadan lokal,
-/// serta catatan bahwa seluruh state bersifat UI-only.
+/// Menyediakan toggle pratinjau Tema Ramadan, toggle pengingat ibadah lokal,
+/// serta catatan bahwa seluruh state bersifat UI-only dalam tampilan datar.
 class RamadanSettingsPage extends StatelessWidget {
   final RamadanUiController? controller;
 
@@ -28,6 +27,8 @@ class RamadanSettingsPage extends StatelessWidget {
     final typography = context.typography;
     final l10n = context.l10n;
     final ornament = RamadanOrnamentPalette.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hairline = isDark ? colors.edge : colors.edgeSoft;
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -62,7 +63,7 @@ class RamadanSettingsPage extends StatelessWidget {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
                 QurafySpacing.space4,
-                QurafySpacing.space2,
+                QurafySpacing.space3,
                 QurafySpacing.space4,
                 QurafySpacing.space6,
               ),
@@ -77,14 +78,25 @@ class RamadanSettingsPage extends StatelessWidget {
                       border: Border.all(
                         color: isPreviewEnabled
                             ? ornament.goldBorder
-                            : colors.edgeSoft,
+                            : hairline,
                         width: 1.0,
                       ),
+                      shadow: const [],
                       child: _RamadanSwitchRow(
                         switchKey: const ValueKey(
                           'ramadan_preview_theme_switch',
                         ),
-                        leading: const RamadanCompactMotif(size: 36.0),
+                        leading: Container(
+                          width: 36.0,
+                          height: 36.0,
+                          decoration: BoxDecoration(
+                            color: colors.paper,
+                            borderRadius: BorderRadius.circular(10.0),
+                            border: Border.all(color: hairline, width: 1.0),
+                          ),
+                          alignment: Alignment.center,
+                          child: const RamadanBrandMark(size: 14.0),
+                        ),
                         title: l10n.ramadanSettingsPreviewTitle,
                         subtitle: l10n.ramadanSettingsPreviewSubtitle,
                         value: isPreviewEnabled,
@@ -92,10 +104,12 @@ class RamadanSettingsPage extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: QurafySpacing.space5),
+                  const SizedBox(height: QurafySpacing.space6),
                   QfSectionLabel(l10n.ramadanSettingsRemindersSection),
                   const SizedBox(height: QurafySpacing.space2),
                   QfSurfaceCard(
+                    border: Border.all(color: hairline, width: 1.0),
+                    shadow: const [],
                     child: Column(
                       children: [
                         _RamadanSwitchRow(
@@ -110,11 +124,7 @@ class RamadanSettingsPage extends StatelessWidget {
                           value: reminders.tilawahEnabled,
                           onChanged: resolvedController.toggleTilawahReminder,
                         ),
-                        Divider(
-                          height: 1.0,
-                          thickness: 1.0,
-                          color: colors.edgeSoft,
-                        ),
+                        Divider(height: 1.0, thickness: 1.0, color: hairline),
                         _RamadanSwitchRow(
                           switchKey: const ValueKey(
                             'ramadan_reminder_imsak_switch',
@@ -128,11 +138,7 @@ class RamadanSettingsPage extends StatelessWidget {
                           onChanged:
                               resolvedController.toggleImsakIftarReminder,
                         ),
-                        Divider(
-                          height: 1.0,
-                          thickness: 1.0,
-                          color: colors.edgeSoft,
-                        ),
+                        Divider(height: 1.0, thickness: 1.0, color: hairline),
                         _RamadanSwitchRow(
                           switchKey: const ValueKey(
                             'ramadan_reminder_tarawih_switch',
@@ -151,17 +157,13 @@ class RamadanSettingsPage extends StatelessWidget {
                   const SizedBox(height: QurafySpacing.space5),
                   QfSurfaceCard(
                     padding: QurafySpacing.all4,
-                    color: colors.accentFaint,
-                    border: Border.all(color: colors.edgeSoft),
+                    color: colors.surface,
+                    border: Border.all(color: hairline, width: 1.0),
                     shadow: const [],
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          LucideIcons.sparkles,
-                          size: 18.0,
-                          color: ornament.gold,
-                        ),
+                        Icon(LucideIcons.info, size: 16.0, color: colors.muted),
                         const SizedBox(width: QurafySpacing.space3),
                         Expanded(
                           child: Column(
@@ -275,7 +277,7 @@ class _RamadanSwitchRow extends StatelessWidget {
   }
 }
 
-/// Lencana ikon pengingat berbentuk kotak membulat lembut.
+/// Kotak ikon pengingat datar ber-hairline tenang.
 class _ReminderIconBadge extends StatelessWidget {
   final IconData icon;
 
@@ -284,15 +286,20 @@ class _ReminderIconBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       width: 36.0,
       height: 36.0,
       decoration: BoxDecoration(
-        color: colors.accentSoft,
+        color: colors.paper,
         borderRadius: BorderRadius.circular(10.0),
+        border: Border.all(
+          color: isDark ? colors.edge : colors.edgeSoft,
+          width: 1.0,
+        ),
       ),
-      child: Icon(icon, size: 18.0, color: colors.accent),
+      child: Icon(icon, size: 17.0, color: colors.muted),
     );
   }
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/design_system/ramadan_theme.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
@@ -11,14 +10,12 @@ import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/chips/qf_chip.dart';
 import '../../domain/entities/ramadan_plan_config.dart';
 import '../state/ramadan_ui_controller.dart';
-import '../widgets/ramadan_ornaments.dart';
 import '../widgets/ramadan_status_view.dart';
 
 /// Layar pemilihan dan pengubahan Rencana Khatam Ramadan (`/ramadan/plan`).
 ///
 /// Menyediakan pilihan target 30 juz, 15 juz, 20 halaman/hari, atau kustom,
-/// lengkap dengan pratinjau jadwal harian dan perbedaan status belum dimulai
-/// vs rencana aktif.
+/// lengkap dengan pratinjau jadwal harian datar dan status aktif/belum mulai.
 class RamadanPlanPage extends StatefulWidget {
   final RamadanUiController? controller;
 
@@ -139,7 +136,7 @@ class _RamadanPlanPageState extends State<RamadanPlanPage> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
                 QurafySpacing.space4,
-                QurafySpacing.space2,
+                QurafySpacing.space3,
                 QurafySpacing.space4,
                 QurafySpacing.space6,
               ),
@@ -238,7 +235,7 @@ class _RamadanPlanPageState extends State<RamadanPlanPage> {
                           )
                         : null,
                   ),
-                  const SizedBox(height: QurafySpacing.space5),
+                  const SizedBox(height: QurafySpacing.space6),
                   QfSectionLabel(l10n.ramadanPlanPreviewTitle),
                   const SizedBox(height: QurafySpacing.space2),
                   _DailySchedulePreviewCard(config: candidate),
@@ -249,7 +246,7 @@ class _RamadanPlanPageState extends State<RamadanPlanPage> {
                     variant: QfButtonVariant.primary,
                     size: QfButtonSize.lg,
                     expand: true,
-                    icon: isActive ? LucideIcons.check : LucideIcons.sparkles,
+                    icon: isActive ? LucideIcons.check : LucideIcons.bookOpen,
                     label: isActive
                         ? l10n.ramadanPlanSaveButton
                         : l10n.ramadanPlanStartButton,
@@ -264,7 +261,7 @@ class _RamadanPlanPageState extends State<RamadanPlanPage> {
   }
 }
 
-/// Kartu pilihan satu preset rencana khatam Ramadan.
+/// Kartu pilihan satu preset rencana khatam Ramadan bergaya datar.
 class _PlanOptionCard extends StatelessWidget {
   final Key optionKey;
   final String title;
@@ -286,6 +283,8 @@ class _PlanOptionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final neutralBorder = isDark ? colors.edge : colors.edgeSoft;
 
     return QfSurfaceCard(
       key: optionKey,
@@ -293,9 +292,10 @@ class _PlanOptionCard extends StatelessWidget {
       radius: 16.0,
       color: selected ? colors.accentFaint : colors.surface,
       border: Border.all(
-        color: selected ? colors.accent : colors.edgeSoft,
+        color: selected ? colors.accent : neutralBorder,
         width: selected ? 1.5 : 1.0,
       ),
+      shadow: const [],
       padding: QurafySpacing.all4,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -341,7 +341,8 @@ class _PlanOptionCard extends StatelessWidget {
   }
 }
 
-/// Kartu pratinjau pembagian porsi bacaan harian dalam suasana zamrud gelap.
+/// Kartu pratinjau pembagian porsi bacaan harian berpermukaan zamrud datar
+/// tanpa ornamen latar tambahan.
 class _DailySchedulePreviewCard extends StatelessWidget {
   final RamadanPlanConfig config;
 
@@ -351,8 +352,8 @@ class _DailySchedulePreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final typography = context.typography;
     final l10n = context.l10n;
-    const warmCream = Color(0xFFFFFBF0);
-    final ornament = RamadanOrnamentPalette.of(context);
+    const warmIvory = Color(0xFFF4EFE4);
+    const mutedGold = Color(0xFFC6A15B);
 
     final subuhPages = (config.pagesPerDay * 0.4).round().clamp(
       1,
@@ -367,74 +368,48 @@ class _DailySchedulePreviewCard extends StatelessWidget {
       config.pagesPerDay,
     );
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20.0),
-      child: QfPlanSurface(
-        padding: EdgeInsets.zero,
-        child: Stack(
-          children: [
-            const Positioned.fill(
-              child: RamadanHeroOrnamentBackground(onDarkSurface: true),
+    return QfPlanSurface(
+      padding: QurafySpacing.all4,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.ramadanPlanPreviewSummary(
+              config.pagesPerDay,
+              config.totalTargetPages,
+              config.estimatedJuz,
             ),
-            Padding(
-              padding: QurafySpacing.all4,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const KetupatMark(
-                        size: 20.0,
-                        primaryColor: Color(0xFF4ADE80),
-                        secondaryColor: Color(0xFF15803D),
-                        weaveColor: Color(0xFFF6C453),
-                      ),
-                      const SizedBox(width: QurafySpacing.space2),
-                      Expanded(
-                        child: Text(
-                          l10n.ramadanPlanPreviewSummary(
-                            config.pagesPerDay,
-                            config.totalTargetPages,
-                            config.estimatedJuz,
-                          ),
-                          style: typography.body.copyWith(
-                            fontSize: 13.0,
-                            fontWeight: FontWeight.w500,
-                            color: warmCream,
-                            height: 1.4,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: QurafySpacing.space3),
-                  _ScheduleSlotRow(
-                    icon: LucideIcons.sunrise,
-                    slotLabel: l10n.ramadanPlanSlotSubuh,
-                    pagesLabel: l10n.ramadanPlanSlotPages(subuhPages),
-                    accentColor: ornament.star,
-                  ),
-                  const SizedBox(height: QurafySpacing.space2),
-                  _ScheduleSlotRow(
-                    icon: LucideIcons.sunMedium,
-                    slotLabel: l10n.ramadanPlanSlotDzuhur,
-                    pagesLabel: l10n.ramadanPlanSlotPages(dzuhurPages),
-                    accentColor: ornament.star,
-                  ),
-                  if (maghribPages > 0) ...[
-                    const SizedBox(height: QurafySpacing.space2),
-                    _ScheduleSlotRow(
-                      icon: LucideIcons.moonStar,
-                      slotLabel: l10n.ramadanPlanSlotMaghrib,
-                      pagesLabel: l10n.ramadanPlanSlotPages(maghribPages),
-                      accentColor: ornament.star,
-                    ),
-                  ],
-                ],
-              ),
+            style: typography.body.copyWith(
+              fontSize: 13.0,
+              fontWeight: FontWeight.w500,
+              color: warmIvory,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space3),
+          _ScheduleSlotRow(
+            icon: LucideIcons.sunrise,
+            slotLabel: l10n.ramadanPlanSlotSubuh,
+            pagesLabel: l10n.ramadanPlanSlotPages(subuhPages),
+            accentColor: mutedGold,
+          ),
+          const SizedBox(height: QurafySpacing.space2),
+          _ScheduleSlotRow(
+            icon: LucideIcons.sunMedium,
+            slotLabel: l10n.ramadanPlanSlotDzuhur,
+            pagesLabel: l10n.ramadanPlanSlotPages(dzuhurPages),
+            accentColor: mutedGold,
+          ),
+          if (maghribPages > 0) ...[
+            const SizedBox(height: QurafySpacing.space2),
+            _ScheduleSlotRow(
+              icon: LucideIcons.moonStar,
+              slotLabel: l10n.ramadanPlanSlotMaghrib,
+              pagesLabel: l10n.ramadanPlanSlotPages(maghribPages),
+              accentColor: mutedGold,
             ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -457,7 +432,7 @@ class _ScheduleSlotRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final typography = context.typography;
-    const warmCream = Color(0xFFFFFBF0);
+    const warmIvory = Color(0xFFF4EFE4);
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -465,8 +440,12 @@ class _ScheduleSlotRow extends StatelessWidget {
         vertical: QurafySpacing.space2,
       ),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: warmIvory.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(12.0),
+        border: Border.all(
+          color: warmIvory.withValues(alpha: 0.12),
+          width: 1.0,
+        ),
       ),
       child: Row(
         children: [
@@ -477,7 +456,7 @@ class _ScheduleSlotRow extends StatelessWidget {
               slotLabel,
               style: typography.caption.copyWith(
                 fontSize: 12.0,
-                color: warmCream.withValues(alpha: 0.90),
+                color: warmIvory.withValues(alpha: 0.88),
               ),
             ),
           ),
@@ -487,7 +466,7 @@ class _ScheduleSlotRow extends StatelessWidget {
             style: typography.label.copyWith(
               fontSize: 12.0,
               fontWeight: FontWeight.w600,
-              color: warmCream,
+              color: warmIvory,
             ),
           ),
         ],

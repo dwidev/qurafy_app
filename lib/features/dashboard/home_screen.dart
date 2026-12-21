@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/design_system/ramadan_ambient.dart';
+import 'package:qurafy_app/core/design_system/ramadan_brand.dart';
 import 'package:qurafy_app/core/design_system/ramadan_theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/avatar/qf_avatar.dart';
@@ -35,7 +35,7 @@ class HomeScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final topBorderColor = isRamadan
         ? RamadanOrnamentPalette.of(context).goldBorder
-              .withValues(alpha: isDark ? 0.45 : 0.65)
+              .withValues(alpha: isDark ? 0.30 : 0.42)
         : colors.edgeSoft;
 
     return Scaffold(
@@ -114,8 +114,8 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-/// Membungkus ikon tab navigasi dengan lencana kecil bulan sabit + bintang
-/// emas di sudut kanan atas ketika tema Ramadan aktif dan tab sedang dipilih.
+/// Membungkus ikon tab navigasi dengan satu [RamadanBrandMark] minimal
+/// di sudut kanan atas ketika tema Ramadan aktif dan tab sedang dipilih.
 class _RamadanNavIcon extends StatelessWidget {
   final bool showAccent;
   final Widget child;
@@ -134,9 +134,9 @@ class _RamadanNavIcon extends StatelessWidget {
           right: -6.0,
           child: IgnorePointer(
             child: ExcludeSemantics(
-              child: RamadanCrescentStarMark(
+              child: RamadanBrandMark(
                 key: HomeScreen.ramadanNavActiveAccentKey,
-                size: 10.5,
+                size: 9.5,
               ),
             ),
           ),

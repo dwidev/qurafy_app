@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart' hide State;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:qurafy_app/core/design_system/ramadan_ambient.dart';
+import 'package:qurafy_app/core/design_system/ramadan_brand.dart';
 import 'package:qurafy_app/core/design_system/ramadan_theme.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
@@ -16,6 +16,7 @@ import 'package:qurafy_app/features/milestone/domain/entities/milestone_progress
 import 'package:qurafy_app/features/milestone/domain/usecases/get_milestones_use_case.dart';
 import 'package:qurafy_app/features/milestone/presentation/cubit/milestone_cubit.dart';
 import 'package:qurafy_app/features/milestone/presentation/pages/milestone_page.dart';
+import 'package:qurafy_app/features/ramadan/presentation/pages/ramadan_settings_page.dart';
 import 'package:qurafy_app/features/ramadan/presentation/state/ramadan_preview_mode.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
@@ -31,8 +32,8 @@ void _configureNarrowViewport(WidgetTester tester) {
 }
 
 /// Membungkus [home] dengan pola [MaterialApp.builder] yang identik dengan
-/// `main.dart`: saat [RamadanPreviewMode] aktif, tema Ramadan dan
-/// [RamadanAmbientOverlay] dipasang secara global; saat mati, tree tetap asli.
+/// `main.dart`: saat [RamadanPreviewMode] aktif, [RamadanTheme.themeFor]
+/// dipasang tanpa overlay global apa pun; saat mati, tree tetap asli.
 Widget _buildPreviewShellApp({
   required Widget home,
   Brightness brightness = Brightness.light,
@@ -58,7 +59,7 @@ Widget _buildPreviewShellApp({
           if (!isRamadanPreview) return scaled;
           return Theme(
             data: RamadanTheme.themeFor(Theme.of(context)),
-            child: RamadanAmbientOverlay(child: scaled),
+            child: scaled,
           );
         },
       );
@@ -68,7 +69,7 @@ Widget _buildPreviewShellApp({
 }
 
 /// Shell uji [HomeScreen] yang dapat berpindah tab, menggulir daftar, menekan
-/// tombol, serta membuka dialog dan bottom sheet di bawah overlay Ramadan.
+/// tombol, serta membuka dialog dan bottom sheet di bawah tema Ramadan.
 class _TestableHomeShell extends StatefulWidget {
   final ScrollController scrollController;
   final VoidCallback onPrimaryTap;
@@ -173,7 +174,7 @@ class _TestableHomeShellState extends State<_TestableHomeShell> {
 }
 
 /// Layar sederhana bergaya Reader/Planner dengan [AppBar], [QfSectionLabel],
-/// daftar gulir, dan tombol aksi untuk memverifikasi tema global Ramadan.
+/// daftar gulir, dan tombol aksi untuk memverifikasi ketenangan halaman padat.
 class _SimpleReaderPlannerPage extends StatelessWidget {
   final ScrollController scrollController;
   final VoidCallback onCompleteTap;
@@ -229,37 +230,47 @@ void main() {
     RamadanPreviewMode.instance.reset();
   });
 
-  group('RamadanThemeMarker & polesan RamadanTheme.themeFor', () {
+  group('RamadanThemeMarker & polesan datar RamadanTheme.themeFor', () {
     test('tema standar tidak membawa RamadanThemeMarker', () {
       expect(RamadanThemeMarker.isActiveTheme(QurafyTheme.light), isFalse);
       expect(RamadanThemeMarker.isActiveTheme(QurafyTheme.dark), isFalse);
     });
 
-    test(
-      'themeFor menyematkan RamadanThemeMarker, hairline AppBar, dan idempoten',
-      () {
-        for (final base in [QurafyTheme.light, QurafyTheme.dark]) {
-          final themed = RamadanTheme.themeFor(base);
-          final reThemed = RamadanTheme.themeFor(themed);
+    test('themeFor menyematkan RamadanThemeMarker, hairline AppBar, card datar, tombol AA, dan idempoten', () {
+      for (final base in [QurafyTheme.light, QurafyTheme.dark]) {
+        final themed = RamadanTheme.themeFor(base);
+        final reThemed = RamadanTheme.themeFor(themed);
+        final expectedColors = base.brightness == Brightness.dark
+            ? QurafyColors.ramadanDark
+            : QurafyColors.ramadanLight;
 
-          expect(RamadanThemeMarker.isActiveTheme(themed), isTrue);
-          expect(RamadanThemeMarker.isActiveTheme(reThemed), isTrue);
-          expect(themed.appBarTheme.shape, isA<Border>());
-          expect(
-            (themed.appBarTheme.shape as Border).bottom.width,
-            greaterThan(0.0),
-          );
-          expect(themed.appBarTheme.titleTextStyle?.fontSize, 18.0);
-          expect(themed.dividerTheme.color, isNotNull);
-        }
-      },
-    );
+        expect(RamadanThemeMarker.isActiveTheme(themed), isTrue);
+        expect(RamadanThemeMarker.isActiveTheme(reThemed), isTrue);
+        expect(themed.appBarTheme.shape, isA<Border>());
+        expect(
+          (themed.appBarTheme.shape as Border).bottom.width,
+          greaterThan(0.0),
+        );
+        expect(themed.appBarTheme.elevation, 0.0);
+        expect(themed.appBarTheme.titleTextStyle?.fontSize, 18.0);
+        expect(themed.cardTheme.elevation, 0.0);
+        expect(themed.dividerTheme.color, isNotNull);
+        expect(
+          themed.elevatedButtonTheme.style?.backgroundColor?.resolve({}),
+          expectedColors.accent,
+        );
+        expect(
+          themed.elevatedButtonTheme.style?.foregroundColor?.resolve({}),
+          expectedColors.onAccent,
+        );
+      }
+    });
   });
 
-  group('HomeScreen shell + QfSectionLabel + interaksi overlay', () {
+  group('HomeScreen shell, QfSectionLabel polos, dan navigasi Ramadan', () {
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets(
-        'ornamen aktif/nonaktif, bottom nav accent, tap, scroll, dialog, dan sheet aman pada ${brightness.name} 320dp 1.3x',
+        'tanpa overlay global, QfSectionLabel tetap polos, satu RamadanBrandMark mengikuti tab aktif, dan interaksi aman pada ${brightness.name} 320dp 1.3x',
         (tester) async {
           _configureNarrowViewport(tester);
 
@@ -282,8 +293,11 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(find.byKey(RamadanAmbientOverlay.overlayKey), findsNothing);
-          expect(find.byKey(RamadanCrescentStarMark.markKey), findsNothing);
+          expect(
+            find.byKey(const ValueKey('ramadan_ambient_overlay')),
+            findsNothing,
+          );
+          expect(find.byKey(RamadanBrandMark.markKey), findsNothing);
           expect(
             find.byKey(HomeScreen.ramadanNavActiveAccentKey),
             findsNothing,
@@ -293,28 +307,26 @@ void main() {
           RamadanPreviewMode.instance.setEnabled(true);
           await tester.pumpAndSettle();
 
-          expect(find.byKey(RamadanAmbientOverlay.overlayKey), findsOneWidget);
           expect(
-            find.ancestor(
-              of: find.byKey(RamadanAmbientOverlay.overlayKey),
-              matching: find.byType(IgnorePointer),
-            ),
-            findsWidgets,
-          );
-          expect(
-            find.ancestor(
-              of: find.byKey(RamadanAmbientOverlay.overlayKey),
-              matching: find.byType(ExcludeSemantics),
-            ),
-            findsWidgets,
+            find.byKey(const ValueKey('ramadan_ambient_overlay')),
+            findsNothing,
           );
           expect(
             find.descendant(
               of: find.byType(QfSectionLabel),
-              matching: find.byKey(RamadanCrescentStarMark.markKey),
+              matching: find.byType(RamadanBrandMark),
             ),
-            findsNWidgets(2),
+            findsNothing,
           );
+          expect(
+            find.descendant(
+              of: find.byType(QfSectionLabel),
+              matching: find.byKey(RamadanBrandMark.markKey),
+            ),
+            findsNothing,
+          );
+          expect(find.byType(RamadanBrandMark), findsOneWidget);
+          expect(find.byKey(RamadanBrandMark.markKey), findsOneWidget);
           expect(
             find.byKey(HomeScreen.ramadanNavActiveAccentKey),
             findsOneWidget,
@@ -365,8 +377,8 @@ void main() {
           RamadanPreviewMode.instance.setEnabled(false);
           await tester.pumpAndSettle();
 
-          expect(find.byKey(RamadanAmbientOverlay.overlayKey), findsNothing);
-          expect(find.byKey(RamadanCrescentStarMark.markKey), findsNothing);
+          expect(find.byType(RamadanBrandMark), findsNothing);
+          expect(find.byKey(RamadanBrandMark.markKey), findsNothing);
           expect(
             find.byKey(HomeScreen.ramadanNavActiveAccentKey),
             findsNothing,
@@ -380,7 +392,7 @@ void main() {
   group('MilestonePage dengan tema Ramadan preview pada 320dp + textScale 1.3', () {
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets(
-        'MilestonePage menampilkan ornamen global + mark QfSectionLabel tanpa overflow pada ${brightness.name}',
+        'MilestonePage tetap tenang tanpa overlay maupun mark QfSectionLabel dan bebas overflow pada ${brightness.name}',
         (tester) async {
           _configureNarrowViewport(tester);
           RamadanPreviewMode.instance.setEnabled(true);
@@ -410,13 +422,16 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(find.byKey(RamadanAmbientOverlay.overlayKey), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('ramadan_ambient_overlay')),
+            findsNothing,
+          );
           expect(
             find.descendant(
               of: find.byType(QfSectionLabel),
-              matching: find.byKey(RamadanCrescentStarMark.markKey),
+              matching: find.byType(RamadanBrandMark),
             ),
-            findsWidgets,
+            findsNothing,
           );
 
           await tester.scrollUntilVisible(
@@ -434,10 +449,10 @@ void main() {
     }
   });
 
-  group('Reader/Planner sederhana dengan tema Ramadan pada 320dp + textScale 1.3', () {
+  group('Reader/Planner & Pengaturan dengan tema Ramadan pada 320dp + textScale 1.3', () {
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets(
-        'AppBar, QfSectionLabel, tombol, dan scroll bekerja mulus pada ${brightness.name}',
+        'Reader/Planner tenang tanpa overlay atau mark section, tombol & scroll mulus pada ${brightness.name}',
         (tester) async {
           _configureNarrowViewport(tester);
           RamadanPreviewMode.instance.setEnabled(true);
@@ -457,13 +472,17 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(find.byKey(RamadanAmbientOverlay.overlayKey), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('ramadan_ambient_overlay')),
+            findsNothing,
+          );
+          expect(find.byType(RamadanBrandMark), findsNothing);
           expect(
             find.descendant(
               of: find.byType(QfSectionLabel),
-              matching: find.byKey(RamadanCrescentStarMark.markKey),
+              matching: find.byType(RamadanBrandMark),
             ),
-            findsOneWidget,
+            findsNothing,
           );
 
           await tester.tap(
@@ -475,6 +494,35 @@ void main() {
           await tester.drag(find.byType(ListView), const Offset(0.0, -300.0));
           await tester.pumpAndSettle();
           expect(scrollController.offset, greaterThan(0.0));
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets(
+        'RamadanSettingsPage merender tenang tanpa overflow dan QfSectionLabel polos pada ${brightness.name}',
+        (tester) async {
+          _configureNarrowViewport(tester);
+          RamadanPreviewMode.instance.setEnabled(true);
+
+          await tester.pumpWidget(
+            _buildPreviewShellApp(
+              brightness: brightness,
+              home: const RamadanSettingsPage(),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const ValueKey('ramadan_ambient_overlay')),
+            findsNothing,
+          );
+          expect(
+            find.descendant(
+              of: find.byType(QfSectionLabel),
+              matching: find.byType(RamadanBrandMark),
+            ),
+            findsNothing,
+          );
           expect(tester.takeException(), isNull);
         },
       );

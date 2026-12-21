@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/ramadan_brand.dart';
 import '../../../../core/design_system/ramadan_theme.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
@@ -52,6 +53,8 @@ class _RamadanSharePreviewPageState extends State<RamadanSharePreviewPage> {
     final colors = context.colors;
     final typography = context.typography;
     final l10n = context.l10n;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hairline = isDark ? colors.edge : colors.edgeSoft;
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -86,7 +89,7 @@ class _RamadanSharePreviewPageState extends State<RamadanSharePreviewPage> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
                 QurafySpacing.space4,
-                QurafySpacing.space2,
+                QurafySpacing.space3,
                 QurafySpacing.space4,
                 QurafySpacing.space6,
               ),
@@ -140,6 +143,7 @@ class _RamadanSharePreviewPageState extends State<RamadanSharePreviewPage> {
                   const SizedBox(height: QurafySpacing.space3),
                   QfSurfaceCard(
                     padding: QurafySpacing.all3,
+                    border: Border.all(color: hairline, width: 1.0),
                     shadow: const [],
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -169,8 +173,8 @@ class _RamadanSharePreviewPageState extends State<RamadanSharePreviewPage> {
   }
 }
 
-/// Kanvas kartu cerita 9:16 Mode Ramadan dengan ornamen lentera, bulan sabit,
-/// ketupat, serta teks progres yang skalabel tanpa overflow.
+/// Kanvas kartu cerita 9:16 Mode Ramadan bergaya datar dengan lengkungan
+/// mihrab hairline, [RamadanBrandMark] minimal, dan teks progres skalabel.
 class _RamadanStoryCardCanvas extends StatelessWidget {
   final RamadanProgressProfile profile;
   final _RamadanShareStyle style;
@@ -184,36 +188,37 @@ class _RamadanStoryCardCanvas extends StatelessWidget {
     final ornament = RamadanOrnamentPalette.of(context);
     final isNight = style == _RamadanShareStyle.emeraldNight;
 
-    final gradientColors = isNight
-        ? const [Color(0xFF0E4432), Color(0xFF062018)]
-        : const [Color(0xFFFDF8EC), Color(0xFFEAF5EC)];
+    final backgroundColor = isNight
+        ? const Color(0xFF0F3D2E)
+        : const Color(0xFFFAF7F0);
     final primaryText = isNight
-        ? const Color(0xFFFFFBF0)
-        : const Color(0xFF10221B);
+        ? const Color(0xFFF4EFE4)
+        : const Color(0xFF14211C);
     final secondaryText = isNight
-        ? const Color(0xFFFFFBF0).withValues(alpha: 0.78)
-        : const Color(0xFF475B51);
+        ? const Color(0xFFF4EFE4).withValues(alpha: 0.78)
+        : const Color(0xFF54645C);
     final borderColor = isNight
-        ? const Color(0xFFF6C453).withValues(alpha: 0.36)
+        ? const Color(0xFFC6A15B).withValues(alpha: 0.30)
         : ornament.goldBorder;
-    final goldColor = isNight ? const Color(0xFFF6C453) : ornament.gold;
+    final accentColor = isNight
+        ? const Color(0xFFC6A15B)
+        : const Color(0xFF0F3D2E);
+    final goldColor = isNight
+        ? const Color(0xFFC6A15B)
+        : const Color(0xFFB08A45);
 
     return Container(
       key: const ValueKey('ramadan_share_card_9_16'),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(24.0),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: gradientColors,
-        ),
-        border: Border.all(color: borderColor, width: 1.2),
+        border: Border.all(color: borderColor, width: 1.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.14),
-            blurRadius: 20.0,
-            offset: const Offset(0.0, 8.0),
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 16.0,
+            offset: const Offset(0.0, 6.0),
           ),
         ],
       ),
@@ -223,7 +228,7 @@ class _RamadanStoryCardCanvas extends StatelessWidget {
             child: RamadanHeroOrnamentBackground(onDarkSurface: isNight),
           ),
           Padding(
-            padding: const EdgeInsets.all(20.0),
+            padding: const EdgeInsets.all(22.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -234,18 +239,15 @@ class _RamadanStoryCardCanvas extends StatelessWidget {
                       'Qurafy',
                       style: typography.fontVoice.copyWith(
                         fontSize: 18.0,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: primaryText,
                       ),
                     ),
                     const SizedBox(width: 8.0),
-                    KetupatMark(
-                      size: 16.0,
-                      primaryColor: isNight
-                          ? const Color(0xFF4ADE80)
-                          : const Color(0xFF22A06B),
-                      secondaryColor: const Color(0xFF15803D),
-                      weaveColor: goldColor,
+                    RamadanBrandMark(
+                      size: 13.0,
+                      crescentColor: goldColor,
+                      starColor: primaryText,
                     ),
                   ],
                 ),
@@ -254,30 +256,17 @@ class _RamadanStoryCardCanvas extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10.0,
-                          vertical: 4.0,
-                        ),
-                        decoration: BoxDecoration(
-                          color: goldColor.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(999.0),
-                          border: Border.all(
-                            color: goldColor.withValues(alpha: 0.40),
-                          ),
-                        ),
-                        child: Text(
-                          l10n.ramadanShareCardSubheadline(profile.currentDay),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: typography.caption.copyWith(
-                            fontSize: 11.0,
-                            fontWeight: FontWeight.w600,
-                            color: primaryText,
-                          ),
+                      Text(
+                        l10n.ramadanShareCardSubheadline(profile.currentDay),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: typography.caption.copyWith(
+                          fontSize: 12.0,
+                          fontWeight: FontWeight.w500,
+                          color: accentColor,
                         ),
                       ),
-                      const SizedBox(height: 12.0),
+                      const SizedBox(height: 10.0),
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
@@ -285,7 +274,7 @@ class _RamadanStoryCardCanvas extends StatelessWidget {
                           l10n.ramadanShareCardHeadline(profile.completedJuz),
                           style: typography.fontVoice.copyWith(
                             fontSize: 28.0,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: primaryText,
                             height: 1.15,
                           ),
@@ -306,9 +295,9 @@ class _RamadanStoryCardCanvas extends StatelessWidget {
                       QfProgressBar(
                         value: profile.progressRatio,
                         height: 6.0,
-                        backgroundColor: primaryText.withValues(alpha: 0.16),
+                        backgroundColor: primaryText.withValues(alpha: 0.14),
                         gradient: LinearGradient(
-                          colors: [const Color(0xFF34D399), goldColor],
+                          colors: [accentColor, accentColor],
                         ),
                       ),
                     ],

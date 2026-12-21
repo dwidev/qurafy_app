@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/design_system/ramadan_theme.dart';
+import '../../../../core/design_system/ramadan_brand.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
@@ -20,9 +20,9 @@ import '../widgets/ramadan_status_view.dart';
 
 /// Halaman utama Mode Ramadan 1448 H (`/ramadan`).
 ///
-/// Menampilkan banner hari ke-N Ramadan, hitung mundur dan progres target
-/// khatam, akses cepat check-in harian, ringkasan streak istiqamah, serta
-/// pintu menuju seluruh layar Mode Ramadan.
+/// Menempatkan kartu hero zamrud gelap sebagai satu-satunya titik fokal visual,
+/// diikuti check-in harian, ringkasan streak istiqamah, dan pintasan fitur
+/// bergaya datar ber-hairline tenang.
 class RamadanHomePage extends StatelessWidget {
   final RamadanUiController? controller;
 
@@ -76,7 +76,7 @@ class RamadanHomePage extends StatelessWidget {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
                 QurafySpacing.space4,
-                QurafySpacing.space2,
+                QurafySpacing.space3,
                 QurafySpacing.space4,
                 QurafySpacing.space6,
               ),
@@ -88,7 +88,7 @@ class RamadanHomePage extends StatelessWidget {
                     onPlanTap: () => context.push(AppRouter.ramadanPlanPath),
                     onHubTap: () => context.push(AppRouter.ramadanHubPath),
                   ),
-                  const SizedBox(height: QurafySpacing.space5),
+                  const SizedBox(height: QurafySpacing.space6),
                   QfSectionLabel(l10n.ramadanTodaySectionTitle),
                   const SizedBox(height: QurafySpacing.space2),
                   _TodayQuickCheckInCard(
@@ -102,7 +102,7 @@ class RamadanHomePage extends StatelessWidget {
                     onCalendarTap: () =>
                         context.push(AppRouter.ramadanCalendarPath),
                   ),
-                  const SizedBox(height: QurafySpacing.space5),
+                  const SizedBox(height: QurafySpacing.space6),
                   QfSectionLabel(l10n.ramadanShortcutsTitle),
                   const SizedBox(height: QurafySpacing.space2),
                   _RamadanShortcutsCard(
@@ -125,8 +125,9 @@ class RamadanHomePage extends StatelessWidget {
   }
 }
 
-/// Kartu hero utama Mode Ramadan dengan ornamen lentera, bulan sabit, bintang,
-/// ketupat, serta progres target khatam dan tombol CTA utama.
+/// Kartu hero tunggal Mode Ramadan dengan permukaan zamrud datar, lengkungan
+/// mihrab hairline emas, pola geometris 8-sudut tipis, tajuk "Ramadan 1448 H",
+/// progres khatam, dan aksi utama.
 class _RamadanHeroCard extends StatelessWidget {
   final RamadanProgressProfile profile;
   final VoidCallback onPlanTap;
@@ -142,8 +143,8 @@ class _RamadanHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final typography = context.typography;
     final l10n = context.l10n;
-    const warmCream = Color(0xFFFFFBF0);
-    const softGold = Color(0xFFF6C453);
+    const warmIvory = Color(0xFFF4EFE4);
+    const mutedGold = Color(0xFFC6A15B);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(20.0),
@@ -164,44 +165,38 @@ class _RamadanHeroCard extends StatelessWidget {
                     runSpacing: QurafySpacing.space1,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10.0,
-                          vertical: 5.0,
+                      const RamadanBrandMark(
+                        size: 12.0,
+                        crescentColor: mutedGold,
+                        starColor: warmIvory,
+                      ),
+                      Text(
+                        'Ramadan ${profile.hijriYear} H',
+                        style: typography.caption.copyWith(
+                          fontSize: 12.0,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.3,
+                          color: mutedGold,
                         ),
-                        decoration: BoxDecoration(
-                          color: softGold.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(999.0),
-                          border: Border.all(
-                            color: softGold.withValues(alpha: 0.42),
-                          ),
+                      ),
+                      Text(
+                        '·',
+                        style: typography.caption.copyWith(
+                          fontSize: 12.0,
+                          color: warmIvory.withValues(alpha: 0.45),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const KetupatMark(
-                              size: 14.0,
-                              primaryColor: Color(0xFF4ADE80),
-                              secondaryColor: Color(0xFF15803D),
-                              weaveColor: softGold,
-                            ),
-                            const SizedBox(width: 6.0),
-                            Flexible(
-                              child: Text(
-                                l10n.ramadanDayBadge(profile.currentDay),
-                                style: typography.caption.copyWith(
-                                  fontSize: 12.0,
-                                  fontWeight: FontWeight.w600,
-                                  color: warmCream,
-                                ),
-                              ),
-                            ),
-                          ],
+                      ),
+                      Text(
+                        l10n.ramadanDayBadge(profile.currentDay),
+                        style: typography.caption.copyWith(
+                          fontSize: 12.0,
+                          fontWeight: FontWeight.w500,
+                          color: warmIvory.withValues(alpha: 0.88),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: QurafySpacing.space3),
+                  const SizedBox(height: QurafySpacing.space4),
                   Text(
                     l10n.ramadanJuzProgress(
                       profile.completedJuz,
@@ -209,8 +204,8 @@ class _RamadanHeroCard extends StatelessWidget {
                     ),
                     style: typography.fontVoice.copyWith(
                       fontSize: 26.0,
-                      fontWeight: FontWeight.w600,
-                      color: warmCream,
+                      fontWeight: FontWeight.w500,
+                      color: warmIvory,
                       height: 1.2,
                     ),
                   ),
@@ -219,20 +214,20 @@ class _RamadanHeroCard extends StatelessWidget {
                     '${l10n.ramadanPagesProgress(profile.completedPages)} · ${l10n.ramadanRemainingDays(profile.remainingDays)}',
                     style: typography.body.copyWith(
                       fontSize: 13.0,
-                      color: warmCream.withValues(alpha: 0.82),
+                      color: warmIvory.withValues(alpha: 0.78),
                       height: 1.4,
                     ),
                   ),
                   const SizedBox(height: QurafySpacing.space4),
                   QfProgressBar(
                     value: profile.progressRatio,
-                    height: 8.0,
-                    backgroundColor: Colors.white.withValues(alpha: 0.16),
+                    height: 6.0,
+                    backgroundColor: warmIvory.withValues(alpha: 0.14),
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF34D399), softGold],
+                      colors: [mutedGold, mutedGold],
                     ),
                   ),
-                  const SizedBox(height: QurafySpacing.space4),
+                  const SizedBox(height: QurafySpacing.space5),
                   QfButton(
                     key: const ValueKey('ramadan_home_plan_cta'),
                     onPressed: onPlanTap,
@@ -251,9 +246,10 @@ class _RamadanHeroCard extends StatelessWidget {
                       key: const ValueKey('ramadan_home_hub_cta'),
                       onPressed: onHubTap,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: warmCream,
+                        foregroundColor: warmIvory,
                         side: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.28),
+                          color: warmIvory.withValues(alpha: 0.24),
+                          width: 1.0,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(
@@ -270,8 +266,8 @@ class _RamadanHeroCard extends StatelessWidget {
                         l10n.ramadanOpenHubCta,
                         style: typography.label.copyWith(
                           fontSize: 13.0,
-                          color: warmCream,
-                          fontWeight: FontWeight.w600,
+                          color: warmIvory,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -287,7 +283,7 @@ class _RamadanHeroCard extends StatelessWidget {
 }
 
 /// Kartu ringkasan hari ini dengan target halaman serta tombol check-in cepat
-/// untuk Tilawah, Puasa, dan Tarawih.
+/// untuk Tilawah, Puasa, dan Tarawih tanpa ornamen dekoratif tambahan.
 class _TodayQuickCheckInCard extends StatelessWidget {
   final RamadanProgressProfile profile;
   final RamadanDayRecord today;
@@ -304,40 +300,33 @@ class _TodayQuickCheckInCard extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final l10n = context.l10n;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return QfSurfaceCard(
       padding: QurafySpacing.all4,
+      border: Border.all(
+        color: isDark ? colors.edge : colors.edgeSoft,
+        width: 1.0,
+      ),
+      shadow: const [],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const RamadanCompactMotif(size: 32.0),
-              const SizedBox(width: QurafySpacing.space3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.ramadanQuickCheckInTitle,
-                      style: typography.body.copyWith(
-                        fontSize: 14.0,
-                        fontWeight: FontWeight.w600,
-                        color: colors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 2.0),
-                    Text(
-                      l10n.ramadanTodayTargetPages(profile.plan.pagesPerDay),
-                      style: typography.caption.copyWith(
-                        fontSize: 12.0,
-                        color: colors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Text(
+            l10n.ramadanQuickCheckInTitle,
+            style: typography.body.copyWith(
+              fontSize: 14.0,
+              fontWeight: FontWeight.w600,
+              color: colors.ink,
+            ),
+          ),
+          const SizedBox(height: 2.0),
+          Text(
+            l10n.ramadanTodayTargetPages(profile.plan.pagesPerDay),
+            style: typography.caption.copyWith(
+              fontSize: 12.0,
+              color: colors.muted,
+            ),
           ),
           const SizedBox(height: QurafySpacing.space3),
           RamadanCheckInTile(
@@ -372,7 +361,7 @@ class _TodayQuickCheckInCard extends StatelessWidget {
   }
 }
 
-/// Kartu ringkasan streak istiqamah dengan ornamen ketupat hangat.
+/// Kartu ringkasan streak istiqamah bergaya datar dan tipografis.
 class _StreakSummaryCard extends StatelessWidget {
   final RamadanProgressProfile profile;
   final VoidCallback onCalendarTap;
@@ -387,25 +376,18 @@ class _StreakSummaryCard extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final l10n = context.l10n;
-    final ornament = RamadanOrnamentPalette.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return QfSurfaceCard(
       onTap: onCalendarTap,
       padding: QurafySpacing.all4,
-      border: Border.all(color: ornament.goldBorder, width: 1.0),
+      border: Border.all(
+        color: isDark ? colors.edge : colors.edgeSoft,
+        width: 1.0,
+      ),
+      shadow: const [],
       child: Row(
         children: [
-          Container(
-            width: 44.0,
-            height: 44.0,
-            decoration: BoxDecoration(
-              color: ornament.goldSoft,
-              borderRadius: BorderRadius.circular(14.0),
-            ),
-            alignment: Alignment.center,
-            child: const KetupatMark(size: 28.0),
-          ),
-          const SizedBox(width: QurafySpacing.space3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -417,16 +399,16 @@ class _StreakSummaryCard extends StatelessWidget {
                     color: colors.muted,
                   ),
                 ),
-                const SizedBox(height: 2.0),
+                const SizedBox(height: 3.0),
                 Text(
                   l10n.ramadanStreakDays(profile.streakDays),
                   style: typography.heading.copyWith(
-                    fontSize: 17.0,
+                    fontSize: 18.0,
                     fontWeight: FontWeight.w600,
                     color: colors.ink,
                   ),
                 ),
-                const SizedBox(height: 2.0),
+                const SizedBox(height: 3.0),
                 Text(
                   l10n.ramadanStreakCaption,
                   style: typography.caption.copyWith(
@@ -466,10 +448,12 @@ class _RamadanShortcutsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final l10n = context.l10n;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hairline = isDark ? colors.edge : colors.edgeSoft;
 
     final items = [
       (
-        LucideIcons.sparkles,
+        LucideIcons.compass,
         l10n.ramadanShortcutHub,
         l10n.ramadanShortcutHubDesc,
         onHubTap,
@@ -501,6 +485,8 @@ class _RamadanShortcutsCard extends StatelessWidget {
     ];
 
     return QfSurfaceCard(
+      border: Border.all(color: hairline, width: 1.0),
+      shadow: const [],
       child: Column(
         children: [
           for (var i = 0; i < items.length; i++) ...[
@@ -511,7 +497,7 @@ class _RamadanShortcutsCard extends StatelessWidget {
               onTap: items[i].$4,
             ),
             if (i < items.length - 1)
-              Divider(height: 1.0, thickness: 1.0, color: colors.edgeSoft),
+              Divider(height: 1.0, thickness: 1.0, color: hairline),
           ],
         ],
       ),
@@ -519,7 +505,7 @@ class _RamadanShortcutsCard extends StatelessWidget {
   }
 }
 
-/// Satu baris pintasan fitur Mode Ramadan di dalam kartu daftar.
+/// Satu baris pintasan fitur Mode Ramadan di dalam kartu daftar datar.
 class _ShortcutRow extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -547,15 +533,7 @@ class _ShortcutRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 36.0,
-              height: 36.0,
-              decoration: BoxDecoration(
-                color: colors.accentSoft,
-                borderRadius: BorderRadius.circular(10.0),
-              ),
-              child: Icon(icon, size: 18.0, color: colors.accent),
-            ),
+            Icon(icon, size: 18.0, color: colors.accent),
             const SizedBox(width: QurafySpacing.space3),
             Expanded(
               child: Column(

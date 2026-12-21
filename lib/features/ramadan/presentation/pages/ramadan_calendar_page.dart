@@ -9,13 +9,13 @@ import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../domain/entities/ramadan_day_record.dart';
 import '../state/ramadan_ui_controller.dart';
 import '../widgets/ramadan_check_in_tile.dart';
-import '../widgets/ramadan_ornaments.dart';
 import '../widgets/ramadan_status_view.dart';
 
 /// Layar Kalender Ramadan 30 hari (`/ramadan/calendar`).
 ///
-/// Menampilkan ringkasan streak, grid hari 1–30 dengan tanda ketupat selesai
-/// dan sorotan hari berjalan, serta riwayat check-in untuk hari yang dipilih.
+/// Menampilkan ringkasan streak tipografis, grid hari 1–30 bergaya datar
+/// dengan penanda centang minimal dan sorotan hari berjalan, serta riwayat
+/// check-in untuk hari yang dipilih.
 class RamadanCalendarPage extends StatefulWidget {
   final RamadanUiController? controller;
 
@@ -43,6 +43,8 @@ class _RamadanCalendarPageState extends State<RamadanCalendarPage> {
     final typography = context.typography;
     final l10n = context.l10n;
     final ornament = RamadanOrnamentPalette.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hairline = isDark ? colors.edge : colors.edgeSoft;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final cellHeight = (58.0 * textScale.clamp(1.0, 1.5)).roundToDouble();
 
@@ -81,7 +83,7 @@ class _RamadanCalendarPageState extends State<RamadanCalendarPage> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
                 QurafySpacing.space4,
-                QurafySpacing.space2,
+                QurafySpacing.space3,
                 QurafySpacing.space4,
                 QurafySpacing.space6,
               ),
@@ -90,44 +92,28 @@ class _RamadanCalendarPageState extends State<RamadanCalendarPage> {
                 children: [
                   QfSurfaceCard(
                     padding: QurafySpacing.all4,
-                    border: Border.all(color: ornament.goldBorder, width: 1.0),
-                    child: Row(
+                    border: Border.all(color: hairline, width: 1.0),
+                    shadow: const [],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 42.0,
-                          height: 42.0,
-                          decoration: BoxDecoration(
-                            color: ornament.goldSoft,
-                            borderRadius: BorderRadius.circular(12.0),
+                        Text(
+                          l10n.ramadanStreakDays(profile.streakDays),
+                          style: typography.heading.copyWith(
+                            fontSize: 18.0,
+                            fontWeight: FontWeight.w600,
+                            color: colors.ink,
                           ),
-                          alignment: Alignment.center,
-                          child: const KetupatMark(size: 26.0),
                         ),
-                        const SizedBox(width: QurafySpacing.space3),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.ramadanStreakDays(profile.streakDays),
-                                style: typography.heading.copyWith(
-                                  fontSize: 17.0,
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.ink,
-                                ),
-                              ),
-                              const SizedBox(height: 2.0),
-                              Text(
-                                l10n.ramadanCalendarCompletedDays(
-                                  profile.completedDaysCount,
-                                  profile.totalDays,
-                                ),
-                                style: typography.caption.copyWith(
-                                  fontSize: 12.0,
-                                  color: colors.muted,
-                                ),
-                              ),
-                            ],
+                        const SizedBox(height: 3.0),
+                        Text(
+                          l10n.ramadanCalendarCompletedDays(
+                            profile.completedDaysCount,
+                            profile.totalDays,
+                          ),
+                          style: typography.caption.copyWith(
+                            fontSize: 12.0,
+                            color: colors.muted,
                           ),
                         ),
                       ],
@@ -136,6 +122,8 @@ class _RamadanCalendarPageState extends State<RamadanCalendarPage> {
                   const SizedBox(height: QurafySpacing.space4),
                   QfSurfaceCard(
                     padding: QurafySpacing.all3,
+                    border: Border.all(color: hairline, width: 1.0),
+                    shadow: const [],
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -172,18 +160,22 @@ class _RamadanCalendarPageState extends State<RamadanCalendarPage> {
                           runSpacing: QurafySpacing.space2,
                           children: [
                             _CalendarLegendItem(
-                              leading: const KetupatMark(size: 14.0),
+                              leading: Icon(
+                                LucideIcons.check,
+                                size: 13.0,
+                                color: colors.accent,
+                              ),
                               label: l10n.ramadanCalendarLegendDone,
                             ),
                             _CalendarLegendItem(
                               leading: Container(
-                                width: 12.0,
-                                height: 12.0,
+                                width: 10.0,
+                                height: 10.0,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: ornament.gold,
-                                    width: 2.0,
+                                    width: 1.6,
                                   ),
                                 ),
                               ),
@@ -191,11 +183,11 @@ class _RamadanCalendarPageState extends State<RamadanCalendarPage> {
                             ),
                             _CalendarLegendItem(
                               leading: Container(
-                                width: 12.0,
-                                height: 12.0,
+                                width: 10.0,
+                                height: 10.0,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: colors.edgeSoft,
+                                  color: hairline,
                                 ),
                               ),
                               label: l10n.ramadanCalendarLegendUpcoming,
@@ -205,7 +197,7 @@ class _RamadanCalendarPageState extends State<RamadanCalendarPage> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: QurafySpacing.space5),
+                  const SizedBox(height: QurafySpacing.space6),
                   QfSectionLabel(
                     l10n.ramadanCalendarDayDetailTitle(_selectedDay),
                   ),
@@ -213,26 +205,22 @@ class _RamadanCalendarPageState extends State<RamadanCalendarPage> {
                   if (isFuture)
                     QfSurfaceCard(
                       padding: QurafySpacing.all4,
-                      child: Row(
-                        children: [
-                          const RamadanCompactMotif(size: 32.0),
-                          const SizedBox(width: QurafySpacing.space3),
-                          Expanded(
-                            child: Text(
-                              l10n.ramadanCalendarDayUpcomingNote,
-                              style: typography.body.copyWith(
-                                fontSize: 13.0,
-                                color: colors.muted,
-                                height: 1.45,
-                              ),
-                            ),
-                          ),
-                        ],
+                      border: Border.all(color: hairline, width: 1.0),
+                      shadow: const [],
+                      child: Text(
+                        l10n.ramadanCalendarDayUpcomingNote,
+                        style: typography.body.copyWith(
+                          fontSize: 13.0,
+                          color: colors.muted,
+                          height: 1.45,
+                        ),
                       ),
                     )
                   else
                     QfSurfaceCard(
                       padding: QurafySpacing.all4,
+                      border: Border.all(color: hairline, width: 1.0),
+                      shadow: const [],
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -289,8 +277,8 @@ class _RamadanCalendarPageState extends State<RamadanCalendarPage> {
   }
 }
 
-/// Satu sel hari (1–30) pada grid kalender Ramadan dengan ketupat penanda
-/// selesai dan cincin sorotan untuk hari berjalan maupun pilihan pengguna.
+/// Satu sel hari (1–30) pada grid kalender Ramadan bergaya datar dengan
+/// penanda centang minimal dan sorotan hairline untuk hari berjalan/pilihan.
 class _CalendarDayCell extends StatelessWidget {
   final RamadanDayRecord record;
   final bool isToday;
@@ -311,22 +299,22 @@ class _CalendarDayCell extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final ornament = RamadanOrnamentPalette.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final neutralBorder = isDark ? colors.edge : colors.edgeSoft;
 
     final bgColor = record.isCompleted
-        ? colors.accentSoft
+        ? colors.accentFaint
         : isToday
-        ? ornament.goldSoft
-        : isUpcoming
-        ? colors.paper
-        : colors.edgeSoft;
+        ? colors.surface
+        : colors.paper;
 
     final borderColor = isSelected
         ? colors.ink
         : isToday
         ? ornament.gold
         : record.isCompleted
-        ? colors.accent.withValues(alpha: 0.35)
-        : colors.edgeSoft;
+        ? colors.accent.withValues(alpha: 0.36)
+        : neutralBorder;
 
     return Material(
       color: Colors.transparent,
@@ -340,7 +328,7 @@ class _CalendarDayCell extends StatelessWidget {
             borderRadius: BorderRadius.circular(12.0),
             border: Border.all(
               color: borderColor,
-              width: isSelected || isToday ? 1.5 : 1.0,
+              width: isSelected || isToday ? 1.4 : 1.0,
             ),
           ),
           padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 2.0),
@@ -360,18 +348,25 @@ class _CalendarDayCell extends StatelessWidget {
               ),
               const SizedBox(height: 3.0),
               if (record.isCompleted)
-                const KetupatMark(size: 16.0)
+                Icon(LucideIcons.check, size: 12.0, color: colors.accent)
               else if (isToday)
-                Icon(LucideIcons.sparkles, size: 13.0, color: ornament.gold)
-              else
                 Container(
                   width: 5.0,
                   height: 5.0,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
+                    color: ornament.gold,
+                  ),
+                )
+              else
+                Container(
+                  width: 4.0,
+                  height: 4.0,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
                     color: isUpcoming
-                        ? colors.edge
-                        : colors.muted.withValues(alpha: 0.45),
+                        ? neutralBorder
+                        : colors.muted.withValues(alpha: 0.40),
                   ),
                 ),
             ],
@@ -382,7 +377,7 @@ class _CalendarDayCell extends StatelessWidget {
   }
 }
 
-/// Satu item legenda penanda warna di bawah grid kalender 30 hari.
+/// Satu item legenda penanda status di bawah grid kalender 30 hari.
 class _CalendarLegendItem extends StatelessWidget {
   final Widget leading;
   final String label;

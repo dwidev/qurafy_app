@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/core/design_system/ramadan_brand.dart';
 import 'package:qurafy_app/core/design_system/ramadan_theme.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/features/milestone/presentation/widgets/trophy_badge.dart';
 import 'package:qurafy_app/features/ramadan/domain/entities/ramadan_plan_config.dart';
 import 'package:qurafy_app/features/ramadan/presentation/pages/ramadan_calendar_page.dart';
@@ -14,6 +16,7 @@ import 'package:qurafy_app/features/ramadan/presentation/pages/ramadan_share_pre
 import 'package:qurafy_app/features/ramadan/presentation/state/ramadan_preview_mode.dart';
 import 'package:qurafy_app/features/ramadan/presentation/state/ramadan_ui_controller.dart';
 import 'package:qurafy_app/features/ramadan/presentation/widgets/ramadan_home_banner.dart';
+import 'package:qurafy_app/features/ramadan/presentation/widgets/ramadan_ornaments.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 /// Mengonfigurasi viewport sempit 320dp dengan kepadatan 1.0 untuk verifikasi
@@ -226,10 +229,38 @@ void main() {
           find.byKey(const ValueKey('ramadan_home_banner')),
           findsOneWidget,
         );
+        final bannerCard = tester.widget<QfSurfaceCard>(
+          find.byKey(const ValueKey('ramadan_home_banner')),
+        );
+        expect(bannerCard.gradient, isNull);
+        expect(bannerCard.shadow, isEmpty);
+        expect(find.byType(RamadanBrandMark), findsOneWidget);
 
         RamadanPreviewMode.instance.reset();
         await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey('ramadan_home_banner')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'RamadanHomePage menampilkan satu fokus hero Ramadan 1448 H tanpa ornamen berulang',
+      (tester) async {
+        _configureNarrowViewport(tester);
+
+        await tester.pumpWidget(
+          _buildRamadanTestApp(
+            home: const RamadanHomePage(),
+            useRamadanPalette: true,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Ramadan 1448 H'), findsOneWidget);
+        expect(find.byType(RamadanBrandMark), findsOneWidget);
+        expect(find.byType(RamadanHeroOrnamentBackground), findsOneWidget);
+        expect(find.byType(KetupatMark), findsNothing);
+        expect(find.byType(RamadanCompactMotif), findsNothing);
+        expect(tester.takeException(), isNull);
       },
     );
 

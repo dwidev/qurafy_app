@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/design_system/ramadan_theme.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 
-/// Baris check-in ibadah Ramadan (Tilawah, Puasa, Tarawih) dengan sentuhan
-/// hangat, kontras aman, dan aman untuk layar 320dp + textScale 1.3.
+/// Baris check-in ibadah Ramadan (Tilawah, Puasa, Tarawih) bergaya datar
+/// dengan hairline tipis, kontras AA, dan aman untuk layar 320dp + textScale 1.3.
 class RamadanCheckInTile extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -31,7 +30,8 @@ class RamadanCheckInTile extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final l10n = context.l10n;
-    final ornament = RamadanOrnamentPalette.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final neutralBorder = isDark ? colors.edge : colors.edgeSoft;
 
     return QfSurfaceCard(
       key: toggleKey,
@@ -39,9 +39,7 @@ class RamadanCheckInTile extends StatelessWidget {
       radius: 16.0,
       color: checked ? colors.accentFaint : colors.surface,
       border: Border.all(
-        color: checked
-            ? colors.accent.withValues(alpha: 0.45)
-            : colors.edgeSoft,
+        color: checked ? colors.accent.withValues(alpha: 0.45) : neutralBorder,
         width: 1.0,
       ),
       shadow: const [],
@@ -53,16 +51,20 @@ class RamadanCheckInTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 38.0,
-            height: 38.0,
+            width: 36.0,
+            height: 36.0,
             decoration: BoxDecoration(
-              color: checked ? colors.accentSoft : ornament.goldSoft,
-              borderRadius: BorderRadius.circular(12.0),
+              color: checked ? colors.accentSoft : colors.paper,
+              borderRadius: BorderRadius.circular(10.0),
+              border: Border.all(
+                color: checked ? Colors.transparent : neutralBorder,
+                width: 1.0,
+              ),
             ),
             child: Icon(
               icon,
-              size: 18.0,
-              color: checked ? colors.accent : ornament.gold,
+              size: 17.0,
+              color: checked ? colors.accent : colors.muted,
             ),
           ),
           const SizedBox(width: QurafySpacing.space3),
@@ -101,18 +103,18 @@ class RamadanCheckInTile extends StatelessWidget {
                 '$title ${checked ? l10n.ramadanCheckDone : l10n.ramadanCheckPending}',
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
-              width: 28.0,
-              height: 28.0,
+              width: 26.0,
+              height: 26.0,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: checked ? colors.accent : colors.surface,
                 border: Border.all(
                   color: checked ? colors.accent : colors.edge,
-                  width: 1.5,
+                  width: 1.4,
                 ),
               ),
               child: checked
-                  ? Icon(LucideIcons.check, size: 15.0, color: colors.onAccent)
+                  ? Icon(LucideIcons.check, size: 14.0, color: colors.onAccent)
                   : null,
             ),
           ),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/colors.dart';
@@ -10,6 +12,15 @@ import 'package:qurafy_app/features/ramadan/domain/entities/ramadan_day_record.d
 import 'package:qurafy_app/features/ramadan/domain/entities/ramadan_plan_config.dart';
 import 'package:qurafy_app/features/ramadan/presentation/state/ramadan_preview_mode.dart';
 import 'package:qurafy_app/features/ramadan/presentation/state/ramadan_ui_controller.dart';
+
+/// Menghitung rasio kontras WCAG 2.x antara dua warna solid [a] dan [b].
+double _contrastRatio(Color a, Color b) {
+  final l1 = a.computeLuminance();
+  final l2 = b.computeLuminance();
+  final lighter = math.max(l1, l2);
+  final darker = math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
 
 void main() {
   setUp(() {
@@ -27,9 +38,14 @@ void main() {
       'themeFor mengganti QurafyColors terang tanpa menghapus extension lain',
       () {
         final themed = RamadanTheme.themeFor(QurafyTheme.light);
+        final colors = themed.extension<QurafyColors>()!;
 
         expect(themed.brightness, Brightness.light);
-        expect(themed.extension<QurafyColors>(), QurafyColors.ramadanLight);
+        expect(colors, QurafyColors.ramadanLight);
+        expect(colors.paper, const Color(0xFFFAF7F0));
+        expect(colors.surface, const Color(0xFFFFFDF9));
+        expect(colors.accent, const Color(0xFF0F3D2E));
+        expect(colors.planSurfaceStart, colors.planSurfaceEnd);
         expect(themed.extension<QurafyTypography>(), isNotNull);
         expect(themed.extension<TajweedColors>(), isNotNull);
         expect(themed.extension<RecitationFeedbackColors>(), isNotNull);
@@ -41,15 +57,58 @@ void main() {
       'themeFor mengganti QurafyColors gelap tanpa menghapus extension lain',
       () {
         final themed = RamadanTheme.themeFor(QurafyTheme.dark);
+        final colors = themed.extension<QurafyColors>()!;
 
         expect(themed.brightness, Brightness.dark);
-        expect(themed.extension<QurafyColors>(), QurafyColors.ramadanDark);
+        expect(colors, QurafyColors.ramadanDark);
+        expect(colors.paper, const Color(0xFF071712));
+        expect(colors.surface, const Color(0xFF10271F));
+        expect(colors.edge, const Color(0xFF1E3B30));
+        expect(colors.edgeSoft, const Color(0xFF0D221B));
+        expect(colors.accent, const Color(0xFFC6A15B));
+        expect(colors.planSurfaceStart, colors.planSurfaceEnd);
         expect(themed.extension<QurafyTypography>(), isNotNull);
         expect(themed.extension<TajweedColors>(), isNotNull);
         expect(themed.extension<RecitationFeedbackColors>(), isNotNull);
         expect(themed.scaffoldBackgroundColor, QurafyColors.ramadanDark.paper);
       },
     );
+
+    test('palet Ramadan terang dan gelap memenuhi rasio kontras WCAG AA', () {
+      for (final palette in [
+        QurafyColors.ramadanLight,
+        QurafyColors.ramadanDark,
+      ]) {
+        expect(
+          _contrastRatio(palette.ink, palette.paper),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          _contrastRatio(palette.ink, palette.surface),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          _contrastRatio(palette.body, palette.surface),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          _contrastRatio(palette.muted, palette.paper),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          _contrastRatio(palette.muted, palette.surface),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          _contrastRatio(palette.accent, palette.surface),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          _contrastRatio(palette.onAccent, palette.accent),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+    });
 
     test('RamadanPreviewMode default false dan reset kembali ke false', () {
       expect(RamadanPreviewMode.instance.value, isFalse);

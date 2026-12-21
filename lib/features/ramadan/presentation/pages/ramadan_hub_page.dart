@@ -13,14 +13,14 @@ import '../../domain/entities/ramadan_day_record.dart';
 import '../../domain/entities/ramadan_progress_profile.dart';
 import '../state/ramadan_ui_controller.dart';
 import '../widgets/ramadan_check_in_tile.dart';
-import '../widgets/ramadan_ornaments.dart';
 import '../widgets/ramadan_status_view.dart';
 
 /// Dasbor Hub Mode Ramadan 1448 H (`/ramadan/hub`).
 ///
 /// Merangkum progres juz dan halaman, sisa hari, check-in ibadah harian
 /// (tilawah, puasa, tarawih), kartu doa/ayat harian, serta akses cepat ke
-/// kalender, koleksi lencana, pengaturan, dan pratinjau bagikan.
+/// kalender, koleksi lencana, pengaturan, dan pratinjau bagikan dengan
+/// tampilan datar ber-hairline tenang.
 class RamadanHubPage extends StatelessWidget {
   final RamadanUiController? controller;
 
@@ -75,7 +75,7 @@ class RamadanHubPage extends StatelessWidget {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
                 QurafySpacing.space4,
-                QurafySpacing.space2,
+                QurafySpacing.space3,
                 QurafySpacing.space4,
                 QurafySpacing.space6,
               ),
@@ -83,7 +83,7 @@ class RamadanHubPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _HubProgressOverviewCard(profile: profile),
-                  const SizedBox(height: QurafySpacing.space5),
+                  const SizedBox(height: QurafySpacing.space6),
                   QfSectionLabel(l10n.ramadanQuickCheckInTitle),
                   const SizedBox(height: QurafySpacing.space2),
                   RamadanCheckInTile(
@@ -118,7 +118,7 @@ class RamadanHubPage extends StatelessWidget {
                       RamadanCheckInType.tarawih,
                     ),
                   ),
-                  const SizedBox(height: QurafySpacing.space5),
+                  const SizedBox(height: QurafySpacing.space6),
                   QfSectionLabel(l10n.ramadanDailyQuoteTitle),
                   const SizedBox(height: QurafySpacing.space2),
                   _DailyQuoteCard(
@@ -128,7 +128,7 @@ class RamadanHubPage extends StatelessWidget {
                     ),
                     reference: profile.dailyQuote.reference,
                   ),
-                  const SizedBox(height: QurafySpacing.space5),
+                  const SizedBox(height: QurafySpacing.space6),
                   QfSectionLabel(l10n.ramadanShortcutsTitle),
                   const SizedBox(height: QurafySpacing.space2),
                   _HubQuickLinksGrid(
@@ -150,8 +150,8 @@ class RamadanHubPage extends StatelessWidget {
   }
 }
 
-/// Kartu ringkasan progres Hub Ramadan dengan 3 metrik kunci yang aman
-/// membungkus pada layar 320dp + skala teks 1.3.
+/// Kartu ringkasan progres Hub Ramadan bergaya datar tanpa gradasi maupun
+/// ornamen berulang, dengan 3 metrik kunci yang aman pada 320dp + textScale 1.3.
 class _HubProgressOverviewCard extends StatelessWidget {
   final RamadanProgressProfile profile;
 
@@ -165,52 +165,40 @@ class _HubProgressOverviewCard extends StatelessWidget {
     final ornament = RamadanOrnamentPalette.of(context);
 
     return QfSurfaceCard(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [colors.heroGradientStart, colors.heroGradientEnd],
-      ),
+      color: colors.surface,
       border: Border.all(color: ornament.goldBorder, width: 1.0),
+      shadow: const [],
       padding: QurafySpacing.all4,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const RamadanCompactMotif(size: 36.0),
-              const SizedBox(width: QurafySpacing.space3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.ramadanDayBadge(profile.currentDay),
-                      style: typography.caption.copyWith(
-                        fontSize: 12.0,
-                        fontWeight: FontWeight.w600,
-                        color: colors.accent,
-                      ),
-                    ),
-                    const SizedBox(height: 2.0),
-                    Text(
-                      l10n.ramadanJuzProgress(
-                        profile.completedJuz,
-                        profile.plan.targetJuz,
-                      ),
-                      style: typography.fontVoice.copyWith(
-                        fontSize: 22.0,
-                        fontWeight: FontWeight.w600,
-                        color: colors.ink,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const KetupatMark(size: 28.0),
-            ],
+          Text(
+            l10n.ramadanDayBadge(profile.currentDay),
+            style: typography.caption.copyWith(
+              fontSize: 12.0,
+              fontWeight: FontWeight.w500,
+              color: colors.accent,
+            ),
+          ),
+          const SizedBox(height: 4.0),
+          Text(
+            l10n.ramadanJuzProgress(
+              profile.completedJuz,
+              profile.plan.targetJuz,
+            ),
+            style: typography.fontVoice.copyWith(
+              fontSize: 22.0,
+              fontWeight: FontWeight.w500,
+              color: colors.ink,
+            ),
           ),
           const SizedBox(height: QurafySpacing.space3),
-          QfProgressBar(value: profile.progressRatio, height: 7.0),
+          QfProgressBar(
+            value: profile.progressRatio,
+            height: 6.0,
+            backgroundColor: colors.edgeSoft,
+            gradient: LinearGradient(colors: [colors.accent, colors.accent]),
+          ),
           const SizedBox(height: QurafySpacing.space4),
           Row(
             children: [
@@ -242,7 +230,7 @@ class _HubProgressOverviewCard extends StatelessWidget {
   }
 }
 
-/// Kotak metrik kecil di dalam kartu ringkasan Hub Ramadan.
+/// Kotak metrik kecil datar di dalam kartu ringkasan Hub Ramadan.
 class _MetricTile extends StatelessWidget {
   final String label;
   final String value;
@@ -253,6 +241,7 @@ class _MetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -260,9 +249,12 @@ class _MetricTile extends StatelessWidget {
         vertical: QurafySpacing.space2,
       ),
       decoration: BoxDecoration(
-        color: colors.surface.withValues(alpha: 0.85),
+        color: colors.paper,
         borderRadius: BorderRadius.circular(12.0),
-        border: Border.all(color: colors.edgeSoft),
+        border: Border.all(
+          color: isDark ? colors.edge : colors.edgeSoft,
+          width: 1.0,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -283,7 +275,7 @@ class _MetricTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: typography.body.copyWith(
               fontSize: 14.0,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: colors.ink,
             ),
           ),
@@ -293,7 +285,7 @@ class _MetricTile extends StatelessWidget {
   }
 }
 
-/// Kartu doa & ayat pilihan harian dengan teks Arab yang nyaman dibaca.
+/// Kartu doa & ayat pilihan harian bergaya datar dengan tipografi tenang.
 class _DailyQuoteCard extends StatelessWidget {
   final String arabicText;
   final String translation;
@@ -309,10 +301,13 @@ class _DailyQuoteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final ornament = RamadanOrnamentPalette.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hairline = isDark ? colors.edge : colors.edgeSoft;
 
     return QfSurfaceCard(
       padding: QurafySpacing.all4,
+      border: Border.all(color: hairline, width: 1.0),
+      shadow: const [],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -335,22 +330,16 @@ class _DailyQuoteCard extends StatelessWidget {
               height: 1.5,
             ),
           ),
+          const SizedBox(height: QurafySpacing.space3),
+          Divider(height: 1.0, thickness: 1.0, color: hairline),
           const SizedBox(height: QurafySpacing.space2),
-          Row(
-            children: [
-              Icon(LucideIcons.sparkles, size: 14.0, color: ornament.gold),
-              const SizedBox(width: 6.0),
-              Expanded(
-                child: Text(
-                  reference,
-                  style: typography.caption.copyWith(
-                    fontSize: 12.0,
-                    fontWeight: FontWeight.w500,
-                    color: colors.muted,
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            reference,
+            style: typography.caption.copyWith(
+              fontSize: 12.0,
+              fontWeight: FontWeight.w500,
+              color: colors.muted,
+            ),
           ),
         ],
       ),
@@ -425,7 +414,7 @@ class _HubQuickLinksGrid extends StatelessWidget {
   }
 }
 
-/// Satu ubin pintasan berbentuk kartu rapi pada Hub Ramadan.
+/// Satu ubin pintasan datar ber-hairline pada Hub Ramadan.
 class _HubActionTile extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -441,23 +430,21 @@ class _HubActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return QfSurfaceCard(
       onTap: onTap,
       radius: 16.0,
+      border: Border.all(
+        color: isDark ? colors.edge : colors.edgeSoft,
+        width: 1.0,
+      ),
+      shadow: const [],
       padding: QurafySpacing.all4,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36.0,
-            height: 36.0,
-            decoration: BoxDecoration(
-              color: colors.accentSoft,
-              borderRadius: BorderRadius.circular(10.0),
-            ),
-            child: Icon(icon, size: 18.0, color: colors.accent),
-          ),
+          Icon(icon, size: 18.0, color: colors.accent),
           const SizedBox(height: QurafySpacing.space3),
           Text(
             label,

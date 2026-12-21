@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/ramadan_brand.dart';
 import '../../../../core/design_system/ramadan_theme.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
@@ -9,11 +10,10 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../state/ramadan_preview_mode.dart';
 import '../state/ramadan_ui_controller.dart';
-import 'ramadan_ornaments.dart';
 
-/// Banner ringkas Mode Ramadan 1448 H yang tampil pada Beranda hanya ketika
-/// [RamadanPreviewMode] aktif. Saat pratinjau nonaktif, widget ini mengembalikan
-/// [SizedBox.shrink] sehingga tata letak Beranda eksisting tidak berubah.
+/// Banner ringkas Mode Ramadan 1448 H berbentuk kartu datar hangat dengan
+/// hairline emas redup yang tampil di Beranda hanya saat [RamadanPreviewMode]
+/// aktif. Saat pratinjau nonaktif, widget mengembalikan [SizedBox.shrink].
 class RamadanHomeBanner extends StatelessWidget {
   final VoidCallback? onTap;
 
@@ -40,19 +40,16 @@ class RamadanHomeBanner extends StatelessWidget {
               child: QfSurfaceCard(
                 key: const ValueKey('ramadan_home_banner'),
                 onTap: onTap ?? () => context.push(AppRouter.ramadanHomePath),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [colors.heroGradientStart, colors.heroGradientEnd],
-                ),
+                color: colors.surface,
                 border: Border.all(color: ornament.goldBorder, width: 1.0),
+                shadow: const [],
                 padding: const EdgeInsets.symmetric(
                   horizontal: QurafySpacing.space4,
                   vertical: QurafySpacing.space3,
                 ),
                 child: Row(
                   children: [
-                    const RamadanCompactMotif(size: 36.0),
+                    const RamadanBrandMark(size: 14.0),
                     const SizedBox(width: QurafySpacing.space3),
                     Expanded(
                       child: Column(
@@ -88,7 +85,7 @@ class RamadanHomeBanner extends StatelessWidget {
                     Icon(
                       LucideIcons.chevronRight,
                       size: 18.0,
-                      color: colors.accent,
+                      color: colors.muted,
                     ),
                   ],
                 ),

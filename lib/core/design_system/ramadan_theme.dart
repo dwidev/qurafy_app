@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'colors.dart';
-import 'ramadan_ambient.dart';
+import 'ramadan_brand.dart';
 import 'typography.dart';
 
-/// Warna ornamen khusus Mode Ramadan (emas lentera, ketupat, bintang) yang
-/// melengkapi token [QurafyColors] tanpa memutus konsistensi tema.
+/// Palet aksen halus Mode Ramadan (muted antique gold dan deep emerald) yang
+/// melengkapi [QurafyColors] tanpa menambah warna mencolok.
 class RamadanOrnamentPalette {
   final Color gold;
   final Color goldSoft;
@@ -27,26 +27,26 @@ class RamadanOrnamentPalette {
   });
 
   static final RamadanOrnamentPalette light = RamadanOrnamentPalette(
-    gold: const Color(0xFFB7791F),
-    goldSoft: const Color(0xFFFDF3D7),
-    goldBorder: const Color(0xFFE6C87A),
-    ketupatLight: const Color(0xFF22A06B),
-    ketupatDark: const Color(0xFF0E6B47),
-    crescent: const Color(0xFFC98A1C),
-    star: const Color(0xFFD69E2E),
+    gold: const Color(0xFFB08A45),
+    goldSoft: const Color(0xFFF5EFE3),
+    goldBorder: const Color(0xFFC6A15B).withValues(alpha: 0.34),
+    ketupatLight: const Color(0xFF145A43),
+    ketupatDark: const Color(0xFF0F3D2E),
+    crescent: const Color(0xFFB08A45),
+    star: const Color(0xFF0F3D2E),
   );
 
   static final RamadanOrnamentPalette dark = RamadanOrnamentPalette(
-    gold: const Color(0xFFF6C453),
-    goldSoft: const Color(0xFFF6C453).withValues(alpha: 0.16),
-    goldBorder: const Color(0xFFF6C453).withValues(alpha: 0.36),
-    ketupatLight: const Color(0xFF4ADE80),
-    ketupatDark: const Color(0xFF15803D),
-    crescent: const Color(0xFFFBD37A),
-    star: const Color(0xFFFDE68A),
+    gold: const Color(0xFFC6A15B),
+    goldSoft: const Color(0xFFC6A15B).withValues(alpha: 0.12),
+    goldBorder: const Color(0xFFC6A15B).withValues(alpha: 0.26),
+    ketupatLight: const Color(0xFFC6A15B),
+    ketupatDark: const Color(0xFF145A43),
+    crescent: const Color(0xFFC6A15B),
+    star: const Color(0xFFF4EFE4),
   );
 
-  /// Mengembalikan palet ornamen Ramadan sesuai brightness tema aktif.
+  /// Mengembalikan palet aksen Ramadan sesuai brightness tema aktif.
   static RamadanOrnamentPalette of(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return isDark ? dark : light;
@@ -54,12 +54,14 @@ class RamadanOrnamentPalette {
 }
 
 /// Helper tema Mode Ramadan 1448 H yang mengganti [QurafyColors] pada
-/// [ThemeData] aktif tanpa merusak extension atau komponen eksisting.
+/// [ThemeData] aktif dengan gaya datar, hairline emas redup, dan tombol
+/// berkontras AA tanpa gradasi atau glow tambahan.
 class RamadanTheme {
   RamadanTheme._();
 
   /// Menghasilkan salinan [base] dengan palet Ramadan, [RamadanThemeMarker],
-  /// serta polesan halus AppBar dan pembatas bernuansa emas sesuai brightness.
+  /// hairline AppBar/divider emas redup, kartu datar, serta tombol utama
+  /// zamrud/emas yang konsisten di mode terang maupun gelap.
   static ThemeData themeFor(ThemeData base) {
     final isDark = base.brightness == Brightness.dark;
     final colors = isDark
@@ -71,12 +73,14 @@ class RamadanTheme {
     final typography =
         base.extension<QurafyTypography>() ?? QurafyTypography.standard;
     final appBarHairline = ornament.goldBorder.withValues(
-      alpha: isDark ? 0.36 : 0.55,
+      alpha: isDark ? 0.24 : 0.38,
     );
+    final hairlineBase = isDark ? colors.edge : colors.edgeSoft;
     final dividerColor = Color.alphaBlend(
-      ornament.goldBorder.withValues(alpha: isDark ? 0.22 : 0.34),
-      colors.edgeSoft,
+      ornament.goldBorder.withValues(alpha: isDark ? 0.16 : 0.24),
+      hairlineBase,
     );
+    final cardBorderColor = isDark ? colors.edge : colors.edgeSoft;
 
     final updatedExtensions = base.extensions.values
         .where((ext) => ext is! QurafyColors && ext is! RamadanThemeMarker)
@@ -114,8 +118,10 @@ class RamadanTheme {
       cardTheme: base.cardTheme.copyWith(
         color: colors.surface,
         elevation: 0,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          side: BorderSide(color: colors.edgeSoft, width: 1.0),
+          side: BorderSide(color: cardBorderColor, width: 1.0),
           borderRadius: BorderRadius.circular(8.0),
         ),
       ),
@@ -126,11 +132,50 @@ class RamadanTheme {
       ),
       popupMenuTheme: base.popupMenuTheme.copyWith(
         color: colors.surface,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          side: BorderSide(color: colors.edgeSoft, width: 1.0),
+          side: BorderSide(color: cardBorderColor, width: 1.0),
           borderRadius: BorderRadius.circular(14.0),
         ),
         textStyle: typography.body.copyWith(color: colors.ink),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: colors.accent,
+          foregroundColor: colors.onAccent,
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12.0),
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: colors.accent,
+          foregroundColor: colors.onAccent,
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12.0),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colors.ink,
+          side: BorderSide(color: colors.edge, width: 1.0),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12.0),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: colors.accent),
       ),
       extensions: updatedExtensions,
     );

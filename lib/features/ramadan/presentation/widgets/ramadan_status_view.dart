@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/ramadan_brand.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../state/ramadan_ui_controller.dart';
-import 'ramadan_ornaments.dart';
 
 /// Tampilan status reusable untuk kondisi memuat, kosong, dan galat pada
 /// layar-layar Mode Ramadan agar tetap tenang dan bebas overflow di 320dp.
@@ -66,9 +66,9 @@ class RamadanStatusView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (isError)
-              Icon(LucideIcons.cloudOff, size: 36.0, color: colors.muted)
+              Icon(LucideIcons.cloudOff, size: 32.0, color: colors.muted)
             else
-              const RamadanCompactMotif(size: 52.0),
+              const RamadanBrandMark(size: 28.0),
             const SizedBox(height: QurafySpacing.space4),
             Text(
               isError
@@ -99,7 +99,7 @@ class RamadanStatusView extends StatelessWidget {
                 onPressed: onRetry,
                 variant: QfButtonVariant.primary,
                 size: QfButtonSize.md,
-                icon: isError ? LucideIcons.rotateCcw : LucideIcons.sparkles,
+                icon: isError ? LucideIcons.rotateCcw : LucideIcons.bookOpen,
                 label: actionLabel ?? l10n.ramadanStatusRetry,
               ),
             ],

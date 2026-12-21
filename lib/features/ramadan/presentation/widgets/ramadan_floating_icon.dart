@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/design_system/ramadan_theme.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../state/ramadan_preview_mode.dart';
@@ -59,7 +58,7 @@ class RamadanFloatingIcon extends StatelessWidget {
 }
 
 /// Lapisan interaktif yang mengelola posisi drag, clamp batas aman, deteksi
-/// ketukan vs geser, serta animasi mengambang halus yang aman bagi
+/// ketukan vs geser, serta animasi mengambang sangat halus yang aman bagi
 /// `pumpAndSettle` dan menghormati pengaturan kurangi gerak.
 class _RamadanFloatingBubbleLayer extends StatefulWidget {
   final VoidCallback? onTap;
@@ -73,10 +72,10 @@ class _RamadanFloatingBubbleLayer extends StatefulWidget {
 
 class _RamadanFloatingBubbleLayerState
     extends State<_RamadanFloatingBubbleLayer> {
-  static const Duration _floatDuration = Duration(milliseconds: 1100);
-  static const Duration _idleRestDuration = Duration(milliseconds: 800);
+  static const Duration _floatDuration = Duration(milliseconds: 1400);
+  static const Duration _idleRestDuration = Duration(milliseconds: 1000);
   static const Duration _pressDuration = Duration(milliseconds: 120);
-  static const Offset _floatUpOffset = Offset(0.0, -0.07);
+  static const Offset _floatUpOffset = Offset(0.0, -0.03);
 
   Timer? _idleTimer;
   bool _floatingUp = false;
@@ -281,8 +280,8 @@ class _RamadanFloatingBubbleLayerState
         ? Offset.zero
         : (_floatingUp ? _floatUpOffset : Offset.zero);
     final scale = _isPressed
-        ? 0.94
-        : (_reduceMotion ? 1.0 : (_floatingUp ? 1.03 : 1.0));
+        ? 0.96
+        : (_reduceMotion ? 1.0 : (_floatingUp ? 1.015 : 1.0));
     final motionDuration = _reduceMotion
         ? Duration.zero
         : (_isPressed ? _pressDuration : _floatDuration);
@@ -337,69 +336,45 @@ class _RamadanFloatingBubbleLayerState
   }
 }
 
-/// Visual gelembung bulat 56dp bergaya zamrud-emas hangat dengan emblem vektor
-/// bulan sabit, lentera mungil, dan bintang berkilau.
+/// Visual gelembung bulat 56dp bersih: lingkaran datar zamrud pekat dengan
+/// hairline emas antik redup, bayangan lembut tunggal, dan satu emblem minimal
+/// bulan sabit + bintang berwarna gading & emas.
 class _RamadanFloatingBubbleVisual extends StatelessWidget {
   const _RamadanFloatingBubbleVisual();
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ornament = RamadanOrnamentPalette.of(context);
-    final ramadanColors = isDark
-        ? QurafyColors.ramadanDark
-        : QurafyColors.ramadanLight;
-    final borderColor = isDark
-        ? ornament.gold.withValues(alpha: 0.72)
-        : ornament.goldBorder;
-    final gradientColors = isDark
-        ? [
-            const Color(0xFF155E44),
-            ramadanColors.planSurfaceStart,
-            ramadanColors.planSurfaceEnd,
-          ]
-        : [
-            ramadanColors.accent,
-            ramadanColors.planSurfaceStart,
-            ramadanColors.planSurfaceEnd,
-          ];
+    const emeraldSurface = Color(0xFF0F3D2E);
+    const mutedGold = Color(0xFFC6A15B);
+    const warmIvory = Color(0xFFF4EFE4);
 
     return DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: gradientColors,
-          stops: const [0.0, 0.55, 1.0],
+        color: emeraldSurface,
+        border: Border.all(
+          color: mutedGold.withValues(alpha: isDark ? 0.58 : 0.65),
+          width: 1.0,
         ),
-        border: Border.all(color: borderColor, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.16),
-            blurRadius: 12.0,
-            offset: const Offset(0.0, 4.0),
-          ),
-          BoxShadow(
-            color: (isDark ? ornament.gold : ramadanColors.accentDeep)
-                .withValues(alpha: isDark ? 0.18 : 0.14),
-            blurRadius: 8.0,
-            offset: const Offset(0.0, 2.0),
+            color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.12),
+            blurRadius: 10.0,
+            offset: const Offset(0.0, 3.0),
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(7.0),
+      child: const Center(
         child: RepaintBoundary(
-          child: CustomPaint(
-            painter: _RamadanFloatingEmblemPainter(
-              crescentLight: const Color(0xFFFEF08A),
-              crescentWarm: isDark
-                  ? ornament.crescent
-                  : const Color(0xFFE0A42B),
-              lanternStroke: const Color(0xFFFDE68A),
-              lanternGlow: const Color(0xFFFFFBEB),
-              starColor: const Color(0xFFFEF3C7),
+          child: SizedBox(
+            width: 24.0,
+            height: 24.0,
+            child: CustomPaint(
+              painter: _RamadanFloatingEmblemPainter(
+                crescentColor: warmIvory,
+                starColor: mutedGold,
+              ),
             ),
           ),
         ),
@@ -408,47 +383,26 @@ class _RamadanFloatingBubbleVisual extends StatelessWidget {
   }
 }
 
-/// Pelukis vektor ringan untuk emblem bulan sabit ramah, lentera gantung mini
-/// bercahaya hangat, dan kilau bintang empat sudut di dalam gelembung 56dp.
+/// Pelukis vektor minimal satu bulan sabit dan satu bintang empat sudut
+/// untuk isi gelembung 56dp tanpa glow, lentera, atau kilau berlebih.
 class _RamadanFloatingEmblemPainter extends CustomPainter {
-  final Color crescentLight;
-  final Color crescentWarm;
-  final Color lanternStroke;
-  final Color lanternGlow;
+  final Color crescentColor;
   final Color starColor;
 
   const _RamadanFloatingEmblemPainter({
-    required this.crescentLight,
-    required this.crescentWarm,
-    required this.lanternStroke,
-    required this.lanternGlow,
+    required this.crescentColor,
     required this.starColor,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+
     final w = size.width;
     final h = size.height;
+    final moonCenter = Offset(w * 0.43, h * 0.54);
+    final moonRadius = w * 0.36;
 
-    final haloPaint = Paint()
-      ..shader =
-          RadialGradient(
-            colors: [
-              lanternGlow.withValues(alpha: 0.24),
-              crescentLight.withValues(alpha: 0.08),
-              Colors.transparent,
-            ],
-            stops: const [0.0, 0.55, 1.0],
-          ).createShader(
-            Rect.fromCircle(
-              center: Offset(w * 0.62, h * 0.52),
-              radius: w * 0.36,
-            ),
-          );
-    canvas.drawCircle(Offset(w * 0.62, h * 0.52), w * 0.36, haloPaint);
-
-    final moonCenter = Offset(w * 0.42, h * 0.54);
-    final moonRadius = w * 0.30;
     final outerMoon = Path()
       ..addOval(Rect.fromCircle(center: moonCenter, radius: moonRadius));
     final innerMoon = Path()
@@ -456,7 +410,7 @@ class _RamadanFloatingEmblemPainter extends CustomPainter {
         Rect.fromCircle(
           center: Offset(
             moonCenter.dx + moonRadius * 0.44,
-            moonCenter.dy - moonRadius * 0.30,
+            moonCenter.dy - moonRadius * 0.26,
           ),
           radius: moonRadius * 0.84,
         ),
@@ -466,104 +420,24 @@ class _RamadanFloatingEmblemPainter extends CustomPainter {
       outerMoon,
       innerMoon,
     );
-    final crescentPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [crescentLight, crescentWarm],
-      ).createShader(Offset.zero & size);
-    canvas.drawPath(crescentPath, crescentPaint);
 
-    final lanternX = w * 0.63;
-    final cordTop = h * 0.21;
-    final capTop = h * 0.32;
-    final bodyTop = h * 0.41;
-    final bodyBottom = h * 0.64;
-    final bodyHalfW = w * 0.11;
-
-    final cordPaint = Paint()
-      ..color = lanternStroke.withValues(alpha: 0.85)
-      ..strokeWidth = (w * 0.032).clamp(1.0, 1.6)
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(
-      Offset(lanternX, cordTop),
-      Offset(lanternX, capTop),
-      cordPaint,
-    );
-
-    final capPath = Path()
-      ..moveTo(lanternX, capTop)
-      ..lineTo(lanternX + bodyHalfW * 0.82, bodyTop)
-      ..lineTo(lanternX - bodyHalfW * 0.82, bodyTop)
-      ..close();
-    final lanternOutline = Paint()
-      ..color = lanternStroke
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = (w * 0.034).clamp(1.0, 1.6)
-      ..strokeJoin = StrokeJoin.round;
-    final lanternFill = Paint()..color = crescentWarm.withValues(alpha: 0.34);
-    canvas.drawPath(capPath, lanternFill);
-    canvas.drawPath(capPath, lanternOutline);
-
-    final bodyRect = RRect.fromRectAndRadius(
-      Rect.fromLTRB(
-        lanternX - bodyHalfW,
-        bodyTop,
-        lanternX + bodyHalfW,
-        bodyBottom,
-      ),
-      Radius.circular(bodyHalfW * 0.72),
-    );
-    canvas.drawRRect(bodyRect, lanternFill);
-    canvas.drawRRect(bodyRect, lanternOutline);
-
-    final flameCenter = Offset(lanternX, (bodyTop + bodyBottom) * 0.52);
-    canvas.drawCircle(
-      flameCenter,
-      w * 0.068,
-      Paint()..color = crescentLight.withValues(alpha: 0.45),
-    );
-    canvas.drawCircle(flameCenter, w * 0.044, Paint()..color = lanternGlow);
-
-    canvas.drawLine(
-      Offset(lanternX, bodyBottom),
-      Offset(lanternX, h * 0.70),
-      cordPaint,
-    );
-    canvas.drawCircle(
-      Offset(lanternX, h * 0.715),
-      w * 0.026,
-      Paint()..color = lanternStroke,
-    );
-
+    canvas.drawPath(crescentPath, Paint()..color = crescentColor);
     _drawFourPointStar(
       canvas,
-      Offset(w * 0.80, h * 0.27),
-      w * 0.082,
+      Offset(w * 0.77, h * 0.28),
+      w * 0.16,
       Paint()..color = starColor,
-    );
-    _drawFourPointStar(
-      canvas,
-      Offset(w * 0.82, h * 0.62),
-      w * 0.048,
-      Paint()..color = starColor.withValues(alpha: 0.86),
-    );
-    _drawFourPointStar(
-      canvas,
-      Offset(w * 0.24, h * 0.26),
-      w * 0.044,
-      Paint()..color = starColor.withValues(alpha: 0.82),
     );
   }
 
-  /// Menggambar bintang berkilau empat sudut pada [center] berjari-jari [radius].
+  /// Menggambar satu bintang empat sudut proporsional pada [center].
   void _drawFourPointStar(
     Canvas canvas,
     Offset center,
     double radius,
     Paint paint,
   ) {
-    final inner = radius * 0.32;
+    final inner = radius * 0.30;
     final path = Path()
       ..moveTo(center.dx, center.dy - radius)
       ..quadraticBezierTo(
@@ -596,10 +470,7 @@ class _RamadanFloatingEmblemPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RamadanFloatingEmblemPainter oldDelegate) {
-    return oldDelegate.crescentLight != crescentLight ||
-        oldDelegate.crescentWarm != crescentWarm ||
-        oldDelegate.lanternStroke != lanternStroke ||
-        oldDelegate.lanternGlow != lanternGlow ||
+    return oldDelegate.crescentColor != crescentColor ||
         oldDelegate.starColor != starColor;
   }
 }

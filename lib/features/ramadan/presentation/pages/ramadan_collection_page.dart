@@ -9,14 +9,13 @@ import '../../../../core/widgets/chips/qf_chip.dart';
 import '../../../milestone/domain/entities/milestone_trophy.dart';
 import '../../../milestone/presentation/widgets/trophy_badge.dart';
 import '../state/ramadan_ui_controller.dart';
-import '../widgets/ramadan_ornaments.dart';
 import '../widgets/ramadan_status_view.dart';
 
 /// Layar Koleksi Lencana Ramadan 1448 H (`/ramadan/collection`).
 ///
 /// Menampilkan lencana [TrophyBadge] eksisting untuk `ramadan_presence_2027`
 /// (`Ramadan 1448 H`) dan `ramadan_khatam_2027` (`Khatam Ramadan 1448 H`)
-/// dalam konteks status diraih atau terkunci dari data simulasi lokal.
+/// dalam kartu datar ber-hairline tenang.
 class RamadanCollectionPage extends StatelessWidget {
   final RamadanUiController? controller;
 
@@ -64,29 +63,20 @@ class RamadanCollectionPage extends StatelessWidget {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
                 QurafySpacing.space4,
-                QurafySpacing.space2,
+                QurafySpacing.space3,
                 QurafySpacing.space4,
                 QurafySpacing.space6,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const RamadanCompactMotif(size: 36.0),
-                      const SizedBox(width: QurafySpacing.space3),
-                      Expanded(
-                        child: Text(
-                          l10n.ramadanCollectionSubtitle,
-                          style: typography.body.copyWith(
-                            fontSize: 14.0,
-                            color: colors.muted,
-                            height: 1.45,
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    l10n.ramadanCollectionSubtitle,
+                    style: typography.body.copyWith(
+                      fontSize: 14.0,
+                      color: colors.muted,
+                      height: 1.45,
+                    ),
                   ),
                   const SizedBox(height: QurafySpacing.space5),
                   if (presenceTrophy != null)
@@ -119,8 +109,8 @@ class RamadanCollectionPage extends StatelessWidget {
   }
 }
 
-/// Kartu detail satu lencana trofi Ramadan dengan [TrophyBadge] eksisting,
-/// judul, keterangan, serta status diraih atau terkunci.
+/// Kartu detail satu lencana trofi Ramadan bergaya datar dengan [TrophyBadge]
+/// eksisting, judul, keterangan, serta status diraih atau terkunci.
 class _RamadanTrophyCard extends StatelessWidget {
   final Key cardKey;
   final MilestoneTrophy trophy;
@@ -144,24 +134,28 @@ class _RamadanTrophyCard extends StatelessWidget {
     final typography = context.typography;
     final l10n = context.l10n;
     final ornament = RamadanOrnamentPalette.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final neutralBorder = isDark ? colors.edge : colors.edgeSoft;
 
     return QfSurfaceCard(
       key: cardKey,
       padding: QurafySpacing.all4,
       border: Border.all(
-        color: achieved ? ornament.goldBorder : colors.edgeSoft,
+        color: achieved ? ornament.goldBorder : neutralBorder,
         width: 1.0,
       ),
+      shadow: const [],
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             padding: const EdgeInsets.all(6.0),
             decoration: BoxDecoration(
-              color: achieved ? ornament.goldSoft : colors.paper,
+              color: colors.paper,
               borderRadius: BorderRadius.circular(16.0),
               border: Border.all(
-                color: achieved ? ornament.goldBorder : colors.edgeSoft,
+                color: achieved ? ornament.goldBorder : neutralBorder,
+                width: 1.0,
               ),
             ),
             child: TrophyBadge(
