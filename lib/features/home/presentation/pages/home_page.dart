@@ -12,6 +12,8 @@ import '../../../haid/presentation/bloc/haid_cubit.dart';
 import '../../../haid/presentation/bloc/haid_state.dart';
 import '../../../haid/presentation/widgets/haid_home_banner.dart';
 import '../../../haid/presentation/widgets/haid_prompt_overlay.dart';
+import '../../../ramadan/presentation/state/ramadan_preview_mode.dart';
+import '../../../ramadan/presentation/widgets/ramadan_home_banner.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/localization/failure_copy.dart';
 import '../../../../core/localization/locale_cubit.dart';
@@ -300,7 +302,17 @@ class _HomePageViewState extends State<_HomePageView>
                   if (state is HomeEmpty) {
                     return Padding(
                       padding: const EdgeInsets.only(top: QurafySpacing.space4),
-                      child: emptyState,
+                      child: Column(
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: QurafySpacing.space4,
+                            ),
+                            child: RamadanHomeBanner(),
+                          ),
+                          emptyState,
+                        ],
+                      ),
                     );
                   }
 
@@ -386,6 +398,7 @@ class _HomePageViewState extends State<_HomePageView>
                     hasGroup: showsGroupSection,
                     emptyState: emptyState,
                     haidBanner: const HaidHomeBanner(),
+                    ramadanBanner: const RamadanHomeBanner(),
                     shortcutSection: DashboardShortcutCards(
                       date: now,
                       habits: _habitPreview(
@@ -556,9 +569,12 @@ class _HomePageViewState extends State<_HomePageView>
       ),
     );
 
-    return Scaffold(
-      backgroundColor: endColor,
-      body: AdhanBannerHost(child: content),
+    return ValueListenableBuilder<bool>(
+      valueListenable: RamadanPreviewMode.instance,
+      builder: (context, isRamadanPreview, _) => Scaffold(
+        backgroundColor: isRamadanPreview ? colors.paper : endColor,
+        body: AdhanBannerHost(child: content),
+      ),
     );
   }
 }

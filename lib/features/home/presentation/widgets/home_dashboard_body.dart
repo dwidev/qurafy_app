@@ -23,6 +23,9 @@ class HomeDashboardBody extends StatelessWidget {
   /// saat kosong, jadi boleh selalu diisi.
   final Widget? haidBanner;
 
+  /// Banner ringkas Mode Ramadan (hanya tampil saat pratinjau Ramadan aktif).
+  final Widget? ramadanBanner;
+
   const HomeDashboardBody({
     super.key,
     required this.hasPlan,
@@ -36,6 +39,7 @@ class HomeDashboardBody extends StatelessWidget {
     this.statsSection,
     this.inspiration,
     this.haidBanner,
+    this.ramadanBanner,
   });
 
   @override
@@ -63,6 +67,7 @@ class HomeDashboardBody extends StatelessWidget {
           // Status haid diletakkan paling atas: satu-satunya hal di beranda
           // yang mengubah apa yang ditagih hari ini.
           ?haidBanner,
+          ?ramadanBanner,
 
           // Menu pintasan duduk paling atas: satu kartu per tujuan.
           if (menuSection != null) ...[menuSection!],

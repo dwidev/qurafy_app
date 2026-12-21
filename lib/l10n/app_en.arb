@@ -6125,5 +6125,256 @@
   "haidNotifEndedEarlyTitle": "Alhamdulillah, your period has ended",
   "haidNotifEndedEarlyBody": "You marked your period finished earlier. Your khatam plan is ready to continue — one page today already counts.",
   "notifActionOpenHaidPause": "Open Haid Pause",
-  "haidFinishFailed": "Couldn't mark your period as finished. Try again."
+  "haidFinishFailed": "Couldn't mark your period as finished. Try again.",
+  "settingsRamadanMode": "Ramadan 1448 H Mode",
+  "ramadanTitle": "Ramadan 1448 H Mode",
+  "ramadanSubtitle": "A warm tilawah and worship companion throughout Ramadan.",
+  "ramadanHomeBannerTitle": "Ramadan 1448 H Mode active",
+  "ramadanHomeBannerSubtitle": "Day {day} · {completedJuz}/{targetJuz} juz · tap to open",
+  "@ramadanHomeBannerSubtitle": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "completedJuz": {
+        "type": "int"
+      },
+      "targetJuz": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanHomeBannerAction": "Open",
+  "ramadanDayBadge": "Day {day} of Ramadan 1448 H",
+  "@ramadanDayBadge": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanRemainingDays": "{days} days until Eid al-Fitr",
+  "@ramadanRemainingDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanJuzProgress": "{completed} / {target} juz",
+  "@ramadanJuzProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanPagesProgress": "{pages} pages read",
+  "@ramadanPagesProgress": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanStartPlanCta": "Start Ramadan Khatam Plan",
+  "ramadanReviewPlanCta": "Review Khatam Plan",
+  "ramadanOpenHubCta": "Open Ramadan Hub",
+  "ramadanTodaySectionTitle": "Today's overview",
+  "ramadanTodayTargetPages": "Today's target: {pages} pages",
+  "@ramadanTodayTargetPages": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanQuickCheckInTitle": "Quick check-in today",
+  "ramadanCheckTilawah": "Tilawah",
+  "ramadanCheckPuasa": "Fasting",
+  "ramadanCheckTarawih": "Tarawih",
+  "ramadanCheckTilawahDesc": "Complete today's Quran reading portion",
+  "ramadanCheckPuasaDesc": "Observe today's Ramadan fast with gratitude",
+  "ramadanCheckTarawihDesc": "Enliven the night with Tarawih prayer",
+  "ramadanCheckDone": "Done",
+  "ramadanCheckPending": "Pending",
+  "ramadanStreakTitle": "Ramadan consistency",
+  "ramadanStreakDays": "{days} days in a row",
+  "@ramadanStreakDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanStreakCaption": "Keep up small, steady steps every day.",
+  "ramadanShortcutsTitle": "Explore Ramadan Mode",
+  "ramadanShortcutHub": "Ramadan Hub",
+  "ramadanShortcutHubDesc": "Progress, check-ins, and daily dua",
+  "ramadanShortcutCalendar": "30-day calendar",
+  "ramadanShortcutCalendarDesc": "Daily trail and ketupat badges",
+  "ramadanShortcutCollection": "Badge collection",
+  "ramadanShortcutCollectionDesc": "Special Ramadan 1448 H trophies",
+  "ramadanShortcutShare": "Share card",
+  "ramadanShortcutShareDesc": "9:16 story card preview",
+  "ramadanShortcutSettings": "Ramadan settings",
+  "ramadanShortcutSettingsDesc": "Reminders and preview theme",
+  "ramadanHubTitle": "Ramadan 1448 H Hub",
+  "ramadanHubDaysLeftLabel": "Days left",
+  "ramadanHubPagesLabel": "Pages",
+  "ramadanHubStreakLabel": "Streak",
+  "ramadanHubDaysShort": "{days}d",
+  "@ramadanHubDaysShort": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanDailyQuoteTitle": "Daily dua & ayah",
+  "ramadanPlanTitle": "Ramadan Khatam Plan",
+  "ramadanPlanActiveBadge": "Active plan",
+  "ramadanPlanNotStartedBadge": "Not started",
+  "ramadanPlanChooseTarget": "Choose your reading goal",
+  "ramadanPlanOption30Juz": "Complete 30 Juz",
+  "ramadanPlanOption30JuzDesc": "1 juz (20 pages) daily over 30 days",
+  "ramadanPlanOption15Juz": "Half Mushaf (15 Juz)",
+  "ramadanPlanOption15JuzDesc": "10 pages daily — gentle and steady rhythm",
+  "ramadanPlanOption20Pages": "20 Pages per Day",
+  "ramadanPlanOption20PagesDesc": "4 pages after each of the 5 daily prayers",
+  "ramadanPlanOptionCustom": "Custom target",
+  "ramadanPlanOptionCustomDesc": "Set your own daily page target",
+  "ramadanPlanCustomPagesLabel": "Pages per day: {pages} pages",
+  "@ramadanPlanCustomPagesLabel": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanPlanPreviewTitle": "Daily schedule preview",
+  "ramadanPlanPreviewSummary": "{pagesPerDay} pages/day · est. {totalPages} pages ({juzEstimate} juz) in 30 days",
+  "@ramadanPlanPreviewSummary": {
+    "placeholders": {
+      "pagesPerDay": {
+        "type": "int"
+      },
+      "totalPages": {
+        "type": "int"
+      },
+      "juzEstimate": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanPlanSlotSubuh": "After Fajr",
+  "ramadanPlanSlotDzuhur": "After Dhuhr",
+  "ramadanPlanSlotMaghrib": "After Maghrib / Tarawih",
+  "ramadanPlanSlotPages": "{pages} pages",
+  "@ramadanPlanSlotPages": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanPlanStartButton": "Start Ramadan Plan",
+  "ramadanPlanSaveButton": "Save Plan Changes",
+  "ramadanPlanSavedToast": "Ramadan Khatam Plan updated (local preview).",
+  "ramadanPlanStartedToast": "Ramadan Khatam Plan started! Stay steady.",
+  "ramadanCalendarTitle": "Ramadan 1448 H Calendar",
+  "ramadanCalendarCompletedDays": "{completed} of {total} days completed",
+  "@ramadanCalendarCompletedDays": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanCalendarLegendDone": "Completed",
+  "ramadanCalendarLegendToday": "Today",
+  "ramadanCalendarLegendUpcoming": "Upcoming",
+  "ramadanCalendarDayDetailTitle": "Day {day} history",
+  "@ramadanCalendarDayDetailTitle": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanCalendarDayUpcomingNote": "This day hasn't arrived yet. May we reach it in goodness.",
+  "ramadanCalendarDayPagesRead": "{pages} of {target} pages read",
+  "@ramadanCalendarDayPagesRead": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanCollectionTitle": "Ramadan 1448 H Collection",
+  "ramadanCollectionSubtitle": "Special badges accompanying your reading journey this holy month.",
+  "ramadanCollectionStatusAchieved": "Unlocked",
+  "ramadanCollectionStatusLocked": "Locked",
+  "ramadanCollectionPresenceTitle": "Ramadan 1448 H",
+  "ramadanCollectionPresenceDesc": "Present and reading with Qurafy throughout Ramadan 1448 H.",
+  "ramadanCollectionKhatamTitle": "Khatam Ramadan 1448 H",
+  "ramadanCollectionKhatamDesc": "Completed all 30 juz of the Quran during Ramadan 1448 H.",
+  "ramadanCollectionKhatamHint": "Current progress: {completed} / 30 juz",
+  "@ramadanCollectionKhatamHint": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanShareTitle": "Share Card Preview",
+  "ramadanShareCardHeadline": "I reached {juz} juz",
+  "@ramadanShareCardHeadline": {
+    "placeholders": {
+      "juz": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanShareCardSubheadline": "Day {day} of Ramadan 1448 H",
+  "@ramadanShareCardSubheadline": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanShareCardFooter": "Keeping up tilawah one page at a time.",
+  "ramadanShareStyleNight": "Emerald Night",
+  "ramadanShareStyleCream": "Warm Cream",
+  "ramadanSharePreviewAction": "Share Card (UI Preview)",
+  "ramadanSharePreviewNotice": "UI preview only — card export and sharing service will be connected during backend integration.",
+  "ramadanSettingsTitle": "Ramadan Settings",
+  "ramadanSettingsPreviewSection": "Appearance preview",
+  "ramadanSettingsPreviewTitle": "Enable Ramadan Theme",
+  "ramadanSettingsPreviewSubtitle": "Apply warm emerald, cream, and gold tones across the entire app immediately.",
+  "ramadanSettingsRemindersSection": "Ramadan worship reminders",
+  "ramadanSettingsReminderTilawah": "Daily tilawah reminder",
+  "ramadanSettingsReminderTilawahDesc": "A gentle nudge to keep up your daily portion",
+  "ramadanSettingsReminderImsakIftar": "Imsak & Iftar reminder",
+  "ramadanSettingsReminderImsakIftarDesc": "Cues to prepare for suhoor and breaking fast",
+  "ramadanSettingsReminderTarawih": "Tarawih reminder",
+  "ramadanSettingsReminderTarawihDesc": "Short reminder ahead of Isha & Tarawih prayer",
+  "ramadanSettingsUiOnlyTitle": "UI preview mode (local mock data)",
+  "ramadanSettingsUiOnlyBody": "All progress, check-in, and reminder states in Ramadan Mode are currently local simulations for design review and are not connected to the server.",
+  "ramadanStatusLoading": "Preparing Ramadan atmosphere...",
+  "ramadanStatusEmptyTitle": "No Ramadan activity yet",
+  "ramadanStatusEmptyBody": "Start your khatam plan or log your first check-in today.",
+  "ramadanStatusErrorTitle": "Unable to load view",
+  "ramadanStatusErrorBody": "A temporary issue occurred while preparing the local preview.",
+  "ramadanStatusRetry": "Reload"
 }

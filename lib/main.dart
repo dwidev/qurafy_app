@@ -15,8 +15,10 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qurafy_app/core/constants/app_identity.dart';
+import 'package:qurafy_app/core/design_system/ramadan_theme.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/features/ramadan/presentation/state/ramadan_preview_mode.dart';
 
 import 'package:qurafy_app/features/haid/presentation/bloc/haid_cubit.dart';
 import 'package:qurafy_app/features/haid/presentation/bloc/haid_state.dart';
@@ -414,29 +416,42 @@ class _MyAppState extends State<MyApp> {
                         // kembali ke depan.
                         // Listener di akar aplikasi juga menangani penutupan keyboard
                         // otomatis saat pengguna mengetuk di luar bidang input.
-                        builder: (context, child) => Listener(
-                          onPointerDown: (_) {
-                            final currentFocus =
-                                FocusManager.instance.primaryFocus;
-                            if (currentFocus != null && currentFocus.hasFocus) {
-                              currentFocus.unfocus();
-                            }
-                          },
-                          behavior: HitTestBehavior.translucent,
-                          child: EntitlementTrophyListener(
-                            child: PurchaseReconcilerListener(
-                              child: EntitlementPushListener(
-                                child: HabitReminderListener(
-                                  child: FocusLockStatusRefresh(
-                                    child: FocusLockFailureListener(
-                                      child: child ?? const SizedBox.shrink(),
+                        builder: (context, child) {
+                          final appShell = Listener(
+                            onPointerDown: (_) {
+                              final currentFocus =
+                                  FocusManager.instance.primaryFocus;
+                              if (currentFocus != null &&
+                                  currentFocus.hasFocus) {
+                                currentFocus.unfocus();
+                              }
+                            },
+                            behavior: HitTestBehavior.translucent,
+                            child: EntitlementTrophyListener(
+                              child: PurchaseReconcilerListener(
+                                child: EntitlementPushListener(
+                                  child: HabitReminderListener(
+                                    child: FocusLockStatusRefresh(
+                                      child: FocusLockFailureListener(
+                                        child: child ?? const SizedBox.shrink(),
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
+                          );
+                          return ValueListenableBuilder<bool>(
+                            valueListenable: RamadanPreviewMode.instance,
+                            builder: (context, isRamadanPreview, _) {
+                              if (!isRamadanPreview) return appShell;
+                              return Theme(
+                                data: RamadanTheme.themeFor(Theme.of(context)),
+                                child: appShell,
+                              );
+                            },
+                          );
+                        },
                       ),
                     ),
                   ),

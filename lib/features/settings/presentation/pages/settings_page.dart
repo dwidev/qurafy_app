@@ -550,6 +550,13 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                               context.push(AppRouter.zikirCounterPath);
                             },
                           ),
+                          SettingsItem(
+                            icon: LucideIcons.moonStar,
+                            title: l10n.settingsRamadanMode,
+                            onTap: () {
+                              context.push(AppRouter.ramadanHomePath);
+                            },
+                          ),
                         ],
                       ),
                       const SizedBox(height: QurafySpacing.space4 + 4),

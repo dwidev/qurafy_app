@@ -81,6 +81,13 @@ import '../../features/hifz/presentation/pages/hifz_murajaah_page.dart';
 import '../../features/hifz/presentation/pages/hifz_session_page.dart';
 import '../../features/hifz/presentation/pages/hifz_session_debug_page.dart';
 import '../../features/hifz/presentation/pages/hifz_recite_page.dart';
+import '../../features/ramadan/presentation/pages/ramadan_calendar_page.dart';
+import '../../features/ramadan/presentation/pages/ramadan_collection_page.dart';
+import '../../features/ramadan/presentation/pages/ramadan_home_page.dart';
+import '../../features/ramadan/presentation/pages/ramadan_hub_page.dart';
+import '../../features/ramadan/presentation/pages/ramadan_plan_page.dart';
+import '../../features/ramadan/presentation/pages/ramadan_settings_page.dart';
+import '../../features/ramadan/presentation/pages/ramadan_share_preview_page.dart';
 import '../monitoring/alice_service.dart';
 import 'params/physical_route_params.dart';
 import 'params/tafsir_route_params.dart';
@@ -166,6 +173,15 @@ class AppRouter {
   static const String qiblaPath = '/settings/qibla';
   static const String zakatCalculatorPath = '/settings/zakat';
   static const String zikirCounterPath = '/settings/zikir';
+
+  /// Mode Ramadan 1448 H (pratinjau UI lokal tanpa backend).
+  static const String ramadanHomePath = '/ramadan';
+  static const String ramadanHubPath = '/ramadan/hub';
+  static const String ramadanPlanPath = '/ramadan/plan';
+  static const String ramadanCalendarPath = '/ramadan/calendar';
+  static const String ramadanCollectionPath = '/ramadan/collection';
+  static const String ramadanSharePath = '/ramadan/share';
+  static const String ramadanSettingsPath = '/ramadan/settings';
   static const String subscriptionPlansPath = '/subscription/plans';
   static const String manageSubscriptionPath = '/subscription/manage';
   static const String supportQurafyPath = '/subscription/support';
@@ -806,6 +822,34 @@ class AppRouter {
       GoRoute(
         path: habitTrackerPath,
         builder: (context, state) => const HabitTrackerPage(),
+      ),
+      GoRoute(
+        path: ramadanHomePath,
+        builder: (context, state) => const RamadanHomePage(),
+      ),
+      GoRoute(
+        path: ramadanHubPath,
+        builder: (context, state) => const RamadanHubPage(),
+      ),
+      GoRoute(
+        path: ramadanPlanPath,
+        builder: (context, state) => const RamadanPlanPage(),
+      ),
+      GoRoute(
+        path: ramadanCalendarPath,
+        builder: (context, state) => const RamadanCalendarPage(),
+      ),
+      GoRoute(
+        path: ramadanCollectionPath,
+        builder: (context, state) => const RamadanCollectionPage(),
+      ),
+      GoRoute(
+        path: ramadanSharePath,
+        builder: (context, state) => const RamadanSharePreviewPage(),
+      ),
+      GoRoute(
+        path: ramadanSettingsPath,
+        builder: (context, state) => const RamadanSettingsPage(),
       ),
       // Mode hafalan belum ikut rilis pertama. Layarnya masih memakai data
       // contoh, jadi rutenya hanya didaftarkan di debug: kalau tidak, deep link

@@ -146,6 +146,72 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     planSurfaceBorder: const Color(0xFF2E2E2E).withValues(alpha: 0.6),
   );
 
+  /// Palet terang Mode Ramadan 1448 H — krem hangat, zamrud teduh, dan aksen
+  /// emas lembut dengan rasio kontras aman untuk teks maupun ikon.
+  static final QurafyColors ramadanLight = QurafyColors(
+    paper: const Color(0xFFFAF7F0),
+    surface: const Color(0xFFFFFDF9),
+    edge: const Color(0xFFE5DCC8),
+    edgeSoft: const Color(0xFFF1EADA),
+    ink: const Color(0xFF10221B),
+    body: const Color(0xFF23382F),
+    muted: const Color(0xFF56665E),
+    faint: const Color(0xFF8A968F),
+    accent: const Color(0xFF0F7A52),
+    accentSoft: Color.alphaBlend(
+      const Color(0xFF0F7A52).withValues(alpha: 0.11),
+      const Color(0xFFFFFDF9),
+    ),
+    accentFaint: Color.alphaBlend(
+      const Color(0xFF0F7A52).withValues(alpha: 0.06),
+      const Color(0xFFFFFDF9),
+    ),
+    onAccent: const Color(0xFFFFFFFF),
+    chart: const Color(0xFF0F7A52),
+    accentDeep: const Color(0xFF065F46),
+    heroGradientStart: const Color(0xFFE9F5EC),
+    heroGradientEnd: const Color(0xFFFDF6E7),
+    miss: Color.alphaBlend(
+      const Color(0xFFE7000B).withValues(alpha: 0.09),
+      const Color(0xFFFFFDF9),
+    ),
+    danger: const Color(0xFFDC2626),
+    warning: const Color(0xFFB45309),
+    planSurfaceStart: const Color(0xFF0E4432),
+    planSurfaceEnd: const Color(0xFF07231A),
+    planSurfaceBorder: const Color(0xFFD9A326).withValues(alpha: 0.30),
+  );
+
+  /// Palet gelap Mode Ramadan 1448 H — hijau malam zamrud tenang dengan teks
+  /// gading hangat dan aksen lentera emas yang tetap nyaman di mata.
+  static final QurafyColors ramadanDark = QurafyColors(
+    paper: const Color(0xFF071410),
+    surface: const Color(0xFF0F221B),
+    edge: const Color(0xFF244236),
+    edgeSoft: const Color(0xFF173026),
+    ink: const Color(0xFFF7F3E9),
+    body: const Color(0xFFE1DDD2),
+    muted: const Color(0xFFA0B4A9),
+    faint: const Color(0xFF6B8175),
+    accent: const Color(0xFF34D399),
+    accentSoft: const Color(0xFF34D399).withValues(alpha: 0.16),
+    accentFaint: const Color(0xFF34D399).withValues(alpha: 0.09),
+    onAccent: const Color(0xFF052E1C),
+    chart: const Color(0xFF10B981),
+    accentDeep: const Color(0xFF6EE7B7),
+    heroGradientStart: const Color(0xFF0E3728),
+    heroGradientEnd: const Color(0xFF071410),
+    miss: Color.alphaBlend(
+      const Color(0xFFEF4444).withValues(alpha: 0.12),
+      const Color(0xFF0F221B),
+    ),
+    danger: const Color(0xFFF87171),
+    warning: const Color(0xFFFBBF24),
+    planSurfaceStart: const Color(0xFF124231),
+    planSurfaceEnd: const Color(0xFF071D15),
+    planSurfaceBorder: const Color(0xFFFBBF24).withValues(alpha: 0.32),
+  );
+
   @override
   QurafyColors copyWith({
     Color? paper,

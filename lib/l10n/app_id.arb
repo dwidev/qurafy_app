@@ -2753,5 +2753,256 @@
   "haidNotifEndedEarlyTitle": "Alhamdulillah, haid sudah selesai",
   "haidNotifEndedEarlyBody": "Kamu menandai haid selesai lebih cepat. Rencana khatam sudah siap dilanjutkan — satu halaman hari ini sudah berarti.",
   "notifActionOpenHaidPause": "Buka Haid Pause",
-  "haidFinishFailed": "Gagal menandai haid selesai. Coba lagi."
+  "haidFinishFailed": "Gagal menandai haid selesai. Coba lagi.",
+  "settingsRamadanMode": "Mode Ramadan 1448 H",
+  "ramadanTitle": "Mode Ramadan 1448 H",
+  "ramadanSubtitle": "Teman tilawah dan ibadah hangat sepanjang Ramadan.",
+  "ramadanHomeBannerTitle": "Mode Ramadan 1448 H aktif",
+  "ramadanHomeBannerSubtitle": "Hari ke-{day} · {completedJuz}/{targetJuz} juz · ketuk untuk buka",
+  "@ramadanHomeBannerSubtitle": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "completedJuz": {
+        "type": "int"
+      },
+      "targetJuz": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanHomeBannerAction": "Buka",
+  "ramadanDayBadge": "Hari ke-{day} Ramadan 1448 H",
+  "@ramadanDayBadge": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanRemainingDays": "{days} hari menuju Idulfitri",
+  "@ramadanRemainingDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanJuzProgress": "{completed} / {target} juz",
+  "@ramadanJuzProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanPagesProgress": "{pages} halaman terbaca",
+  "@ramadanPagesProgress": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanStartPlanCta": "Mulai Rencana Khatam Ramadan",
+  "ramadanReviewPlanCta": "Tinjau Rencana Khatam",
+  "ramadanOpenHubCta": "Buka Hub Ramadan",
+  "ramadanTodaySectionTitle": "Ringkasan hari ini",
+  "ramadanTodayTargetPages": "Target hari ini: {pages} halaman",
+  "@ramadanTodayTargetPages": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanQuickCheckInTitle": "Check-in cepat hari ini",
+  "ramadanCheckTilawah": "Tilawah",
+  "ramadanCheckPuasa": "Puasa",
+  "ramadanCheckTarawih": "Tarawih",
+  "ramadanCheckTilawahDesc": "Selesaikan porsi bacaan Al-Qur'an hari ini",
+  "ramadanCheckPuasaDesc": "Menjaga puasa Ramadan dengan penuh syukur",
+  "ramadanCheckTarawihDesc": "Menghidupkan malam dengan salat tarawih",
+  "ramadanCheckDone": "Selesai",
+  "ramadanCheckPending": "Belum",
+  "ramadanStreakTitle": "Istiqamah Ramadan",
+  "ramadanStreakDays": "{days} hari beruntun",
+  "@ramadanStreakDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanStreakCaption": "Terus jaga langkah kecil yang tenang setiap hari.",
+  "ramadanShortcutsTitle": "Jelajahi Mode Ramadan",
+  "ramadanShortcutHub": "Hub Ramadan",
+  "ramadanShortcutHubDesc": "Progres, check-in, dan doa harian",
+  "ramadanShortcutCalendar": "Kalender 30 hari",
+  "ramadanShortcutCalendarDesc": "Jejak harian dan ketupat selesai",
+  "ramadanShortcutCollection": "Koleksi lencana",
+  "ramadanShortcutCollectionDesc": "Trofi khusus Ramadan 1448 H",
+  "ramadanShortcutShare": "Kartu bagikan",
+  "ramadanShortcutShareDesc": "Pratinjau kartu cerita 9:16",
+  "ramadanShortcutSettings": "Pengaturan Ramadan",
+  "ramadanShortcutSettingsDesc": "Pengingat dan tema pratinjau",
+  "ramadanHubTitle": "Hub Ramadan 1448 H",
+  "ramadanHubDaysLeftLabel": "Sisa hari",
+  "ramadanHubPagesLabel": "Halaman",
+  "ramadanHubStreakLabel": "Streak",
+  "ramadanHubDaysShort": "{days} hari",
+  "@ramadanHubDaysShort": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanDailyQuoteTitle": "Doa & ayat harian",
+  "ramadanPlanTitle": "Rencana Khatam Ramadan",
+  "ramadanPlanActiveBadge": "Rencana aktif",
+  "ramadanPlanNotStartedBadge": "Belum dimulai",
+  "ramadanPlanChooseTarget": "Pilih target bacaanmu",
+  "ramadanPlanOption30Juz": "Khatam 30 Juz",
+  "ramadanPlanOption30JuzDesc": "1 juz (20 halaman) per hari selama 30 hari",
+  "ramadanPlanOption15Juz": "Setengah Mushaf (15 Juz)",
+  "ramadanPlanOption15JuzDesc": "10 halaman per hari — ritme ringan dan konsisten",
+  "ramadanPlanOption20Pages": "20 Halaman per Hari",
+  "ramadanPlanOption20PagesDesc": "4 halaman setiap selesai salat wajib 5 waktu",
+  "ramadanPlanOptionCustom": "Target kustom",
+  "ramadanPlanOptionCustomDesc": "Atur sendiri jumlah halaman harianmu",
+  "ramadanPlanCustomPagesLabel": "Halaman per hari: {pages} halaman",
+  "@ramadanPlanCustomPagesLabel": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanPlanPreviewTitle": "Pratinjau jadwal harian",
+  "ramadanPlanPreviewSummary": "{pagesPerDay} halaman/hari · estimasi {totalPages} halaman ({juzEstimate} juz) dalam 30 hari",
+  "@ramadanPlanPreviewSummary": {
+    "placeholders": {
+      "pagesPerDay": {
+        "type": "int"
+      },
+      "totalPages": {
+        "type": "int"
+      },
+      "juzEstimate": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanPlanSlotSubuh": "Ba'da Subuh",
+  "ramadanPlanSlotDzuhur": "Ba'da Dzuhur",
+  "ramadanPlanSlotMaghrib": "Ba'da Maghrib / Tarawih",
+  "ramadanPlanSlotPages": "{pages} halaman",
+  "@ramadanPlanSlotPages": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanPlanStartButton": "Mulai Rencana Ramadan",
+  "ramadanPlanSaveButton": "Simpan Perubahan Rencana",
+  "ramadanPlanSavedToast": "Rencana Khatam Ramadan diperbarui (pratinjau lokal).",
+  "ramadanPlanStartedToast": "Rencana Khatam Ramadan dimulai! Semangat istiqamah.",
+  "ramadanCalendarTitle": "Kalender Ramadan 1448 H",
+  "ramadanCalendarCompletedDays": "{completed} dari {total} hari tuntas",
+  "@ramadanCalendarCompletedDays": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanCalendarLegendDone": "Tuntas",
+  "ramadanCalendarLegendToday": "Hari ini",
+  "ramadanCalendarLegendUpcoming": "Akan datang",
+  "ramadanCalendarDayDetailTitle": "Riwayat Hari ke-{day}",
+  "@ramadanCalendarDayDetailTitle": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanCalendarDayUpcomingNote": "Hari ini belum tiba. Semoga Allah pertemukan kita dengannya dalam kebaikan.",
+  "ramadanCalendarDayPagesRead": "{pages} dari {target} halaman terbaca",
+  "@ramadanCalendarDayPagesRead": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanCollectionTitle": "Koleksi Ramadan 1448 H",
+  "ramadanCollectionSubtitle": "Lencana khusus untuk menemani perjalanan tilawahmu di bulan suci.",
+  "ramadanCollectionStatusAchieved": "Diraih",
+  "ramadanCollectionStatusLocked": "Terkunci",
+  "ramadanCollectionPresenceTitle": "Ramadan 1448 H",
+  "ramadanCollectionPresenceDesc": "Hadir dan menghidupkan tilawah bersama Qurafy selama Ramadan 1448 H.",
+  "ramadanCollectionKhatamTitle": "Khatam Ramadan 1448 H",
+  "ramadanCollectionKhatamDesc": "Menuntaskan seluruh 30 juz Al-Qur'an selama bulan suci Ramadan 1448 H.",
+  "ramadanCollectionKhatamHint": "Progres saat ini: {completed} / 30 juz",
+  "@ramadanCollectionKhatamHint": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanShareTitle": "Pratinjau Kartu Bagikan",
+  "ramadanShareCardHeadline": "Aku genap {juz} juz",
+  "@ramadanShareCardHeadline": {
+    "placeholders": {
+      "juz": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanShareCardSubheadline": "Hari ke-{day} Ramadan 1448 H",
+  "@ramadanShareCardSubheadline": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanShareCardFooter": "Menjaga tilawah satu halaman demi satu halaman.",
+  "ramadanShareStyleNight": "Malam Zamrud",
+  "ramadanShareStyleCream": "Krem Hangat",
+  "ramadanSharePreviewAction": "Bagikan Kartu (Pratinjau UI)",
+  "ramadanSharePreviewNotice": "Pratinjau UI saja — layanan ekspor dan berbagi kartu akan dihubungkan pada tahap integrasi.",
+  "ramadanSettingsTitle": "Pengaturan Ramadan",
+  "ramadanSettingsPreviewSection": "Pratinjau tampilan",
+  "ramadanSettingsPreviewTitle": "Aktifkan Tema Ramadan",
+  "ramadanSettingsPreviewSubtitle": "Terapkan nuansa zamrud, krem, dan emas ke seluruh aplikasi secara langsung.",
+  "ramadanSettingsRemindersSection": "Pengingat ibadah Ramadan",
+  "ramadanSettingsReminderTilawah": "Pengingat tilawah harian",
+  "ramadanSettingsReminderTilawahDesc": "Sapaan lembut agar porsi harian tetap terjaga",
+  "ramadanSettingsReminderImsakIftar": "Pengingat imsak & berbuka",
+  "ramadanSettingsReminderImsakIftarDesc": "Tanda bersiap sahur dan menyegerakan berbuka",
+  "ramadanSettingsReminderTarawih": "Pengingat tarawih",
+  "ramadanSettingsReminderTarawihDesc": "Pengingat singkat menjelang salat Isya & tarawih",
+  "ramadanSettingsUiOnlyTitle": "Mode pratinjau UI (data lokal)",
+  "ramadanSettingsUiOnlyBody": "Seluruh data progres, check-in, dan pengingat di layar Mode Ramadan saat ini bersifat simulasi lokal untuk tinjauan desain dan belum terhubung ke server.",
+  "ramadanStatusLoading": "Menyiapkan suasana Ramadan...",
+  "ramadanStatusEmptyTitle": "Belum ada aktivitas Ramadan",
+  "ramadanStatusEmptyBody": "Mulai rencana khatam atau tandai check-in pertamamu hari ini.",
+  "ramadanStatusErrorTitle": "Tidak dapat memuat tampilan",
+  "ramadanStatusErrorBody": "Terjadi kendala sementara saat menyiapkan pratinjau lokal.",
+  "ramadanStatusRetry": "Muat ulang"
 }
