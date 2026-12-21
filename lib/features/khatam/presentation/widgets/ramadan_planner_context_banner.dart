@@ -228,7 +228,7 @@ class _AfterRamadanBannerCard extends StatelessWidget {
       width: double.infinity,
       decoration: _bannerDecoration(colors, isDark),
       child: Stack(
-        clipBehavior: Clip.hardEdge,
+        clipBehavior: Clip.none,
         children: [
           _BannerLanternBackdrop(isDark: isDark),
           Padding(
@@ -332,7 +332,7 @@ class _DuringRamadanBannerCard extends StatelessWidget {
       width: double.infinity,
       decoration: _bannerDecoration(colors, isDark),
       child: Stack(
-        clipBehavior: Clip.hardEdge,
+        clipBehavior: Clip.none,
         children: [
           _BannerLanternBackdrop(isDark: isDark),
           Padding(
@@ -460,15 +460,15 @@ class _BannerLanternBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Positioned(
-      right: -10.0,
-      top: -18.0,
+      right: 8.0,
+      top: 4.0,
       child: IgnorePointer(
         child: ExcludeSemantics(
           child: Opacity(
-            opacity: isDark ? 0.16 : 0.22,
+            opacity: isDark ? 0.28 : 0.34,
             child: RamadanLanternCluster(
-              width: 132.0,
-              height: 96.0,
+              width: 178.0,
+              height: 134.0,
               onDarkBackdrop: isDark,
             ),
           ),
