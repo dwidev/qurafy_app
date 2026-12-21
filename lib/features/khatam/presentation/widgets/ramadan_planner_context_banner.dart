@@ -175,7 +175,6 @@ class _RamadanPlannerOverlayState extends State<_RamadanPlannerOverlay> {
           final colors = context.colors;
           final typography = context.typography;
           final l10n = context.l10n;
-          final palette = RamadanOrnamentPalette.dark;
           final presenceTrophy = milestoneTrophyByCode('ramadan_presence_2027');
           final khatamTrophy = milestoneTrophyByCode('ramadan_khatam_2027');
 
@@ -197,31 +196,42 @@ class _RamadanPlannerOverlayState extends State<_RamadanPlannerOverlay> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                l10n.ramadanOverlayInfo,
-                                textAlign: TextAlign.center,
-                                style: typography.caption.copyWith(
-                                  color: palette.gold,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.4,
-                                  height: 1.4,
-                                ),
-                              ),
-                              const SizedBox(height: QurafySpacing.space3),
-                              Text(
                                 _after
-                                    ? l10n.ramadanOverlayAfterTitle
-                                    : l10n.ramadanOverlayDuringTitle,
+                                    ? l10n.ramadanCreateAfterTitle
+                                    : l10n.ramadanCreateDuringTitle,
                                 textAlign: TextAlign.center,
                                 style: typography.heading.copyWith(
                                   color: colors.ink,
-                                  fontSize: 25.0,
+                                  fontSize: 21.0,
                                   fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.4,
+                                  letterSpacing: -0.3,
                                   height: 1.25,
                                 ),
                               ),
-                              const SizedBox(height: QurafySpacing.space6),
+                              const SizedBox(height: 6.0),
+                              Text(
+                                _after
+                                    ? l10n.ramadanOverlayAfterSubtitle
+                                    : l10n.ramadanOverlayDuringSubtitle,
+                                textAlign: TextAlign.center,
+                                style: typography.body.copyWith(
+                                  color: colors.muted,
+                                  fontSize: 13.5,
+                                  height: 1.45,
+                                ),
+                              ),
+                              const SizedBox(height: QurafySpacing.space5),
+                              Text(
+                                l10n.ramadanOverlayInfo,
+                                textAlign: TextAlign.center,
+                                style: typography.caption.copyWith(
+                                  color: colors.muted,
+                                  fontSize: 12.0,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.4,
+                                ),
+                              ),
+                              const SizedBox(height: 14.0),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 crossAxisAlignment: CrossAxisAlignment.start,

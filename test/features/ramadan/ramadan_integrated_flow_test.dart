@@ -1184,6 +1184,7 @@ void main() {
           findsNothing,
         );
         expect(find.text('Dapatkan lencana eksklusif Ramadan 2027'), findsOneWidget);
+        expect(find.text('Khatam saat Ramadan'), findsOneWidget);
         expect(
           find.text(
             'Alhamdulillah, lanjutan khatammu akan khatam di Ramadan',
@@ -1241,8 +1242,9 @@ void main() {
           findsOneWidget,
         );
         expect(duringFinder, findsNothing);
+        expect(find.text('Khatam setelah Ramadan'), findsOneWidget);
         expect(
-          find.text('Percepat khatammu agar selesai di Ramadan'),
+          find.text('Khatammu masih bisa selesai di Ramadan'),
           findsOneWidget,
         );
         expect(presenceFinder, findsOneWidget);
@@ -1290,8 +1292,9 @@ void main() {
           findsNothing,
         );
         expect(find.text('Dapatkan lencana eksklusif Ramadan 2027'), findsOneWidget);
+        expect(find.text('Khatam setelah Ramadan'), findsOneWidget);
         expect(
-          find.text('Percepat khatammu agar selesai di Ramadan'),
+          find.text('Khatammu masih bisa selesai di Ramadan'),
           findsOneWidget,
         );
         expect(find.text('Mulai perjalanan'), findsOneWidget);

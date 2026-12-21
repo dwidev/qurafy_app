@@ -3115,7 +3115,7 @@
   "ramadanWelcomeCta": "Aamiin, mulai",
   "ramadanOverlayInfo": "Dapatkan lencana eksklusif Ramadan 2027",
   "ramadanOverlayStart": "Mulai perjalanan",
-  "ramadanOverlayDuringTitle": "Alhamdulillah, lanjutan khatammu akan khatam di Ramadan",
-  "ramadanOverlayAfterTitle": "Percepat khatammu agar selesai di Ramadan",
+  "ramadanOverlayDuringSubtitle": "Alhamdulillah, lanjutan khatammu akan khatam di Ramadan",
+  "ramadanOverlayAfterSubtitle": "Khatammu masih bisa selesai di Ramadan",
   "ramadanWelcomeArabic": "رَمَضَان كَرِيم"
 }
