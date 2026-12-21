@@ -1269,6 +1269,10 @@ void main() {
           );
 
           expect(duringFinder, findsOneWidget);
+          expect(
+            find.byKey(RamadanPlannerContextBanner.duringCtaKey),
+            findsOneWidget,
+          );
           expect(closeFinder, findsOneWidget);
           expect(tester.getSize(closeFinder).width, greaterThanOrEqualTo(48.0));
           expect(
@@ -1467,6 +1471,19 @@ void main() {
           );
 
           expect(duringFinder, findsOneWidget);
+          final duringBannerRect = tester.getRect(duringFinder);
+          final viewportWidth =
+              tester.view.physicalSize.width / tester.view.devicePixelRatio;
+          expect(duringBannerRect.left, 0.0);
+          expect(duringBannerRect.right, viewportWidth);
+          expect(
+            find.byKey(RamadanPlannerContextBanner.duringCtaKey),
+            findsOneWidget,
+          );
+          await tester.tap(
+            find.byKey(RamadanPlannerContextBanner.duringCtaKey),
+          );
+          await tester.pumpAndSettle();
           expect(
             find.byKey(RamadanPlannerContextBanner.afterBannerKey),
             findsNothing,

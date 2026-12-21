@@ -816,221 +816,255 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                               child: SingleChildScrollView(
                                 controller: _scrollController,
                                 physics: const AlwaysScrollableScrollPhysics(),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: QurafySpacing.space4,
-                                ),
                                 child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
                                     // 1. Missed schedule banner (when locked)
                                     if (isLocked)
-                                      MissedScheduleBanner(
-                                        plan: plan,
-                                        overview: overview,
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: QurafySpacing.space4,
+                                        ),
+                                        child: MissedScheduleBanner(
+                                          plan: plan,
+                                          overview: overview,
+                                        ),
                                       ),
 
+                                    // Banner Ramadan full-bleed menyatu dengan
+                                    // sisi kiri/kanan layar tanpa margin.
                                     RamadanPlannerContextBanner(
                                       plan: plan,
                                       onAdjustPlan: () =>
                                           _showEditPlanSheet(plan, overview),
-                                      margin: const EdgeInsets.only(
-                                        top: QurafySpacing.space4,
-                                      ),
+                                      margin: EdgeInsets.zero,
                                     ),
 
-                                    // 2. Progress overview card
-                                    const SizedBox(
-                                      height: QurafySpacing.space4,
-                                    ),
-                                    KhatamProgressCard(
-                                      plan: plan,
-                                      overview: overview,
-                                      progressPct: progressPct,
-                                      days: daysDone,
-                                      totalDays: totalDays,
-                                      daysLeft: daysLeft,
-                                      currentStreak: currentStreak,
-                                    ),
-
-                                    // 3. Today schedule hero card
-                                    const SizedBox(
-                                      height: QurafySpacing.space4,
-                                    ),
-                                    TodayScheduleHeroCard(
-                                      plan: plan,
-                                      overview: overview,
-                                      schedule: schedule,
-                                      daysDone: daysDone,
-                                      scheduleStatus: scheduleStatus,
-                                      isLocked: isLocked,
-                                      unlockedTrophies: _unlockedTrophies,
-                                      onMilestonesTap: () => showTrophyCarousel(
-                                        context,
-                                        trophies: _unlockedTrophies,
-                                        achieved: true,
-                                        caption:
-                                            l10n.khatamMilestoneAchievedCaption,
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: QurafySpacing.space4,
                                       ),
-                                      onOpenSchedule: _openFocusModeForSchedule,
-                                      // Saat countdown plan `upcoming` habis,
-                                      // muat ulang overview supaya kartu beralih
-                                      // ke tampilan aktif tanpa buka-tutup app.
-                                      onCountdownComplete: () =>
-                                          context.read<KhatamPlanBloc>().add(
-                                            LoadActivePlanOverviewEvent(
-                                              language: context
-                                                  .read<LocaleCubit>()
-                                                  .state
-                                                  .code,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          // 2. Progress overview card
+                                          const SizedBox(
+                                            height: QurafySpacing.space4,
+                                          ),
+                                          KhatamProgressCard(
+                                            plan: plan,
+                                            overview: overview,
+                                            progressPct: progressPct,
+                                            days: daysDone,
+                                            totalDays: totalDays,
+                                            daysLeft: daysLeft,
+                                            currentStreak: currentStreak,
+                                          ),
+
+                                          // 3. Today schedule hero card
+                                          const SizedBox(
+                                            height: QurafySpacing.space4,
+                                          ),
+                                          TodayScheduleHeroCard(
+                                            plan: plan,
+                                            overview: overview,
+                                            schedule: schedule,
+                                            daysDone: daysDone,
+                                            scheduleStatus: scheduleStatus,
+                                            isLocked: isLocked,
+                                            unlockedTrophies: _unlockedTrophies,
+                                            onMilestonesTap: () =>
+                                                showTrophyCarousel(
+                                                  context,
+                                                  trophies: _unlockedTrophies,
+                                                  achieved: true,
+                                                  caption: l10n
+                                                      .khatamMilestoneAchievedCaption,
+                                                ),
+                                            onOpenSchedule:
+                                                _openFocusModeForSchedule,
+                                            // Saat countdown plan `upcoming` habis,
+                                            // muat ulang overview supaya kartu beralih
+                                            // ke tampilan aktif tanpa buka-tutup app.
+                                            onCountdownComplete: () => context
+                                                .read<KhatamPlanBloc>()
+                                                .add(
+                                                  LoadActivePlanOverviewEvent(
+                                                    language: context
+                                                        .read<LocaleCubit>()
+                                                        .state
+                                                        .code,
+                                                  ),
+                                                ),
+                                          ),
+
+                                          // 4. Consistency heatmap
+                                          const SizedBox(
+                                            height: QurafySpacing.space4,
+                                          ),
+                                          QfConsistencyHeatmap(
+                                            title: l10n.khatamHeatmapTitle,
+                                            subtitle:
+                                                l10n.khatamHeatmapSubtitle,
+                                            days: heatmapDays,
+                                            streakDays: currentStreak,
+                                            rangeStart: plan.startDate,
+                                            rangeEnd: plan.targetDate,
+                                            initialMonth: _calendarInitialMonth(
+                                              plan: plan,
+                                              todaySchedule: schedule,
                                             ),
                                           ),
-                                    ),
 
-                                    // 4. Consistency heatmap
-                                    const SizedBox(
-                                      height: QurafySpacing.space4,
-                                    ),
-                                    QfConsistencyHeatmap(
-                                      title: l10n.khatamHeatmapTitle,
-                                      subtitle: l10n.khatamHeatmapSubtitle,
-                                      days: heatmapDays,
-                                      streakDays: currentStreak,
-                                      rangeStart: plan.startDate,
-                                      rangeEnd: plan.targetDate,
-                                      initialMonth: _calendarInitialMonth(
-                                        plan: plan,
-                                        todaySchedule: schedule,
-                                      ),
-                                    ),
-
-                                    // 5. Timeline Header & Filter
-                                    const SizedBox(
-                                      height: QurafySpacing.space4,
-                                    ),
-                                    PlanTimelineHeader(
-                                      activeFilter: activeFilter,
-                                      activeFilterLabel: activeFilterLabel,
-                                      onClearFilter: () {
-                                        context.read<KhatamPlanBloc>().add(
-                                          const ClearTodayFilterEvent(),
-                                        );
-                                      },
-                                      filterAction: _FilterTrigger(
-                                        isActive:
-                                            activeFilter != ScheduleFilter.all,
-                                        onSelected: _selectFilter,
-                                        itemBuilder: (context) => [
-                                          PopupMenuItem<String>(
-                                            enabled: false,
-                                            height: 34.0,
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: QurafySpacing.space4,
+                                          // 5. Timeline Header & Filter
+                                          const SizedBox(
+                                            height: QurafySpacing.space4,
+                                          ),
+                                          PlanTimelineHeader(
+                                            activeFilter: activeFilter,
+                                            activeFilterLabel:
+                                                activeFilterLabel,
+                                            onClearFilter: () {
+                                              context.read<KhatamPlanBloc>().add(
+                                                const ClearTodayFilterEvent(),
+                                              );
+                                            },
+                                            filterAction: _FilterTrigger(
+                                              isActive:
+                                                  activeFilter !=
+                                                  ScheduleFilter.all,
+                                              onSelected: _selectFilter,
+                                              itemBuilder: (context) => [
+                                                PopupMenuItem<String>(
+                                                  enabled: false,
+                                                  height: 34.0,
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal:
+                                                            QurafySpacing
+                                                                .space4,
+                                                      ),
+                                                  child: Text(
+                                                    l10n.khatamFilterSheetTitle,
+                                                    style: context
+                                                        .typography
+                                                        .caption
+                                                        .copyWith(
+                                                          color: context
+                                                              .colors
+                                                              .faint,
+                                                          fontSize: 10.5,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          letterSpacing: 0.8,
+                                                        ),
+                                                  ),
+                                                ),
+                                                if (isTodayOptionAvailable)
+                                                  _filterItem(
+                                                    value: ScheduleFilter.today,
+                                                    icon: LucideIcons
+                                                        .calendarDays,
+                                                    label:
+                                                        l10n.khatamFilterToday,
+                                                    isSelected:
+                                                        activeFilter ==
+                                                        ScheduleFilter.today,
+                                                  ),
+                                                _filterItem(
+                                                  value: ScheduleFilter.all,
+                                                  icon: LucideIcons.layoutList,
+                                                  label: l10n
+                                                      .khatamFilterAllSchedules,
+                                                  count: totalCount,
+                                                  isSelected:
+                                                      activeFilter ==
+                                                      ScheduleFilter.all,
+                                                ),
+                                                _filterItem(
+                                                  value:
+                                                      ScheduleFilter.upcoming,
+                                                  icon: LucideIcons.circle,
+                                                  label: l10n
+                                                      .khatamFilterRemainingTargets,
+                                                  count: upcomingCount,
+                                                  isSelected:
+                                                      activeFilter ==
+                                                      ScheduleFilter.upcoming,
+                                                ),
+                                                _filterItem(
+                                                  value:
+                                                      ScheduleFilter.completed,
+                                                  icon:
+                                                      LucideIcons.checkCircle2,
+                                                  label: l10n
+                                                      .khatamFilterCompletedTargets,
+                                                  count: completedCount,
+                                                  isSelected:
+                                                      activeFilter ==
+                                                      ScheduleFilter.completed,
+                                                ),
+                                              ],
                                             ),
-                                            child: Text(
-                                              l10n.khatamFilterSheetTitle,
-                                              style: context.typography.caption
-                                                  .copyWith(
-                                                    color: context.colors.faint,
-                                                    fontSize: 10.5,
-                                                    fontWeight: FontWeight.w700,
-                                                    letterSpacing: 0.8,
+                                          ),
+                                          const SizedBox(height: 12),
+
+                                          // 6. Ringkasan khatam, hanya saat plan-nya sudah
+                                          // tuntas. Tanpa baris ini satu-satunya jalan ke
+                                          // layar selesai adalah lewat sesi baca terakhir,
+                                          // dan user yang menutup layar itu kehilangan
+                                          // ringkasannya untuk selamanya.
+                                          if (plan.status == 'completed') ...[
+                                            _CompletedPlanBanner(
+                                              daysDone: daysDone,
+                                              totalDays: totalDays,
+                                              percentCompleted:
+                                                  (overview?.progressPercentage ??
+                                                          100)
+                                                      .round(),
+                                              streakDays: currentStreak,
+                                              completedAt: plan.completedDate,
+                                              onCreateNew: () => context
+                                                  .read<KhatamPlanBloc>()
+                                                  .add(
+                                                    LoadPlanOverviewEvent(
+                                                      language: context
+                                                          .read<LocaleCubit>()
+                                                          .state
+                                                          .code,
+                                                    ),
                                                   ),
                                             ),
+                                            const SizedBox(height: 12),
+                                          ],
+
+                                          // 7. Timeline List
+                                          PlanTimelineList(
+                                            schedules: paginatedList,
+                                            currentScheduleId: schedule?.id,
+                                            emptyMessage: emptyMsg,
+                                            pauses: plan.pauses,
+                                            onShareSchedule: _shareSchedule,
                                           ),
-                                          if (isTodayOptionAvailable)
-                                            _filterItem(
-                                              value: ScheduleFilter.today,
-                                              icon: LucideIcons.calendarDays,
-                                              label: l10n.khatamFilterToday,
-                                              isSelected:
-                                                  activeFilter ==
-                                                  ScheduleFilter.today,
-                                            ),
-                                          _filterItem(
-                                            value: ScheduleFilter.all,
-                                            icon: LucideIcons.layoutList,
-                                            label:
-                                                l10n.khatamFilterAllSchedules,
-                                            count: totalCount,
-                                            isSelected:
-                                                activeFilter ==
-                                                ScheduleFilter.all,
-                                          ),
-                                          _filterItem(
-                                            value: ScheduleFilter.upcoming,
-                                            icon: LucideIcons.circle,
-                                            label: l10n
-                                                .khatamFilterRemainingTargets,
-                                            count: upcomingCount,
-                                            isSelected:
-                                                activeFilter ==
-                                                ScheduleFilter.upcoming,
-                                          ),
-                                          _filterItem(
-                                            value: ScheduleFilter.completed,
-                                            icon: LucideIcons.checkCircle2,
-                                            label: l10n
-                                                .khatamFilterCompletedTargets,
-                                            count: completedCount,
-                                            isSelected:
-                                                activeFilter ==
-                                                ScheduleFilter.completed,
+
+                                          // 7. Pagination Skeleton
+                                          if (isLoadingMore) ...[
+                                            const SizedBox(height: 6.0),
+                                            const ScheduleTimelineSkeleton(),
+                                            const SizedBox(height: 6.0),
+                                            const ScheduleTimelineSkeleton(),
+                                          ],
+
+                                          // 8. Aksi rencana (ubah target & jeda) kini
+                                          // dikumpulkan di menu overflow app bar —
+                                          // tidak lagi diduplikasi di ujung halaman.
+                                          const SizedBox(
+                                            height: QurafySpacing.space4,
                                           ),
                                         ],
                                       ),
-                                    ),
-                                    const SizedBox(height: 12),
-
-                                    // 6. Ringkasan khatam, hanya saat plan-nya sudah
-                                    // tuntas. Tanpa baris ini satu-satunya jalan ke
-                                    // layar selesai adalah lewat sesi baca terakhir,
-                                    // dan user yang menutup layar itu kehilangan
-                                    // ringkasannya untuk selamanya.
-                                    if (plan.status == 'completed') ...[
-                                      _CompletedPlanBanner(
-                                        daysDone: daysDone,
-                                        totalDays: totalDays,
-                                        percentCompleted:
-                                            (overview?.progressPercentage ??
-                                                    100)
-                                                .round(),
-                                        streakDays: currentStreak,
-                                        completedAt: plan.completedDate,
-                                        onCreateNew: () =>
-                                            context.read<KhatamPlanBloc>().add(
-                                              LoadPlanOverviewEvent(
-                                                language: context
-                                                    .read<LocaleCubit>()
-                                                    .state
-                                                    .code,
-                                              ),
-                                            ),
-                                      ),
-                                      const SizedBox(height: 12),
-                                    ],
-
-                                    // 7. Timeline List
-                                    PlanTimelineList(
-                                      schedules: paginatedList,
-                                      currentScheduleId: schedule?.id,
-                                      emptyMessage: emptyMsg,
-                                      pauses: plan.pauses,
-                                      onShareSchedule: _shareSchedule,
-                                    ),
-
-                                    // 7. Pagination Skeleton
-                                    if (isLoadingMore) ...[
-                                      const SizedBox(height: 6.0),
-                                      const ScheduleTimelineSkeleton(),
-                                      const SizedBox(height: 6.0),
-                                      const ScheduleTimelineSkeleton(),
-                                    ],
-
-                                    // 8. Aksi rencana (ubah target & jeda) kini
-                                    // dikumpulkan di menu overflow app bar —
-                                    // tidak lagi diduplikasi di ujung halaman.
-                                    const SizedBox(
-                                      height: QurafySpacing.space4,
                                     ),
                                   ],
                                 ),

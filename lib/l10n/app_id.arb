@@ -3100,6 +3100,7 @@
   "ramadanPlannerDuringHeading": "Alhamdulillah, targetmu akan khatam di bulan Ramadan",
   "ramadanPlannerDuringMotivation": "Jaga ritme tilawahmu — satu halaman hari ini tetap berarti. Semoga istiqamah sampai 30 juz.",
   "ramadanPlannerAfterMotivation": "Atur ulang agar khatam di akhir Ramadan, atau tetap bangun kebiasaan tilawah di Ramadan dan raih lencana Ramadan 1448 H.",
+  "ramadanPlannerDuringCta": "Lihat lencana Ramadan",
   "ramadanPlannerDuringTargetLine": "Target khatam {targetDate}",
   "@ramadanPlannerDuringTargetLine": {
     "placeholders": {

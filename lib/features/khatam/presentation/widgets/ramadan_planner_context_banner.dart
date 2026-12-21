@@ -4,7 +4,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/ramadan_theme.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_navigator.dart';
-import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../milestone/domain/entities/milestone_trophy.dart';
 import '../../../milestone/presentation/widgets/trophy_badge.dart';
 import '../../../ramadan/domain/entities/ramadan_plan_timing.dart';
@@ -17,20 +16,22 @@ import '../utils/plan_formatters.dart';
 ///
 /// Hanya tampil saat [RamadanPreviewMode] aktif dan [plan] bersinggungan
 /// dengan jendela Ramadan 1448 H menurut [RamadanPlanTiming.resolve]:
-/// - [RamadanPlanTiming.afterRamadan]: kartu putih bersih dengan ilustrasi
-///   lentera-ketupat lembut, subteks penyemangat, ringkasan target 1 baris,
-///   dua [TrophyBadge] besar (Ramadan 1448 H dan Khatam Ramadan 1448 H), serta
-///   pill CTA zamrud untuk menyesuaikan jadwal lewat [onAdjustPlan].
-/// - [RamadanPlanTiming.duringRamadan]: kartu bernuansa zamrud lembut dengan
-///   subteks penyemangat, tanggal target singkat, sorotan [TrophyBadge] besar
-///   Khatam Ramadan 1448 H bersama ilustrasi selebratif, serta tombol tutup
-///   yang disimpan di memori sesi per kombinasi `plan.id` dan `plan.targetDate`.
+/// - [RamadanPlanTiming.afterRamadan]: banner full-bleed tanpa margin kiri/
+///   kanan, subteks penyemangat, ringkasan target 1 baris, dua [TrophyBadge]
+///   besar (Ramadan 1448 H dan Khatam Ramadan 1448 H), serta pill CTA zamrud
+///   untuk menyesuaikan jadwal lewat [onAdjustPlan].
+/// - [RamadanPlanTiming.duringRamadan]: banner full-bleed bernuansa zamrud
+///   lembut dengan subteks penyemangat, tanggal target singkat, sorotan
+///   [TrophyBadge] besar Khatam Ramadan 1448 H, tombol dummy CTA, serta tombol
+///   tutup yang disimpan di memori sesi per kombinasi `plan.id` dan
+///   `plan.targetDate`.
 /// - `plan == null` atau [RamadanPlanTiming.none]: tidak dirender.
 class RamadanPlannerContextBanner extends StatefulWidget {
   static const Key bannerKey = ValueKey('ramadan_planner_context_banner');
   static const Key afterBannerKey = ValueKey('ramadan_planner_banner_after');
   static const Key duringBannerKey = ValueKey('ramadan_planner_banner_during');
   static const Key adjustCtaKey = ValueKey('ramadan_planner_adjust_cta');
+  static const Key duringCtaKey = ValueKey('ramadan_planner_during_cta');
   static const Key closeButtonKey = ValueKey('ramadan_planner_banner_close');
   static const Key khatamBadgeKey = ValueKey('ramadan_planner_badge_khatam');
   static const Key presenceBadgeKey = ValueKey(
@@ -141,11 +142,10 @@ class _RamadanPlannerContextBannerState
   }
 }
 
-/// Kartu putih bersih bernuansa ramah saat target rencana jatuh setelah
-/// Ramadan 1448 H, menyorot dua lencana Ramadan besar serta tombol untuk
-/// menyesuaikan jadwal ke akhir Ramadan.
+/// Banner full-bleed bernuansa hangat lembut saat target rencana jatuh
+/// setelah Ramadan 1448 H, menyorot dua lencana Ramadan besar serta tombol
+/// untuk menyesuaikan jadwal ke akhir Ramadan.
 class _AfterRamadanBannerCard extends StatelessWidget {
-  static const double _cardRadius = 20.0;
   static const double _badgeSize = 52.0;
 
   final KhatamPlan plan;
@@ -162,6 +162,7 @@ class _AfterRamadanBannerCard extends StatelessWidget {
     final typography = context.typography;
     final l10n = context.l10n;
     final ornament = RamadanOrnamentPalette.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final presenceTrophy = milestoneTrophyByCode('ramadan_presence_2027');
     final khatamTrophy = milestoneTrophyByCode('ramadan_khatam_2027');
     final targetShort = formatLocalizedShortDate(context, plan.targetDate);
@@ -170,13 +171,19 @@ class _AfterRamadanBannerCard extends StatelessWidget {
       RamadanPlanTimingWindow.end,
     );
 
-    return QfSurfaceCard(
+    return Container(
       key: RamadanPlannerContextBanner.afterBannerKey,
-      radius: _cardRadius,
-      color: colors.surface,
-      border: Border.all(color: ornament.goldBorder, width: 1.0),
-      shadow: const [],
-      padding: const EdgeInsets.all(20.0),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          ornament.gold.withValues(alpha: isDark ? 0.12 : 0.07),
+          colors.surface,
+        ),
+        border: Border(
+          bottom: BorderSide(color: colors.edgeSoft, width: 1.0),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(20.0, 18.0, 20.0, 18.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -189,7 +196,7 @@ class _AfterRamadanBannerCard extends StatelessWidget {
               letterSpacing: 1.4,
             ),
           ),
-          const SizedBox(height: 8.0),
+          const SizedBox(height: 6.0),
           Text(
             l10n.ramadanPlannerAfterHeading,
             style: typography.heading.copyWith(
@@ -226,13 +233,13 @@ class _AfterRamadanBannerCard extends StatelessWidget {
                 Expanded(
                   child: _VerticalBadgeCard(
                     key: RamadanPlannerContextBanner.presenceBadgeKey,
-                  trophy: presenceTrophy,
-                  label: l10n.ramadanCollectionPresenceTitle,
-                  badgeSize: _badgeSize,
-                  backgroundColor: colors.surface,
-                  borderColor: colors.edgeSoft,
+                    trophy: presenceTrophy,
+                    label: l10n.ramadanCollectionPresenceTitle,
+                    badgeSize: _badgeSize,
+                    backgroundColor: colors.surface,
+                    borderColor: colors.edgeSoft,
+                  ),
                 ),
-              ),
                 const SizedBox(width: 10.0),
                 Expanded(
                   child: _VerticalBadgeCard(
@@ -249,6 +256,7 @@ class _AfterRamadanBannerCard extends StatelessWidget {
           ),
           const SizedBox(height: 16.0),
           _RamadanPillCta(
+            buttonKey: RamadanPlannerContextBanner.adjustCtaKey,
             label: l10n.ramadanPlannerAfterCtaRamadan,
             onTap: onAdjustPlan,
           ),
@@ -258,11 +266,10 @@ class _AfterRamadanBannerCard extends StatelessWidget {
   }
 }
 
-/// Kartu selebratif bernuansa zamrud lembut saat target rencana aktif jatuh
-/// di dalam Ramadan 1448 H, disertai sorotan [TrophyBadge] besar dan tombol
-/// tutup halus di pojok kanan atas.
+/// Banner full-bleed bernuansa zamrud lembut saat target rencana aktif jatuh
+/// di dalam Ramadan 1448 H, disertai sorotan [TrophyBadge] besar, tombol tutup
+/// halus di pojok kanan atas, dan tombol dummy CTA.
 class _DuringRamadanBannerCard extends StatelessWidget {
-  static const double _cardRadius = 20.0;
   static const double _badgeSize = 58.0;
 
   final KhatamPlan plan;
@@ -276,16 +283,23 @@ class _DuringRamadanBannerCard extends StatelessWidget {
     final typography = context.typography;
     final l10n = context.l10n;
     final ornament = RamadanOrnamentPalette.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final khatamTrophy = milestoneTrophyByCode('ramadan_khatam_2027');
     final targetShort = formatLocalizedShortDate(context, plan.targetDate);
 
-    return QfSurfaceCard(
+    return Container(
       key: RamadanPlannerContextBanner.duringBannerKey,
-      radius: _cardRadius,
-      color: colors.surface,
-      border: Border.all(color: ornament.emeraldBorder, width: 1.0),
-      shadow: const [],
-      padding: const EdgeInsets.fromLTRB(20.0, 14.0, 8.0, 18.0),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          ornament.emerald.withValues(alpha: isDark ? 0.13 : 0.065),
+          colors.surface,
+        ),
+        border: Border(
+          bottom: BorderSide(color: colors.edgeSoft, width: 1.0),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(20.0, 12.0, 8.0, 18.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -327,7 +341,10 @@ class _DuringRamadanBannerCard extends StatelessWidget {
                 onPressed: onDismiss,
                 tooltip: l10n.ramadanPlannerBannerCloseTooltip,
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 48.0, minHeight: 48.0),
+                constraints: const BoxConstraints(
+                  minWidth: 48.0,
+                  minHeight: 48.0,
+                ),
                 style: IconButton.styleFrom(
                   minimumSize: const Size(48.0, 48.0),
                   tapTargetSize: MaterialTapTargetSize.padded,
@@ -368,6 +385,12 @@ class _DuringRamadanBannerCard extends StatelessWidget {
                   badgeSize: _badgeSize,
                   backgroundColor: colors.surface,
                   borderColor: colors.edgeSoft,
+                ),
+                const SizedBox(height: 14.0),
+                _RamadanPillCta(
+                  buttonKey: RamadanPlannerContextBanner.duringCtaKey,
+                  label: l10n.ramadanPlannerDuringCta,
+                  onTap: () {},
                 ),
               ],
             ),
@@ -515,10 +538,15 @@ class _VerticalBadgeCard extends StatelessWidget {
 class _RamadanPillCta extends StatelessWidget {
   static const double _pillRadius = 999.0;
 
+  final Key buttonKey;
   final String label;
   final VoidCallback onTap;
 
-  const _RamadanPillCta({required this.label, required this.onTap});
+  const _RamadanPillCta({
+    required this.buttonKey,
+    required this.label,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -540,7 +568,7 @@ class _RamadanPillCta extends StatelessWidget {
             borderRadius: BorderRadius.circular(_pillRadius),
           ),
           child: InkWell(
-            key: RamadanPlannerContextBanner.adjustCtaKey,
+            key: buttonKey,
             onTap: onTap,
             borderRadius: BorderRadius.circular(_pillRadius),
             child: ConstrainedBox(
