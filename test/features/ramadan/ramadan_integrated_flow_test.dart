@@ -1427,5 +1427,86 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'tombol Atur ulang khatam membuka halaman kalender di overlay: kalender dibatasi sampai H-1 akhir Ramadan, bisa pilih tanggal, kembali, dan simpan',
+      (tester) async {
+        _configureNarrowViewport(tester, size: const Size(540.0, 900.0));
+        RamadanPreviewMode.instance.setEnabled(true);
+        RamadanPlannerContextBanner.resetDismissed();
+
+        await pumpPlannerPage(
+          tester,
+          id: 'plan-overlay-calendar',
+          startDate: DateTime(2027, 2, 8),
+          targetDate: DateTime(2027, 4, 15),
+        );
+
+        expect(
+          find.byKey(RamadanPlannerContextBanner.afterBannerKey),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.byKey(RamadanPlannerContextBanner.adjustKhatamKey),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('ramadan_planner_adjust_page')),
+          findsOneWidget,
+        );
+        expect(find.text('Atur ulang target'), findsOneWidget);
+        expect(find.text('Maret 2027'), findsOneWidget);
+
+        final maxAllowedDay = find.byKey(
+          const ValueKey('ramadan_planner_calendar_day_2027-03-09'),
+        );
+        final afterMaxDay = find.byKey(
+          const ValueKey('ramadan_planner_calendar_day_2027-03-10'),
+        );
+        expect(maxAllowedDay, findsOneWidget);
+        expect(afterMaxDay, findsOneWidget);
+        expect(tester.widget<InkResponse>(afterMaxDay).onTap, isNull);
+
+        final pickedDay = find.byKey(
+          const ValueKey('ramadan_planner_calendar_day_2027-03-05'),
+        );
+        await tester.ensureVisible(pickedDay);
+        await tester.tap(pickedDay);
+        await tester.pumpAndSettle();
+        expect(find.text('Target khatam: 5 Mar 2027'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(RamadanPlannerContextBanner.backButtonKey),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(RamadanPlannerContextBanner.afterBannerKey),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.byKey(RamadanPlannerContextBanner.adjustKhatamKey),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('ramadan_planner_calendar_day_2027-03-05')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(RamadanPlannerContextBanner.saveTargetKey),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(RamadanPlannerContextBanner.afterBannerKey),
+          findsNothing,
+        );
+        expect(
+          find.byKey(RamadanPlannerContextBanner.duringBannerKey),
+          findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

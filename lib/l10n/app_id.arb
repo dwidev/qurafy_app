@@ -3118,5 +3118,16 @@
   "ramadanOverlayAdjustCta": "Atur ulang khatam",
   "ramadanOverlayDuringSubtitle": "Alhamdulillah, lanjutan khatammu akan khatam di Ramadan",
   "ramadanOverlayAfterSubtitle": "Target khatammu saat ini masih lewat dari Ramadan. Lebih baik atur ulang agar khatam pas di akhir Ramadan.",
-  "ramadanWelcomeArabic": "رَمَضَان كَرِيم"
+  "ramadanWelcomeArabic": "رَمَضَان كَرِيم",
+  "ramadanOverlayAdjustTitle": "Atur ulang target",
+  "@ramadanOverlayAdjustSubtitle": {
+    "placeholders": {
+      "maxDate": {
+        "type": "String"
+      }
+    }
+  },
+  "ramadanOverlayAdjustSubtitle": "Pilih tanggal khatam terakhirmu. Disarankan maksimal {maxDate} agar aman menjelang akhir Ramadan.",
+  "ramadanOverlaySaveTarget": "Simpan target",
+  "ramadanOverlayBack": "Kembali"
 }

@@ -6490,5 +6490,16 @@
   "ramadanOverlayAdjustCta": "Adjust khatam",
   "ramadanOverlayDuringSubtitle": "Alhamdulillah, your khatam journey will finish in Ramadan",
   "ramadanOverlayAfterSubtitle": "Your current khatam target is still after Ramadan. It is better to adjust it so you finish right at the end of Ramadan.",
-  "ramadanWelcomeArabic": "رَمَضَان كَرِيم"
+  "ramadanWelcomeArabic": "رَمَضَان كَرِيم",
+  "ramadanOverlayAdjustTitle": "Adjust target",
+  "@ramadanOverlayAdjustSubtitle": {
+    "placeholders": {
+      "maxDate": {
+        "type": "String"
+      }
+    }
+  },
+  "ramadanOverlayAdjustSubtitle": "Pick your final khatam date. We recommend no later than {maxDate} to stay safe before the end of Ramadan.",
+  "ramadanOverlaySaveTarget": "Save target",
+  "ramadanOverlayBack": "Back"
 }
