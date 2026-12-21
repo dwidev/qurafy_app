@@ -77,6 +77,10 @@ class RamadanPlannerContextBanner extends StatefulWidget {
 
 class _RamadanPlannerContextBannerState
     extends State<RamadanPlannerContextBanner> {
+  // Dummy switch sementara untuk pratinjau mode "lewat Ramadan"; akan dihapus
+  // setelah desain disetujui.
+  bool _showAfterPreview = false;
+
   /// Menandai banner `duringRamadan` untuk [plan] sebagai ditutup selama sesi
   /// berjalan.
   void _dismissForPlan(KhatamPlan plan) {
@@ -84,6 +88,22 @@ class _RamadanPlannerContextBannerState
     final current = RamadanPlannerContextBanner._dismissedKeys.value;
     if (current.contains(key)) return;
     RamadanPlannerContextBanner._dismissedKeys.value = {...current, key};
+  }
+
+  Widget _dummySwitch(
+    BuildContext context, {
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Transform.scale(
+      scale: 0.72,
+      child: Switch.adaptive(
+        key: RamadanPlannerContextBanner.dummySwitchKey,
+        value: value,
+        activeTrackColor: context.colors.accent,
+        onChanged: onChanged,
+      ),
+    );
   }
 
   @override
@@ -114,12 +134,39 @@ class _RamadanPlannerContextBannerState
               if (dismissedKeys.contains(dismissKey)) {
                 return const SizedBox.shrink();
               }
+              if (_showAfterPreview) {
+                return Padding(
+                  key: RamadanPlannerContextBanner.bannerKey,
+                  padding: widget.margin,
+                  child: _AfterRamadanBannerCard(
+                    plan: activePlan,
+                    previewTargetDate: RamadanPlanTimingWindow.end.add(
+                      const Duration(days: 30),
+                    ),
+                    onAdjustPlan:
+                        widget.onAdjustPlan ??
+                        () => AppNavigator.openCreatePlan(
+                          context: context,
+                          ramadanFlow: true,
+                        ),
+                    previewSwitch: _dummySwitch(
+                      context,
+                      value: true,
+                      onChanged: (_) =>
+                          setState(() => _showAfterPreview = false),
+                    ),
+                  ),
+                );
+              }
               return Padding(
                 key: RamadanPlannerContextBanner.bannerKey,
                 padding: widget.margin,
                 child: _DuringRamadanBannerCard(
                   plan: activePlan,
                   onDismiss: () => _dismissForPlan(activePlan),
+                  dummySwitchValue: false,
+                  onDummySwitchChanged: (value) =>
+                      setState(() => _showAfterPreview = value),
                 ),
               );
             },
@@ -152,10 +199,14 @@ class _AfterRamadanBannerCard extends StatelessWidget {
 
   final KhatamPlan plan;
   final VoidCallback onAdjustPlan;
+  final DateTime? previewTargetDate;
+  final Widget? previewSwitch;
 
   const _AfterRamadanBannerCard({
     required this.plan,
     required this.onAdjustPlan,
+    this.previewTargetDate,
+    this.previewSwitch,
   });
 
   @override
@@ -167,7 +218,10 @@ class _AfterRamadanBannerCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final presenceTrophy = milestoneTrophyByCode('ramadan_presence_2027');
     final khatamTrophy = milestoneTrophyByCode('ramadan_khatam_2027');
-    final targetShort = formatLocalizedShortDate(context, plan.targetDate);
+    final targetShort = formatLocalizedShortDate(
+      context,
+      previewTargetDate ?? plan.targetDate,
+    );
     final ramadanEndShort = formatLocalizedShortDate(
       context,
       RamadanPlanTimingWindow.end,
@@ -186,14 +240,21 @@ class _AfterRamadanBannerCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'RAMADAN 1448 H',
-            style: typography.caption.copyWith(
-              color: ornament.gold,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.4,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'RAMADAN 1448 H',
+                  style: typography.caption.copyWith(
+                    color: ornament.gold,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.4,
+                  ),
+                ),
+              ),
+              ?previewSwitch,
+            ],
           ),
           const SizedBox(height: 6.0),
           Text(
@@ -270,27 +331,23 @@ class _AfterRamadanBannerCard extends StatelessWidget {
 /// Banner full-bleed bernuansa zamrud lembut saat target rencana aktif jatuh
 /// di dalam Ramadan 1448 H, disertai sorotan [TrophyBadge] besar, tombol tutup
 /// halus di pojok kanan atas, dan tombol dummy CTA.
-class _DuringRamadanBannerCard extends StatefulWidget {
+class _DuringRamadanBannerCard extends StatelessWidget {
   static const double _badgeSize = 58.0;
 
   final KhatamPlan plan;
   final VoidCallback onDismiss;
+  final bool dummySwitchValue;
+  final ValueChanged<bool> onDummySwitchChanged;
 
-  const _DuringRamadanBannerCard({required this.plan, required this.onDismiss});
-
-  @override
-  State<_DuringRamadanBannerCard> createState() =>
-      _DuringRamadanBannerCardState();
-}
-
-class _DuringRamadanBannerCardState extends State<_DuringRamadanBannerCard> {
-  // Dummy switch sementara; akan dihapus setelah desain disetujui.
-  bool _dummySwitchValue = false;
+  const _DuringRamadanBannerCard({
+    required this.plan,
+    required this.onDismiss,
+    required this.dummySwitchValue,
+    required this.onDummySwitchChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final plan = widget.plan;
-    final onDismiss = widget.onDismiss;
     final colors = context.colors;
     final typography = context.typography;
     final l10n = context.l10n;
@@ -349,10 +406,9 @@ class _DuringRamadanBannerCardState extends State<_DuringRamadanBannerCard> {
                 scale: 0.72,
                 child: Switch.adaptive(
                   key: RamadanPlannerContextBanner.dummySwitchKey,
-                  value: _dummySwitchValue,
+                  value: dummySwitchValue,
                   activeTrackColor: colors.accent,
-                  onChanged: (value) =>
-                      setState(() => _dummySwitchValue = value),
+                  onChanged: onDummySwitchChanged,
                 ),
               ),
               IconButton(
@@ -402,7 +458,7 @@ class _DuringRamadanBannerCardState extends State<_DuringRamadanBannerCard> {
                   trophy: khatamTrophy,
                   label: l10n.ramadanCollectionKhatamTitle,
                   description: l10n.ramadanCreateBadgeDuringDesc,
-                  badgeSize: _DuringRamadanBannerCard._badgeSize,
+                  badgeSize: _badgeSize,
                   backgroundColor: colors.surface,
                   borderColor: colors.edgeSoft,
                   isDark: isDark,

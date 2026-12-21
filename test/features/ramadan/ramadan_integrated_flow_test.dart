@@ -1490,6 +1490,25 @@ void main() {
             find.byKey(RamadanPlannerContextBanner.adjustCtaKey),
             findsNothing,
           );
+          final dummySwitch = find.byKey(
+            RamadanPlannerContextBanner.dummySwitchKey,
+          );
+          await tester.tap(dummySwitch);
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(RamadanPlannerContextBanner.afterBannerKey),
+            findsOneWidget,
+          );
+          expect(duringFinder, findsNothing);
+          expect(find.text('Khatammu masih setelah Ramadan'), findsOneWidget);
+          expect(dummySwitch, findsOneWidget);
+          await tester.tap(dummySwitch);
+          await tester.pumpAndSettle();
+          expect(duringFinder, findsOneWidget);
+          expect(
+            find.byKey(RamadanPlannerContextBanner.afterBannerKey),
+            findsNothing,
+          );
           expect(
             find.text('Alhamdulillah, targetmu akan khatam di bulan Ramadan'),
             findsOneWidget,
