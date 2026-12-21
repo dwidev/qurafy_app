@@ -325,7 +325,6 @@ class _DuringRamadanBannerCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final presenceTrophy = milestoneTrophyByCode('ramadan_presence_2027');
     final khatamTrophy = milestoneTrophyByCode('ramadan_khatam_2027');
-    final targetShort = formatLocalizedShortDate(context, plan.targetDate);
 
     return Container(
       key: RamadanPlannerContextBanner.duringBannerKey,
@@ -404,16 +403,6 @@ class _DuringRamadanBannerCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 2.0),
-                      Text(
-                        l10n.ramadanPlannerTargetDateValue(targetShort),
-                        style: typography.caption.copyWith(
-                          color: colors.muted,
-                          fontSize: 12.0,
-                          fontWeight: FontWeight.w500,
-                          height: 1.4,
-                        ),
-                      ),
                       const SizedBox(height: 12.0),
                       _RamadanBadgeTile(
                         key: RamadanPlannerContextBanner.presenceBadgeKey,
@@ -627,11 +616,7 @@ class _RamadanPillCta extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8.0),
-                    Icon(
-                      LucideIcons.arrowRight,
-                      size: 16.0,
-                      color: foreground,
-                    ),
+                    Icon(LucideIcons.arrowRight, size: 16.0, color: foreground),
                   ],
                 ),
               ),

@@ -1285,7 +1285,7 @@ void main() {
             find.text('Alhamdulillah, targetmu akan khatam di bulan Ramadan'),
             findsOneWidget,
           );
-          expect(find.text('Target khatam: 9 Mar 2027'), findsOneWidget);
+          expect(find.text('Target khatam: 9 Mar 2027'), findsNothing);
 
           final duringBadgeCard = find.descendant(
             of: duringFinder,
@@ -1494,7 +1494,7 @@ void main() {
             find.text('Alhamdulillah, targetmu akan khatam di bulan Ramadan'),
             findsOneWidget,
           );
-          expect(find.text('Target khatam: 9 Mar 2027'), findsOneWidget);
+          expect(find.text('Target khatam: 9 Mar 2027'), findsNothing);
           expect(find.text('Khatam Ramadan 1448 H'), findsOneWidget);
           expect(
             find.descendant(
@@ -1783,7 +1783,7 @@ void main() {
           find.byKey(RamadanPlannerContextBanner.duringBannerKey),
           findsOneWidget,
         );
-        expect(find.text('Target khatam: 10 Mar 2027'), findsOneWidget);
+        expect(find.text('Target khatam: 10 Mar 2027'), findsNothing);
 
         await tester.tap(
           find.byKey(RamadanPlannerContextBanner.closeButtonKey),
