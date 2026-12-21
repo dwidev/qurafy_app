@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'colors.dart';
@@ -255,6 +258,218 @@ class RamadanLanternStarAccent extends StatelessWidget {
   }
 }
 
+/// Latar belakang bulan sabit dan bintang berkelap-kelip halus yang tersebar
+/// di semua sisi layar (kiri, kanan, atas, bawah) saat Mode Ramadan aktif.
+///
+/// Digambar DI BELAKANG konten sehingga kartu buram tetap bersih. Animasi
+/// hanya berlangsung singkat lalu berhenti sejenak (finite + jeda) agar aman
+/// bagi `pumpAndSettle`, dan dinonaktifkan saat pengguna memilih kurangi gerak.
+class RamadanTwinkleBackdrop extends StatefulWidget {
+  static const Key backdropKey = RamadanRouteSurface.twinkleKey;
+
+  final bool isDark;
+  final Color goldColor;
+  final Color emeraldColor;
+
+  const RamadanTwinkleBackdrop({
+    super.key,
+    required this.isDark,
+    required this.goldColor,
+    required this.emeraldColor,
+  });
+
+  @override
+  State<RamadanTwinkleBackdrop> createState() => _RamadanTwinkleBackdropState();
+}
+
+class _RamadanTwinkleBackdropState extends State<RamadanTwinkleBackdrop>
+    with SingleTickerProviderStateMixin {
+  static const Duration _twinkleDuration = Duration(milliseconds: 2400);
+  static const Duration _restDuration = Duration(milliseconds: 1200);
+
+  late final AnimationController _controller;
+  Timer? _restTimer;
+  bool _reduceMotion = false;
+  bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: _twinkleDuration)
+      ..addStatusListener(_onStatusChanged);
+  }
+
+  void _onStatusChanged(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    _scheduleRestart();
+  }
+
+  void _scheduleRestart() {
+    _restTimer?.cancel();
+    if (!mounted || _reduceMotion) return;
+    _restTimer = Timer(_restDuration, () {
+      if (!mounted || _reduceMotion) return;
+      // Nilai 1 dan 0 identik secara visual (kurva kosinus periodik).
+      _controller.forward(from: 0.0);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
+    if (reduce) {
+      _reduceMotion = true;
+      _restTimer?.cancel();
+      _restTimer = null;
+      _controller.stop();
+      return;
+    }
+    if (_reduceMotion) {
+      _reduceMotion = false;
+    }
+    if (!_started) {
+      _started = true;
+      _controller.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _restTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.expand(
+      key: RamadanTwinkleBackdrop.backdropKey,
+      child: CustomPaint(
+        painter: _RamadanTwinklePainter(
+          isDark: widget.isDark,
+          goldColor: widget.goldColor,
+          emeraldColor: widget.emeraldColor,
+          progress: _controller,
+        ),
+      ),
+    );
+  }
+}
+
+class _TwinkleItem {
+  final double x;
+  final double y;
+  final double sizeFactor;
+  final bool crescent;
+  final bool emerald;
+  final double phase;
+  final double baseAlpha;
+
+  const _TwinkleItem(
+    this.x,
+    this.y,
+    this.sizeFactor, {
+    required this.crescent,
+    required this.emerald,
+    required this.phase,
+    required this.baseAlpha,
+  });
+}
+
+class _RamadanTwinklePainter extends CustomPainter {
+  static const List<_TwinkleItem> _items = [
+    // Sisi kiri
+    _TwinkleItem(0.07, 0.14, 1.0, crescent: true, emerald: false, phase: 0.00, baseAlpha: 0.78),
+    _TwinkleItem(0.05, 0.42, 1.6, crescent: false, emerald: true, phase: 0.34, baseAlpha: 0.72),
+    _TwinkleItem(0.09, 0.66, 1.2, crescent: false, emerald: false, phase: 0.61, baseAlpha: 0.74),
+    _TwinkleItem(0.06, 0.88, 0.9, crescent: false, emerald: true, phase: 0.82, baseAlpha: 0.66),
+    // Sisi kanan
+    _TwinkleItem(0.93, 0.10, 1.2, crescent: false, emerald: false, phase: 0.18, baseAlpha: 0.76),
+    _TwinkleItem(0.92, 0.34, 1.0, crescent: true, emerald: true, phase: 0.52, baseAlpha: 0.72),
+    _TwinkleItem(0.95, 0.60, 1.5, crescent: false, emerald: false, phase: 0.73, baseAlpha: 0.74),
+    _TwinkleItem(0.91, 0.84, 1.1, crescent: false, emerald: true, phase: 0.91, baseAlpha: 0.68),
+    // Atas & bawah
+    _TwinkleItem(0.30, 0.06, 1.0, crescent: false, emerald: false, phase: 0.27, baseAlpha: 0.70),
+    _TwinkleItem(0.52, 0.09, 1.3, crescent: false, emerald: true, phase: 0.46, baseAlpha: 0.72),
+    _TwinkleItem(0.74, 0.05, 0.9, crescent: false, emerald: false, phase: 0.64, baseAlpha: 0.68),
+    _TwinkleItem(0.26, 0.94, 1.1, crescent: false, emerald: true, phase: 0.08, baseAlpha: 0.66),
+    _TwinkleItem(0.54, 0.96, 0.9, crescent: false, emerald: false, phase: 0.39, baseAlpha: 0.66),
+    _TwinkleItem(0.78, 0.93, 1.3, crescent: false, emerald: false, phase: 0.77, baseAlpha: 0.68),
+  ];
+
+  final bool isDark;
+  final Color goldColor;
+  final Color emeraldColor;
+  final Animation<double> progress;
+
+  _RamadanTwinklePainter({
+    required this.isDark,
+    required this.goldColor,
+    required this.emeraldColor,
+    required this.progress,
+  }) : super(repaint: progress);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final t = progress.value;
+    final unit = (size.shortestSide * 0.018).clamp(4.0, 8.0);
+
+    for (final item in _items) {
+      final wave = 0.5 - 0.5 * math.cos(2 * math.pi * (t + item.phase));
+      final alpha = item.baseAlpha * (0.28 + 0.72 * wave);
+      final baseColor = item.emerald ? emeraldColor : goldColor;
+      final color = baseColor.withValues(alpha: isDark ? alpha.clamp(0, 0.9) : alpha * 0.86);
+      final radius = unit * item.sizeFactor;
+      final center = Offset(size.width * item.x, size.height * item.y);
+
+      if (item.crescent) {
+        _drawCrescent(canvas, center, radius * 1.15, color);
+      } else {
+        _drawSparkle(canvas, center, radius * 1.5, color);
+      }
+    }
+  }
+
+  void _drawCrescent(Canvas canvas, Offset center, double radius, Color color) {
+    final outer = Path()
+      ..addOval(Rect.fromCircle(center: center, radius: radius));
+    final inner = Path()
+      ..addOval(
+        Rect.fromCircle(
+          center: center + Offset(radius * 0.42, -radius * 0.18),
+          radius: radius * 0.82,
+        ),
+      );
+    final crescent = Path.combine(PathOperation.difference, outer, inner);
+    canvas.drawPath(crescent, Paint()..color = color);
+  }
+
+  void _drawSparkle(Canvas canvas, Offset center, double radius, Color color) {
+    final cx = center.dx;
+    final cy = center.dy;
+    final k = radius * 0.14;
+    final path = Path()
+      ..moveTo(cx, cy - radius)
+      ..quadraticBezierTo(cx + k, cy - k, cx + radius, cy)
+      ..quadraticBezierTo(cx + k, cy + k, cx, cy + radius)
+      ..quadraticBezierTo(cx - k, cy + k, cx - radius, cy)
+      ..quadraticBezierTo(cx - k, cy - k, cx, cy - radius)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _RamadanTwinklePainter oldDelegate) {
+    return oldDelegate.isDark != isDark ||
+        oldDelegate.goldColor != goldColor ||
+        oldDelegate.emeraldColor != emeraldColor;
+  }
+}
+
 /// Permukaan buram per rute untuk Mode Ramadan yang membungkus satu halaman
 /// utuh agar ikut bertransisi mulus saat push/pop tanpa ghosting antarhalaman.
 ///
@@ -262,14 +477,11 @@ class RamadanLanternStarAccent extends StatelessWidget {
 /// 1. [ColoredBox] warna dasar buram (`paper` tema aktif: `#FAFAFA` / `#0A0A0A`),
 /// 2. Pola kisi geometris Islam statis DI BELAKANG [child] sehingga kartu buram
 ///    tetap bersih tanpa motif,
-/// 3. [child] (isi halaman, dibungkus [KeyedSubtree] agar state dan posisi gulir
-///    terjaga saat pratinjau Ramadan dinyalakan atau dimatikan),
-/// 4. [RamadanTopOrnament] DI FOREGROUND sisi kiri tepat di bawah area
-///    [AppBar] ([RamadanTheme.topOrnamentLeftInset],
-///    `MediaQuery.paddingOf(context).top + RamadanTheme.topOrnamentTopOffset`)
-///    dengan varian yang disesuaikan terhadap [routeName] atau [variant]
-///    (dikecualikan untuk [RamadanTopOrnamentVariant.home] karena Beranda sudah
-///    memiliki ornamen tajuk [RamadanLanternCluster] sendiri).
+/// 3. [RamadanTwinkleBackdrop] DI BELAKANG [child] berisi bulan sabit dan
+///    bintang berkelap-kelip halus di semua sisi layar; kartu buram tetap
+///    menutupinya sehingga konten selalu bersih,
+/// 4. [child] (isi halaman, dibungkus [KeyedSubtree] agar state dan posisi gulir
+///    terjaga saat pratinjau Ramadan dinyalakan atau dimatikan).
 ///
 /// Ketika [onlyWhenThemeActive] bernilai `true` dan tema Ramadan tidak aktif,
 /// widget ini hanya merender [child] langsung tanpa tambahan lapisan apa pun.
@@ -277,6 +489,7 @@ class RamadanRouteSurface extends StatefulWidget {
   static const Key baseColorKey = ValueKey('ramadan_page_base_background');
   static const Key patternKey = ValueKey('ramadan_page_pattern_background');
   static const Key topOrnamentKey = ValueKey('ramadan_top_page_ornament');
+  static const Key twinkleKey = ValueKey('ramadan_twinkle_backdrop');
   static const String shellHostRouteName = '__ramadan_shell_host__';
   static const double defaultTileSize = 64.0;
   static const double defaultStrokeWidth = 0.8;
@@ -287,7 +500,6 @@ class RamadanRouteSurface extends StatefulWidget {
   final Color? baseColor;
   final double tileSize;
   final double strokeWidth;
-  final bool showTopOrnament;
   final bool? onDarkBackdrop;
   final bool onlyWhenThemeActive;
 
@@ -299,7 +511,6 @@ class RamadanRouteSurface extends StatefulWidget {
     this.baseColor,
     this.tileSize = defaultTileSize,
     this.strokeWidth = defaultStrokeWidth,
-    this.showTopOrnament = true,
     this.onDarkBackdrop,
     this.onlyWhenThemeActive = true,
   });
@@ -327,8 +538,6 @@ class _RamadanRouteSurfaceState extends State<RamadanRouteSurface> {
     final palette = isDark
         ? RamadanOrnamentPalette.dark
         : RamadanOrnamentPalette.light;
-    final resolvedVariant =
-        widget.variant ?? RamadanTopOrnament.resolveVariant(widget.routeName);
 
     final primaryColor = isDark
         ? palette.gold.withValues(alpha: 0.088)
@@ -336,7 +545,6 @@ class _RamadanRouteSurfaceState extends State<RamadanRouteSurface> {
     final accentColor = isDark
         ? palette.emerald.withValues(alpha: 0.078)
         : palette.gold.withValues(alpha: 0.054);
-    final topInset = MediaQuery.paddingOf(context).top;
 
     return Stack(
       fit: StackFit.passthrough,
@@ -367,21 +575,21 @@ class _RamadanRouteSurfaceState extends State<RamadanRouteSurface> {
             ),
           ),
         ),
-        childSubtree,
-        if (widget.showTopOrnament &&
-            resolvedVariant != RamadanTopOrnamentVariant.home)
-          Positioned(
-            top: topInset + RamadanTheme.topOrnamentTopOffset,
-            left: RamadanTheme.topOrnamentLeftInset,
-            child: RamadanTopOrnament(
-              variant: resolvedVariant,
-              ornamentKey: RamadanRouteSurface.topOrnamentKey,
-              width: RamadanTheme.topOrnamentWidth,
-              height: RamadanTheme.topOrnamentHeight,
-              opacity: 0.95,
-              onDarkBackdrop: isDark,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                child: RamadanTwinkleBackdrop(
+                  key: RamadanRouteSurface.twinkleKey,
+                  isDark: isDark,
+                  goldColor: palette.gold,
+                  emeraldColor: palette.emerald,
+                ),
+              ),
             ),
           ),
+        ),
+        childSubtree,
       ],
     );
   }

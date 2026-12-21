@@ -464,37 +464,10 @@ void main() {
           );
           expect(find.byKey(RamadanRouteSurface.baseColorKey), findsOneWidget);
           expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
+          expect(find.byKey(RamadanRouteSurface.twinkleKey), findsWidgets);
           expect(
             find.byKey(RamadanRouteSurface.topOrnamentKey),
-            findsOneWidget,
-          );
-          expect(
-            find.byKey(
-              RamadanTopOrnament.keyForVariant(
-                RamadanTopOrnamentVariant.settings,
-              ),
-            ),
-            findsOneWidget,
-          );
-          expect(
-            find.byKey(
-              RamadanTopOrnament.keyForVariant(RamadanTopOrnamentVariant.home),
-            ),
             findsNothing,
-          );
-          final settingsOrnamentRect = tester.getRect(
-            find.byKey(RamadanRouteSurface.topOrnamentKey),
-          );
-          expect(settingsOrnamentRect.left, greaterThanOrEqualTo(0.0));
-          expect(settingsOrnamentRect.left, lessThanOrEqualTo(40.0));
-          expect(settingsOrnamentRect.right, lessThanOrEqualTo(120.0));
-          expect(
-            settingsOrnamentRect.top,
-            greaterThanOrEqualTo(kToolbarHeight),
-          );
-          expect(
-            settingsOrnamentRect.bottom,
-            lessThanOrEqualTo(kToolbarHeight + 80.0),
           );
           expect(
             find.byKey(const ValueKey('ramadan_page_corner_ornament')),
@@ -510,6 +483,7 @@ void main() {
           expect(RamadanThemeMarker.isActiveIn(settingsContext()), isFalse);
           expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
           expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.twinkleKey), findsNothing);
           expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsNothing);
           expect(tester.takeException(), isNull);
         },
@@ -1150,29 +1124,13 @@ void main() {
         );
         expect(find.byKey(RamadanRouteSurface.baseColorKey), findsOneWidget);
         expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
-        expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsOneWidget);
+        expect(find.byKey(RamadanRouteSurface.twinkleKey), findsWidgets);
         expect(
-          find.byKey(
-            RamadanTopOrnament.keyForVariant(RamadanTopOrnamentVariant.planner),
-          ),
-          findsOneWidget,
-        );
-        final emptyOrnamentRect = tester.getRect(
           find.byKey(RamadanRouteSurface.topOrnamentKey),
+          findsNothing,
         );
         final archiveRectOn = tester.getRect(find.byIcon(LucideIcons.archive));
-        final emptyAppBarRect = tester.getRect(find.byType(AppBar));
-        expect(emptyOrnamentRect.left, greaterThanOrEqualTo(0.0));
-        expect(emptyOrnamentRect.left, lessThanOrEqualTo(40.0));
-        expect(emptyOrnamentRect.right, lessThanOrEqualTo(120.0));
-        expect(emptyOrnamentRect.top, greaterThanOrEqualTo(kToolbarHeight));
-        expect(
-          emptyOrnamentRect.bottom,
-          lessThanOrEqualTo(kToolbarHeight + 80.0),
-        );
         expect(archiveRectOn, archiveRectOff);
-        expect(emptyOrnamentRect.overlaps(emptyAppBarRect), isFalse);
-        expect(emptyOrnamentRect.overlaps(archiveRectOn), isFalse);
         expect(
           find.byKey(const ValueKey('ramadan_page_corner_ornament')),
           findsNothing,
@@ -1985,23 +1943,11 @@ void main() {
           RamadanPreviewMode.instance.setEnabled(true);
           await tester.pumpAndSettle();
 
-          final ornamentFinder = find.byKey(RamadanRouteSurface.topOrnamentKey);
-          expect(ornamentFinder, findsOneWidget);
           expect(
-            find.byKey(
-              RamadanTopOrnament.keyForVariant(
-                RamadanTopOrnamentVariant.planner,
-              ),
-            ),
-            findsOneWidget,
+            find.byKey(RamadanRouteSurface.topOrnamentKey),
+            findsNothing,
           );
-          final ornamentRect = tester.getRect(ornamentFinder);
-          final appBarRect = tester.getRect(find.byType(AppBar));
-          expect(ornamentRect.left, greaterThanOrEqualTo(0.0));
-          expect(ornamentRect.left, lessThanOrEqualTo(40.0));
-          expect(ornamentRect.right, lessThanOrEqualTo(120.0));
-          expect(ornamentRect.top, greaterThanOrEqualTo(kToolbarHeight));
-          expect(ornamentRect.bottom, lessThanOrEqualTo(kToolbarHeight + 80.0));
+          expect(find.byKey(RamadanRouteSurface.twinkleKey), findsWidgets);
 
           final calendarRectOn = tester.getRect(calendarActionFinder);
           final archiveRectOn = tester.getRect(archiveActionFinder);
@@ -2009,10 +1955,6 @@ void main() {
           expect(calendarRectOn, calendarRectOff);
           expect(archiveRectOn, archiveRectOff);
           expect(moreRectOn, moreRectOff);
-          expect(ornamentRect.overlaps(appBarRect), isFalse);
-          expect(ornamentRect.overlaps(calendarRectOn), isFalse);
-          expect(ornamentRect.overlaps(archiveRectOn), isFalse);
-          expect(ornamentRect.overlaps(moreRectOn), isFalse);
           expect(tester.takeException(), isNull);
 
           await tester.tap(moreActionFinder);
