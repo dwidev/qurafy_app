@@ -46,6 +46,7 @@ import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
 import 'package:qurafy_app/features/khatam/presentation/pages/create_plan_page.dart';
 import 'package:qurafy_app/features/khatam/presentation/pages/khatam_plan_page.dart';
+import 'package:qurafy_app/features/khatam/presentation/widgets/edit_plan_sheet.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/ramadan_plan_summary_info.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/ramadan_planner_context_banner.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_progress.dart';
@@ -159,7 +160,7 @@ Widget _buildRamadanShellApp({
           if (!isRamadanPreview) return scaled;
           return Theme(
             data: RamadanTheme.themeFor(Theme.of(context)),
-            child: scaled,
+            child: RamadanGlobalPageOrnaments(child: scaled),
           );
         },
       );
@@ -209,16 +210,24 @@ Widget _buildRamadanShellApp({
 }
 
 /// Membuat contoh [KhatamPlanLoaded] aktif untuk pengujian banner konteks di
-/// [KhatamPlanPage].
-KhatamPlanLoaded _sampleLoadedPlanState() {
+/// [KhatamPlanPage] dengan rentang tanggal yang dapat disesuaikan.
+KhatamPlanLoaded _sampleLoadedPlanState({
+  String id = 'plan-1',
+  DateTime? startDate,
+  DateTime? targetDate,
+}) {
   final now = DateTime(2026, 12, 21);
+  final resolvedStart = startDate ?? now.subtract(const Duration(days: 5));
+  final resolvedTarget = targetDate ?? now.add(const Duration(days: 24));
+  final totalDays =
+      resolvedTarget.difference(resolvedStart).inDays.clamp(1, 365) + 1;
   final plan = KhatamPlan(
-    id: 'plan-1',
+    id: id,
     name: 'Khatam Harian',
     status: 'active',
-    targetDays: 30,
-    startDate: now.subtract(const Duration(days: 5)),
-    targetDate: now.add(const Duration(days: 24)),
+    targetDays: totalDays,
+    startDate: resolvedStart,
+    targetDate: resolvedTarget,
     startPosition: const Position(
       page: 1,
       surah: 1,
@@ -230,7 +239,7 @@ KhatamPlanLoaded _sampleLoadedPlanState() {
   );
   final todaySchedule = KhatamSchedule(
     id: 'sched-1',
-    planId: 'plan-1',
+    planId: id,
     dayNumber: 6,
     scheduledDate: now,
     status: 'pending',
@@ -255,10 +264,10 @@ KhatamPlanLoaded _sampleLoadedPlanState() {
   final overview = KhatamOverview(
     plan: plan,
     currentDay: 5,
-    totalDays: 30,
+    totalDays: totalDays,
     completedDays: 5,
     missedDays: 0,
-    remainingDays: 25,
+    remainingDays: (totalDays - 5).clamp(0, totalDays),
     totalPages: 604,
     readPages: 100,
     progressPercentage: 16.7,
@@ -305,10 +314,12 @@ void main() {
 
   setUp(() {
     RamadanPreviewMode.instance.reset();
+    RamadanPlannerContextBanner.resetDismissed();
   });
 
   tearDown(() {
     RamadanPreviewMode.instance.reset();
+    RamadanPlannerContextBanner.resetDismissed();
   });
 
   group('Toggle Tema Ramadan 1448 H di SettingsPage', () {
@@ -401,6 +412,10 @@ void main() {
           );
           expect(RamadanPreviewMode.instance.isEnabled, isFalse);
           expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
+          expect(
+            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            findsNothing,
+          );
 
           BuildContext settingsContext() =>
               tester.element(find.byType(SettingsPage));
@@ -424,6 +439,10 @@ void main() {
             find.byKey(RamadanLanternStarAccent.accentKey),
             findsOneWidget,
           );
+          expect(
+            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            findsOneWidget,
+          );
           expect(find.byType(SettingsPage), findsOneWidget);
           expect(tester.takeException(), isNull);
 
@@ -433,6 +452,10 @@ void main() {
           expect(RamadanPreviewMode.instance.isEnabled, isFalse);
           expect(RamadanThemeMarker.isActiveIn(settingsContext()), isFalse);
           expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
+          expect(
+            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            findsNothing,
+          );
           expect(tester.takeException(), isNull);
         },
       );
@@ -998,7 +1021,7 @@ void main() {
 
   group('RamadanPlannerContextBanner di KhatamPlanPage', () {
     testWidgets(
-      'tersembunyi saat preview nonaktif dan tampil dengan aksen lentera-bintang di atas empty/loaded KhatamPlanPage saat aktif',
+      'empty state tidak menampilkan banner konteks Ramadan baik saat preview nonaktif maupun aktif, sementara ornamen sudut global mengikuti mode preview',
       (tester) async {
         _configureNarrowViewport(tester);
 
@@ -1040,80 +1063,224 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byKey(RamadanPlannerContextBanner.bannerKey), findsNothing);
-        expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
+        expect(
+          find.byKey(RamadanPlannerContextBanner.afterBannerKey),
+          findsNothing,
+        );
+        expect(
+          find.byKey(RamadanPlannerContextBanner.duringBannerKey),
+          findsNothing,
+        );
+        expect(find.byKey(RamadanPageCornerOrnament.ornamentKey), findsNothing);
 
         RamadanPreviewMode.instance.setEnabled(true);
         await tester.pumpAndSettle();
 
+        expect(find.byKey(RamadanPlannerContextBanner.bannerKey), findsNothing);
         expect(
-          find.byKey(RamadanPlannerContextBanner.bannerKey),
+          find.byKey(RamadanPlannerContextBanner.afterBannerKey),
+          findsNothing,
+        );
+        expect(
+          find.byKey(RamadanPlannerContextBanner.duringBannerKey),
+          findsNothing,
+        );
+        expect(
+          find.byKey(RamadanPageCornerOrnament.ornamentKey),
           findsOneWidget,
         );
-        expect(find.byKey(RamadanLanternStarAccent.accentKey), findsOneWidget);
-        expect(
-          find.text(
-            'Hari ke-12 Ramadan 1448 H · 8 dari 30 juz · Istiqamah 7 hari',
-          ),
-          findsOneWidget,
-        );
-        expect(find.text('Khatam Ramadan 1448 H'), findsOneWidget);
-        expect(find.text('Ramadan 1448 H'), findsOneWidget);
-        expect(find.text('Atur rencana Ramadan'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
         RamadanPreviewMode.instance.setEnabled(false);
         await tester.pumpAndSettle();
 
+        expect(find.byKey(RamadanPageCornerOrnament.ornamentKey), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'loaded plan dengan timing none di luar Ramadan tidak menampilkan banner',
+      (tester) async {
+        _configureNarrowViewport(tester, size: const Size(540.0, 900.0));
+        RamadanPreviewMode.instance.setEnabled(true);
+
+        final planBloc = _MockKhatamPlanBloc();
+        final haidCubit = _MockHaidCubit();
+        final localeCubit = _MockLocaleCubit();
+
+        whenListen(
+          planBloc,
+          const Stream<KhatamPlanState>.empty(),
+          initialState: _sampleLoadedPlanState(
+            startDate: DateTime(2027, 3, 15),
+            targetDate: DateTime(2027, 4, 13),
+          ),
+        );
+        whenListen(
+          haidCubit,
+          const Stream<HaidState>.empty(),
+          initialState: const HaidState(),
+        );
+        whenListen(
+          localeCubit,
+          const Stream<AppLanguage>.empty(),
+          initialState: AppLanguage.id,
+        );
+        addTearDown(() async {
+          await planBloc.close();
+          await haidCubit.close();
+          await localeCubit.close();
+        });
+
+        await tester.pumpWidget(
+          MultiBlocProvider(
+            providers: [
+              BlocProvider<KhatamPlanBloc>.value(value: planBloc),
+              BlocProvider<HaidCubit>.value(value: haidCubit),
+              BlocProvider<LocaleCubit>.value(value: localeCubit),
+            ],
+            child: _buildRamadanShellApp(
+              textScale: 1.0,
+              child: const KhatamPlanPage(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
         expect(find.byKey(RamadanPlannerContextBanner.bannerKey), findsNothing);
-        expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
+        expect(
+          find.byKey(RamadanPlannerContextBanner.afterBannerKey),
+          findsNothing,
+        );
+        expect(
+          find.byKey(RamadanPlannerContextBanner.duringBannerKey),
+          findsNothing,
+        );
+        expect(
+          find.byKey(RamadanPageCornerOrnament.ornamentKey),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       },
     );
 
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets(
-        'RamadanPlannerContextBanner merender tanpa overflow dan CTA >= 48dp pada ${brightness.name} 320dp 1.3x',
+        'RamadanPlannerContextBanner duringRamadan & afterRamadan bebas overflow, CTA & tombol tutup >=48dp, dan tap/scroll mulus pada ${brightness.name} 320dp 1.3x',
         (tester) async {
           _configureNarrowViewport(tester);
           RamadanPreviewMode.instance.setEnabled(true);
 
-          var tapped = 0;
+          final scrollController = ScrollController();
+          addTearDown(scrollController.dispose);
+
+          final duringPlan = KhatamPlan(
+            id: 'plan-320-during',
+            name: 'Khatam Ramadan',
+            startDate: DateTime(2027, 2, 8),
+            targetDate: DateTime(2027, 3, 9),
+          );
+          final afterPlan = KhatamPlan(
+            id: 'plan-320-after',
+            name: 'Khatam Panjang',
+            startDate: DateTime(2027, 2, 8),
+            targetDate: DateTime(2027, 4, 15),
+          );
+          var adjustTapped = 0;
+
           await tester.pumpWidget(
             _buildRamadanShellApp(
               brightness: brightness,
               child: Scaffold(
-                body: SingleChildScrollView(
+                body: ListView(
+                  controller: scrollController,
                   padding: const EdgeInsets.all(16.0),
-                  child: RamadanPlannerContextBanner(
-                    onConfigureTap: () => tapped++,
-                  ),
+                  children: [
+                    RamadanPlannerContextBanner(plan: duringPlan),
+                    const SizedBox(height: 16.0),
+                    RamadanPlannerContextBanner(
+                      plan: afterPlan,
+                      onAdjustPlan: () => adjustTapped++,
+                    ),
+                    const SizedBox(height: 600.0),
+                  ],
                 ),
               ),
             ),
           );
           await tester.pumpAndSettle();
 
-          final bannerFinder = find.byKey(
-            RamadanPlannerContextBanner.bannerKey,
+          final duringFinder = find.byKey(
+            RamadanPlannerContextBanner.duringBannerKey,
           );
-          final ctaFinder = find.byKey(RamadanPlannerContextBanner.ctaKey);
-          expect(bannerFinder, findsOneWidget);
+          final closeFinder = find.byKey(
+            RamadanPlannerContextBanner.closeButtonKey,
+          );
+          final afterFinder = find.byKey(
+            RamadanPlannerContextBanner.afterBannerKey,
+          );
+          final ctaFinder = find.byKey(
+            RamadanPlannerContextBanner.adjustCtaKey,
+          );
+
+          expect(duringFinder, findsOneWidget);
+          expect(closeFinder, findsOneWidget);
+          expect(tester.getSize(closeFinder).width, greaterThanOrEqualTo(48.0));
           expect(
-            find.byKey(RamadanLanternStarAccent.accentKey),
+            tester.getSize(closeFinder).height,
+            greaterThanOrEqualTo(48.0),
+          );
+          expect(
+            find.text(
+              'Alhamdulillah, rencana ini akan khatam di bulan Ramadan',
+            ),
             findsOneWidget,
           );
-          expect(ctaFinder, findsOneWidget);
-          expect(tester.getSize(ctaFinder).height, greaterThanOrEqualTo(48.0));
+          expect(find.text('Target khatam: 9 Maret 2027'), findsOneWidget);
+
+          expect(afterFinder, findsOneWidget);
+          expect(
+            find.text('Rencana kamu akan khatam di 15 April 2027.'),
+            findsOneWidget,
+          );
+          expect(
+            find.text(
+              'Atur kembali agar khatam di akhir bulan Ramadan (10 Maret 2027).',
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            findsOneWidget,
+          );
           expect(tester.takeException(), isNull);
 
+          await tester.tap(closeFinder);
+          await tester.pumpAndSettle();
+          expect(duringFinder, findsNothing);
+
+          RamadanPlannerContextBanner.resetDismissed();
+          await tester.pumpAndSettle();
+          expect(duringFinder, findsOneWidget);
+
+          await tester.scrollUntilVisible(
+            ctaFinder,
+            160.0,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+          expect(tester.getSize(ctaFinder).height, greaterThanOrEqualTo(48.0));
           await tester.tap(ctaFinder);
           await tester.pumpAndSettle();
-          expect(tapped, 1);
+          expect(adjustTapped, 1);
+          expect(scrollController.offset, greaterThan(0.0));
+          expect(tester.takeException(), isNull);
         },
       );
 
       testWidgets(
-        'banner tampil di KhatamPlanPage loaded state dan CTA membuka create plan Ramadan pada ${brightness.name}',
+        'duringRamadan di KhatamPlanPage menampilkan banner Alhamdulillah + tanggal + badge + tombol close menyembunyikan dan resetDismissed memunculkan lagi pada ${brightness.name}',
         (tester) async {
           _configureNarrowViewport(tester, size: const Size(540.0, 900.0));
           RamadanPreviewMode.instance.setEnabled(true);
@@ -1125,7 +1292,11 @@ void main() {
           whenListen(
             planBloc,
             const Stream<KhatamPlanState>.empty(),
-            initialState: _sampleLoadedPlanState(),
+            initialState: _sampleLoadedPlanState(
+              id: 'plan-during',
+              startDate: DateTime(2027, 2, 8),
+              targetDate: DateTime(2027, 3, 9),
+            ),
           );
           whenListen(
             haidCubit,
@@ -1137,27 +1308,7 @@ void main() {
             const Stream<AppLanguage>.empty(),
             initialState: AppLanguage.id,
           );
-
-          String? navigatedLocation;
-          final router = GoRouter(
-            initialLocation: '/',
-            routes: [
-              GoRoute(
-                path: '/',
-                builder: (context, state) => const KhatamPlanPage(),
-              ),
-              GoRoute(
-                path: AppRouter.createPlanPath,
-                builder: (context, state) {
-                  navigatedLocation = state.uri.toString();
-                  return const Scaffold(body: Text('CREATE_RAMADAN_DEST'));
-                },
-              ),
-            ],
-          );
-
           addTearDown(() async {
-            router.dispose();
             await planBloc.close();
             await haidCubit.close();
             await localeCubit.close();
@@ -1170,41 +1321,371 @@ void main() {
                 BlocProvider<HaidCubit>.value(value: haidCubit),
                 BlocProvider<LocaleCubit>.value(value: localeCubit),
               ],
-              child: MaterialApp.router(
-                routerConfig: router,
-                locale: const Locale('id'),
-                supportedLocales: AppLocalizations.supportedLocales,
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                theme: RamadanTheme.themeFor(
-                  brightness == Brightness.dark
-                      ? QurafyTheme.dark
-                      : QurafyTheme.light,
-                ),
+              child: _buildRamadanShellApp(
+                brightness: brightness,
+                textScale: 1.0,
+                child: const KhatamPlanPage(),
               ),
             ),
           );
           await tester.pumpAndSettle();
 
-          final bannerFinder = find.byKey(
-            RamadanPlannerContextBanner.bannerKey,
+          final duringFinder = find.byKey(
+            RamadanPlannerContextBanner.duringBannerKey,
           );
-          final ctaFinder = find.byKey(RamadanPlannerContextBanner.ctaKey);
-          expect(bannerFinder, findsOneWidget);
+          final closeFinder = find.byKey(
+            RamadanPlannerContextBanner.closeButtonKey,
+          );
+
+          expect(duringFinder, findsOneWidget);
+          expect(
+            find.byKey(RamadanPlannerContextBanner.afterBannerKey),
+            findsNothing,
+          );
+          expect(
+            find.byKey(RamadanPlannerContextBanner.adjustCtaKey),
+            findsNothing,
+          );
+          expect(
+            find.text(
+              'Alhamdulillah, rencana ini akan khatam di bulan Ramadan',
+            ),
+            findsOneWidget,
+          );
+          expect(find.text('Target khatam: 9 Maret 2027'), findsOneWidget);
+          expect(find.text('Khatam Ramadan 1448 H'), findsOneWidget);
           expect(
             find.byKey(RamadanLanternStarAccent.accentKey),
             findsOneWidget,
           );
+          expect(
+            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            findsOneWidget,
+          );
+
+          final duringBadge = tester.widget<TrophyBadge>(
+            find.descendant(
+              of: duringFinder,
+              matching: find.byType(TrophyBadge),
+            ),
+          );
+          expect(duringBadge.shape, TrophyShape.ketupatKhatam);
+          expect(duringBadge.achieved, isTrue);
+
+          expect(closeFinder, findsOneWidget);
+          expect(tester.getSize(closeFinder).width, greaterThanOrEqualTo(48.0));
+          expect(
+            tester.getSize(closeFinder).height,
+            greaterThanOrEqualTo(48.0),
+          );
+          expect(find.byTooltip('Tutup'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+
+          await tester.tap(closeFinder);
+          await tester.pumpAndSettle();
+
+          expect(duringFinder, findsNothing);
+          expect(
+            find.byKey(RamadanPlannerContextBanner.bannerKey),
+            findsNothing,
+          );
+          expect(tester.takeException(), isNull);
+
+          RamadanPlannerContextBanner.resetDismissed();
+          await tester.pumpAndSettle();
+
+          expect(duringFinder, findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets(
+        'afterRamadan di KhatamPlanPage menampilkan target date + pesan atur kembali + tanggal Ramadan + badge + CTA >=48dp membuka EditPlanSheet pada ${brightness.name}',
+        (tester) async {
+          _configureNarrowViewport(tester, size: const Size(540.0, 900.0));
+          RamadanPreviewMode.instance.setEnabled(true);
+
+          final planBloc = _MockKhatamPlanBloc();
+          final haidCubit = _MockHaidCubit();
+          final localeCubit = _MockLocaleCubit();
+
+          whenListen(
+            planBloc,
+            const Stream<KhatamPlanState>.empty(),
+            initialState: _sampleLoadedPlanState(
+              id: 'plan-after',
+              startDate: DateTime(2027, 2, 8),
+              targetDate: DateTime(2027, 4, 15),
+            ),
+          );
+          whenListen(
+            haidCubit,
+            const Stream<HaidState>.empty(),
+            initialState: const HaidState(),
+          );
+          whenListen(
+            localeCubit,
+            const Stream<AppLanguage>.empty(),
+            initialState: AppLanguage.id,
+          );
+          addTearDown(() async {
+            await planBloc.close();
+            await haidCubit.close();
+            await localeCubit.close();
+          });
+
+          await tester.pumpWidget(
+            MultiBlocProvider(
+              providers: [
+                BlocProvider<KhatamPlanBloc>.value(value: planBloc),
+                BlocProvider<HaidCubit>.value(value: haidCubit),
+                BlocProvider<LocaleCubit>.value(value: localeCubit),
+              ],
+              child: _buildRamadanShellApp(
+                brightness: brightness,
+                textScale: 1.0,
+                child: const KhatamPlanPage(),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final afterFinder = find.byKey(
+            RamadanPlannerContextBanner.afterBannerKey,
+          );
+          final ctaFinder = find.byKey(
+            RamadanPlannerContextBanner.adjustCtaKey,
+          );
+
+          expect(afterFinder, findsOneWidget);
+          expect(
+            find.byKey(RamadanPlannerContextBanner.duringBannerKey),
+            findsNothing,
+          );
+          expect(
+            find.byKey(RamadanPlannerContextBanner.closeButtonKey),
+            findsNothing,
+          );
+          expect(
+            find.text('Rencana kamu akan khatam di 15 April 2027.'),
+            findsOneWidget,
+          );
+          expect(
+            find.text(
+              'Atur kembali agar khatam di akhir bulan Ramadan (10 Maret 2027).',
+            ),
+            findsOneWidget,
+          );
+          expect(find.textContaining('15 Apr 2027'), findsWidgets);
+          expect(find.textContaining('10 Mar 2027'), findsWidgets);
+          expect(find.text('Ramadan 1448 H'), findsOneWidget);
+          expect(find.text('Khatam Ramadan 1448 H'), findsOneWidget);
+          expect(find.text('Atur ulang rencana'), findsOneWidget);
+          expect(
+            find.byKey(RamadanLanternStarAccent.accentKey),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            findsOneWidget,
+          );
+
+          final badges = tester
+              .widgetList<TrophyBadge>(
+                find.descendant(
+                  of: afterFinder,
+                  matching: find.byType(TrophyBadge),
+                ),
+              )
+              .toList();
+          expect(badges.length, 2);
+          expect(badges.map((b) => b.shape), contains(TrophyShape.ketupat));
+          expect(
+            badges.map((b) => b.shape),
+            contains(TrophyShape.ketupatKhatam),
+          );
+
           expect(ctaFinder, findsOneWidget);
           expect(tester.getSize(ctaFinder).height, greaterThanOrEqualTo(48.0));
           expect(tester.takeException(), isNull);
 
+          await tester.scrollUntilVisible(
+            ctaFinder,
+            120.0,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
           await tester.tap(ctaFinder);
           await tester.pumpAndSettle();
 
-          expect(find.text('CREATE_RAMADAN_DEST'), findsOneWidget);
-          expect(navigatedLocation, '${AppRouter.createPlanPath}?ramadan=1');
+          expect(find.byType(EditPlanSheet), findsOneWidget);
+          expect(tester.takeException(), isNull);
         },
       );
     }
+
+    testWidgets(
+      'perubahan targetDate plan mengubah kondisi banner (after -> during -> dismiss -> targetDate baru muncul lagi) dan callback fallback membuka create plan Ramadan',
+      (tester) async {
+        _configureNarrowViewport(tester, size: const Size(400.0, 860.0));
+        RamadanPreviewMode.instance.setEnabled(true);
+
+        var customAdjusted = 0;
+        final afterPlan = KhatamPlan(
+          id: 'plan-dynamic',
+          name: 'Khatam Dinamis',
+          startDate: DateTime(2027, 2, 8),
+          targetDate: DateTime(2027, 4, 20),
+        );
+        final duringPlanA = afterPlan.copyWith(
+          targetDate: DateTime(2027, 3, 10),
+        );
+        final duringPlanB = afterPlan.copyWith(
+          targetDate: DateTime(2027, 3, 5),
+        );
+        final outsidePlan = afterPlan.copyWith(
+          startDate: DateTime(2027, 3, 20),
+          targetDate: DateTime(2027, 4, 20),
+        );
+
+        await tester.pumpWidget(
+          _buildRamadanShellApp(
+            textScale: 1.0,
+            child: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: RamadanPlannerContextBanner(
+                  plan: afterPlan,
+                  onAdjustPlan: () => customAdjusted++,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(RamadanPlannerContextBanner.afterBannerKey),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(RamadanPlannerContextBanner.adjustCtaKey));
+        await tester.pumpAndSettle();
+        expect(customAdjusted, 1);
+
+        await tester.pumpWidget(
+          _buildRamadanShellApp(
+            textScale: 1.0,
+            child: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: RamadanPlannerContextBanner(plan: duringPlanA),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(RamadanPlannerContextBanner.duringBannerKey),
+          findsOneWidget,
+        );
+        expect(find.text('Target khatam: 10 Maret 2027'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(RamadanPlannerContextBanner.closeButtonKey),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(RamadanPlannerContextBanner.duringBannerKey),
+          findsNothing,
+        );
+
+        await tester.pumpWidget(
+          _buildRamadanShellApp(
+            textScale: 1.0,
+            child: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: RamadanPlannerContextBanner(plan: duringPlanB),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(RamadanPlannerContextBanner.duringBannerKey),
+          findsOneWidget,
+        );
+        expect(find.text('Target khatam: 5 Maret 2027'), findsOneWidget);
+
+        await tester.pumpWidget(
+          _buildRamadanShellApp(
+            textScale: 1.0,
+            child: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: RamadanPlannerContextBanner(plan: outsidePlan),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(RamadanPlannerContextBanner.bannerKey), findsNothing);
+
+        final fallbackPlanBloc = _MockKhatamPlanBloc();
+        whenListen(
+          fallbackPlanBloc,
+          const Stream<KhatamPlanState>.empty(),
+          initialState: KhatamPlanEmpty(),
+        );
+        String? navigatedLocation;
+        final router = GoRouter(
+          initialLocation: '/',
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, state) => Scaffold(
+                body: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16.0),
+                  child: RamadanPlannerContextBanner(plan: afterPlan),
+                ),
+              ),
+            ),
+            GoRoute(
+              path: AppRouter.createPlanPath,
+              builder: (context, state) {
+                navigatedLocation = state.uri.toString();
+                return const Scaffold(body: Text('CREATE_RAMADAN_DEST'));
+              },
+            ),
+          ],
+        );
+        addTearDown(() async {
+          router.dispose();
+          await fallbackPlanBloc.close();
+        });
+
+        await tester.pumpWidget(
+          BlocProvider<KhatamPlanBloc>.value(
+            value: fallbackPlanBloc,
+            child: MaterialApp.router(
+              routerConfig: router,
+              locale: const Locale('id'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              theme: RamadanTheme.themeFor(QurafyTheme.light),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(RamadanPlannerContextBanner.adjustCtaKey));
+        await tester.pumpAndSettle();
+
+        expect(find.text('CREATE_RAMADAN_DEST'), findsOneWidget);
+        expect(navigatedLocation, '${AppRouter.createPlanPath}?ramadan=1');
+      },
+    );
   });
 }

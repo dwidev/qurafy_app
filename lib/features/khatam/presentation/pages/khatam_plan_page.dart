@@ -829,8 +829,11 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                         overview: overview,
                                       ),
 
-                                    const RamadanPlannerContextBanner(
-                                      margin: EdgeInsets.only(
+                                    RamadanPlannerContextBanner(
+                                      plan: plan,
+                                      onAdjustPlan: () =>
+                                          _showEditPlanSheet(plan, overview),
+                                      margin: const EdgeInsets.only(
                                         top: QurafySpacing.space4,
                                       ),
                                     ),
@@ -1035,9 +1038,6 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                             ),
                     )
                   : KhatamEmptyState(
-                      headerBanner: const RamadanPlannerContextBanner(
-                        margin: EdgeInsets.only(bottom: QurafySpacing.space4),
-                      ),
                       onCreatePlanPressed: () => _navigateToCreatePlan(),
                       onRefresh: () {
                         final completer = Completer<void>();

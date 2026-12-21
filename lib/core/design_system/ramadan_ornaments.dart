@@ -118,6 +118,106 @@ class RamadanLanternStarAccent extends StatelessWidget {
   }
 }
 
+/// Aksen sudut kanan-bawah berukuran kecil (40–52px) berisi lentera gantung,
+/// bulan sabit, dan bintang empat sudut untuk menandai suasana Ramadan secara
+/// konsisten pada seluruh halaman saat tema/pratinjau Ramadan aktif.
+///
+/// Selalu statis tanpa animasi, serta dibungkus [IgnorePointer],
+/// [ExcludeSemantics], dan [RepaintBoundary] agar tidak memblokir sentuhan,
+/// guliran, pembaca layar, maupun dialog dan bottom sheet.
+class RamadanPageCornerOrnament extends StatelessWidget {
+  static const Key ornamentKey = ValueKey('ramadan_page_corner_ornament');
+
+  final double size;
+  final double? opacity;
+  final bool? onDarkBackdrop;
+
+  const RamadanPageCornerOrnament({
+    super.key,
+    this.size = 46.0,
+    this.opacity,
+    this.onDarkBackdrop,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark =
+        onDarkBackdrop ?? (Theme.of(context).brightness == Brightness.dark);
+    final palette = isDark
+        ? RamadanOrnamentPalette.dark
+        : RamadanOrnamentPalette.light;
+    final resolvedOpacity = (opacity ?? (isDark ? 0.62 : 0.56)).clamp(0.0, 1.0);
+
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: SizedBox(
+            key: ornamentKey,
+            width: size,
+            height: size,
+            child: Opacity(
+              opacity: resolvedOpacity,
+              child: CustomPaint(
+                painter: _RamadanLanternStarAccentPainter(
+                  goldColor: palette.gold,
+                  emeraldColor: palette.emerald,
+                  windowFillColor: palette.emerald.withValues(
+                    alpha: isDark ? 0.24 : 0.16,
+                  ),
+                  cordColor: palette.gold.withValues(
+                    alpha: isDark ? 0.62 : 0.58,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pembungkus tingkat aplikasi yang menyematkan satu [RamadanPageCornerOrnament]
+/// terkurasi di pojok kanan-bawah yang aman di atas [child] tanpa pola latar
+/// penuh, sehingga setiap rute mendapatkan sentuhan Ramadan yang tenang dan
+/// konsisten tanpa memblokir interaksi atau navigasi bawah.
+class RamadanGlobalPageOrnaments extends StatelessWidget {
+  final Widget child;
+  final double ornamentSize;
+  final double rightOffset;
+  final double bottomOffset;
+  final double? opacity;
+
+  const RamadanGlobalPageOrnaments({
+    super.key,
+    required this.child,
+    this.ornamentSize = 46.0,
+    this.rightOffset = 10.0,
+    this.bottomOffset = 76.0,
+    this.opacity,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        child,
+        Positioned(
+          right: rightOffset,
+          bottom: bottomPadding + bottomOffset,
+          child: RamadanPageCornerOrnament(
+            size: ornamentSize,
+            opacity: opacity,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Pelukis geometris modern untuk [RamadanLanternCluster]: tiga lentera
 /// gantung bertingkat, bulan sabit, dan tiga bintang empat sudut tanpa glow.
 class _RamadanLanternClusterPainter extends CustomPainter {

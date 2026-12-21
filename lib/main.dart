@@ -15,6 +15,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qurafy_app/core/constants/app_identity.dart';
+import 'package:qurafy_app/core/design_system/ramadan_ornaments.dart';
 import 'package:qurafy_app/core/design_system/ramadan_theme.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
@@ -447,7 +448,9 @@ class _MyAppState extends State<MyApp> {
                               if (!isRamadanPreview) return appShell;
                               return Theme(
                                 data: RamadanTheme.themeFor(Theme.of(context)),
-                                child: appShell,
+                                child: RamadanGlobalPageOrnaments(
+                                  child: appShell,
+                                ),
                               );
                             },
                           );
