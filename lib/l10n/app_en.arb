@@ -6447,5 +6447,35 @@
     }
   },
   "ramadanPlannerDuringBadgeMessage": "Stay on schedule to earn the Khatam Ramadan 1448 H badge.",
-  "ramadanPlannerBannerCloseTooltip": "Close"
+  "ramadanPlannerBannerCloseTooltip": "Close",
+  "ramadanPlannerAfterHeading": "Your khatam finishes after Ramadan",
+  "ramadanPlannerAfterDatesSummary": "Current target {targetDate} · Ramadan ends {ramadanEnd}",
+  "@ramadanPlannerAfterDatesSummary": {
+    "placeholders": {
+      "targetDate": {
+        "type": "String"
+      },
+      "ramadanEnd": {
+        "type": "String"
+      }
+    }
+  },
+  "ramadanPlannerAfterBadgeOpportunity": "Chance to earn: {badgeTitle}",
+  "@ramadanPlannerAfterBadgeOpportunity": {
+    "placeholders": {
+      "badgeTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "ramadanPlannerAfterCtaRamadan": "Adjust to Ramadan",
+  "ramadanPlannerDuringHeading": "Alhamdulillah, your khatam finishes in Ramadan",
+  "ramadanPlannerDuringTargetLine": "Khatam target {targetDate}",
+  "@ramadanPlannerDuringTargetLine": {
+    "placeholders": {
+      "targetDate": {
+        "type": "String"
+      }
+    }
+  }
 }

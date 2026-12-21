@@ -3075,5 +3075,35 @@
     }
   },
   "ramadanPlannerDuringBadgeMessage": "Selesaikan bacaanmu sesuai jadwal untuk meraih lencana Khatam Ramadan 1448 H.",
-  "ramadanPlannerBannerCloseTooltip": "Tutup"
+  "ramadanPlannerBannerCloseTooltip": "Tutup",
+  "ramadanPlannerAfterHeading": "Khatammu masih setelah Ramadan",
+  "ramadanPlannerAfterDatesSummary": "Target sekarang {targetDate} · akhir Ramadan {ramadanEnd}",
+  "@ramadanPlannerAfterDatesSummary": {
+    "placeholders": {
+      "targetDate": {
+        "type": "String"
+      },
+      "ramadanEnd": {
+        "type": "String"
+      }
+    }
+  },
+  "ramadanPlannerAfterBadgeOpportunity": "Peluang: {badgeTitle}",
+  "@ramadanPlannerAfterBadgeOpportunity": {
+    "placeholders": {
+      "badgeTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "ramadanPlannerAfterCtaRamadan": "Atur ulang ke Ramadan",
+  "ramadanPlannerDuringHeading": "Alhamdulillah, khatammu pas di Ramadan",
+  "ramadanPlannerDuringTargetLine": "Target khatam {targetDate}",
+  "@ramadanPlannerDuringTargetLine": {
+    "placeholders": {
+      "targetDate": {
+        "type": "String"
+      }
+    }
+  }
 }

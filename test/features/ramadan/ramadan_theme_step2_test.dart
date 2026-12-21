@@ -57,8 +57,8 @@ void _configureNarrowViewport(WidgetTester tester) {
 
 /// Membungkus [home] dengan pola [MaterialApp.builder] yang identik dengan
 /// `main.dart`: saat [RamadanPreviewMode] aktif, [RamadanTheme.themeFor] dan
-/// [RamadanGlobalPageOrnaments] dipasang; saat mati, tree tetap asli tanpa
-/// ornamen global apa pun.
+/// [RamadanPagePatternLayer] dipasang; saat mati, tree tetap asli tanpa
+/// pola latar global apa pun.
 Widget _buildPreviewShellApp({
   required Widget home,
   Brightness brightness = Brightness.light,
@@ -84,7 +84,7 @@ Widget _buildPreviewShellApp({
           if (!isRamadanPreview) return scaled;
           return Theme(
             data: RamadanTheme.themeFor(Theme.of(context)),
-            child: RamadanGlobalPageOrnaments(child: scaled),
+            child: RamadanPagePatternLayer(child: scaled),
           );
         },
       );
@@ -372,8 +372,9 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.byKey(RamadanLanternCluster.clusterKey), findsNothing);
+          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
           expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            find.byKey(const ValueKey('ramadan_page_corner_ornament')),
             findsNothing,
           );
           expect(tester.takeException(), isNull);
@@ -388,8 +389,12 @@ void main() {
           expect(Theme.of(scaffoldCtx).scaffoldBackgroundColor, expectedPaper);
           expect(find.byKey(RamadanLanternCluster.clusterKey), findsOneWidget);
           expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            find.byKey(RamadanPagePatternLayer.patternKey),
             findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('ramadan_page_corner_ornament')),
+            findsNothing,
           );
           expect(
             find.descendant(
@@ -410,17 +415,14 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.byKey(RamadanLanternCluster.clusterKey), findsOneWidget);
           expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            find.byKey(RamadanPagePatternLayer.patternKey),
             findsOneWidget,
           );
 
           RamadanPreviewMode.instance.setEnabled(false);
           await tester.pumpAndSettle();
           expect(find.byKey(RamadanLanternCluster.clusterKey), findsNothing);
-          expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
-            findsNothing,
-          );
+          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
           expect(tester.takeException(), isNull);
         },
       );
@@ -457,8 +459,9 @@ void main() {
             find.byKey(const ValueKey('ramadan_ambient_overlay')),
             findsNothing,
           );
+          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
           expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            find.byKey(const ValueKey('ramadan_page_corner_ornament')),
             findsNothing,
           );
           expect(find.byKey(RamadanBrandMark.markKey), findsNothing);
@@ -486,35 +489,42 @@ void main() {
             find.byKey(const ValueKey('ramadan_ambient_overlay')),
             findsNothing,
           );
-          final cornerFinder = find.byKey(
-            RamadanPageCornerOrnament.ornamentKey,
+          expect(
+            find.byKey(const ValueKey('ramadan_page_corner_ornament')),
+            findsNothing,
           );
-          expect(cornerFinder, findsOneWidget);
+          final patternFinder = find.byKey(RamadanPagePatternLayer.patternKey);
+          expect(patternFinder, findsOneWidget);
+          expect(
+            find.descendant(
+              of: patternFinder,
+              matching: find.byType(CustomPaint),
+            ),
+            findsOneWidget,
+          );
           expect(
             find.ancestor(
-              of: cornerFinder,
+              of: patternFinder,
               matching: find.byType(IgnorePointer),
             ),
             findsWidgets,
           );
           expect(
             find.ancestor(
-              of: cornerFinder,
+              of: patternFinder,
               matching: find.byType(ExcludeSemantics),
             ),
             findsWidgets,
           );
           expect(
             find.ancestor(
-              of: cornerFinder,
+              of: patternFinder,
               matching: find.byType(RepaintBoundary),
             ),
             findsWidgets,
           );
-          final cornerRect = tester.getRect(cornerFinder);
-          expect(cornerRect.width, inInclusiveRange(40.0, 52.0));
-          expect(cornerRect.height, inInclusiveRange(40.0, 52.0));
-          expect(cornerRect.bottom, lessThanOrEqualTo(800.0 - 76.0));
+          final patternRect = tester.getRect(patternFinder);
+          expect(patternRect.size, const Size(320.0, 800.0));
           expect(
             find.descendant(
               of: find.byType(QfSectionLabel),
@@ -581,10 +591,7 @@ void main() {
           RamadanPreviewMode.instance.setEnabled(false);
           await tester.pumpAndSettle();
 
-          expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
-            findsNothing,
-          );
+          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
           expect(find.byType(RamadanBrandMark), findsNothing);
           expect(find.byKey(RamadanBrandMark.markKey), findsNothing);
           expect(
@@ -635,8 +642,12 @@ void main() {
             findsNothing,
           );
           expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            find.byKey(RamadanPagePatternLayer.patternKey),
             findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('ramadan_page_corner_ornament')),
+            findsNothing,
           );
           expect(find.byKey(RamadanLanternCluster.clusterKey), findsNothing);
           expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
@@ -661,10 +672,7 @@ void main() {
 
           RamadanPreviewMode.instance.setEnabled(false);
           await tester.pumpAndSettle();
-          expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
-            findsNothing,
-          );
+          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
           expect(tester.takeException(), isNull);
         },
       );
@@ -699,8 +707,12 @@ void main() {
             findsNothing,
           );
           expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            find.byKey(RamadanPagePatternLayer.patternKey),
             findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('ramadan_page_corner_ornament')),
+            findsNothing,
           );
           expect(find.byType(RamadanBrandMark), findsNothing);
           expect(find.byKey(RamadanLanternCluster.clusterKey), findsNothing);
@@ -726,10 +738,7 @@ void main() {
 
           RamadanPreviewMode.instance.setEnabled(false);
           await tester.pumpAndSettle();
-          expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
-            findsNothing,
-          );
+          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
           expect(tester.takeException(), isNull);
         },
       );

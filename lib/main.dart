@@ -448,9 +448,7 @@ class _MyAppState extends State<MyApp> {
                               if (!isRamadanPreview) return appShell;
                               return Theme(
                                 data: RamadanTheme.themeFor(Theme.of(context)),
-                                child: RamadanGlobalPageOrnaments(
-                                  child: appShell,
-                                ),
+                                child: RamadanPagePatternLayer(child: appShell),
                               );
                             },
                           );

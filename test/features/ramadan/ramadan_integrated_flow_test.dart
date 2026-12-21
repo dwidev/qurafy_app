@@ -160,7 +160,7 @@ Widget _buildRamadanShellApp({
           if (!isRamadanPreview) return scaled;
           return Theme(
             data: RamadanTheme.themeFor(Theme.of(context)),
-            child: RamadanGlobalPageOrnaments(child: scaled),
+            child: RamadanPagePatternLayer(child: scaled),
           );
         },
       );
@@ -412,8 +412,9 @@ void main() {
           );
           expect(RamadanPreviewMode.instance.isEnabled, isFalse);
           expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
+          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
           expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            find.byKey(const ValueKey('ramadan_page_corner_ornament')),
             findsNothing,
           );
 
@@ -440,8 +441,12 @@ void main() {
             findsOneWidget,
           );
           expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            find.byKey(RamadanPagePatternLayer.patternKey),
             findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('ramadan_page_corner_ornament')),
+            findsNothing,
           );
           expect(find.byType(SettingsPage), findsOneWidget);
           expect(tester.takeException(), isNull);
@@ -452,10 +457,7 @@ void main() {
           expect(RamadanPreviewMode.instance.isEnabled, isFalse);
           expect(RamadanThemeMarker.isActiveIn(settingsContext()), isFalse);
           expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
-          expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
-            findsNothing,
-          );
+          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
           expect(tester.takeException(), isNull);
         },
       );
@@ -1021,7 +1023,7 @@ void main() {
 
   group('RamadanPlannerContextBanner di KhatamPlanPage', () {
     testWidgets(
-      'empty state tidak menampilkan banner konteks Ramadan baik saat preview nonaktif maupun aktif, sementara ornamen sudut global mengikuti mode preview',
+      'empty state tidak menampilkan banner konteks Ramadan baik saat preview nonaktif maupun aktif, sementara pola latar geometris global mengikuti mode preview',
       (tester) async {
         _configureNarrowViewport(tester);
 
@@ -1071,7 +1073,11 @@ void main() {
           find.byKey(RamadanPlannerContextBanner.duringBannerKey),
           findsNothing,
         );
-        expect(find.byKey(RamadanPageCornerOrnament.ornamentKey), findsNothing);
+        expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
+        expect(
+          find.byKey(const ValueKey('ramadan_page_corner_ornament')),
+          findsNothing,
+        );
 
         RamadanPreviewMode.instance.setEnabled(true);
         await tester.pumpAndSettle();
@@ -1085,16 +1091,17 @@ void main() {
           find.byKey(RamadanPlannerContextBanner.duringBannerKey),
           findsNothing,
         );
+        expect(find.byKey(RamadanPagePatternLayer.patternKey), findsOneWidget);
         expect(
-          find.byKey(RamadanPageCornerOrnament.ornamentKey),
-          findsOneWidget,
+          find.byKey(const ValueKey('ramadan_page_corner_ornament')),
+          findsNothing,
         );
         expect(tester.takeException(), isNull);
 
         RamadanPreviewMode.instance.setEnabled(false);
         await tester.pumpAndSettle();
 
-        expect(find.byKey(RamadanPageCornerOrnament.ornamentKey), findsNothing);
+        expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );
@@ -1157,10 +1164,7 @@ void main() {
           find.byKey(RamadanPlannerContextBanner.duringBannerKey),
           findsNothing,
         );
-        expect(
-          find.byKey(RamadanPageCornerOrnament.ornamentKey),
-          findsOneWidget,
-        );
+        expect(find.byKey(RamadanPagePatternLayer.patternKey), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -1232,26 +1236,27 @@ void main() {
             greaterThanOrEqualTo(48.0),
           );
           expect(
-            find.text(
-              'Alhamdulillah, rencana ini akan khatam di bulan Ramadan',
-            ),
+            find.text('Alhamdulillah, khatammu pas di Ramadan'),
             findsOneWidget,
           );
-          expect(find.text('Target khatam: 9 Maret 2027'), findsOneWidget);
+          expect(find.text('Target khatam 9 Mar 2027'), findsOneWidget);
 
           expect(afterFinder, findsOneWidget);
-          expect(
-            find.text('Rencana kamu akan khatam di 15 April 2027.'),
-            findsOneWidget,
-          );
+          expect(find.text('Khatammu masih setelah Ramadan'), findsOneWidget);
           expect(
             find.text(
-              'Atur kembali agar khatam di akhir bulan Ramadan (10 Maret 2027).',
+              'Target sekarang 15 Apr 2027 · akhir Ramadan 10 Mar 2027',
             ),
             findsOneWidget,
           );
+          expect(find.text('Peluang: Khatam Ramadan 1448 H'), findsOneWidget);
+          expect(find.text('Atur ulang ke Ramadan'), findsOneWidget);
           expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            find.byKey(RamadanBannerIllustration.illustrationKey),
+            findsNWidgets(2),
+          );
+          expect(
+            find.byKey(RamadanPagePatternLayer.patternKey),
             findsOneWidget,
           );
           expect(tester.takeException(), isNull);
@@ -1280,7 +1285,7 @@ void main() {
       );
 
       testWidgets(
-        'duringRamadan di KhatamPlanPage menampilkan banner Alhamdulillah + tanggal + badge + tombol close menyembunyikan dan resetDismissed memunculkan lagi pada ${brightness.name}',
+        'duringRamadan di KhatamPlanPage menampilkan banner Alhamdulillah + tanggal + badge + ilustrasi + tombol close menyembunyikan dan resetDismissed memunculkan lagi pada ${brightness.name}',
         (tester) async {
           _configureNarrowViewport(tester, size: const Size(540.0, 900.0));
           RamadanPreviewMode.instance.setEnabled(true);
@@ -1347,19 +1352,20 @@ void main() {
             findsNothing,
           );
           expect(
-            find.text(
-              'Alhamdulillah, rencana ini akan khatam di bulan Ramadan',
+            find.text('Alhamdulillah, khatammu pas di Ramadan'),
+            findsOneWidget,
+          );
+          expect(find.text('Target khatam 9 Mar 2027'), findsOneWidget);
+          expect(find.text('Khatam Ramadan 1448 H'), findsOneWidget);
+          expect(
+            find.descendant(
+              of: duringFinder,
+              matching: find.byKey(RamadanBannerIllustration.illustrationKey),
             ),
             findsOneWidget,
           );
-          expect(find.text('Target khatam: 9 Maret 2027'), findsOneWidget);
-          expect(find.text('Khatam Ramadan 1448 H'), findsOneWidget);
           expect(
-            find.byKey(RamadanLanternStarAccent.accentKey),
-            findsOneWidget,
-          );
-          expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            find.byKey(RamadanPagePatternLayer.patternKey),
             findsOneWidget,
           );
 
@@ -1400,7 +1406,7 @@ void main() {
       );
 
       testWidgets(
-        'afterRamadan di KhatamPlanPage menampilkan target date + pesan atur kembali + tanggal Ramadan + badge + CTA >=48dp membuka EditPlanSheet pada ${brightness.name}',
+        'afterRamadan di KhatamPlanPage menampilkan ringkasan 1 baris + chip peluang lencana + ilustrasi + pill CTA >=48dp membuka EditPlanSheet pada ${brightness.name}',
         (tester) async {
           _configureNarrowViewport(tester, size: const Size(540.0, 900.0));
           RamadanPreviewMode.instance.setEnabled(true);
@@ -1466,27 +1472,24 @@ void main() {
             find.byKey(RamadanPlannerContextBanner.closeButtonKey),
             findsNothing,
           );
-          expect(
-            find.text('Rencana kamu akan khatam di 15 April 2027.'),
-            findsOneWidget,
-          );
+          expect(find.text('Khatammu masih setelah Ramadan'), findsOneWidget);
           expect(
             find.text(
-              'Atur kembali agar khatam di akhir bulan Ramadan (10 Maret 2027).',
+              'Target sekarang 15 Apr 2027 · akhir Ramadan 10 Mar 2027',
             ),
             findsOneWidget,
           );
-          expect(find.textContaining('15 Apr 2027'), findsWidgets);
-          expect(find.textContaining('10 Mar 2027'), findsWidgets);
-          expect(find.text('Ramadan 1448 H'), findsOneWidget);
-          expect(find.text('Khatam Ramadan 1448 H'), findsOneWidget);
-          expect(find.text('Atur ulang rencana'), findsOneWidget);
+          expect(find.text('Peluang: Khatam Ramadan 1448 H'), findsOneWidget);
+          expect(find.text('Atur ulang ke Ramadan'), findsOneWidget);
           expect(
-            find.byKey(RamadanLanternStarAccent.accentKey),
+            find.descendant(
+              of: afterFinder,
+              matching: find.byKey(RamadanBannerIllustration.illustrationKey),
+            ),
             findsOneWidget,
           );
           expect(
-            find.byKey(RamadanPageCornerOrnament.ornamentKey),
+            find.byKey(RamadanPagePatternLayer.patternKey),
             findsOneWidget,
           );
 
@@ -1498,12 +1501,9 @@ void main() {
                 ),
               )
               .toList();
-          expect(badges.length, 2);
-          expect(badges.map((b) => b.shape), contains(TrophyShape.ketupat));
-          expect(
-            badges.map((b) => b.shape),
-            contains(TrophyShape.ketupatKhatam),
-          );
+          expect(badges.length, 1);
+          expect(badges.first.shape, TrophyShape.ketupatKhatam);
+          expect(badges.first.achieved, isTrue);
 
           expect(ctaFinder, findsOneWidget);
           expect(tester.getSize(ctaFinder).height, greaterThanOrEqualTo(48.0));
@@ -1589,7 +1589,7 @@ void main() {
           find.byKey(RamadanPlannerContextBanner.duringBannerKey),
           findsOneWidget,
         );
-        expect(find.text('Target khatam: 10 Maret 2027'), findsOneWidget);
+        expect(find.text('Target khatam 10 Mar 2027'), findsOneWidget);
 
         await tester.tap(
           find.byKey(RamadanPlannerContextBanner.closeButtonKey),
@@ -1617,7 +1617,7 @@ void main() {
           find.byKey(RamadanPlannerContextBanner.duringBannerKey),
           findsOneWidget,
         );
-        expect(find.text('Target khatam: 5 Maret 2027'), findsOneWidget);
+        expect(find.text('Target khatam 5 Mar 2027'), findsOneWidget);
 
         await tester.pumpWidget(
           _buildRamadanShellApp(

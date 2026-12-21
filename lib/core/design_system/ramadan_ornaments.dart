@@ -118,24 +118,28 @@ class RamadanLanternStarAccent extends StatelessWidget {
   }
 }
 
-/// Aksen sudut kanan-bawah berukuran kecil (40–52px) berisi lentera gantung,
-/// bulan sabit, dan bintang empat sudut untuk menandai suasana Ramadan secara
-/// konsisten pada seluruh halaman saat tema/pratinjau Ramadan aktif.
+/// Pembungkus tingkat aplikasi yang melapiskan pola kisi geometris Islam halus
+/// (bintang delapan sudut / rub-el-hizb berulang) di atas seluruh halaman saat
+/// Mode Ramadan aktif.
 ///
-/// Selalu statis tanpa animasi, serta dibungkus [IgnorePointer],
-/// [ExcludeSemantics], dan [RepaintBoundary] agar tidak memblokir sentuhan,
-/// guliran, pembaca layar, maupun dialog dan bottom sheet.
-class RamadanPageCornerOrnament extends StatelessWidget {
-  static const Key ornamentKey = ValueKey('ramadan_page_corner_ornament');
+/// Selalu statis tanpa animasi, blur, maupun bayangan, serta dibungkus
+/// [IgnorePointer], [ExcludeSemantics], dan [RepaintBoundary] agar tidak
+/// memblokir sentuhan, guliran, pembaca layar, dialog, maupun bottom sheet.
+class RamadanPagePatternLayer extends StatelessWidget {
+  static const Key patternKey = ValueKey('ramadan_page_pattern_background');
+  static const double defaultTileSize = 64.0;
+  static const double defaultStrokeWidth = 0.7;
 
-  final double size;
-  final double? opacity;
+  final Widget child;
+  final double tileSize;
+  final double strokeWidth;
   final bool? onDarkBackdrop;
 
-  const RamadanPageCornerOrnament({
+  const RamadanPagePatternLayer({
     super.key,
-    this.size = 46.0,
-    this.opacity,
+    required this.child,
+    this.tileSize = defaultTileSize,
+    this.strokeWidth = defaultStrokeWidth,
     this.onDarkBackdrop,
   });
 
@@ -146,28 +150,102 @@ class RamadanPageCornerOrnament extends StatelessWidget {
     final palette = isDark
         ? RamadanOrnamentPalette.dark
         : RamadanOrnamentPalette.light;
-    final resolvedOpacity = (opacity ?? (isDark ? 0.62 : 0.56)).clamp(0.0, 1.0);
+
+    // Di tema terang: zamrud utama + emas tipis (total opacity ~0.04–0.045).
+    // Di tema gelap: emas utama + zamrud tipis (opacity ~0.065–0.075).
+    final primaryColor = isDark
+        ? palette.gold.withValues(alpha: 0.074)
+        : palette.emerald.withValues(alpha: 0.045);
+    final accentColor = isDark
+        ? palette.emerald.withValues(alpha: 0.064)
+        : palette.gold.withValues(alpha: 0.038);
+
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        child,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                child: SizedBox.expand(
+                  key: patternKey,
+                  child: CustomPaint(
+                    painter: _RamadanGeometricLatticePainter(
+                      primaryColor: primaryColor,
+                      accentColor: accentColor,
+                      tileSize: tileSize,
+                      strokeWidth: strokeWidth,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Variasi suasana ilustrasi vektor kecil untuk banner konteks Ramadan.
+enum RamadanBannerIllustrationMood {
+  /// Nuansa tenang & informatif (mis. target khatam masih setelah Ramadan).
+  gentle,
+
+  /// Nuansa selebratif & ceria (mis. target khatam pas di bulan Ramadan).
+  festive,
+}
+
+/// Ilustrasi vektor ringan bertema Ramadan berisi lentera gantung geometris,
+/// bulan sabit, bintang empat sudut, dan ketupat anyaman kecil.
+///
+/// Selalu statis dan dibungkus [IgnorePointer], [ExcludeSemantics], dan
+/// [RepaintBoundary] agar aman untuk tata letak sempit maupun reduce motion.
+class RamadanBannerIllustration extends StatelessWidget {
+  static const Key illustrationKey = ValueKey('ramadan_banner_illustration');
+
+  final RamadanBannerIllustrationMood mood;
+  final double size;
+  final bool? onDarkBackdrop;
+
+  const RamadanBannerIllustration({
+    super.key,
+    this.mood = RamadanBannerIllustrationMood.gentle,
+    this.size = 62.0,
+    this.onDarkBackdrop,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark =
+        onDarkBackdrop ?? (Theme.of(context).brightness == Brightness.dark);
+    final palette = isDark
+        ? RamadanOrnamentPalette.dark
+        : RamadanOrnamentPalette.light;
 
     return IgnorePointer(
       child: ExcludeSemantics(
         child: RepaintBoundary(
           child: SizedBox(
-            key: ornamentKey,
+            key: illustrationKey,
             width: size,
             height: size,
-            child: Opacity(
-              opacity: resolvedOpacity,
-              child: CustomPaint(
-                painter: _RamadanLanternStarAccentPainter(
-                  goldColor: palette.gold,
-                  emeraldColor: palette.emerald,
-                  windowFillColor: palette.emerald.withValues(
-                    alpha: isDark ? 0.24 : 0.16,
-                  ),
-                  cordColor: palette.gold.withValues(
-                    alpha: isDark ? 0.62 : 0.58,
-                  ),
+            child: CustomPaint(
+              painter: _RamadanBannerIllustrationPainter(
+                mood: mood,
+                goldColor: palette.gold,
+                emeraldColor: palette.emerald,
+                windowFillColor: palette.emerald.withValues(
+                  alpha: isDark ? 0.24 : 0.14,
                 ),
+                ketupatFillColor: palette.emerald.withValues(
+                  alpha: isDark ? 0.22 : 0.14,
+                ),
+                ketupatWeaveColor: palette.gold.withValues(
+                  alpha: isDark ? 0.78 : 0.72,
+                ),
+                cordColor: palette.gold.withValues(alpha: isDark ? 0.62 : 0.56),
               ),
             ),
           ),
@@ -177,44 +255,240 @@ class RamadanPageCornerOrnament extends StatelessWidget {
   }
 }
 
-/// Pembungkus tingkat aplikasi yang menyematkan satu [RamadanPageCornerOrnament]
-/// terkurasi di pojok kanan-bawah yang aman di atas [child] tanpa pola latar
-/// penuh, sehingga setiap rute mendapatkan sentuhan Ramadan yang tenang dan
-/// konsisten tanpa memblokir interaksi atau navigasi bawah.
-class RamadanGlobalPageOrnaments extends StatelessWidget {
-  final Widget child;
-  final double ornamentSize;
-  final double rightOffset;
-  final double bottomOffset;
-  final double? opacity;
+/// Pelukis kisi geometris Islam statis (bintang delapan sudut / rub-el-hizb
+/// dan sambungan sudut oktagonal) yang dibatasi ke ukuran viewport aktif.
+class _RamadanGeometricLatticePainter extends CustomPainter {
+  static const int _maxTileColumns = 36;
+  static const int _maxTileRows = 72;
 
-  const RamadanGlobalPageOrnaments({
-    super.key,
-    required this.child,
-    this.ornamentSize = 46.0,
-    this.rightOffset = 10.0,
-    this.bottomOffset = 76.0,
-    this.opacity,
+  final Color primaryColor;
+  final Color accentColor;
+  final double tileSize;
+  final double strokeWidth;
+
+  const _RamadanGeometricLatticePainter({
+    required this.primaryColor,
+    required this.accentColor,
+    required this.tileSize,
+    required this.strokeWidth,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty || tileSize <= 0) return;
 
-    return Stack(
-      fit: StackFit.passthrough,
-      children: [
-        child,
-        Positioned(
-          right: rightOffset,
-          bottom: bottomPadding + bottomOffset,
-          child: RamadanPageCornerOrnament(
-            size: ornamentSize,
-            opacity: opacity,
+    final cols = (size.width / tileSize).ceil().clamp(0, _maxTileColumns);
+    final rows = (size.height / tileSize).ceil().clamp(0, _maxTileRows);
+    if (cols == 0 || rows == 0) return;
+
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+
+    final primaryPath = Path();
+    final accentPath = Path();
+
+    final half = tileSize * 0.5;
+    final starRadius = tileSize * 0.27;
+    final squareHalf = starRadius * 0.70710678;
+    final cornerDiamond = tileSize * 0.125;
+
+    for (var row = 0; row < rows; row++) {
+      final top = row * tileSize;
+      final cy = top + half;
+
+      for (var col = 0; col < cols; col++) {
+        final left = col * tileSize;
+        final cx = left + half;
+
+        // Belah ketupat luar bintang delapan sudut (rub-el-hizb).
+        primaryPath
+          ..moveTo(cx, cy - starRadius)
+          ..lineTo(cx + starRadius, cy)
+          ..lineTo(cx, cy + starRadius)
+          ..lineTo(cx - starRadius, cy)
+          ..close();
+
+        // Sambungan halus ke tepi tile membentuk kisi geometris menerus.
+        primaryPath
+          ..moveTo(cx, top)
+          ..lineTo(cx, cy - starRadius)
+          ..moveTo(cx + starRadius, cy)
+          ..lineTo(left + tileSize, cy)
+          ..moveTo(cx, cy + starRadius)
+          ..lineTo(cx, top + tileSize)
+          ..moveTo(left, cy)
+          ..lineTo(cx - starRadius, cy);
+
+        // Persegi sumbu rub-el-hizb sebagai aksen warna kedua.
+        accentPath.addRect(
+          Rect.fromCenter(
+            center: Offset(cx, cy),
+            width: squareHalf * 2.0,
+            height: squareHalf * 2.0,
           ),
-        ),
-      ],
+        );
+
+        // Belah ketupat kecil di pertemuan sudut antar-tile.
+        primaryPath
+          ..moveTo(left, top - cornerDiamond)
+          ..lineTo(left + cornerDiamond, top)
+          ..lineTo(left, top + cornerDiamond)
+          ..lineTo(left - cornerDiamond, top)
+          ..close();
+      }
+    }
+
+    final primaryPaint = Paint()
+      ..color = primaryColor
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.square
+      ..strokeJoin = StrokeJoin.miter
+      ..style = PaintingStyle.stroke
+      ..isAntiAlias = true;
+
+    final accentPaint = Paint()
+      ..color = accentColor
+      ..strokeWidth = (strokeWidth - 0.05).clamp(0.55, 0.8)
+      ..strokeCap = StrokeCap.square
+      ..strokeJoin = StrokeJoin.miter
+      ..style = PaintingStyle.stroke
+      ..isAntiAlias = true;
+
+    canvas.drawPath(primaryPath, primaryPaint);
+    canvas.drawPath(accentPath, accentPaint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _RamadanGeometricLatticePainter oldDelegate) {
+    return oldDelegate.primaryColor != primaryColor ||
+        oldDelegate.accentColor != accentColor ||
+        oldDelegate.tileSize != tileSize ||
+        oldDelegate.strokeWidth != strokeWidth;
+  }
+}
+
+/// Pelukis vektor ramah & rapi untuk [RamadanBannerIllustration]: lentera
+/// gantung, bulan sabit, bintang empat sudut, dan ketupat anyaman kecil.
+class _RamadanBannerIllustrationPainter extends CustomPainter {
+  final RamadanBannerIllustrationMood mood;
+  final Color goldColor;
+  final Color emeraldColor;
+  final Color windowFillColor;
+  final Color ketupatFillColor;
+  final Color ketupatWeaveColor;
+  final Color cordColor;
+
+  const _RamadanBannerIllustrationPainter({
+    required this.mood,
+    required this.goldColor,
+    required this.emeraldColor,
+    required this.windowFillColor,
+    required this.ketupatFillColor,
+    required this.ketupatWeaveColor,
+    required this.cordColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+
+    final w = size.width;
+    final h = size.height;
+
+    if (mood == RamadanBannerIllustrationMood.festive) {
+      // Bulan sabit di kanan atas, bintang ceria, lentera di kiri-tengah,
+      // dan ketupat anyaman gantung di kanan-bawah.
+      _drawCrescent(
+        canvas: canvas,
+        center: Offset(w * 0.25, h * 0.24),
+        radius: w * 0.13,
+        color: goldColor,
+      );
+      _drawFourPointStar(
+        canvas: canvas,
+        center: Offset(w * 0.42, h * 0.14),
+        radius: w * 0.068,
+        color: emeraldColor,
+      );
+      _drawFourPointStar(
+        canvas: canvas,
+        center: Offset(w * 0.87, h * 0.22),
+        radius: w * 0.056,
+        color: goldColor.withValues(alpha: 0.90),
+      );
+      _drawHangingLantern(
+        canvas: canvas,
+        cx: w * 0.65,
+        cordTopY: 0.0,
+        lanternTopY: h * 0.12,
+        lanternWidth: w * 0.28,
+        lanternHeight: h * 0.50,
+        strokeWidth: 1.2,
+        goldColor: goldColor,
+        emeraldColor: emeraldColor,
+        windowFillColor: windowFillColor,
+        cordColor: cordColor,
+      );
+      _drawMiniKetupat(
+        canvas: canvas,
+        center: Offset(w * 0.30, h * 0.68),
+        radius: w * 0.19,
+        strokeWidth: 1.15,
+        emeraldColor: emeraldColor,
+        fillColor: ketupatFillColor,
+        weaveColor: ketupatWeaveColor,
+      );
+      return;
+    }
+
+    // Mode gentle: bulan sabit + bintang halus di kiri atas, ketupat kecil
+    // di kiri bawah, dan satu lentera gantung elegan di sisi kanan.
+    _drawCrescent(
+      canvas: canvas,
+      center: Offset(w * 0.24, h * 0.27),
+      radius: w * 0.125,
+      color: goldColor,
     );
+    _drawFourPointStar(
+      canvas: canvas,
+      center: Offset(w * 0.41, h * 0.16),
+      radius: w * 0.06,
+      color: emeraldColor,
+    );
+    _drawMiniKetupat(
+      canvas: canvas,
+      center: Offset(w * 0.30, h * 0.70),
+      radius: w * 0.17,
+      strokeWidth: 1.1,
+      emeraldColor: emeraldColor,
+      fillColor: ketupatFillColor,
+      weaveColor: ketupatWeaveColor,
+    );
+    _drawHangingLantern(
+      canvas: canvas,
+      cx: w * 0.72,
+      cordTopY: 0.0,
+      lanternTopY: h * 0.15,
+      lanternWidth: w * 0.28,
+      lanternHeight: h * 0.52,
+      strokeWidth: 1.2,
+      goldColor: goldColor,
+      emeraldColor: emeraldColor,
+      windowFillColor: windowFillColor,
+      cordColor: cordColor,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RamadanBannerIllustrationPainter oldDelegate) {
+    return oldDelegate.mood != mood ||
+        oldDelegate.goldColor != goldColor ||
+        oldDelegate.emeraldColor != emeraldColor ||
+        oldDelegate.windowFillColor != windowFillColor ||
+        oldDelegate.ketupatFillColor != ketupatFillColor ||
+        oldDelegate.ketupatWeaveColor != ketupatWeaveColor ||
+        oldDelegate.cordColor != cordColor;
   }
 }
 
@@ -562,4 +836,85 @@ void _drawFourPointStar({
     )
     ..close();
   canvas.drawPath(path, Paint()..color = color);
+}
+
+/// Menggambar satu ketupat anyaman mini berbingkai zamrud dengan pita ekor
+/// kecil dan garis anyaman emas tipis pada [center].
+void _drawMiniKetupat({
+  required Canvas canvas,
+  required Offset center,
+  required double radius,
+  required double strokeWidth,
+  required Color emeraldColor,
+  required Color fillColor,
+  required Color weaveColor,
+}) {
+  final top = Offset(center.dx, center.dy - radius);
+  final right = Offset(center.dx + radius, center.dy);
+  final bottom = Offset(center.dx, center.dy + radius);
+  final left = Offset(center.dx - radius, center.dy);
+
+  final diamondPath = Path()
+    ..moveTo(top.dx, top.dy)
+    ..lineTo(right.dx, right.dy)
+    ..lineTo(bottom.dx, bottom.dy)
+    ..lineTo(left.dx, left.dy)
+    ..close();
+
+  final fillPaint = Paint()
+    ..color = fillColor
+    ..style = PaintingStyle.fill;
+
+  final borderPaint = Paint()
+    ..color = emeraldColor
+    ..strokeWidth = strokeWidth
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round
+    ..style = PaintingStyle.stroke;
+
+  final weavePaint = Paint()
+    ..color = weaveColor
+    ..strokeWidth = strokeWidth * 0.8
+    ..strokeCap = StrokeCap.round
+    ..style = PaintingStyle.stroke;
+
+  // Simpul tali kecil di atas ketupat.
+  final loopRadius = radius * 0.20;
+  canvas.drawArc(
+    Rect.fromCircle(
+      center: Offset(top.dx, top.dy - loopRadius * 0.75),
+      radius: loopRadius,
+    ),
+    3.14159265,
+    3.14159265,
+    false,
+    borderPaint,
+  );
+
+  // Dua pita daun kecil menjuntai di ujung bawah ketupat.
+  final tailLen = radius * 0.42;
+  final tailSpread = radius * 0.30;
+  canvas.drawLine(
+    bottom,
+    Offset(bottom.dx - tailSpread, bottom.dy + tailLen),
+    borderPaint,
+  );
+  canvas.drawLine(
+    bottom,
+    Offset(bottom.dx + tailSpread, bottom.dy + tailLen),
+    borderPaint,
+  );
+
+  canvas.drawPath(diamondPath, fillPaint);
+
+  // Anyaman silang diagonal (2x2) di dalam badan belah ketupat.
+  final topLeftMid = Offset.lerp(top, left, 0.5)!;
+  final topRightMid = Offset.lerp(top, right, 0.5)!;
+  final bottomLeftMid = Offset.lerp(bottom, left, 0.5)!;
+  final bottomRightMid = Offset.lerp(bottom, right, 0.5)!;
+
+  canvas.drawLine(topLeftMid, bottomRightMid, weavePaint);
+  canvas.drawLine(topRightMid, bottomLeftMid, weavePaint);
+
+  canvas.drawPath(diamondPath, borderPaint);
 }
