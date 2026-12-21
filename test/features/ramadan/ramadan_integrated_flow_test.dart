@@ -157,10 +157,16 @@ Widget _buildRamadanShellApp({
       return ValueListenableBuilder<bool>(
         valueListenable: RamadanPreviewMode.instance,
         builder: (context, isRamadanPreview, _) {
-          if (!isRamadanPreview) return scaled;
+          final baseTheme = Theme.of(context);
+          final baseColor = baseTheme.brightness == Brightness.dark
+              ? QurafyColors.dark.paper
+              : QurafyColors.light.paper;
+          if (!isRamadanPreview) {
+            return ColoredBox(color: baseColor, child: scaled);
+          }
           return Theme(
-            data: RamadanTheme.themeFor(Theme.of(context)),
-            child: RamadanPagePatternLayer(child: scaled),
+            data: RamadanTheme.themeFor(baseTheme),
+            child: RamadanAppBackground(baseColor: baseColor, child: scaled),
           );
         },
       );
@@ -414,6 +420,10 @@ void main() {
           expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
           expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
           expect(
+            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            findsNothing,
+          );
+          expect(
             find.byKey(const ValueKey('ramadan_page_corner_ornament')),
             findsNothing,
           );
@@ -445,6 +455,10 @@ void main() {
             findsOneWidget,
           );
           expect(
+            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            findsOneWidget,
+          );
+          expect(
             find.byKey(const ValueKey('ramadan_page_corner_ornament')),
             findsNothing,
           );
@@ -458,6 +472,10 @@ void main() {
           expect(RamadanThemeMarker.isActiveIn(settingsContext()), isFalse);
           expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
           expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
+          expect(
+            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            findsNothing,
+          );
           expect(tester.takeException(), isNull);
         },
       );
@@ -1093,6 +1111,10 @@ void main() {
         );
         expect(find.byKey(RamadanPagePatternLayer.patternKey), findsOneWidget);
         expect(
+          find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+          findsOneWidget,
+        );
+        expect(
           find.byKey(const ValueKey('ramadan_page_corner_ornament')),
           findsNothing,
         );
@@ -1102,6 +1124,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
+        expect(
+          find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+          findsNothing,
+        );
         expect(tester.takeException(), isNull);
       },
     );

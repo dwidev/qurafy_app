@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../../core/design_system/ramadan_brand.dart';
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
 
@@ -67,9 +68,10 @@ class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
     // transisi memakai warna antara (abu-abu pudar) dan header tampak
     // "nyangkut" di warna lama sebelum akhirnya pindah. Sama seperti catatan
     // di `HomePrayerSliverAppBar`.
-    final headerColor = isDark
-        ? QurafyColors.dark.paper
-        : QurafyColors.light.paper;
+    final isRamadan = RamadanThemeMarker.isActiveIn(context);
+    final headerColor = isRamadan && shrinkOffset <= 0.5 && !overlapsContent
+        ? Colors.transparent
+        : (isDark ? QurafyColors.dark.paper : QurafyColors.light.paper);
 
     final collapseDelta = (maxExtent - minExtent).clamp(1.0, double.infinity);
     final progress = (shrinkOffset / collapseDelta).clamp(0.0, 1.0);

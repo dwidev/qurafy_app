@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../widgets/hifz_murajaah_view.dart';
 
@@ -20,7 +19,7 @@ class HifzMurajaahPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.colors.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: HifzMurajaahView(
         page: page,
         onBack: () => context.canPop()

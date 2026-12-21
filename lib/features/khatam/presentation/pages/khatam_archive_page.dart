@@ -145,9 +145,9 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
         final loaded = state is KhatamArchiveLoaded ? state : null;
 
         return Scaffold(
-          backgroundColor: colors.paper,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
-            backgroundColor: colors.paper,
+            backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
             title: Text(
               l10n.khatamArchiveTitle,
               style: typography.heading.copyWith(

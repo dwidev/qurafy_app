@@ -119,7 +119,7 @@ class _ZakatCalculatorViewState extends State<_ZakatCalculatorView> {
         _goldPrice.text = _groupFormat.format(state.goldPricePerGram);
       },
       child: Scaffold(
-        backgroundColor: colors.paper,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(

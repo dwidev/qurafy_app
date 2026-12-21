@@ -561,7 +561,7 @@ class _HomePageViewState extends State<_HomePageView>
     return ValueListenableBuilder<bool>(
       valueListenable: RamadanPreviewMode.instance,
       builder: (context, isRamadanPreview, _) => Scaffold(
-        backgroundColor: isRamadanPreview ? colors.paper : endColor,
+        backgroundColor: isRamadanPreview ? Colors.transparent : endColor,
         body: Stack(
           fit: StackFit.expand,
           children: [

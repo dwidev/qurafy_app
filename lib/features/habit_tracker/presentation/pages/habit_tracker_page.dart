@@ -61,7 +61,7 @@ class _HabitTrackerView extends StatelessWidget {
         if (!didPop) context.go(AppRouter.dashboardPath);
       },
       child: Scaffold(
-        backgroundColor: context.colors.paper,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: _buildAppBar(context),
         body: SafeArea(
           child: BlocConsumer<HabitTrackerBloc, HabitTrackerState>(
@@ -197,7 +197,7 @@ class _HabitTrackerView extends StatelessWidget {
     final typo = context.typography;
 
     return AppBar(
-      backgroundColor: colors.paper,
+      backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
       centerTitle: false,

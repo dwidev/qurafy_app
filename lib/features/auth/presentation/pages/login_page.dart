@@ -125,7 +125,7 @@ class _LoginPageState extends State<LoginPage> {
       },
       builder: (context, state) {
         return Scaffold(
-          backgroundColor: colors.paper,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: Stack(
             fit: StackFit.expand,
             children: [

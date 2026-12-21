@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/ramadan_brand.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
@@ -97,10 +98,14 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
         : 0.0;
 
     final pctCompleted = (progressFraction * 100).toInt();
+    final isRamadan = RamadanThemeMarker.isActiveIn(context);
+    final headerColor = isRamadan && shrinkOffset <= 0.5 && !overlapsContent
+        ? Colors.transparent
+        : colors.paper;
 
     return Container(
       decoration: BoxDecoration(
-        color: colors.paper,
+        color: headerColor,
         border: Border(bottom: BorderSide(color: colors.edgeSoft, width: 1.0)),
       ),
       child: Stack(

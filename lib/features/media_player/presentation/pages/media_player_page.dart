@@ -221,7 +221,7 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
         child: Scaffold(
-          backgroundColor: colors.paper,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: BlocBuilder<MediaCatalogCubit, MediaCatalogState>(
             builder: (context, catalog) {
               return BlocBuilder<MediaPlaybackCubit, MediaPlaybackState>(

@@ -166,9 +166,9 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
             }
 
             return Scaffold(
-              backgroundColor: colors.paper,
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
               appBar: AppBar(
-                backgroundColor: colors.paper,
+                backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
                 surfaceTintColor: Colors.transparent,
                 elevation: 0,
                 scrolledUnderElevation: 0,

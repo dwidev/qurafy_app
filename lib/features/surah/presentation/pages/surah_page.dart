@@ -56,7 +56,7 @@ class _SurahPageViewState extends State<_SurahPageView> {
     final typography = context.typography;
 
     return Scaffold(
-      backgroundColor: colors.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         centerTitle: false,
         title: Column(

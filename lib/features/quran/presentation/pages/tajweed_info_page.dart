@@ -165,9 +165,9 @@ class TajweedInfoPage extends StatelessWidget {
     final sections = _buildSections(l10n);
 
     return Scaffold(
-      backgroundColor: colors.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: colors.paper,
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,

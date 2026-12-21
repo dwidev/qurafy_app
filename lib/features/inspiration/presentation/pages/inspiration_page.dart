@@ -121,7 +121,7 @@ class _InspirationViewState extends State<_InspirationView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.colors.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body:
           BlocConsumer<InspirationCategoriesCubit, InspirationCategoriesState>(
             listener: (context, state) {

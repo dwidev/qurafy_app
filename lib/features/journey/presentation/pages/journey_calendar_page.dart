@@ -416,7 +416,7 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
           }
         },
         child: Scaffold(
-          backgroundColor: colors.paper,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: _buildAppBar(colors, typography),
           body: SafeArea(
             top: false,
@@ -610,7 +610,7 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
   PreferredSizeWidget _buildAppBar(dynamic colors, dynamic typography) {
     if (_isTimelineOpen) {
       return AppBar(
-        backgroundColor: colors.paper,
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
@@ -702,7 +702,7 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
     }
 
     return AppBar(
-      backgroundColor: colors.paper,
+      backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,

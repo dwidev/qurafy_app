@@ -917,7 +917,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
           _onBack();
         },
         child: Scaffold(
-          backgroundColor: colors.paper,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: SafeArea(
             top: false,
             child: _isFocusMode

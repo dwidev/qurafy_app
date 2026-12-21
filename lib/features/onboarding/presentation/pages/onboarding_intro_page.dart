@@ -489,7 +489,7 @@ class _OnboardingIntroViewState extends State<_OnboardingIntroView>
     return BlocListener<OnboardingPermissionCubit, OnboardingPermissionState>(
       listener: _onPermissionStateChanged,
       child: Scaffold(
-        backgroundColor: colors.paper,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: Stack(
           fit: StackFit.expand,
           children: [

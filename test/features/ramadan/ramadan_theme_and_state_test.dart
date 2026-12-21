@@ -60,7 +60,9 @@ void main() {
       expect(themed.extension<QurafyTypography>(), isNotNull);
       expect(themed.extension<TajweedColors>(), isNotNull);
       expect(themed.extension<RecitationFeedbackColors>(), isNotNull);
-      expect(themed.scaffoldBackgroundColor, const Color(0xFFFAFAFA));
+      expect(themed.scaffoldBackgroundColor, Colors.transparent);
+      expect(themed.appBarTheme.backgroundColor, Colors.transparent);
+      expect(themed.colorScheme.surface, const Color(0xFFFFFFFF));
     });
 
     test('themeFor gelap memakai palet dark default Qurafy (#0A0A0A/#171717) dan menyematkan RamadanThemeMarker', () {
@@ -79,7 +81,9 @@ void main() {
       expect(themed.extension<QurafyTypography>(), isNotNull);
       expect(themed.extension<TajweedColors>(), isNotNull);
       expect(themed.extension<RecitationFeedbackColors>(), isNotNull);
-      expect(themed.scaffoldBackgroundColor, const Color(0xFF0A0A0A));
+      expect(themed.scaffoldBackgroundColor, Colors.transparent);
+      expect(themed.appBarTheme.backgroundColor, Colors.transparent);
+      expect(themed.colorScheme.surface, const Color(0xFF171717));
     });
 
     test('palet Ramadan terang dan gelap mempertahankan kontras teks AA', () {

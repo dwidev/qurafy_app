@@ -140,9 +140,9 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
         QfSnackBar.show(context, message);
       },
       child: Scaffold(
-        backgroundColor: colors.paper,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
-          backgroundColor: colors.paper,
+          backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           leading: IconButton(

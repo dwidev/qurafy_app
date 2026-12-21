@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../design_system/ramadan_brand.dart';
 import '../../../design_system/spacing.dart';
 import '../../../extensions/context_extension.dart';
 import '../qf_reciter_audio_avatar.dart';
@@ -66,9 +67,16 @@ class QfMushafHeader extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
+    final isRamadan = RamadanThemeMarker.isActiveIn(context);
+    final isMatchingBackdrop =
+        (Theme.of(context).brightness == Brightness.dark) ==
+        (ThemeData.estimateBrightnessForColor(colors.paper) == Brightness.dark);
+
     return Container(
       decoration: BoxDecoration(
-        color: colors.paper,
+        color: isRamadan && isMatchingBackdrop
+            ? Colors.transparent
+            : colors.paper,
         border: Border(bottom: BorderSide(color: colors.edgeSoft, width: 0.8)),
       ),
       child: Column(

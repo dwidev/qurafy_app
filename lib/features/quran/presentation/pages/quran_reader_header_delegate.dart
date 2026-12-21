@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/ramadan_brand.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/reader/qf_reciter_audio_avatar.dart';
 
@@ -67,10 +68,14 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
   ) {
     final colors = context.colors;
     final typography = context.typography;
+    final isRamadan = RamadanThemeMarker.isActiveIn(context);
+    final headerColor = isRamadan && !overlapsContent
+        ? Colors.transparent
+        : colors.paper;
 
     return Container(
       decoration: BoxDecoration(
-        color: colors.paper,
+        color: headerColor,
         border: Border(bottom: BorderSide(color: colors.edgeSoft, width: 1.0)),
       ),
       child: Stack(

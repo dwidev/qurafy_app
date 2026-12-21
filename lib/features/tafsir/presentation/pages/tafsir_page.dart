@@ -37,10 +37,10 @@ class TafsirPage extends StatelessWidget {
     final data = params;
 
     return Scaffold(
-      backgroundColor: colors.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         centerTitle: true,
-        backgroundColor: colors.paper,
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         elevation: 0,

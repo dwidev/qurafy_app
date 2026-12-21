@@ -39,7 +39,7 @@ class HomeScreen extends StatelessWidget {
         : colors.edgeSoft;
 
     return Scaffold(
-      backgroundColor: colors.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: child,
       bottomNavigationBar: Container(
         decoration: BoxDecoration(

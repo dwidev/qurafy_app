@@ -138,7 +138,7 @@ class _SplashPageViewState extends State<_SplashPageView> {
         onTap: _onScreenTapped,
         behavior: HitTestBehavior.opaque,
         child: Scaffold(
-          backgroundColor: colors.paper,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: Stack(
             children: [
               // 1. Subtle Ambient Breathing Aura

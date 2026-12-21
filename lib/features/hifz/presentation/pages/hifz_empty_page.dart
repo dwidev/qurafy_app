@@ -55,9 +55,9 @@ class _HifzEmptyPageState extends State<HifzEmptyPage> {
     final colors = context.colors;
 
     return Scaffold(
-      backgroundColor: colors.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: colors.paper,
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,

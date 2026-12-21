@@ -17,6 +17,7 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/core/widgets/avatar/qf_avatar.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/features/auth/domain/entities/user.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
@@ -60,9 +61,10 @@ void _configureNarrowViewport(WidgetTester tester) {
 }
 
 /// Membungkus [home] dengan pola [MaterialApp.builder] yang identik dengan
-/// `main.dart`: saat [RamadanPreviewMode] aktif, [RamadanTheme.themeFor] dan
-/// [RamadanPagePatternLayer] dipasang; saat mati, tree tetap asli tanpa
-/// pola latar global apa pun.
+/// `main.dart`: latar dasar halaman selalu dipasang, dan saat
+/// [RamadanPreviewMode] aktif, [RamadanTheme.themeFor] serta
+/// [RamadanAppBackground] dipasang di belakang konten; saat mati, tidak ada
+/// pola latar maupun ornamen atas global.
 Widget _buildPreviewShellApp({
   required Widget home,
   Brightness brightness = Brightness.light,
@@ -86,10 +88,16 @@ Widget _buildPreviewShellApp({
       return ValueListenableBuilder<bool>(
         valueListenable: RamadanPreviewMode.instance,
         builder: (context, isRamadanPreview, _) {
-          if (!isRamadanPreview) return scaled;
+          final baseTheme = Theme.of(context);
+          final baseColor = baseTheme.brightness == Brightness.dark
+              ? QurafyColors.dark.paper
+              : QurafyColors.light.paper;
+          if (!isRamadanPreview) {
+            return ColoredBox(color: baseColor, child: scaled);
+          }
           return Theme(
-            data: RamadanTheme.themeFor(Theme.of(context)),
-            child: RamadanPagePatternLayer(child: scaled),
+            data: RamadanTheme.themeFor(baseTheme),
+            child: RamadanAppBackground(baseColor: baseColor, child: scaled),
           );
         },
       );
@@ -208,17 +216,28 @@ class _TestableHomeShellState extends State<_TestableHomeShell> {
 class _SimpleReaderPlannerPage extends StatelessWidget {
   final ScrollController scrollController;
   final VoidCallback onCompleteTap;
+  final VoidCallback onHeaderActionTap;
 
   const _SimpleReaderPlannerPage({
     required this.scrollController,
     required this.onCompleteTap,
+    required this.onHeaderActionTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Scaffold(
-      appBar: AppBar(title: const Text('Al-Baqarah · Juz 1')),
+      appBar: AppBar(
+        title: const Text('Al-Baqarah · Juz 1'),
+        actions: [
+          IconButton(
+            key: const ValueKey('reader_header_action'),
+            onPressed: onHeaderActionTap,
+            icon: const Icon(LucideIcons.slidersHorizontal),
+          ),
+        ],
+      ),
       body: ListView(
         controller: scrollController,
         padding: const EdgeInsets.all(16.0),
@@ -260,13 +279,13 @@ void main() {
     RamadanPreviewMode.instance.reset();
   });
 
-  group('RamadanThemeMarker & latar default RamadanTheme.themeFor', () {
+  group('RamadanThemeMarker & latar transparan RamadanTheme.themeFor', () {
     test('tema standar tidak membawa RamadanThemeMarker', () {
       expect(RamadanThemeMarker.isActiveTheme(QurafyTheme.light), isFalse);
       expect(RamadanThemeMarker.isActiveTheme(QurafyTheme.dark), isFalse);
     });
 
-    test('themeFor menyematkan RamadanThemeMarker sambil mempertahankan latar putih/gelap default dan idempoten', () {
+    test('themeFor menyematkan RamadanThemeMarker dengan Scaffold/AppBar transparan sementara permukaan kartu tetap buram dan idempoten', () {
       for (final base in [QurafyTheme.light, QurafyTheme.dark]) {
         final themed = RamadanTheme.themeFor(base);
         final reThemed = RamadanTheme.themeFor(themed);
@@ -276,9 +295,9 @@ void main() {
 
         expect(RamadanThemeMarker.isActiveTheme(themed), isTrue);
         expect(RamadanThemeMarker.isActiveTheme(reThemed), isTrue);
-        expect(themed.scaffoldBackgroundColor, expectedColors.paper);
+        expect(themed.scaffoldBackgroundColor, Colors.transparent);
         expect(themed.colorScheme.surface, expectedColors.surface);
-        expect(themed.appBarTheme.backgroundColor, expectedColors.paper);
+        expect(themed.appBarTheme.backgroundColor, Colors.transparent);
         expect(themed.appBarTheme.shape, isA<Border>());
         expect(
           (themed.appBarTheme.shape as Border).bottom.width,
@@ -286,6 +305,7 @@ void main() {
         );
         expect(themed.appBarTheme.elevation, 0.0);
         expect(themed.appBarTheme.titleTextStyle?.fontSize, 18.0);
+        expect(themed.cardTheme.color, expectedColors.surface);
         expect(themed.cardTheme.elevation, 0.0);
         expect(themed.dividerTheme.color, isNotNull);
         expect(
@@ -300,50 +320,70 @@ void main() {
     });
   });
 
-  group('Bukti piksel RamadanPagePatternLayer di atas Scaffold buram', () {
+  group('Bukti piksel RamadanAppBackground di belakang kartu buram & ornamen atas', () {
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets(
-        'pola geometris benar-benar mengubah piksel di atas Scaffold ${brightness.name} buram saat preview aktif dan bersih total saat nonaktif',
+        'pola & ornamen atas tampil di area latar negatif ${brightness.name}, kartu buram murni tanpa pola, dan hilang total saat preview nonaktif',
         (tester) async {
           _configureNarrowViewport(tester);
 
           final captureKey = GlobalKey();
-          final opaqueBg = brightness == Brightness.dark
-              ? const Color(0xFF0A0A0A)
+          final basePaper = brightness == Brightness.dark
+              ? QurafyColors.dark.paper
+              : QurafyColors.light.paper;
+          final cardSurface = brightness == Brightness.dark
+              ? QurafyColors.dark.surface
               : Colors.white;
-          final expectedR = (opaqueBg.r * 255.0).round();
-          final expectedG = (opaqueBg.g * 255.0).round();
-          final expectedB = (opaqueBg.b * 255.0).round();
 
-          Future<({int diffPixels, int maxDelta})> inspectCanvasPixels() async {
+          Future<({int diffPixels, int maxDelta})> inspectRegion({
+            required Rect region,
+            required Color expectedColor,
+          }) async {
             final boundary = tester.renderObject<RenderRepaintBoundary>(
               find.byKey(captureKey),
             );
-            final Uint8List rgba = (await tester.runAsync(() async {
-              final image = await boundary.toImage(pixelRatio: 1.0);
-              try {
-                final byteData = await image.toByteData(
-                  format: ui.ImageByteFormat.rawRgba,
-                );
-                return byteData!.buffer.asUint8List();
-              } finally {
-                image.dispose();
-              }
-            }))!;
+            final ({Uint8List rgba, int width}) frame = (await tester.runAsync(
+              () async {
+                final image = await boundary.toImage(pixelRatio: 1.0);
+                try {
+                  final byteData = await image.toByteData(
+                    format: ui.ImageByteFormat.rawRgba,
+                  );
+                  return (
+                    rgba: byteData!.buffer.asUint8List(),
+                    width: image.width,
+                  );
+                } finally {
+                  image.dispose();
+                }
+              },
+            ))!;
+
+            final expectedR = (expectedColor.r * 255.0).round();
+            final expectedG = (expectedColor.g * 255.0).round();
+            final expectedB = (expectedColor.b * 255.0).round();
+
+            final left = region.left.floor();
+            final right = region.right.floor();
+            final top = region.top.floor();
+            final bottom = region.bottom.floor();
 
             var diffPixels = 0;
             var maxDelta = 0;
-            for (var i = 0; i < rgba.length; i += 4) {
-              final dr = (rgba[i] - expectedR).abs();
-              final dg = (rgba[i + 1] - expectedG).abs();
-              final db = (rgba[i + 2] - expectedB).abs();
-              final pixelDelta = dr > dg
-                  ? (dr > db ? dr : db)
-                  : (dg > db ? dg : db);
-              if (pixelDelta > 0) {
-                diffPixels++;
-                if (pixelDelta > maxDelta) {
-                  maxDelta = pixelDelta;
+            for (var y = top; y < bottom; y++) {
+              for (var x = left; x < right; x++) {
+                final idx = (y * frame.width + x) * 4;
+                final dr = (frame.rgba[idx] - expectedR).abs();
+                final dg = (frame.rgba[idx + 1] - expectedG).abs();
+                final db = (frame.rgba[idx + 2] - expectedB).abs();
+                final pixelDelta = dr > dg
+                    ? (dr > db ? dr : db)
+                    : (dg > db ? dg : db);
+                if (pixelDelta > 0) {
+                  diffPixels++;
+                  if (pixelDelta > maxDelta) {
+                    maxDelta = pixelDelta;
+                  }
                 }
               }
             }
@@ -355,18 +395,60 @@ void main() {
               key: captureKey,
               child: _buildPreviewShellApp(
                 brightness: brightness,
-                home: Scaffold(
-                  backgroundColor: opaqueBg,
-                  body: const SizedBox.expand(),
+                home: Builder(
+                  builder: (context) => Scaffold(
+                    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                    body: Stack(
+                      children: [
+                        Positioned(
+                          left: 24.0,
+                          top: 140.0,
+                          width: 272.0,
+                          height: 180.0,
+                          child: QfSurfaceCard(
+                            color: cardSurface,
+                            shadow: const [],
+                            border: Border.all(
+                              color: Colors.transparent,
+                              width: 0.0,
+                            ),
+                            radius: 0.0,
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
           );
           await tester.pumpAndSettle();
 
-          final offBefore = await inspectCanvasPixels();
-          expect(offBefore.diffPixels, 0);
+          const cardInterior = Rect.fromLTWH(40.0, 160.0, 240.0, 140.0);
+          const emptyBackgroundArea = Rect.fromLTWH(20.0, 380.0, 280.0, 360.0);
+          const topOrnamentArea = Rect.fromLTWH(214.0, 6.0, 96.0, 72.0);
+
+          final bgOffBefore = await inspectRegion(
+            region: emptyBackgroundArea,
+            expectedColor: basePaper,
+          );
+          final cardOffBefore = await inspectRegion(
+            region: cardInterior,
+            expectedColor: cardSurface,
+          );
+          final topOffBefore = await inspectRegion(
+            region: topOrnamentArea,
+            expectedColor: basePaper,
+          );
+          expect(bgOffBefore.diffPixels, 0);
+          expect(cardOffBefore.diffPixels, 0);
+          expect(topOffBefore.diffPixels, 0);
           expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
+          expect(
+            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            findsNothing,
+          );
 
           RamadanPreviewMode.instance.setEnabled(true);
           await tester.pumpAndSettle();
@@ -375,16 +457,53 @@ void main() {
             find.byKey(RamadanPagePatternLayer.patternKey),
             findsOneWidget,
           );
-          final onSample = await inspectCanvasPixels();
-          expect(onSample.diffPixels, greaterThan(500));
-          expect(onSample.maxDelta, greaterThanOrEqualTo(4));
+          expect(
+            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            findsOneWidget,
+          );
+
+          final bgOn = await inspectRegion(
+            region: emptyBackgroundArea,
+            expectedColor: basePaper,
+          );
+          final cardOn = await inspectRegion(
+            region: cardInterior,
+            expectedColor: cardSurface,
+          );
+          final topOn = await inspectRegion(
+            region: topOrnamentArea,
+            expectedColor: basePaper,
+          );
+          expect(bgOn.diffPixels, greaterThan(400));
+          expect(bgOn.maxDelta, greaterThanOrEqualTo(4));
+          expect(cardOn.diffPixels, 0);
+          expect(cardOn.maxDelta, 0);
+          expect(topOn.diffPixels, greaterThan(100));
+          expect(topOn.maxDelta, greaterThanOrEqualTo(12));
 
           RamadanPreviewMode.instance.setEnabled(false);
           await tester.pumpAndSettle();
 
-          final offAfter = await inspectCanvasPixels();
-          expect(offAfter.diffPixels, 0);
+          final bgOffAfter = await inspectRegion(
+            region: emptyBackgroundArea,
+            expectedColor: basePaper,
+          );
+          final cardOffAfter = await inspectRegion(
+            region: cardInterior,
+            expectedColor: cardSurface,
+          );
+          final topOffAfter = await inspectRegion(
+            region: topOrnamentArea,
+            expectedColor: basePaper,
+          );
+          expect(bgOffAfter.diffPixels, 0);
+          expect(cardOffAfter.diffPixels, 0);
+          expect(topOffAfter.diffPixels, 0);
           expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
+          expect(
+            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            findsNothing,
+          );
           expect(tester.takeException(), isNull);
         },
       );
@@ -478,12 +597,16 @@ void main() {
           RamadanPreviewMode.instance.setEnabled(true);
           await tester.pumpAndSettle();
 
-          final expectedPaper = brightness == Brightness.dark
-              ? const Color(0xFF0A0A0A)
-              : const Color(0xFFFAFAFA);
           final scaffoldCtx = tester.element(find.byType(Scaffold));
-          expect(Theme.of(scaffoldCtx).scaffoldBackgroundColor, expectedPaper);
+          expect(
+            Theme.of(scaffoldCtx).scaffoldBackgroundColor,
+            Colors.transparent,
+          );
           expect(find.byKey(RamadanLanternCluster.clusterKey), findsOneWidget);
+          expect(
+            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            findsOneWidget,
+          );
           expect(
             find.byKey(RamadanPagePatternLayer.patternKey),
             findsOneWidget,
@@ -518,6 +641,10 @@ void main() {
           RamadanPreviewMode.instance.setEnabled(false);
           await tester.pumpAndSettle();
           expect(find.byKey(RamadanLanternCluster.clusterKey), findsNothing);
+          expect(
+            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            findsNothing,
+          );
           expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
           expect(tester.takeException(), isNull);
         },
@@ -591,6 +718,27 @@ void main() {
           );
           final patternFinder = find.byKey(RamadanPagePatternLayer.patternKey);
           expect(patternFinder, findsOneWidget);
+          final topOrnamentFinder = find.byKey(
+            RamadanPagePatternLayer.topOrnamentKey,
+          );
+          expect(topOrnamentFinder, findsOneWidget);
+          final topOrnamentRect = tester.getRect(topOrnamentFinder);
+          expect(topOrnamentRect.right, lessThanOrEqualTo(320.0));
+          expect(topOrnamentRect.top, greaterThanOrEqualTo(0.0));
+          expect(
+            find.ancestor(
+              of: topOrnamentFinder,
+              matching: find.byType(IgnorePointer),
+            ),
+            findsWidgets,
+          );
+          expect(
+            find.ancestor(
+              of: topOrnamentFinder,
+              matching: find.byType(ExcludeSemantics),
+            ),
+            findsWidgets,
+          );
           expect(
             find.descendant(
               of: patternFinder,
@@ -688,6 +836,10 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
+          expect(
+            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            findsNothing,
+          );
           expect(find.byType(RamadanBrandMark), findsNothing);
           expect(find.byKey(RamadanBrandMark.markKey), findsNothing);
           expect(
@@ -742,6 +894,10 @@ void main() {
             findsOneWidget,
           );
           expect(
+            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            findsOneWidget,
+          );
+          expect(
             find.byKey(const ValueKey('ramadan_page_corner_ornament')),
             findsNothing,
           );
@@ -769,6 +925,10 @@ void main() {
           RamadanPreviewMode.instance.setEnabled(false);
           await tester.pumpAndSettle();
           expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
+          expect(
+            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            findsNothing,
+          );
           expect(tester.takeException(), isNull);
         },
       );
@@ -778,7 +938,7 @@ void main() {
   group('Reader/Planner & Pengaturan dengan tema Ramadan pada 320dp + textScale 1.3', () {
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets(
-        'Reader/Planner tenang tanpa overlay atau ornamen section, tombol & scroll mulus pada ${brightness.name}',
+        'Reader/Planner menampilkan latar & ornamen atas tanpa ornamen section, tombol & scroll mulus pada ${brightness.name}',
         (tester) async {
           _configureNarrowViewport(tester);
           RamadanPreviewMode.instance.setEnabled(true);
@@ -786,6 +946,7 @@ void main() {
           final scrollController = ScrollController();
           addTearDown(scrollController.dispose);
           var completed = 0;
+          var headerActionTaps = 0;
 
           await tester.pumpWidget(
             _buildPreviewShellApp(
@@ -793,6 +954,7 @@ void main() {
               home: _SimpleReaderPlannerPage(
                 scrollController: scrollController,
                 onCompleteTap: () => completed++,
+                onHeaderActionTap: () => headerActionTaps++,
               ),
             ),
           );
@@ -804,6 +966,10 @@ void main() {
           );
           expect(
             find.byKey(RamadanPagePatternLayer.patternKey),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
             findsOneWidget,
           );
           expect(
@@ -821,6 +987,10 @@ void main() {
             findsNothing,
           );
 
+          await tester.tap(find.byKey(const ValueKey('reader_header_action')));
+          await tester.pumpAndSettle();
+          expect(headerActionTaps, 1);
+
           await tester.tap(
             find.byKey(const ValueKey('reader_complete_button')),
           );
@@ -835,6 +1005,10 @@ void main() {
           RamadanPreviewMode.instance.setEnabled(false);
           await tester.pumpAndSettle();
           expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
+          expect(
+            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            findsNothing,
+          );
           expect(tester.takeException(), isNull);
         },
       );

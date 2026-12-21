@@ -24,7 +24,7 @@ class KhatamGroupDetailPage extends StatelessWidget {
     final colors = context.colors;
 
     return Scaffold(
-      backgroundColor: colors.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: KhatamGroupStage(
         groupId: groupId,
         // Setelah host menghapus grup, rute tautan langsung tak punya tujuan

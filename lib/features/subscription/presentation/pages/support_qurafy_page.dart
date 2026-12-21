@@ -182,7 +182,7 @@ class _SupportQurafyPageState extends State<SupportQurafyPage> {
               widget.options ?? _localizedOptions(darkContext);
 
           return Scaffold(
-            backgroundColor: colors.paper,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             body: CustomScrollView(
               physics: const BouncingScrollPhysics(
                 parent: AlwaysScrollableScrollPhysics(),

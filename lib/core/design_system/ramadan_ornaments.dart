@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'colors.dart';
 import 'ramadan_theme.dart';
 
 /// Komposisi vektor statis tiga lentera gantung geometris, satu bulan sabit,
@@ -15,6 +16,7 @@ class RamadanLanternCluster extends StatelessWidget {
   final double height;
   final double opacity;
   final bool? onDarkBackdrop;
+  final Key? ornamentKey;
 
   const RamadanLanternCluster({
     super.key,
@@ -22,6 +24,7 @@ class RamadanLanternCluster extends StatelessWidget {
     this.height = 84.0,
     this.opacity = 0.90,
     this.onDarkBackdrop,
+    this.ornamentKey = clusterKey,
   });
 
   @override
@@ -36,7 +39,7 @@ class RamadanLanternCluster extends StatelessWidget {
       child: ExcludeSemantics(
         child: RepaintBoundary(
           child: SizedBox(
-            key: clusterKey,
+            key: ornamentKey,
             width: width,
             height: height,
             child: Opacity(
@@ -118,30 +121,41 @@ class RamadanLanternStarAccent extends StatelessWidget {
   }
 }
 
-/// Pembungkus tingkat aplikasi yang melapiskan pola kisi geometris Islam halus
-/// (bintang delapan sudut / rub-el-hizb berulang) di atas seluruh halaman saat
-/// Mode Ramadan aktif, termasuk di atas [Scaffold] berlatar buram.
+/// Pembungkus latar belakang tingkat aplikasi untuk Mode Ramadan yang
+/// menyusun lapisan secara berurutan DI BELAKANG [child]:
+/// 1. Warna dasar halaman ([baseColor] atau `paper` tema aktif),
+/// 2. Pola kisi geometris Islam halus (rub-el-hizb berulang),
+/// 3. Satu kluster vektor [RamadanLanternCluster] di pojok kanan atas area
+///    tajuk (`top: padding.top + 6`, `right: 10`),
+/// 4. [child] (appShell) di lapisan teratas.
 ///
-/// Di tema terang menggunakan zamrud (alpha 0.060) dan emas (alpha 0.050),
-/// sedangkan di tema gelap menggunakan emas (alpha 0.085) dan zamrud
-/// (alpha 0.075). Selalu statis tanpa animasi, blur, maupun bayangan, serta
-/// dibungkus [IgnorePointer], [ExcludeSemantics], dan [RepaintBoundary] agar
-/// tidak memblokir sentuhan, guliran, pembaca layar, dialog, maupun sheet.
+/// Karena berada di belakang [child], kartu dan permukaan buram (`surface` /
+/// putih) menutup pola secara sempurna sehingga tetap bersih, sedangkan pola
+/// dan ornamen atas hanya terlihat di area latar negatif yang transparan.
+/// Selalu statis tanpa animasi, blur, maupun bayangan, serta dibungkus
+/// [IgnorePointer], [ExcludeSemantics], dan [RepaintBoundary] agar tidak
+/// mengganggu ketukan, guliran, maupun pembaca layar.
 class RamadanPagePatternLayer extends StatelessWidget {
+  static const Key baseColorKey = ValueKey('ramadan_page_base_background');
   static const Key patternKey = ValueKey('ramadan_page_pattern_background');
+  static const Key topOrnamentKey = ValueKey('ramadan_top_page_ornament');
   static const double defaultTileSize = 64.0;
   static const double defaultStrokeWidth = 0.8;
 
   final Widget child;
+  final Color? baseColor;
   final double tileSize;
   final double strokeWidth;
+  final bool showTopOrnament;
   final bool? onDarkBackdrop;
 
   const RamadanPagePatternLayer({
     super.key,
     required this.child,
+    this.baseColor,
     this.tileSize = defaultTileSize,
     this.strokeWidth = defaultStrokeWidth,
+    this.showTopOrnament = true,
     this.onDarkBackdrop,
   });
 
@@ -149,21 +163,27 @@ class RamadanPagePatternLayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark =
         onDarkBackdrop ?? (Theme.of(context).brightness == Brightness.dark);
+    final resolvedBaseColor =
+        baseColor ??
+        (isDark ? QurafyColors.dark.paper : QurafyColors.light.paper);
     final palette = isDark
         ? RamadanOrnamentPalette.dark
         : RamadanOrnamentPalette.light;
 
     final primaryColor = isDark
-        ? palette.gold.withValues(alpha: 0.085)
-        : palette.emerald.withValues(alpha: 0.060);
+        ? palette.gold.withValues(alpha: 0.088)
+        : palette.emerald.withValues(alpha: 0.064);
     final accentColor = isDark
-        ? palette.emerald.withValues(alpha: 0.075)
-        : palette.gold.withValues(alpha: 0.050);
+        ? palette.emerald.withValues(alpha: 0.078)
+        : palette.gold.withValues(alpha: 0.054);
+    final topInset = MediaQuery.paddingOf(context).top;
 
     return Stack(
       fit: StackFit.passthrough,
       children: [
-        child,
+        Positioned.fill(
+          child: ColoredBox(key: baseColorKey, color: resolvedBaseColor),
+        ),
         Positioned.fill(
           child: IgnorePointer(
             child: ExcludeSemantics(
@@ -183,10 +203,27 @@ class RamadanPagePatternLayer extends StatelessWidget {
             ),
           ),
         ),
+        if (showTopOrnament)
+          Positioned(
+            top: topInset + 6.0,
+            right: 10.0,
+            child: RamadanLanternCluster(
+              ornamentKey: topOrnamentKey,
+              width: 96.0,
+              height: 72.0,
+              opacity: isDark ? 0.82 : 0.84,
+              onDarkBackdrop: isDark,
+            ),
+          ),
+        child,
       ],
     );
   }
 }
+
+/// Alias semantik bagi [RamadanPagePatternLayer] sebagai lapisan latar global
+/// Mode Ramadan di belakang konten aplikasi.
+typedef RamadanAppBackground = RamadanPagePatternLayer;
 
 /// Variasi suasana ilustrasi vektor kecil untuk banner konteks Ramadan.
 enum RamadanBannerIllustrationMood {

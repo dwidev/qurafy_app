@@ -119,7 +119,6 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     final l10n = context.l10n;
     final colors = context.colors;
     final typography = context.typography;
-    final pageBg = colors.paper;
 
     final entitlementState = context.watch<EntitlementCubit>().state;
     final isPro = entitlementState.hasFeature(FeatureKeys.analyticsHistory);
@@ -127,9 +126,9 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     return Stack(
       children: [
         Scaffold(
-          backgroundColor: pageBg,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
-            backgroundColor: pageBg,
+            backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
             elevation: 0,
             surfaceTintColor: Colors.transparent,
             centerTitle: false,

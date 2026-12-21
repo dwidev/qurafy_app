@@ -64,11 +64,10 @@ class _HifzSessionPageState extends State<HifzSessionPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final isMurajaah = _step == 0;
 
     return Scaffold(
-      backgroundColor: colors.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: isMurajaah ? null : _buildAppBar(context),
       body: isMurajaah ? _buildMurajaah() : _buildNewAyah(context, _newAyah),
     );
@@ -80,7 +79,7 @@ class _HifzSessionPageState extends State<HifzSessionPage> {
     final newAyah = _newAyah;
 
     return AppBar(
-      backgroundColor: colors.paper,
+      backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
       centerTitle: false,

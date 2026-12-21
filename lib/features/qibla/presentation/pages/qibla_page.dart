@@ -38,7 +38,7 @@ class _QiblaView extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: colors.paper,
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         elevation: 0,
         centerTitle: false,
         leading: IconButton(
@@ -54,7 +54,7 @@ class _QiblaView extends StatelessWidget {
           ),
         ),
       ),
-      backgroundColor: colors.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: BlocBuilder<QiblaBloc, QiblaState>(
           builder: (context, state) {

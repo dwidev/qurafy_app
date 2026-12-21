@@ -16,6 +16,7 @@ import '../../../features/quran/presentation/bloc/mushaf/mushaf_page_cubit.dart'
 import '../../../features/quran/presentation/bloc/mushaf/mushaf_page_state.dart';
 import 'mushaf/mushaf_madinah_page.dart';
 import 'mushaf/mushaf_page_skeleton.dart';
+import '../../design_system/ramadan_brand.dart';
 import '../../design_system/spacing.dart';
 import '../../localization/app_language.dart';
 import '../../design_system/mushaf_theme.dart';
@@ -427,6 +428,9 @@ class QfMushafShellState extends State<QfMushafShell>
 
   Widget _buildThemedShell(BuildContext context) {
     final colors = context.colors;
+    final isRamadan = RamadanThemeMarker.isActiveIn(context);
+    final isClassicMushaf =
+        mushafThemeById(widget.mushafTheme).id == mushafClassicTheme.id;
 
     return BlocProvider.value(
       value: _mushafCubit,
@@ -464,7 +468,9 @@ class QfMushafShellState extends State<QfMushafShell>
                   widget.onBack!();
                 },
                 child: Scaffold(
-                  backgroundColor: colors.paper,
+                  backgroundColor: isRamadan && isClassicMushaf
+                      ? Colors.transparent
+                      : colors.paper,
                   body: Stack(
                     fit: StackFit.expand,
                     children: [

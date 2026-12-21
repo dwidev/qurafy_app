@@ -66,15 +66,18 @@ class RamadanOrnamentPalette {
   }
 }
 
-/// Helper tema Mode Ramadan 1448 H yang mempertahankan latar putih/gelap
-/// bawaan Qurafy sembari menyematkan [RamadanThemeMarker] agar ornamen dan
-/// elemen Ramadan terkurasi aktif secara konsisten.
+/// Helper tema Mode Ramadan 1448 H yang mempertahankan palet warna permukaan
+/// bawaan Qurafy sembari membuat latar [Scaffold] dan [AppBar] transparan agar
+/// latar geometris serta ornamen atas Ramadan tampak di belakang konten,
+/// sementara kartu dan permukaan buram tetap bersih.
 class RamadanTheme {
   RamadanTheme._();
 
   /// Menghasilkan salinan [base] dengan palet permukaan bawaan Qurafy
   /// ([QurafyColors.ramadanLight] / [QurafyColors.ramadanDark]), penanda
-  /// [RamadanThemeMarker.active], serta hairline dan kartu datar netral.
+  /// [RamadanThemeMarker.active], serta [ThemeData.scaffoldBackgroundColor]
+  /// dan [AppBarTheme.backgroundColor] transparan agar latar Ramadan global
+  /// terlihat hanya pada area negatif di belakang kartu buram.
   static ThemeData themeFor(ThemeData base) {
     final isDark = base.brightness == Brightness.dark;
     final colors = isDark
@@ -89,7 +92,7 @@ class RamadanTheme {
         .followedBy([colors, RamadanThemeMarker.active]);
 
     return base.copyWith(
-      scaffoldBackgroundColor: colors.paper,
+      scaffoldBackgroundColor: Colors.transparent,
       colorScheme: (isDark ? ColorScheme.dark : ColorScheme.light)(
         primary: colors.accent,
         onPrimary: colors.onAccent,
@@ -98,7 +101,7 @@ class RamadanTheme {
         outline: colors.edge,
       ),
       appBarTheme: base.appBarTheme.copyWith(
-        backgroundColor: colors.paper,
+        backgroundColor: Colors.transparent,
         foregroundColor: colors.ink,
         surfaceTintColor: Colors.transparent,
         elevation: 0,

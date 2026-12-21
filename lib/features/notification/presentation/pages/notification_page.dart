@@ -209,9 +209,9 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
       // abu di belakangnya hanya menambah satu lapis nada yang tidak dibutuhkan
       // — dan nilai hex-nya tidak pernah ikut berubah saat token digeser atau
       // tema gelap dipakai. `paper` sudah benar di kedua tema.
-      backgroundColor: colors.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: colors.paper,
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,

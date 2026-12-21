@@ -644,7 +644,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
         return Stack(
           children: [
             Scaffold(
-              backgroundColor: colors.paper,
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
               appBar: AppBar(
                 centerTitle: false,
                 title: Column(

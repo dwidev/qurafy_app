@@ -281,8 +281,6 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
           data: QurafyTheme.dark,
           child: Builder(
             builder: (darkContext) {
-              final colors = darkContext.colors;
-
               return BlocProvider<SubscriptionPlansCubit>.value(
                 value: _plansCubit,
                 child: BlocListener<SubscriptionPlansCubit, SubscriptionPlansState>(
@@ -355,7 +353,8 @@ class _ProPromotionPageState extends State<ProPromotionPage> {
                           }
 
                           return Scaffold(
-                            backgroundColor: colors.paper,
+                            backgroundColor: Theme.of(context)
+                                .scaffoldBackgroundColor,
                             body: Column(
                               children: [
                                 Expanded(

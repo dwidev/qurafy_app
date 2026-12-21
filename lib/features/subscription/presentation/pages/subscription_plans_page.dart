@@ -146,8 +146,6 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
         data: QurafyTheme.dark,
         child: Builder(
           builder: (darkContext) {
-            final colors = darkContext.colors;
-
             return BlocBuilder<EntitlementCubit, EntitlementState>(
               builder: (context, entitlementState) {
                 return BlocBuilder<
@@ -181,7 +179,8 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
                         );
 
                         return Scaffold(
-                          backgroundColor: colors.paper,
+                          backgroundColor: Theme.of(context)
+                              .scaffoldBackgroundColor,
                           body: Column(
                             children: [
                               Expanded(

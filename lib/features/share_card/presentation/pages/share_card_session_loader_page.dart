@@ -56,7 +56,7 @@ class _ShareCardMissingView extends StatelessWidget {
     final typography = context.typography;
 
     return Scaffold(
-      backgroundColor: colors.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -93,10 +93,8 @@ class _ShareCardLoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-
     return Scaffold(
-      backgroundColor: colors.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: const SafeArea(child: Center(child: CircularProgressIndicator())),
     );
   }
@@ -112,7 +110,7 @@ class _ShareCardErrorView extends StatelessWidget {
     final colors = context.colors;
 
     return Scaffold(
-      backgroundColor: colors.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Stack(
           children: [

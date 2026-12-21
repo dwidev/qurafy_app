@@ -338,9 +338,9 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
         }
       },
       child: Scaffold(
-        backgroundColor: colors.paper,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
-          backgroundColor: colors.paper,
+          backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           automaticallyImplyLeading: false,

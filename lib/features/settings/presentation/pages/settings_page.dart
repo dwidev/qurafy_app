@@ -344,7 +344,7 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
               // langsung: nilai itu tidak ikut berubah bersama tema (dan di dark
               // mode hanya ditambal lewat percabangan `brightness`). `paper`
               // sudah benar untuk kedua tema tanpa cabang.
-              backgroundColor: colors.paper,
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
               body: SafeArea(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(

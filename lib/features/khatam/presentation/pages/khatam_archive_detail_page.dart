@@ -313,9 +313,9 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
         }
 
         return Scaffold(
-          backgroundColor: colors.paper,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
-            backgroundColor: colors.paper,
+            backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
             title: Text(
               l10n.khatamArchiveDetailTitle,
               style: typography.heading.copyWith(

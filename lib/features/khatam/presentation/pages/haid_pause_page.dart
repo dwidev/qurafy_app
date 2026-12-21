@@ -90,9 +90,9 @@ class HaidPausePage extends StatelessWidget {
     return BlocBuilder<HaidCubit, HaidState>(
       builder: (context, haid) {
         return Scaffold(
-          backgroundColor: colors.paper,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
-            backgroundColor: colors.paper,
+            backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
             elevation: 0.0,
             scrolledUnderElevation: 0.0,
             leading: IconButton(
