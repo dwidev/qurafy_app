@@ -564,7 +564,8 @@ class _RamadanBadgeTile extends StatelessWidget {
   }
 }
 
-/// Tombol pill zamrud (>=48dp) untuk menyesuaikan target khatam.
+/// Tombol utama pill (>=48dp) untuk menyesuaikan target khatam: kontras
+/// monokrom elegan mengikuti tema, dengan ikon panah di kanan.
 class _RamadanPillCta extends StatelessWidget {
   static const double _pillRadius = 999.0;
 
@@ -582,9 +583,8 @@ class _RamadanPillCta extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final ornament = RamadanOrnamentPalette.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final foregroundColor = isDark ? colors.onAccent : Colors.white;
+    final background = colors.ink;
+    final foreground = colors.surface;
 
     return Semantics(
       button: true,
@@ -594,7 +594,7 @@ class _RamadanPillCta extends StatelessWidget {
         borderRadius: BorderRadius.circular(_pillRadius),
         child: Ink(
           decoration: BoxDecoration(
-            color: ornament.emerald,
+            color: background,
             borderRadius: BorderRadius.circular(_pillRadius),
           ),
           child: InkWell(
@@ -603,24 +603,36 @@ class _RamadanPillCta extends StatelessWidget {
             borderRadius: BorderRadius.circular(_pillRadius),
             child: ConstrainedBox(
               constraints: const BoxConstraints(
-                minHeight: 48.0,
+                minHeight: 50.0,
                 minWidth: double.infinity,
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 18.0,
-                  vertical: 12.0,
+                  horizontal: 20.0,
+                  vertical: 13.0,
                 ),
-                child: Center(
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: typography.label.copyWith(
-                      color: foregroundColor,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: typography.label.copyWith(
+                          color: foreground,
+                          fontSize: 14.0,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.1,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 8.0),
+                    Icon(
+                      LucideIcons.arrowRight,
+                      size: 16.0,
+                      color: foreground,
+                    ),
+                  ],
                 ),
               ),
             ),
