@@ -6501,5 +6501,17 @@
   },
   "ramadanOverlayAdjustSubtitle": "Pick your final khatam date. We recommend no later than {maxDate} to stay safe before the end of Ramadan.",
   "ramadanOverlaySaveTarget": "Save target",
-  "ramadanOverlayBack": "Back"
+  "ramadanOverlayBack": "Back",
+  "ramadanOverlaySummaryTitle": "Target summary",
+  "ramadanOverlayDailyTarget": "Daily target",
+  "ramadanOverlayDailyPages": "± {pages} pages/day",
+  "@ramadanOverlayDailyPages": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanOverlaySplitSessions": "If split into 2 sessions",
+  "ramadanOverlayPerSession": "± {pages} pages/session"
 }

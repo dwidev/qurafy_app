@@ -485,6 +485,20 @@ class _RamadanPlannerOverlayState extends State<_RamadanPlannerOverlay> {
     final typography = context.typography;
     final l10n = context.l10n;
     final maxDateShort = formatLocalizedShortDate(context, _maxAllowed);
+    // shortcut: ringkasan target dummy (604 halaman, 2 sesi) sampai data
+    // jadwal asli tersedia; ganti dengan estimasi resmi dari plan/overview.
+    final today = todayDate();
+    final fromDate = today.isAfter(widget.plan.startDate)
+        ? today
+        : widget.plan.startDate;
+    final activeDays = inclusiveDayCount(fromDate, _selectedDate).clamp(
+      1,
+      9999,
+    );
+    final remainingPages = (widget.plan.totalPages - widget.plan.readPages)
+        .clamp(1, widget.plan.totalPages);
+    final pagesPerDay = (remainingPages / activeDays).ceil();
+    final pagesPerSession = (pagesPerDay / 2).ceil();
 
     return SafeArea(
       child: Center(
@@ -597,7 +611,50 @@ class _RamadanPlannerOverlayState extends State<_RamadanPlannerOverlay> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 14.0),
+                const SizedBox(height: 12.0),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14.0),
+                  decoration: BoxDecoration(
+                    color: colors.surface.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(16.0),
+                    border: Border.all(
+                      color: colors.edge.withValues(alpha: 0.14),
+                      width: 1.0,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.ramadanOverlaySummaryTitle,
+                        style: typography.caption.copyWith(
+                          color: colors.muted,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 10.0),
+                      _SummaryRow(
+                        icon: LucideIcons.bookOpen,
+                        label: l10n.ramadanOverlayDailyTarget,
+                        value: l10n.ramadanOverlayDailyPages(pagesPerDay),
+                        colors: colors,
+                        typography: typography,
+                      ),
+                      const SizedBox(height: 10.0),
+                      _SummaryRow(
+                        icon: LucideIcons.layers,
+                        label: l10n.ramadanOverlaySplitSessions,
+                        value: l10n.ramadanOverlayPerSession(pagesPerSession),
+                        colors: colors,
+                        typography: typography,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12.0),
                 Text(
                   l10n.ramadanPlannerTargetDateValue(
                     formatLocalizedShortDate(context, _selectedDate),
@@ -645,6 +702,51 @@ class _RamadanPlannerOverlayState extends State<_RamadanPlannerOverlay> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SummaryRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final QurafyColors colors;
+  final QurafyTypography typography;
+
+  const _SummaryRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.colors,
+    required this.typography,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 16.0, color: colors.muted),
+        const SizedBox(width: 10.0),
+        Expanded(
+          child: Text(
+            label,
+            style: typography.caption.copyWith(
+              color: colors.body,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8.0),
+        Text(
+          value,
+          style: typography.caption.copyWith(
+            color: colors.ink,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     );
   }
 }

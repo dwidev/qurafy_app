@@ -3129,5 +3129,17 @@
   },
   "ramadanOverlayAdjustSubtitle": "Pilih tanggal khatam terakhirmu. Disarankan maksimal {maxDate} agar aman menjelang akhir Ramadan.",
   "ramadanOverlaySaveTarget": "Simpan target",
-  "ramadanOverlayBack": "Kembali"
+  "ramadanOverlayBack": "Kembali",
+  "ramadanOverlaySummaryTitle": "Ringkasan target",
+  "ramadanOverlayDailyTarget": "Target harian",
+  "ramadanOverlayDailyPages": "± {pages} halaman/hari",
+  "@ramadanOverlayDailyPages": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "ramadanOverlaySplitSessions": "Jika dibagi 2 sesi",
+  "ramadanOverlayPerSession": "± {pages} halaman/sesi"
 }

@@ -1457,6 +1457,11 @@ void main() {
         );
         expect(find.text('Atur ulang target'), findsOneWidget);
         expect(find.text('Maret 2027'), findsOneWidget);
+        expect(find.text('Ringkasan target'), findsOneWidget);
+        expect(find.text('Target harian'), findsOneWidget);
+        expect(find.textContaining('halaman/hari'), findsOneWidget);
+        expect(find.text('Jika dibagi 2 sesi'), findsOneWidget);
+        expect(find.textContaining('halaman/sesi'), findsOneWidget);
 
         final maxAllowedDay = find.byKey(
           const ValueKey('ramadan_planner_calendar_day_2027-03-09'),
