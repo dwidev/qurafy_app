@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/theme.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_navigator.dart';
 import '../../../../core/widgets/overlays/qf_blur_overlay.dart';
 import '../../../milestone/domain/entities/milestone_trophy.dart';
 import '../../../milestone/presentation/widgets/trophy_badge.dart';
@@ -27,6 +28,7 @@ class RamadanPlannerContextBanner extends StatefulWidget {
   static const Key afterBannerKey = ValueKey('ramadan_planner_banner_after');
   static const Key duringBannerKey = ValueKey('ramadan_planner_banner_during');
   static const Key startJourneyKey = ValueKey('ramadan_planner_start_journey');
+  static const Key adjustKhatamKey = ValueKey('ramadan_planner_adjust_khatam');
   static const Key dummySwitchKey = ValueKey('ramadan_planner_dummy_switch');
   static const Key closeButtonKey = ValueKey('ramadan_planner_banner_close');
   static const Key khatamBadgeKey = ValueKey('ramadan_planner_badge_khatam');
@@ -130,6 +132,16 @@ class _RamadanPlannerContextBannerState
       child: _RamadanPlannerOverlay(
         plan: plan,
         initialAfter: timing == RamadanPlanTiming.afterRamadan,
+        onAdjustPlan:
+            widget.onAdjustPlan ??
+            () {
+              if (mounted) {
+                AppNavigator.openCreatePlan(
+                  context: context,
+                  ramadanFlow: true,
+                );
+              }
+            },
       ),
     );
     _showing = false;
@@ -148,10 +160,12 @@ class _RamadanPlannerContextBannerState
 class _RamadanPlannerOverlay extends StatefulWidget {
   final KhatamPlan plan;
   final bool initialAfter;
+  final VoidCallback onAdjustPlan;
 
   const _RamadanPlannerOverlay({
     required this.plan,
     required this.initialAfter,
+    required this.onAdjustPlan,
   });
 
   @override
@@ -164,6 +178,13 @@ class _RamadanPlannerOverlayState extends State<_RamadanPlannerOverlay> {
   late bool _after = widget.initialAfter;
 
   void _close() => Navigator.of(context).pop();
+
+  void _handleAdjust() {
+    Navigator.of(context).pop();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.onAdjustPlan();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -259,7 +280,44 @@ class _RamadanPlannerOverlayState extends State<_RamadanPlannerOverlay> {
                                   ],
                                 ],
                               ),
-                              const SizedBox(height: QurafySpacing.space6),
+                              const SizedBox(height: QurafySpacing.space5),
+                              if (_after) ...[
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: TextButton(
+                                    key: RamadanPlannerContextBanner
+                                        .adjustKhatamKey,
+                                    onPressed: _handleAdjust,
+                                    style: TextButton.styleFrom(
+                                      backgroundColor: colors.ink,
+                                      foregroundColor: colors.surface,
+                                      minimumSize: const Size.fromHeight(50.0),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: QurafySpacing.space5,
+                                        vertical: 13.0,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          999.0,
+                                        ),
+                                      ),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.padded,
+                                    ),
+                                    child: Text(
+                                      l10n.ramadanOverlayAdjustCta,
+                                      textAlign: TextAlign.center,
+                                      style: typography.label.copyWith(
+                                        color: colors.surface,
+                                        fontSize: 14.0,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 0.1,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 6.0),
+                              ],
                               TextButton(
                                 key: RamadanPlannerContextBanner
                                     .startJourneyKey,

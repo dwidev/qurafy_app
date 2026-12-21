@@ -6487,7 +6487,8 @@
   "ramadanWelcomeCta": "Aamiin, let's begin",
   "ramadanOverlayInfo": "Earn exclusive Ramadan 2027 badges",
   "ramadanOverlayStart": "Start the journey",
+  "ramadanOverlayAdjustCta": "Adjust khatam",
   "ramadanOverlayDuringSubtitle": "Alhamdulillah, your khatam journey will finish in Ramadan",
-  "ramadanOverlayAfterSubtitle": "Your khatam can still finish in Ramadan",
+  "ramadanOverlayAfterSubtitle": "Your current khatam target is still after Ramadan. It is better to adjust it so you finish right at the end of Ramadan.",
   "ramadanWelcomeArabic": "رَمَضَان كَرِيم"
 }
