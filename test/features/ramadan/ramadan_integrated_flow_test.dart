@@ -64,7 +64,6 @@ import 'package:qurafy_app/features/settings/presentation/pages/settings_page.da
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_state.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
@@ -1055,7 +1054,6 @@ void main() {
       required DateTime targetDate,
       Brightness brightness = Brightness.light,
     }) async {
-      SharedPreferences.setMockInitialValues(<String, Object>{});
       final planBloc = _MockKhatamPlanBloc();
       final haidCubit = _MockHaidCubit();
       final localeCubit = _MockLocaleCubit();
@@ -1387,9 +1385,16 @@ void main() {
           findsNothing,
         );
 
-        RamadanPlannerContextBanner.resetDismissed();
-        RamadanPreviewMode.instance.setEnabled(false);
+        await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
+        RamadanPreviewMode.instance.setEnabled(false);
+        RamadanPlannerContextBanner.resetDismissed();
+        await pumpPlannerPage(
+          tester,
+          id: 'plan-overlay-persist',
+          startDate: DateTime(2027, 2, 8),
+          targetDate: DateTime(2027, 3, 9),
+        );
         RamadanPreviewMode.instance.setEnabled(true);
         await tester.pumpAndSettle();
         expect(

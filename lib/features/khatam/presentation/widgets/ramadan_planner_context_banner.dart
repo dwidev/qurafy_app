@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/design_system/ramadan_theme.dart';
 import '../../../../core/design_system/spacing.dart';
@@ -22,8 +21,8 @@ import '../../domain/entities/khatam_plan.dart';
 /// - Varian khatam lewat Ramadan: satu lencana (Ramadan 1448 H).
 ///
 /// Dilengkapi info lencana eksklusif, tombol tutup, switch dummy pratinjau
-/// varian, dan tombol teks "Mulai perjalanan". Setelah ditutup, overlay tidak
-/// ditampilkan lagi untuk rencana tersebut.
+/// varian, dan tombol teks "Mulai perjalanan". Overlay tampil setiap kali
+/// pengguna masuk ke Khatam Planner (bukan banner inline).
 class RamadanPlannerContextBanner extends StatefulWidget {
   static const Key bannerKey = ValueKey('ramadan_planner_context_banner');
   static const Key afterBannerKey = ValueKey('ramadan_planner_banner_after');
@@ -36,26 +35,17 @@ class RamadanPlannerContextBanner extends StatefulWidget {
     'ramadan_planner_badge_presence',
   );
 
-  static final Set<String> _dismissedKeys = <String>{};
-  static bool _ignorePersistedOnce = false;
-  static const String _prefPrefix = 'ramadan_planner_overlay_seen_';
+  static final ValueNotifier<int> _plannerEntryTick = ValueNotifier<int>(0);
 
-  /// Mengosongkan daftar overlay yang ditutup dalam sesi ini agar muncul
-  /// kembali, berguna untuk pengujian dan reset pratinjau.
-  static void resetDismissed() {
-    _dismissedKeys.clear();
-    _ignorePersistedOnce = true;
+  /// Memberi tahu overlay bahwa pengguna baru saja masuk kembali ke tab
+  /// Khatam Planner sehingga overlay dapat tampil lagi.
+  static void notifyPlannerEntry() {
+    _plannerEntryTick.value++;
   }
 
-  static String _dismissKeyFor(KhatamPlan plan) {
-    final normalizedTarget = RamadanPlanTimingWindow.normalizeDate(
-      plan.targetDate,
-    );
-    return '${plan.id}:${KhatamPlan.dateKey(normalizedTarget)}';
-  }
-
-  static String _prefKeyFor(KhatamPlan plan) =>
-      '$_prefPrefix${_dismissKeyFor(plan).replaceAll(':', '_')}';
+  /// Dipertahankan untuk kompatibilitas pengujian; overlay tidak lagi
+  /// menyimpan status tutup lintas kunjungan halaman.
+  static void resetDismissed() {}
 
   final KhatamPlan? plan;
   final VoidCallback? onAdjustPlan;
@@ -75,12 +65,21 @@ class RamadanPlannerContextBanner extends StatefulWidget {
 
 class _RamadanPlannerContextBannerState
     extends State<RamadanPlannerContextBanner> {
-  String? _showingKey;
+  bool _showing = false;
+  bool _dismissedThisVisit = false;
 
   @override
   void initState() {
     super.initState();
     RamadanPreviewMode.instance.addListener(_scheduleMaybeShow);
+    RamadanPlannerContextBanner._plannerEntryTick.addListener(
+      _onPlannerEntered,
+    );
+    _scheduleMaybeShow();
+  }
+
+  void _onPlannerEntered() {
+    _dismissedThisVisit = false;
     _scheduleMaybeShow();
   }
 
@@ -89,6 +88,7 @@ class _RamadanPlannerContextBannerState
     super.didUpdateWidget(oldWidget);
     if (oldWidget.plan?.id != widget.plan?.id ||
         oldWidget.plan?.targetDate != widget.plan?.targetDate) {
+      _dismissedThisVisit = false;
       _scheduleMaybeShow();
     }
   }
@@ -96,6 +96,9 @@ class _RamadanPlannerContextBannerState
   @override
   void dispose() {
     RamadanPreviewMode.instance.removeListener(_scheduleMaybeShow);
+    RamadanPlannerContextBanner._plannerEntryTick.removeListener(
+      _onPlannerEntered,
+    );
     super.dispose();
   }
 
@@ -107,7 +110,12 @@ class _RamadanPlannerContextBannerState
   }
 
   Future<void> _maybeShow() async {
-    if (!mounted || !RamadanPreviewMode.instance.isEnabled) return;
+    if (!mounted ||
+        _showing ||
+        _dismissedThisVisit ||
+        !RamadanPreviewMode.instance.isEnabled) {
+      return;
+    }
     final plan = widget.plan;
     if (plan == null) return;
     final timing = RamadanPlanTiming.resolve(
@@ -115,30 +123,7 @@ class _RamadanPlannerContextBannerState
       targetDate: plan.targetDate,
     );
     if (timing == RamadanPlanTiming.none) return;
-    final key = RamadanPlannerContextBanner._dismissKeyFor(plan);
-    if (RamadanPlannerContextBanner._dismissedKeys.contains(key) ||
-        _showingKey == key) {
-      return;
-    }
-
-    final ignorePersisted = RamadanPlannerContextBanner._ignorePersistedOnce;
-    RamadanPlannerContextBanner._ignorePersistedOnce = false;
-    SharedPreferences? prefs;
-    try {
-      prefs = await SharedPreferences.getInstance();
-      if (!ignorePersisted &&
-          (prefs.getBool(RamadanPlannerContextBanner._prefKeyFor(plan)) ??
-              false)) {
-        RamadanPlannerContextBanner._dismissedKeys.add(key);
-        return;
-      }
-    } catch (_) {}
-    if (!mounted) return;
-    if (RamadanPlannerContextBanner._dismissedKeys.contains(key) ||
-        _showingKey == key) {
-      return;
-    }
-    _showingKey = key;
+    _showing = true;
 
     await QfBlurOverlay.show<void>(
       context,
@@ -148,16 +133,10 @@ class _RamadanPlannerContextBannerState
         initialAfter: timing == RamadanPlanTiming.afterRamadan,
       ),
     );
-    if (!mounted) {
-      _showingKey = null;
-      return;
-    }
-    RamadanPlannerContextBanner._dismissedKeys.add(key);
-    try {
-      await prefs?.setBool(RamadanPlannerContextBanner._prefKeyFor(plan), true);
-    } catch (_) {}
-    _showingKey = null;
-    if (mounted) setState(() {});
+    _showing = false;
+    if (!mounted) return;
+    _dismissedThisVisit = true;
+    setState(() {});
   }
 
   @override

@@ -23,6 +23,7 @@ import '../../features/khatam/presentation/pages/khatam_archive_page.dart';
 import '../../features/khatam/presentation/pages/khatam_completion_page.dart';
 import '../../features/khatam/presentation/pages/haid_pause_page.dart';
 import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
+import '../../features/khatam/presentation/widgets/ramadan_planner_context_banner.dart';
 import '../../features/khatam/presentation/pages/khatam_reader_page.dart';
 import '../../features/khatam_group/presentation/pages/detail/group_analytics_page.dart';
 import '../../features/khatam_group/presentation/pages/detail/group_member_analytics_page.dart';
@@ -928,6 +929,9 @@ class AppRouter {
                     index,
                     initialLocation: index == navigationShell.currentIndex,
                   );
+                  if (index == 2) {
+                    RamadanPlannerContextBanner.notifyPlannerEntry();
+                  }
                 },
                 child: navigationShell,
               ),
