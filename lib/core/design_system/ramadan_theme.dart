@@ -68,16 +68,23 @@ class RamadanOrnamentPalette {
 
 /// Helper tema Mode Ramadan 1448 H yang mempertahankan palet warna permukaan
 /// bawaan Qurafy sembari membuat latar [Scaffold] dan [AppBar] transparan agar
-/// latar geometris serta ornamen atas Ramadan tampak di belakang konten,
-/// sementara kartu dan permukaan buram tetap bersih.
+/// latar geometris Ramadan tampak di belakang konten, sementara kartu dan
+/// permukaan buram tetap bersih dan area pojok kanan atas [AppBar] disisakan
+/// bagi ornamen atas foreground.
 class RamadanTheme {
   RamadanTheme._();
 
+  static const double topOrnamentWidth = 60.0;
+  static const double topOrnamentHeight = 46.0;
+  static const double topOrnamentTopOffset = 4.0;
+  static const double topOrnamentRightInset = 8.0;
+  static const double topOrnamentActionsRightPadding = 68.0;
+
   /// Menghasilkan salinan [base] dengan palet permukaan bawaan Qurafy
   /// ([QurafyColors.ramadanLight] / [QurafyColors.ramadanDark]), penanda
-  /// [RamadanThemeMarker.active], serta [ThemeData.scaffoldBackgroundColor]
-  /// dan [AppBarTheme.backgroundColor] transparan agar latar Ramadan global
-  /// terlihat hanya pada area negatif di belakang kartu buram.
+  /// [RamadanThemeMarker.active], [ThemeData.scaffoldBackgroundColor] dan
+  /// [AppBarTheme.backgroundColor] transparan, serta [AppBarTheme.actionsPadding]
+  /// kanan agar ikon aksi bergeser menjauhi ornamen pojok kanan atas.
   static ThemeData themeFor(ThemeData base) {
     final isDark = base.brightness == Brightness.dark;
     final colors = isDark
@@ -106,6 +113,9 @@ class RamadanTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
+        actionsPadding: const EdgeInsets.only(
+          right: topOrnamentActionsRightPadding,
+        ),
         iconTheme: IconThemeData(color: colors.ink),
         actionsIconTheme: IconThemeData(color: colors.ink),
         titleTextStyle: typography.heading.copyWith(

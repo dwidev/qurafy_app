@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/ramadan_brand.dart';
 import '../../../../core/design_system/ramadan_ornaments.dart';
+import '../../../../core/design_system/ramadan_theme.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/localization/app_language.dart';
 import '../../../../core/localization/locale_cubit.dart';
@@ -358,12 +359,21 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       // Judul layar memakai skala `heading` apa adanya (20sp),
                       // bukan 28sp bold: bobot hanya w500 dan penekanan datang
                       // dari warna `ink` serta ruang kosong di sekitarnya.
-                      Text(
-                        l10n.settingsTitle,
-                        style: typography.heading.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: colors.ink,
-                          letterSpacing: -0.2,
+                      Padding(
+                        padding: EdgeInsets.only(
+                          right: RamadanThemeMarker.isActiveIn(context)
+                              ? RamadanTheme.topOrnamentActionsRightPadding
+                              : 0.0,
+                        ),
+                        child: Text(
+                          l10n.settingsTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: typography.heading.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: colors.ink,
+                            letterSpacing: -0.2,
+                          ),
                         ),
                       ),
                       const SizedBox(height: QurafySpacing.space4),

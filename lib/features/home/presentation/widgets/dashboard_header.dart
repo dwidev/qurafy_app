@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qurafy_app/core/design_system/ramadan_brand.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
@@ -52,6 +55,7 @@ class DashboardHeader extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
+    final isRamadan = RamadanThemeMarker.isActiveIn(context);
 
     if (isLoading) {
       return Row(
@@ -65,14 +69,16 @@ class DashboardHeader extends StatelessWidget {
                 children: [
                   const QfSkeleton.circle(size: 16),
                   SizedBox(width: QurafySpacing.space3),
-                  const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      QfSkeleton(width: 80, height: 12),
-                      SizedBox(height: 4),
-                      QfSkeleton(width: 120, height: 10),
-                    ],
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        QfSkeleton(width: isRamadan ? 64 : 80, height: 12),
+                        const SizedBox(height: 4),
+                        QfSkeleton(width: isRamadan ? 88 : 120, height: 10),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -83,8 +89,8 @@ class DashboardHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               QfShimmer(
-                child: const QfSkeleton(
-                  width: 80,
+                child: QfSkeleton(
+                  width: isRamadan ? 68 : 80,
                   height: 24,
                   borderRadius: 100,
                 ),
@@ -106,132 +112,142 @@ class DashboardHeader extends StatelessWidget {
     final formattedTime =
         schedule?.getFormattedTime(activeTime) ?? info.fallbackTime;
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Flexible(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(8.0),
-            onTap: () => context.push(AppRouter.qiblaPath),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2.0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 1.0, left: 4.0),
-                    child: Icon(
-                      LucideIcons.compass,
-                      size: 16.0,
-                      color: headerTextColor,
-                    ),
-                  ),
-                  SizedBox(width: QurafySpacing.space3),
-                  Flexible(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          locationName ?? context.l10n.homeEnableLocation,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: typography.caption.copyWith(
-                            color: headerTextColor,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12.0,
-                          ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final pillMaxWidth = isRamadan && constraints.hasBoundedWidth
+            ? math.min(184.0, (constraints.maxWidth - 110.0).clamp(72.0, 184.0))
+            : 184.0;
+
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Flexible(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8.0),
+                onTap: () => context.push(AppRouter.qiblaPath),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2.0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 1.0, left: 4.0),
+                        child: Icon(
+                          LucideIcons.compass,
+                          size: 16.0,
+                          color: headerTextColor,
                         ),
-                        if (collapsedGreeting != null &&
-                            collapsedGreetingOpacity > 0.0) ...[
-                          const SizedBox(height: 1),
-                          Opacity(
-                            opacity: collapsedGreetingOpacity,
-                            child: Text(
-                              collapsedGreeting!,
+                      ),
+                      SizedBox(width: QurafySpacing.space3),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              locationName ?? context.l10n.homeEnableLocation,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: typography.caption.copyWith(
-                                color: headerTextColor.withValues(alpha: 0.85),
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w500,
+                                color: headerTextColor,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12.0,
                               ),
                             ),
-                          ),
-                        ] else if (previewInfo != null) ...[
-                          const SizedBox(height: 1),
-                          Text(
-                            previewInfo!,
+                            if (collapsedGreeting != null &&
+                                collapsedGreetingOpacity > 0.0) ...[
+                              const SizedBox(height: 1),
+                              Opacity(
+                                opacity: collapsedGreetingOpacity,
+                                child: Text(
+                                  collapsedGreeting!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: typography.caption.copyWith(
+                                    color: headerTextColor.withValues(
+                                      alpha: 0.85,
+                                    ),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ] else if (previewInfo != null) ...[
+                              const SizedBox(height: 1),
+                              Text(
+                                previewInfo!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: typography.caption.copyWith(
+                                  color: headerTextColor.withValues(alpha: 0.8),
+                                  fontSize: 10.0,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: pillMaxWidth),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10.0,
+                      vertical: 6.0,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isDark ? colors.edgeSoft : colors.surface,
+                      borderRadius: BorderRadius.circular(100),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.04),
+                          blurRadius: 2,
+                          offset: const Offset(0, 1),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(info.icon, size: 13.0, color: colors.accent),
+                        const SizedBox(width: 5.0),
+                        Flexible(
+                          child: Text(
+                            '${prayerLabel(context.l10n, activeTime)} $formattedTime',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: typography.caption.copyWith(
-                              color: headerTextColor.withValues(alpha: 0.8),
-                              fontSize: 10.0,
-                              fontWeight: FontWeight.w500,
+                              color: colors.body,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 11.0,
                             ),
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 184.0),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10.0,
-                  vertical: 6.0,
                 ),
-                decoration: BoxDecoration(
-                  color: isDark ? colors.edgeSoft : colors.surface,
-                  borderRadius: BorderRadius.circular(100),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 2,
-                      offset: const Offset(0, 1),
-                    ),
-                  ],
+                const SizedBox(width: 8.0),
+                _NotificationBellButton(
+                  unreadCount: unreadCount,
+                  isDark: isDark,
+                  onTap: () => context.push(AppRouter.notificationPath),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(info.icon, size: 13.0, color: colors.accent),
-                    const SizedBox(width: 5.0),
-                    Flexible(
-                      child: Text(
-                        '${prayerLabel(context.l10n, activeTime)} $formattedTime',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: typography.caption.copyWith(
-                          color: colors.body,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11.0,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 8.0),
-            _NotificationBellButton(
-              unreadCount: unreadCount,
-              isDark: isDark,
-              onTap: () => context.push(AppRouter.notificationPath),
+              ],
             ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 }

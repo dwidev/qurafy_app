@@ -121,17 +121,17 @@ class RamadanLanternStarAccent extends StatelessWidget {
   }
 }
 
-/// Pembungkus latar belakang tingkat aplikasi untuk Mode Ramadan yang
-/// menyusun lapisan secara berurutan DI BELAKANG [child]:
-/// 1. Warna dasar halaman ([baseColor] atau `paper` tema aktif),
-/// 2. Pola kisi geometris Islam halus (rub-el-hizb berulang),
-/// 3. Satu kluster vektor [RamadanLanternCluster] di pojok kanan atas area
-///    tajuk (`top: padding.top + 6`, `right: 10`),
-/// 4. [child] (appShell) di lapisan teratas.
+/// Pembungkus latar belakang & ornamen atas tingkat aplikasi untuk Mode
+/// Ramadan yang menyusun lapisan secara berurutan:
+/// 1. Warna dasar halaman ([baseColor] atau `paper` tema aktif) DI BELAKANG,
+/// 2. Pola kisi geometris Islam halus (rub-el-hizb berulang) DI BELAKANG
+///    [child], sehingga kartu dan permukaan buram tetap bersih tanpa motif,
+/// 3. [child] (appShell),
+/// 4. Satu kluster vektor [RamadanLanternCluster] DI DEPAN (foreground overlay)
+///    di pojok kanan atas area aman (`top: padding.top + 4`, `right: 8`) agar
+///    tampil utuh di atas seluruh layar termasuk halaman tanpa AppBar maupun
+///    konten buram.
 ///
-/// Karena berada di belakang [child], kartu dan permukaan buram (`surface` /
-/// putih) menutup pola secara sempurna sehingga tetap bersih, sedangkan pola
-/// dan ornamen atas hanya terlihat di area latar negatif yang transparan.
 /// Selalu statis tanpa animasi, blur, maupun bayangan, serta dibungkus
 /// [IgnorePointer], [ExcludeSemantics], dan [RepaintBoundary] agar tidak
 /// mengganggu ketukan, guliran, maupun pembaca layar.
@@ -180,6 +180,7 @@ class RamadanPagePatternLayer extends StatelessWidget {
 
     return Stack(
       fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
       children: [
         Positioned.fill(
           child: ColoredBox(key: baseColorKey, color: resolvedBaseColor),
@@ -203,19 +204,19 @@ class RamadanPagePatternLayer extends StatelessWidget {
             ),
           ),
         ),
+        child,
         if (showTopOrnament)
           Positioned(
-            top: topInset + 6.0,
-            right: 10.0,
+            top: topInset + RamadanTheme.topOrnamentTopOffset,
+            right: RamadanTheme.topOrnamentRightInset,
             child: RamadanLanternCluster(
               ornamentKey: topOrnamentKey,
-              width: 96.0,
-              height: 72.0,
-              opacity: isDark ? 0.82 : 0.84,
+              width: RamadanTheme.topOrnamentWidth,
+              height: RamadanTheme.topOrnamentHeight,
+              opacity: 0.95,
               onDarkBackdrop: isDark,
             ),
           ),
-        child,
       ],
     );
   }

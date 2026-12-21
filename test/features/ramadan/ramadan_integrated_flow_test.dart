@@ -6,6 +6,7 @@ import 'package:fpdart/fpdart.dart' hide State;
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/ramadan_brand.dart';
@@ -458,6 +459,13 @@ void main() {
             find.byKey(RamadanPagePatternLayer.topOrnamentKey),
             findsOneWidget,
           );
+          final settingsOrnamentRect = tester.getRect(
+            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+          );
+          expect(settingsOrnamentRect.top, greaterThanOrEqualTo(0.0));
+          expect(settingsOrnamentRect.bottom, lessThan(100.0));
+          expect(settingsOrnamentRect.right, lessThanOrEqualTo(320.0));
+          expect(settingsOrnamentRect.left, greaterThanOrEqualTo(240.0));
           expect(
             find.byKey(const ValueKey('ramadan_page_corner_ornament')),
             findsNothing,
@@ -1113,6 +1121,17 @@ void main() {
         expect(
           find.byKey(RamadanPagePatternLayer.topOrnamentKey),
           findsOneWidget,
+        );
+        final emptyOrnamentRect = tester.getRect(
+          find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+        );
+        expect(emptyOrnamentRect.top, greaterThanOrEqualTo(0.0));
+        expect(emptyOrnamentRect.bottom, lessThan(100.0));
+        expect(emptyOrnamentRect.right, lessThanOrEqualTo(320.0));
+        expect(emptyOrnamentRect.left, greaterThanOrEqualTo(240.0));
+        expect(
+          tester.getRect(find.byIcon(LucideIcons.archive)).right,
+          lessThanOrEqualTo(emptyOrnamentRect.left),
         );
         expect(
           find.byKey(const ValueKey('ramadan_page_corner_ornament')),
@@ -1854,5 +1873,81 @@ void main() {
         expect(navigatedLocation, '${AppRouter.createPlanPath}?ramadan=1');
       },
     );
+
+    for (final brightness in [Brightness.light, Brightness.dark]) {
+      testWidgets(
+        'KhatamPlanPage aktif dengan 3 ikon AppBar + actionsPadding Ramadan menempatkan ornamen utuh di kanan atas, ikon tidak tertutup ornamen dan menu aksi dapat di-tap pada ${brightness.name}',
+        (tester) async {
+          _configureNarrowViewport(tester, size: const Size(540.0, 900.0));
+          RamadanPreviewMode.instance.setEnabled(true);
+
+          final planBloc = _MockKhatamPlanBloc();
+          final haidCubit = _MockHaidCubit();
+          final localeCubit = _MockLocaleCubit();
+
+          whenListen(
+            planBloc,
+            const Stream<KhatamPlanState>.empty(),
+            initialState: _sampleLoadedPlanState(
+              id: 'plan-320-actions',
+              startDate: DateTime(2027, 2, 8),
+              targetDate: DateTime(2027, 3, 9),
+            ),
+          );
+          whenListen(
+            haidCubit,
+            const Stream<HaidState>.empty(),
+            initialState: const HaidState(),
+          );
+          whenListen(
+            localeCubit,
+            const Stream<AppLanguage>.empty(),
+            initialState: AppLanguage.id,
+          );
+          addTearDown(() async {
+            await planBloc.close();
+            await haidCubit.close();
+            await localeCubit.close();
+          });
+
+          await tester.pumpWidget(
+            MultiBlocProvider(
+              providers: [
+                BlocProvider<KhatamPlanBloc>.value(value: planBloc),
+                BlocProvider<HaidCubit>.value(value: haidCubit),
+                BlocProvider<LocaleCubit>.value(value: localeCubit),
+              ],
+              child: _buildRamadanShellApp(
+                brightness: brightness,
+                textScale: 1.0,
+                child: const KhatamPlanPage(),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final ornamentFinder = find.byKey(
+            RamadanPagePatternLayer.topOrnamentKey,
+          );
+          expect(ornamentFinder, findsOneWidget);
+          final ornamentRect = tester.getRect(ornamentFinder);
+          expect(ornamentRect.top, greaterThanOrEqualTo(0.0));
+          expect(ornamentRect.bottom, lessThan(100.0));
+          expect(ornamentRect.right, lessThanOrEqualTo(540.0));
+          expect(ornamentRect.left, greaterThanOrEqualTo(460.0));
+
+          final moreActionFinder = find.byIcon(LucideIcons.moreVertical);
+          expect(moreActionFinder, findsOneWidget);
+          final moreActionRect = tester.getRect(moreActionFinder);
+          expect(moreActionRect.right, lessThanOrEqualTo(ornamentRect.left));
+          expect(tester.takeException(), isNull);
+
+          await tester.tap(moreActionFinder);
+          await tester.pumpAndSettle();
+          expect(find.text('Ubah target selesai'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
   });
 }

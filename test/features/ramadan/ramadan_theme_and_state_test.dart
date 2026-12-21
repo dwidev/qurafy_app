@@ -62,6 +62,13 @@ void main() {
       expect(themed.extension<RecitationFeedbackColors>(), isNotNull);
       expect(themed.scaffoldBackgroundColor, Colors.transparent);
       expect(themed.appBarTheme.backgroundColor, Colors.transparent);
+      expect(
+        themed.appBarTheme.actionsPadding,
+        const EdgeInsets.only(
+          right: RamadanTheme.topOrnamentActionsRightPadding,
+        ),
+      );
+      expect(QurafyTheme.light.appBarTheme.actionsPadding, isNull);
       expect(themed.colorScheme.surface, const Color(0xFFFFFFFF));
     });
 
@@ -83,6 +90,13 @@ void main() {
       expect(themed.extension<RecitationFeedbackColors>(), isNotNull);
       expect(themed.scaffoldBackgroundColor, Colors.transparent);
       expect(themed.appBarTheme.backgroundColor, Colors.transparent);
+      expect(
+        themed.appBarTheme.actionsPadding,
+        const EdgeInsets.only(
+          right: RamadanTheme.topOrnamentActionsRightPadding,
+        ),
+      );
+      expect(QurafyTheme.dark.appBarTheme.actionsPadding, isNull);
       expect(themed.colorScheme.surface, const Color(0xFF171717));
     });
 
