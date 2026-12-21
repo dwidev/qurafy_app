@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/ramadan_ornaments.dart';
 import '../../../../core/design_system/ramadan_theme.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_navigator.dart';
@@ -226,59 +227,71 @@ class _AfterRamadanBannerCard extends StatelessWidget {
       key: RamadanPlannerContextBanner.afterBannerKey,
       width: double.infinity,
       decoration: _bannerDecoration(colors, isDark),
-      padding: const EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 18.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'RAMADAN 1448 H',
-                  style: typography.caption.copyWith(
-                    color: ornament.gold,
-                    fontSize: 10.5,
+          _BannerLanternBackdrop(isDark: isDark),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 18.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'RAMADAN 1448 H',
+                        style: typography.caption.copyWith(
+                          color: ornament.gold,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.4,
+                        ),
+                      ),
+                    ),
+                    ?previewSwitch,
+                  ],
+                ),
+                const SizedBox(height: 6.0),
+                Text(
+                  l10n.ramadanPlannerAfterHeading,
+                  style: typography.heading.copyWith(
+                    color: colors.ink,
+                    fontSize: 17.0,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 1.4,
+                    letterSpacing: -0.3,
+                    height: 1.25,
                   ),
                 ),
-              ),
-              ?previewSwitch,
-            ],
-          ),
-          const SizedBox(height: 6.0),
-          Text(
-            l10n.ramadanPlannerAfterHeading,
-            style: typography.heading.copyWith(
-              color: colors.ink,
-              fontSize: 17.0,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.3,
-              height: 1.25,
+                const SizedBox(height: 6.0),
+                Text(
+                  l10n.ramadanPlannerAfterDatesSummary(
+                    targetShort,
+                    ramadanEndShort,
+                  ),
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 12.0,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 14.0),
+                _RamadanBadgeTile(
+                  key: RamadanPlannerContextBanner.presenceBadgeKey,
+                  trophy: presenceTrophy,
+                  label: l10n.ramadanCollectionPresenceTitle,
+                  description: l10n.ramadanCreateBadgeAfterDesc,
+                  badgeSize: _badgeSize,
+                  isDark: isDark,
+                ),
+                const SizedBox(height: 16.0),
+                _RamadanPillCta(
+                  buttonKey: RamadanPlannerContextBanner.adjustCtaKey,
+                  label: l10n.ramadanPlannerAfterCtaRamadan,
+                  onTap: onAdjustPlan,
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 6.0),
-          Text(
-            l10n.ramadanPlannerAfterDatesSummary(targetShort, ramadanEndShort),
-            style: typography.caption.copyWith(
-              color: colors.muted,
-              fontSize: 12.0,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 14.0),
-          _RamadanBadgeTile(
-            key: RamadanPlannerContextBanner.presenceBadgeKey,
-            trophy: presenceTrophy,
-            label: l10n.ramadanCollectionPresenceTitle,
-            badgeSize: _badgeSize,
-            isDark: isDark,
-          ),
-          const SizedBox(height: 16.0),
-          _RamadanPillCta(
-            buttonKey: RamadanPlannerContextBanner.adjustCtaKey,
-            label: l10n.ramadanPlannerAfterCtaRamadan,
-            onTap: onAdjustPlan,
           ),
         ],
       ),
@@ -318,99 +331,109 @@ class _DuringRamadanBannerCard extends StatelessWidget {
       key: RamadanPlannerContextBanner.duringBannerKey,
       width: double.infinity,
       decoration: _bannerDecoration(colors, isDark),
-      padding: const EdgeInsets.fromLTRB(20.0, 12.0, 8.0, 18.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 6.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'RAMADAN 1448 H',
-                        style: typography.caption.copyWith(
-                          color: ornament.emerald,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 6.0),
-                      Text(
-                        l10n.ramadanPlannerDuringHeading,
-                        style: typography.heading.copyWith(
-                          color: colors.ink,
-                          fontSize: 17.0,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                          height: 1.25,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Transform.scale(
-                scale: 0.72,
-                child: Switch.adaptive(
-                  key: RamadanPlannerContextBanner.dummySwitchKey,
-                  value: dummySwitchValue,
-                  activeTrackColor: colors.accent,
-                  onChanged: onDummySwitchChanged,
-                ),
-              ),
-              IconButton(
-                key: RamadanPlannerContextBanner.closeButtonKey,
-                onPressed: onDismiss,
-                tooltip: l10n.ramadanPlannerBannerCloseTooltip,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(
-                  minWidth: 48.0,
-                  minHeight: 48.0,
-                ),
-                style: IconButton.styleFrom(
-                  minimumSize: const Size(48.0, 48.0),
-                  tapTargetSize: MaterialTapTargetSize.padded,
-                ),
-                icon: Icon(LucideIcons.x, size: 18.0, color: colors.body),
-              ),
-            ],
-          ),
+          _BannerLanternBackdrop(isDark: isDark),
           Padding(
-            padding: const EdgeInsets.only(right: 12.0),
+            padding: const EdgeInsets.fromLTRB(20.0, 12.0, 8.0, 18.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 2.0),
-                Text(
-                  l10n.ramadanPlannerTargetDateValue(targetShort),
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 12.0,
-                    fontWeight: FontWeight.w500,
-                    height: 1.4,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 6.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'RAMADAN 1448 H',
+                              style: typography.caption.copyWith(
+                                color: ornament.emerald,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.4,
+                              ),
+                            ),
+                            const SizedBox(height: 6.0),
+                            Text(
+                              l10n.ramadanPlannerDuringHeading,
+                              style: typography.heading.copyWith(
+                                color: colors.ink,
+                                fontSize: 17.0,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
+                                height: 1.25,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Transform.scale(
+                      scale: 0.72,
+                      child: Switch.adaptive(
+                        key: RamadanPlannerContextBanner.dummySwitchKey,
+                        value: dummySwitchValue,
+                        activeTrackColor: colors.accent,
+                        onChanged: onDummySwitchChanged,
+                      ),
+                    ),
+                    IconButton(
+                      key: RamadanPlannerContextBanner.closeButtonKey,
+                      onPressed: onDismiss,
+                      tooltip: l10n.ramadanPlannerBannerCloseTooltip,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 48.0,
+                        minHeight: 48.0,
+                      ),
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(48.0, 48.0),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                      ),
+                      icon: Icon(LucideIcons.x, size: 18.0, color: colors.body),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 12.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 2.0),
+                      Text(
+                        l10n.ramadanPlannerTargetDateValue(targetShort),
+                        style: typography.caption.copyWith(
+                          color: colors.muted,
+                          fontSize: 12.0,
+                          fontWeight: FontWeight.w500,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 12.0),
+                      _RamadanBadgeTile(
+                        key: RamadanPlannerContextBanner.presenceBadgeKey,
+                        trophy: presenceTrophy,
+                        label: l10n.ramadanCollectionPresenceTitle,
+                        description: l10n.ramadanCreateBadgeAfterDesc,
+                        badgeSize: _badgeSize,
+                        isDark: isDark,
+                      ),
+                      const SizedBox(height: 10.0),
+                      _RamadanBadgeTile(
+                        key: RamadanPlannerContextBanner.khatamBadgeKey,
+                        trophy: khatamTrophy,
+                        label: l10n.ramadanCollectionKhatamTitle,
+                        description: l10n.ramadanCreateBadgeDuringDesc,
+                        badgeSize: _badgeSize,
+                        isDark: isDark,
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 12.0),
-                _RamadanBadgeTile(
-                  key: RamadanPlannerContextBanner.presenceBadgeKey,
-                  trophy: presenceTrophy,
-                  label: l10n.ramadanCollectionPresenceTitle,
-                  badgeSize: _badgeSize,
-                  isDark: isDark,
-                ),
-                const SizedBox(height: 10.0),
-                _RamadanBadgeTile(
-                  key: RamadanPlannerContextBanner.khatamBadgeKey,
-                  trophy: khatamTrophy,
-                  label: l10n.ramadanCollectionKhatamTitle,
-                  badgeSize: _badgeSize,
-                  isDark: isDark,
                 ),
               ],
             ),
@@ -428,11 +451,39 @@ BoxDecoration _bannerDecoration(QurafyColors colors, bool isDark) {
   );
 }
 
+/// Dekorasi lentera gantung samar di latar belakang banner (di belakang teks).
+class _BannerLanternBackdrop extends StatelessWidget {
+  final bool isDark;
+
+  const _BannerLanternBackdrop({required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      right: -10.0,
+      top: -18.0,
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: Opacity(
+            opacity: isDark ? 0.16 : 0.22,
+            child: RamadanLanternCluster(
+              width: 132.0,
+              height: 96.0,
+              onDarkBackdrop: isDark,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Baris lencana glass ringkas: [TrophyBadge] + judul lencana tanpa deskripsi
 /// panjang.
 class _RamadanBadgeTile extends StatelessWidget {
   final MilestoneTrophy? trophy;
   final String label;
+  final String description;
   final double badgeSize;
   final bool isDark;
 
@@ -440,6 +491,7 @@ class _RamadanBadgeTile extends StatelessWidget {
     super.key,
     required this.trophy,
     required this.label,
+    required this.description,
     required this.badgeSize,
     required this.isDark,
   });
@@ -478,15 +530,30 @@ class _RamadanBadgeTile extends StatelessWidget {
                 const SizedBox(width: 12.0),
               ],
               Expanded(
-                child: Text(
-                  label,
-                  style: typography.heading.copyWith(
-                    color: colors.ink,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.1,
-                    height: 1.3,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      style: typography.heading.copyWith(
+                        color: colors.ink,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.1,
+                        height: 1.3,
+                      ),
+                    ),
+                    const SizedBox(height: 2.0),
+                    Text(
+                      description,
+                      style: typography.caption.copyWith(
+                        color: colors.muted,
+                        fontSize: 12.0,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
