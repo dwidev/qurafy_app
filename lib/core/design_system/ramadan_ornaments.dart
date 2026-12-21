@@ -1,7 +1,141 @@
 import 'package:flutter/material.dart';
 
 import 'colors.dart';
+import 'ramadan_brand.dart';
 import 'ramadan_theme.dart';
+
+/// Varian ornamen vektor atas per halaman saat Mode Ramadan aktif.
+enum RamadanTopOrnamentVariant {
+  home,
+  settings,
+  planner,
+  milestone,
+  reader,
+  generic,
+}
+
+/// Ornamen vektor atas ringkas per halaman pada Mode Ramadan yang menampilkan
+/// komposisi berbeda untuk tiap [RamadanTopOrnamentVariant].
+///
+/// Selalu statis tanpa animasi, glow, aset gambar, maupun emoji, serta
+/// dibungkus [IgnorePointer], [ExcludeSemantics], dan [RepaintBoundary] agar
+/// tidak menghalangi interaksi maupun pembaca layar.
+class RamadanTopOrnament extends StatelessWidget {
+  final RamadanTopOrnamentVariant variant;
+  final double width;
+  final double height;
+  final double opacity;
+  final bool? onDarkBackdrop;
+  final Key? ornamentKey;
+
+  const RamadanTopOrnament({
+    super.key,
+    required this.variant,
+    this.width = RamadanTheme.topOrnamentWidth,
+    this.height = RamadanTheme.topOrnamentHeight,
+    this.opacity = 0.95,
+    this.onDarkBackdrop,
+    this.ornamentKey = RamadanRouteSurface.topOrnamentKey,
+  });
+
+  /// Mengembalikan [Key] unik untuk tiap varian ornamen atas guna verifikasi
+  /// identitas visual antarhalaman.
+  static Key keyForVariant(RamadanTopOrnamentVariant variant) {
+    return ValueKey('ramadan_top_ornament_${variant.name}');
+  }
+
+  /// Memetakan nama/pola rute ([routeName]) menjadi [RamadanTopOrnamentVariant]
+  /// yang sesuai dengan konteks halaman. Nilai `null` atau rute umum jatuh ke
+  /// [RamadanTopOrnamentVariant.generic].
+  static RamadanTopOrnamentVariant resolveVariant(String? routeName) {
+    if (routeName == null) return RamadanTopOrnamentVariant.generic;
+    final raw = routeName.trim().toLowerCase();
+    if (raw.isEmpty) return RamadanTopOrnamentVariant.generic;
+    final path = raw.split('?').first.split('#').first;
+
+    if (path == '/' ||
+        path == '/home/dashboard' ||
+        path.startsWith('/home/dashboard/')) {
+      return RamadanTopOrnamentVariant.home;
+    }
+
+    if (path == '/home/settings' ||
+        path == '/settings' ||
+        path.startsWith('/settings/') ||
+        path == '/profile' ||
+        path.startsWith('/profile/')) {
+      return RamadanTopOrnamentVariant.settings;
+    }
+
+    if (path == '/milestones' ||
+        path.startsWith('/milestones/') ||
+        path.contains('milestone')) {
+      return RamadanTopOrnamentVariant.milestone;
+    }
+
+    if (path == '/home/surah' ||
+        path == '/quran' ||
+        path.startsWith('/quran/') ||
+        path.startsWith('/khatam/reader') ||
+        path.startsWith('/khatam/mushaf') ||
+        path.startsWith('/mushaf') ||
+        path.startsWith('/read/') ||
+        path.contains('reader')) {
+      return RamadanTopOrnamentVariant.reader;
+    }
+
+    if (path == '/home/plan' ||
+        path.startsWith('/home/plan/') ||
+        path.startsWith('/khatam/create') ||
+        path.startsWith('/khatam/archive') ||
+        path.startsWith('/khatam/completed') ||
+        path.startsWith('/khatam/pause') ||
+        path.startsWith('/khatam/haid-pause') ||
+        path.contains('planner')) {
+      return RamadanTopOrnamentVariant.planner;
+    }
+
+    return RamadanTopOrnamentVariant.generic;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark =
+        onDarkBackdrop ?? (Theme.of(context).brightness == Brightness.dark);
+    final palette = isDark
+        ? RamadanOrnamentPalette.dark
+        : RamadanOrnamentPalette.light;
+
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: SizedBox(
+            key: ornamentKey,
+            width: width,
+            height: height,
+            child: Opacity(
+              opacity: opacity.clamp(0.0, 1.0),
+              child: CustomPaint(
+                key: keyForVariant(variant),
+                painter: _RamadanTopOrnamentPainter(
+                  variant: variant,
+                  goldColor: palette.gold,
+                  emeraldColor: palette.emerald,
+                  windowFillColor: palette.emerald.withValues(
+                    alpha: isDark ? 0.24 : 0.16,
+                  ),
+                  cordColor: palette.gold.withValues(
+                    alpha: isDark ? 0.58 : 0.55,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Komposisi vektor statis tiga lentera gantung geometris, satu bulan sabit,
 /// dan tiga bintang empat sudut untuk area dekoratif tajuk saat Mode Ramadan
@@ -121,54 +255,76 @@ class RamadanLanternStarAccent extends StatelessWidget {
   }
 }
 
-/// Pembungkus latar belakang & ornamen atas tingkat aplikasi untuk Mode
-/// Ramadan yang menyusun lapisan secara berurutan:
-/// 1. Warna dasar halaman ([baseColor] atau `paper` tema aktif) DI BELAKANG,
-/// 2. Pola kisi geometris Islam halus (rub-el-hizb berulang) DI BELAKANG
-///    [child], sehingga kartu dan permukaan buram tetap bersih tanpa motif,
-/// 3. [child] (appShell),
-/// 4. Satu kluster vektor [RamadanLanternCluster] DI DEPAN (foreground overlay)
-///    di pojok kanan atas area aman (`top: padding.top + 4`, `right: 8`) agar
-///    tampil utuh di atas seluruh layar termasuk halaman tanpa AppBar maupun
-///    konten buram.
+/// Permukaan buram per rute untuk Mode Ramadan yang membungkus satu halaman
+/// utuh agar ikut bertransisi mulus saat push/pop tanpa ghosting antarhalaman.
 ///
-/// Selalu statis tanpa animasi, blur, maupun bayangan, serta dibungkus
-/// [IgnorePointer], [ExcludeSemantics], dan [RepaintBoundary] agar tidak
-/// mengganggu ketukan, guliran, maupun pembaca layar.
-class RamadanPagePatternLayer extends StatelessWidget {
+/// Lapisan di dalam [Stack] disusun berurutan:
+/// 1. [ColoredBox] warna dasar buram (`paper` tema aktif: `#FAFAFA` / `#0A0A0A`),
+/// 2. Pola kisi geometris Islam statis DI BELAKANG [child] sehingga kartu buram
+///    tetap bersih tanpa motif,
+/// 3. [child] (isi halaman, dibungkus [KeyedSubtree] agar state dan posisi gulir
+///    terjaga saat pratinjau Ramadan dinyalakan atau dimatikan),
+/// 4. [RamadanTopOrnament] DI FOREGROUND pojok kanan atas area aman dengan
+///    varian yang disesuaikan terhadap [routeName] atau [variant].
+///
+/// Ketika [onlyWhenThemeActive] bernilai `true` dan tema Ramadan tidak aktif,
+/// widget ini hanya merender [child] langsung tanpa tambahan lapisan apa pun.
+class RamadanRouteSurface extends StatefulWidget {
   static const Key baseColorKey = ValueKey('ramadan_page_base_background');
   static const Key patternKey = ValueKey('ramadan_page_pattern_background');
   static const Key topOrnamentKey = ValueKey('ramadan_top_page_ornament');
+  static const String shellHostRouteName = '__ramadan_shell_host__';
   static const double defaultTileSize = 64.0;
   static const double defaultStrokeWidth = 0.8;
 
   final Widget child;
+  final String? routeName;
+  final RamadanTopOrnamentVariant? variant;
   final Color? baseColor;
   final double tileSize;
   final double strokeWidth;
   final bool showTopOrnament;
   final bool? onDarkBackdrop;
+  final bool onlyWhenThemeActive;
 
-  const RamadanPagePatternLayer({
+  const RamadanRouteSurface({
     super.key,
     required this.child,
+    this.routeName,
+    this.variant,
     this.baseColor,
     this.tileSize = defaultTileSize,
     this.strokeWidth = defaultStrokeWidth,
     this.showTopOrnament = true,
     this.onDarkBackdrop,
+    this.onlyWhenThemeActive = true,
   });
 
   @override
+  State<RamadanRouteSurface> createState() => _RamadanRouteSurfaceState();
+}
+
+class _RamadanRouteSurfaceState extends State<RamadanRouteSurface> {
+  final GlobalKey _childKey = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
+    final childSubtree = KeyedSubtree(key: _childKey, child: widget.child);
+    if (widget.onlyWhenThemeActive && !RamadanThemeMarker.isActiveIn(context)) {
+      return childSubtree;
+    }
+
     final isDark =
-        onDarkBackdrop ?? (Theme.of(context).brightness == Brightness.dark);
+        widget.onDarkBackdrop ??
+        (Theme.of(context).brightness == Brightness.dark);
     final resolvedBaseColor =
-        baseColor ??
+        widget.baseColor ??
         (isDark ? QurafyColors.dark.paper : QurafyColors.light.paper);
     final palette = isDark
         ? RamadanOrnamentPalette.dark
         : RamadanOrnamentPalette.light;
+    final resolvedVariant =
+        widget.variant ?? RamadanTopOrnament.resolveVariant(widget.routeName);
 
     final primaryColor = isDark
         ? palette.gold.withValues(alpha: 0.088)
@@ -183,20 +339,23 @@ class RamadanPagePatternLayer extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(
-          child: ColoredBox(key: baseColorKey, color: resolvedBaseColor),
+          child: ColoredBox(
+            key: RamadanRouteSurface.baseColorKey,
+            color: resolvedBaseColor,
+          ),
         ),
         Positioned.fill(
           child: IgnorePointer(
             child: ExcludeSemantics(
               child: RepaintBoundary(
                 child: SizedBox.expand(
-                  key: patternKey,
+                  key: RamadanRouteSurface.patternKey,
                   child: CustomPaint(
                     painter: _RamadanGeometricLatticePainter(
                       primaryColor: primaryColor,
                       accentColor: accentColor,
-                      tileSize: tileSize,
-                      strokeWidth: strokeWidth,
+                      tileSize: widget.tileSize,
+                      strokeWidth: widget.strokeWidth,
                     ),
                   ),
                 ),
@@ -204,13 +363,14 @@ class RamadanPagePatternLayer extends StatelessWidget {
             ),
           ),
         ),
-        child,
-        if (showTopOrnament)
+        childSubtree,
+        if (widget.showTopOrnament)
           Positioned(
             top: topInset + RamadanTheme.topOrnamentTopOffset,
             right: RamadanTheme.topOrnamentRightInset,
-            child: RamadanLanternCluster(
-              ornamentKey: topOrnamentKey,
+            child: RamadanTopOrnament(
+              variant: resolvedVariant,
+              ornamentKey: RamadanRouteSurface.topOrnamentKey,
               width: RamadanTheme.topOrnamentWidth,
               height: RamadanTheme.topOrnamentHeight,
               opacity: 0.95,
@@ -221,10 +381,6 @@ class RamadanPagePatternLayer extends StatelessWidget {
     );
   }
 }
-
-/// Alias semantik bagi [RamadanPagePatternLayer] sebagai lapisan latar global
-/// Mode Ramadan di belakang konten aplikasi.
-typedef RamadanAppBackground = RamadanPagePatternLayer;
 
 /// Variasi suasana ilustrasi vektor kecil untuk banner konteks Ramadan.
 enum RamadanBannerIllustrationMood {
@@ -290,6 +446,246 @@ class RamadanBannerIllustration extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Pelukis ornamen vektor atas dengan enam komposisi berbeda sesuai
+/// [RamadanTopOrnamentVariant], tetap bersih dan statis tanpa glow.
+class _RamadanTopOrnamentPainter extends CustomPainter {
+  final RamadanTopOrnamentVariant variant;
+  final Color goldColor;
+  final Color emeraldColor;
+  final Color windowFillColor;
+  final Color cordColor;
+
+  const _RamadanTopOrnamentPainter({
+    required this.variant,
+    required this.goldColor,
+    required this.emeraldColor,
+    required this.windowFillColor,
+    required this.cordColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+
+    switch (variant) {
+      case RamadanTopOrnamentVariant.home:
+        _paintHome(canvas, size);
+      case RamadanTopOrnamentVariant.settings:
+        _paintSettings(canvas, size);
+      case RamadanTopOrnamentVariant.planner:
+        _paintPlanner(canvas, size);
+      case RamadanTopOrnamentVariant.milestone:
+        _paintMilestone(canvas, size);
+      case RamadanTopOrnamentVariant.reader:
+        _paintReader(canvas, size);
+      case RamadanTopOrnamentVariant.generic:
+        _paintGeneric(canvas, size);
+    }
+  }
+
+  /// Varian Home: kluster dua lentera gantung bertingkat, bulan sabit, dan dua
+  /// bintang empat sudut.
+  void _paintHome(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    _drawCrescent(
+      canvas: canvas,
+      center: Offset(w * 0.19, h * 0.36),
+      radius: h * 0.175,
+      color: goldColor,
+    );
+    _drawFourPointStar(
+      canvas: canvas,
+      center: Offset(w * 0.31, h * 0.19),
+      radius: h * 0.08,
+      color: emeraldColor,
+    );
+    _drawFourPointStar(
+      canvas: canvas,
+      center: Offset(w * 0.24, h * 0.68),
+      radius: h * 0.065,
+      color: goldColor.withValues(alpha: 0.88),
+    );
+    _drawHangingLantern(
+      canvas: canvas,
+      cx: w * 0.54,
+      cordTopY: 0.0,
+      lanternTopY: h * 0.24,
+      lanternWidth: w * 0.21,
+      lanternHeight: h * 0.50,
+      strokeWidth: 1.15,
+      goldColor: goldColor,
+      emeraldColor: emeraldColor,
+      windowFillColor: windowFillColor,
+      cordColor: cordColor,
+    );
+    _drawHangingLantern(
+      canvas: canvas,
+      cx: w * 0.84,
+      cordTopY: 0.0,
+      lanternTopY: h * 0.10,
+      lanternWidth: w * 0.22,
+      lanternHeight: h * 0.62,
+      strokeWidth: 1.25,
+      goldColor: goldColor,
+      emeraldColor: emeraldColor,
+      windowFillColor: windowFillColor,
+      cordColor: cordColor,
+    );
+  }
+
+  /// Varian Settings/Profile: bulan sabit elegan dan dua bintang kecil tanpa
+  /// lentera.
+  void _paintSettings(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    _drawCrescent(
+      canvas: canvas,
+      center: Offset(w * 0.64, h * 0.44),
+      radius: h * 0.24,
+      color: goldColor,
+    );
+    _drawFourPointStar(
+      canvas: canvas,
+      center: Offset(w * 0.86, h * 0.24),
+      radius: h * 0.09,
+      color: emeraldColor,
+    );
+    _drawFourPointStar(
+      canvas: canvas,
+      center: Offset(w * 0.34, h * 0.62),
+      radius: h * 0.075,
+      color: goldColor.withValues(alpha: 0.90),
+    );
+  }
+
+  /// Varian Planner: satu lentera gantung kompak disertai dua bintang.
+  void _paintPlanner(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    _drawFourPointStar(
+      canvas: canvas,
+      center: Offset(w * 0.33, h * 0.30),
+      radius: h * 0.11,
+      color: emeraldColor,
+    );
+    _drawFourPointStar(
+      canvas: canvas,
+      center: Offset(w * 0.19, h * 0.58),
+      radius: h * 0.075,
+      color: goldColor.withValues(alpha: 0.90),
+    );
+    _drawHangingLantern(
+      canvas: canvas,
+      cx: w * 0.72,
+      cordTopY: 0.0,
+      lanternTopY: h * 0.12,
+      lanternWidth: w * 0.28,
+      lanternHeight: h * 0.72,
+      strokeWidth: 1.25,
+      goldColor: goldColor,
+      emeraldColor: emeraldColor,
+      windowFillColor: windowFillColor,
+      cordColor: cordColor,
+    );
+  }
+
+  /// Varian Milestone: bintang besar empat sudut berpusat emas, bulan sabit,
+  /// dan satu bintang kecil.
+  void _paintMilestone(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    _drawCrescent(
+      canvas: canvas,
+      center: Offset(w * 0.22, h * 0.36),
+      radius: h * 0.175,
+      color: goldColor,
+    );
+    _drawFourPointStar(
+      canvas: canvas,
+      center: Offset(w * 0.58, h * 0.48),
+      radius: h * 0.29,
+      color: emeraldColor,
+    );
+    _drawFourPointStar(
+      canvas: canvas,
+      center: Offset(w * 0.58, h * 0.48),
+      radius: h * 0.115,
+      color: goldColor,
+    );
+    _drawFourPointStar(
+      canvas: canvas,
+      center: Offset(w * 0.86, h * 0.24),
+      radius: h * 0.095,
+      color: goldColor.withValues(alpha: 0.92),
+    );
+  }
+
+  /// Varian Reader/Quran: bulan sabit tipis dan tiga bintang kecil tersusun
+  /// horizontal halus.
+  void _paintReader(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    _drawSlenderCrescent(
+      canvas: canvas,
+      center: Offset(w * 0.22, h * 0.46),
+      radius: h * 0.18,
+      color: goldColor,
+    );
+    _drawFourPointStar(
+      canvas: canvas,
+      center: Offset(w * 0.47, h * 0.34),
+      radius: h * 0.085,
+      color: emeraldColor,
+    );
+    _drawFourPointStar(
+      canvas: canvas,
+      center: Offset(w * 0.68, h * 0.48),
+      radius: h * 0.10,
+      color: goldColor.withValues(alpha: 0.92),
+    );
+    _drawFourPointStar(
+      canvas: canvas,
+      center: Offset(w * 0.88, h * 0.32),
+      radius: h * 0.075,
+      color: emeraldColor.withValues(alpha: 0.90),
+    );
+  }
+
+  /// Varian Generic: bulan sabit ramping dan satu bintang tunggal yang hemat.
+  void _paintGeneric(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    _drawSlenderCrescent(
+      canvas: canvas,
+      center: Offset(w * 0.72, h * 0.46),
+      radius: h * 0.22,
+      color: goldColor,
+    );
+    _drawFourPointStar(
+      canvas: canvas,
+      center: Offset(w * 0.42, h * 0.32),
+      radius: h * 0.105,
+      color: emeraldColor,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RamadanTopOrnamentPainter oldDelegate) {
+    return oldDelegate.variant != variant ||
+        oldDelegate.goldColor != goldColor ||
+        oldDelegate.emeraldColor != emeraldColor ||
+        oldDelegate.windowFillColor != windowFillColor ||
+        oldDelegate.cordColor != cordColor;
   }
 }
 
@@ -405,6 +801,11 @@ class _RamadanGeometricLatticePainter extends CustomPainter {
 
 /// Pelukis vektor ramah & rapi untuk [RamadanBannerIllustration]: lentera
 /// gantung, bulan sabit, bintang empat sudut, dan ketupat anyaman kecil.
+///
+/// Pada suasana [RamadanBannerIllustrationMood.festive], komposisi memuat
+/// bulan sabit di kiri atas, dua bintang ceria, lentera di kanan-tengah, serta
+/// ketupat anyaman di kiri bawah; pada suasana gentle, komposisinya lebih
+/// tenang dengan satu bintang halus.
 class _RamadanBannerIllustrationPainter extends CustomPainter {
   final RamadanBannerIllustrationMood mood;
   final Color goldColor;
@@ -432,8 +833,6 @@ class _RamadanBannerIllustrationPainter extends CustomPainter {
     final h = size.height;
 
     if (mood == RamadanBannerIllustrationMood.festive) {
-      // Bulan sabit di kanan atas, bintang ceria, lentera di kiri-tengah,
-      // dan ketupat anyaman gantung di kanan-bawah.
       _drawCrescent(
         canvas: canvas,
         center: Offset(w * 0.25, h * 0.24),
@@ -477,8 +876,6 @@ class _RamadanBannerIllustrationPainter extends CustomPainter {
       return;
     }
 
-    // Mode gentle: bulan sabit + bintang halus di kiri atas, ketupat kecil
-    // di kiri bawah, dan satu lentera gantung elegan di sisi kanan.
     _drawCrescent(
       canvas: canvas,
       center: Offset(w * 0.24, h * 0.27),
@@ -815,7 +1212,7 @@ void _drawHangingLantern({
   );
 }
 
-/// Menggambar bulan sabit solid ramping pada [center] dengan radius [radius].
+/// Menggambar bulan sabit solid pada [center] dengan radius [radius].
 void _drawCrescent({
   required Canvas canvas,
   required Offset center,
@@ -829,6 +1226,27 @@ void _drawCrescent({
       Rect.fromCircle(
         center: Offset(center.dx + radius * 0.44, center.dy - radius * 0.24),
         radius: radius * 0.84,
+      ),
+    );
+  final crescent = Path.combine(PathOperation.difference, outer, cutout);
+  canvas.drawPath(crescent, Paint()..color = color);
+}
+
+/// Menggambar bulan sabit lebih tipis dan ramping pada [center] dengan radius
+/// [radius] untuk varian bacaan dan halaman umum.
+void _drawSlenderCrescent({
+  required Canvas canvas,
+  required Offset center,
+  required double radius,
+  required Color color,
+}) {
+  final outer = Path()
+    ..addOval(Rect.fromCircle(center: center, radius: radius));
+  final cutout = Path()
+    ..addOval(
+      Rect.fromCircle(
+        center: Offset(center.dx + radius * 0.30, center.dy - radius * 0.16),
+        radius: radius * 0.88,
       ),
     );
   final crescent = Path.combine(PathOperation.difference, outer, cutout);
@@ -873,8 +1291,8 @@ void _drawFourPointStar({
   canvas.drawPath(path, Paint()..color = color);
 }
 
-/// Menggambar satu ketupat anyaman mini berbingkai zamrud dengan pita ekor
-/// kecil dan garis anyaman emas tipis pada [center].
+/// Menggambar satu ketupat anyaman mini berbingkai zamrud dengan simpul tali
+/// atas, pita ekor bawah, dan garis anyaman silang diagonal 2x2 pada [center].
 void _drawMiniKetupat({
   required Canvas canvas,
   required Offset center,
@@ -913,7 +1331,6 @@ void _drawMiniKetupat({
     ..strokeCap = StrokeCap.round
     ..style = PaintingStyle.stroke;
 
-  // Simpul tali kecil di atas ketupat.
   final loopRadius = radius * 0.20;
   canvas.drawArc(
     Rect.fromCircle(
@@ -926,7 +1343,6 @@ void _drawMiniKetupat({
     borderPaint,
   );
 
-  // Dua pita daun kecil menjuntai di ujung bawah ketupat.
   final tailLen = radius * 0.42;
   final tailSpread = radius * 0.30;
   canvas.drawLine(
@@ -942,7 +1358,6 @@ void _drawMiniKetupat({
 
   canvas.drawPath(diamondPath, fillPaint);
 
-  // Anyaman silang diagonal (2x2) di dalam badan belah ketupat.
   final topLeftMid = Offset.lerp(top, left, 0.5)!;
   final topRightMid = Offset.lerp(top, right, 0.5)!;
   final bottomLeftMid = Offset.lerp(bottom, left, 0.5)!;

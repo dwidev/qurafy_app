@@ -3,7 +3,61 @@ import 'package:flutter/services.dart';
 
 import 'colors.dart';
 import 'ramadan_brand.dart';
+import 'ramadan_ornaments.dart';
 import 'typography.dart';
+
+/// [PageTransitionsBuilder] yang membungkus setiap rute halaman buram dengan
+/// [RamadanRouteSurface] sebelum mendelegasikan animasi ke [delegate] bawaan
+/// platform, sehingga latar dasar, pola geometris, dan ornamen atas ikut
+/// bertransisi mulus tanpa ghosting antarhalaman.
+class RamadanRoutePageTransitionsBuilder extends PageTransitionsBuilder {
+  final PageTransitionsBuilder delegate;
+
+  const RamadanRoutePageTransitionsBuilder({required this.delegate});
+
+  @override
+  Duration get transitionDuration => delegate.transitionDuration;
+
+  @override
+  Duration get reverseTransitionDuration => delegate.reverseTransitionDuration;
+
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      delegate.delegatedTransition;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final shouldWrap =
+        route.opaque &&
+        route.settings.name != RamadanRouteSurface.shellHostRouteName;
+    final wrappedChild = shouldWrap
+        ? RamadanRouteSurface(routeName: route.settings.name, child: child)
+        : child;
+    return delegate.buildTransitions(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      wrappedChild,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other is RamadanRoutePageTransitionsBuilder &&
+            other.delegate == delegate);
+  }
+
+  @override
+  int get hashCode => delegate.hashCode;
+}
 
 /// Palet aksen halus Mode Ramadan (muted antique gold dan emerald) yang dipakai
 /// khusus pada ornamen, lencana, dan elemen Ramadan — bukan untuk mewarnai
@@ -80,11 +134,29 @@ class RamadanTheme {
   static const double topOrnamentRightInset = 8.0;
   static const double topOrnamentActionsRightPadding = 68.0;
 
+  /// Mengembalikan builder transisi bawaan untuk [platform] tanpa membungkus
+  /// ganda apabila [existing] sudah berupa [RamadanRoutePageTransitionsBuilder].
+  static PageTransitionsBuilder _resolveBaseTransitionsBuilder(
+    PageTransitionsBuilder? existing,
+    TargetPlatform platform,
+  ) {
+    if (existing is RamadanRoutePageTransitionsBuilder) {
+      return existing.delegate;
+    }
+    if (existing != null) {
+      return existing;
+    }
+    return const PageTransitionsTheme().builders[platform] ??
+        const ZoomPageTransitionsBuilder();
+  }
+
   /// Menghasilkan salinan [base] dengan palet permukaan bawaan Qurafy
   /// ([QurafyColors.ramadanLight] / [QurafyColors.ramadanDark]), penanda
   /// [RamadanThemeMarker.active], [ThemeData.scaffoldBackgroundColor] dan
-  /// [AppBarTheme.backgroundColor] transparan, serta [AppBarTheme.actionsPadding]
-  /// kanan agar ikon aksi bergeser menjauhi ornamen pojok kanan atas.
+  /// [AppBarTheme.backgroundColor] transparan, [AppBarTheme.actionsPadding]
+  /// kanan agar ikon aksi bergeser menjauhi ornamen pojok kanan atas, serta
+  /// [PageTransitionsTheme] yang membungkus setiap rute buram dengan
+  /// [RamadanRouteSurface].
   static ThemeData themeFor(ThemeData base) {
     final isDark = base.brightness == Brightness.dark;
     final colors = isDark
@@ -98,8 +170,21 @@ class RamadanTheme {
         .where((ext) => ext is! QurafyColors && ext is! RamadanThemeMarker)
         .followedBy([colors, RamadanThemeMarker.active]);
 
+    final pageTransitionsBuilders = <TargetPlatform, PageTransitionsBuilder>{
+      for (final platform in TargetPlatform.values)
+        platform: RamadanRoutePageTransitionsBuilder(
+          delegate: _resolveBaseTransitionsBuilder(
+            base.pageTransitionsTheme.builders[platform],
+            platform,
+          ),
+        ),
+    };
+
     return base.copyWith(
       scaffoldBackgroundColor: Colors.transparent,
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: pageTransitionsBuilders,
+      ),
       colorScheme: (isDark ? ColorScheme.dark : ColorScheme.light)(
         primary: colors.accent,
         onPrimary: colors.onAccent,

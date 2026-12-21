@@ -15,8 +15,6 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qurafy_app/core/constants/app_identity.dart';
-import 'package:qurafy_app/core/design_system/colors.dart';
-import 'package:qurafy_app/core/design_system/ramadan_ornaments.dart';
 import 'package:qurafy_app/core/design_system/ramadan_theme.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
@@ -446,23 +444,12 @@ class _MyAppState extends State<MyApp> {
                           return ValueListenableBuilder<bool>(
                             valueListenable: RamadanPreviewMode.instance,
                             builder: (context, isRamadanPreview, _) {
-                              final baseTheme = Theme.of(context);
-                              final baseColor =
-                                  baseTheme.brightness == Brightness.dark
-                                  ? QurafyColors.dark.paper
-                                  : QurafyColors.light.paper;
                               if (!isRamadanPreview) {
-                                return ColoredBox(
-                                  color: baseColor,
-                                  child: appShell,
-                                );
+                                return appShell;
                               }
                               return Theme(
-                                data: RamadanTheme.themeFor(baseTheme),
-                                child: RamadanAppBackground(
-                                  baseColor: baseColor,
-                                  child: appShell,
-                                ),
+                                data: RamadanTheme.themeFor(Theme.of(context)),
+                                child: appShell,
                               );
                             },
                           );

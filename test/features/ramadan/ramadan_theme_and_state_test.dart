@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/ramadan_brand.dart';
+import 'package:qurafy_app/core/design_system/ramadan_ornaments.dart';
 import 'package:qurafy_app/core/design_system/ramadan_theme.dart';
 import 'package:qurafy_app/core/design_system/recitation_feedback_colors.dart';
 import 'package:qurafy_app/core/design_system/tajweed_colors.dart';
@@ -98,6 +99,103 @@ void main() {
       );
       expect(QurafyTheme.dark.appBarTheme.actionsPadding, isNull);
       expect(themed.colorScheme.surface, const Color(0xFF171717));
+    });
+
+    test('themeFor memasang RamadanRoutePageTransitionsBuilder di semua platform secara idempoten sementara tema standar tetap bawaan', () {
+      for (final base in [QurafyTheme.light, QurafyTheme.dark]) {
+        for (final platform in TargetPlatform.values) {
+          expect(
+            base.pageTransitionsTheme.builders[platform],
+            isNot(isA<RamadanRoutePageTransitionsBuilder>()),
+          );
+        }
+
+        final themed = RamadanTheme.themeFor(base);
+        final reThemed = RamadanTheme.themeFor(themed);
+
+        for (final platform in TargetPlatform.values) {
+          final builder = themed.pageTransitionsTheme.builders[platform];
+          final reBuilder = reThemed.pageTransitionsTheme.builders[platform];
+          expect(builder, isA<RamadanRoutePageTransitionsBuilder>());
+          expect(reBuilder, isA<RamadanRoutePageTransitionsBuilder>());
+          final ramadanBuilder = builder as RamadanRoutePageTransitionsBuilder;
+          final reRamadanBuilder =
+              reBuilder as RamadanRoutePageTransitionsBuilder;
+          expect(
+            ramadanBuilder.delegate,
+            isNot(isA<RamadanRoutePageTransitionsBuilder>()),
+          );
+          expect(reRamadanBuilder.delegate, ramadanBuilder.delegate);
+        }
+      }
+    });
+
+    test('RamadanTopOrnament.resolveVariant memetakan rute utama ke varian berbeda dengan fallback generic', () {
+      expect(
+        RamadanTopOrnament.resolveVariant('/'),
+        RamadanTopOrnamentVariant.home,
+      );
+      expect(
+        RamadanTopOrnament.resolveVariant(AppRouter.dashboardPath),
+        RamadanTopOrnamentVariant.home,
+      );
+      expect(
+        RamadanTopOrnament.resolveVariant(AppRouter.settingsPath),
+        RamadanTopOrnamentVariant.settings,
+      );
+      expect(
+        RamadanTopOrnament.resolveVariant(AppRouter.readerPreferencesPath),
+        RamadanTopOrnamentVariant.settings,
+      );
+      expect(
+        RamadanTopOrnament.resolveVariant(AppRouter.planPath),
+        RamadanTopOrnamentVariant.planner,
+      );
+      expect(
+        RamadanTopOrnament.resolveVariant(AppRouter.createPlanPath),
+        RamadanTopOrnamentVariant.planner,
+      );
+      expect(
+        RamadanTopOrnament.resolveVariant(AppRouter.milestonesPath),
+        RamadanTopOrnamentVariant.milestone,
+      );
+      expect(
+        RamadanTopOrnament.resolveVariant(AppRouter.surahPath),
+        RamadanTopOrnamentVariant.reader,
+      );
+      expect(
+        RamadanTopOrnament.resolveVariant(AppRouter.quranReaderPath),
+        RamadanTopOrnamentVariant.reader,
+      );
+      expect(
+        RamadanTopOrnament.resolveVariant(AppRouter.khatamReaderPath),
+        RamadanTopOrnamentVariant.reader,
+      );
+      expect(
+        RamadanTopOrnament.resolveVariant(AppRouter.khatamMushafPath),
+        RamadanTopOrnamentVariant.reader,
+      );
+      expect(
+        RamadanTopOrnament.resolveVariant(AppRouter.khatamGroupListPath),
+        RamadanTopOrnamentVariant.generic,
+      );
+      expect(
+        RamadanTopOrnament.resolveVariant(AppRouter.mediaPlayerPath),
+        RamadanTopOrnamentVariant.generic,
+      );
+      expect(
+        RamadanTopOrnament.resolveVariant(null),
+        RamadanTopOrnamentVariant.generic,
+      );
+      expect(
+        RamadanTopOrnament.resolveVariant(''),
+        RamadanTopOrnamentVariant.generic,
+      );
+
+      final keys = RamadanTopOrnamentVariant.values
+          .map(RamadanTopOrnament.keyForVariant)
+          .toSet();
+      expect(keys.length, RamadanTopOrnamentVariant.values.length);
     });
 
     test('palet Ramadan terang dan gelap mempertahankan kontras teks AA', () {

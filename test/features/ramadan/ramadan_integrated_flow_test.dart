@@ -135,9 +135,12 @@ void _configureNarrowViewport(
 }
 
 /// Membungkus [child] dengan pembungkus [RamadanPreviewMode] yang identik
-/// dengan `main.dart` serta skala teks untuk pengujian 320dp + 1.3x.
+/// dengan `main.dart` (tanpa background global; tiap rute memakai
+/// [RamadanRouteSurface] buram lewat [RamadanTheme.themeFor]) serta skala teks
+/// untuk pengujian 320dp + 1.3x.
 Widget _buildRamadanShellApp({
   required Widget child,
+  String routeName = '/',
   Brightness brightness = Brightness.light,
   Locale locale = const Locale('id'),
   double textScale = 1.3,
@@ -158,21 +161,31 @@ Widget _buildRamadanShellApp({
       return ValueListenableBuilder<bool>(
         valueListenable: RamadanPreviewMode.instance,
         builder: (context, isRamadanPreview, _) {
-          final baseTheme = Theme.of(context);
-          final baseColor = baseTheme.brightness == Brightness.dark
-              ? QurafyColors.dark.paper
-              : QurafyColors.light.paper;
           if (!isRamadanPreview) {
-            return ColoredBox(color: baseColor, child: scaled);
+            return scaled;
           }
           return Theme(
-            data: RamadanTheme.themeFor(baseTheme),
-            child: RamadanAppBackground(baseColor: baseColor, child: scaled),
+            data: RamadanTheme.themeFor(Theme.of(context)),
+            child: scaled,
           );
         },
       );
     },
-    home: child,
+    home: routeName == '/' ? child : null,
+    onGenerateRoute: routeName == '/'
+        ? null
+        : (_) => MaterialPageRoute<void>(
+            settings: RouteSettings(name: routeName),
+            builder: (_) => child,
+          ),
+    onGenerateInitialRoutes: routeName == '/'
+        ? null
+        : (_) => [
+            MaterialPageRoute<void>(
+              settings: RouteSettings(name: routeName),
+              builder: (_) => child,
+            ),
+          ],
   );
 }
 
@@ -395,6 +408,7 @@ void main() {
                 BlocProvider<MilestoneCubit>.value(value: milestoneCubit),
               ],
               child: _buildRamadanShellApp(
+                routeName: AppRouter.settingsPath,
                 brightness: brightness,
                 child: const SettingsPage(),
               ),
@@ -419,11 +433,8 @@ void main() {
           );
           expect(RamadanPreviewMode.instance.isEnabled, isFalse);
           expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
-          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
-          expect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
-            findsNothing,
-          );
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsNothing);
           expect(
             find.byKey(const ValueKey('ramadan_page_corner_ornament')),
             findsNothing,
@@ -451,16 +462,28 @@ void main() {
             find.byKey(RamadanLanternStarAccent.accentKey),
             findsOneWidget,
           );
+          expect(find.byKey(RamadanRouteSurface.baseColorKey), findsOneWidget);
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
           expect(
-            find.byKey(RamadanPagePatternLayer.patternKey),
+            find.byKey(RamadanRouteSurface.topOrnamentKey),
             findsOneWidget,
           );
           expect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            find.byKey(
+              RamadanTopOrnament.keyForVariant(
+                RamadanTopOrnamentVariant.settings,
+              ),
+            ),
             findsOneWidget,
+          );
+          expect(
+            find.byKey(
+              RamadanTopOrnament.keyForVariant(RamadanTopOrnamentVariant.home),
+            ),
+            findsNothing,
           );
           final settingsOrnamentRect = tester.getRect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            find.byKey(RamadanRouteSurface.topOrnamentKey),
           );
           expect(settingsOrnamentRect.top, greaterThanOrEqualTo(0.0));
           expect(settingsOrnamentRect.bottom, lessThan(100.0));
@@ -479,11 +502,8 @@ void main() {
           expect(RamadanPreviewMode.instance.isEnabled, isFalse);
           expect(RamadanThemeMarker.isActiveIn(settingsContext()), isFalse);
           expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
-          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
-          expect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
-            findsNothing,
-          );
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsNothing);
           expect(tester.takeException(), isNull);
         },
       );
@@ -1085,7 +1105,10 @@ void main() {
               BlocProvider<HaidCubit>.value(value: haidCubit),
               BlocProvider<LocaleCubit>.value(value: localeCubit),
             ],
-            child: _buildRamadanShellApp(child: const KhatamPlanPage()),
+            child: _buildRamadanShellApp(
+              routeName: AppRouter.planPath,
+              child: const KhatamPlanPage(),
+            ),
           ),
         );
         await tester.pumpAndSettle();
@@ -1099,7 +1122,7 @@ void main() {
           find.byKey(RamadanPlannerContextBanner.duringBannerKey),
           findsNothing,
         );
-        expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
+        expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
         expect(
           find.byKey(const ValueKey('ramadan_page_corner_ornament')),
           findsNothing,
@@ -1117,13 +1140,17 @@ void main() {
           find.byKey(RamadanPlannerContextBanner.duringBannerKey),
           findsNothing,
         );
-        expect(find.byKey(RamadanPagePatternLayer.patternKey), findsOneWidget);
+        expect(find.byKey(RamadanRouteSurface.baseColorKey), findsOneWidget);
+        expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
+        expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsOneWidget);
         expect(
-          find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+          find.byKey(
+            RamadanTopOrnament.keyForVariant(RamadanTopOrnamentVariant.planner),
+          ),
           findsOneWidget,
         );
         final emptyOrnamentRect = tester.getRect(
-          find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+          find.byKey(RamadanRouteSurface.topOrnamentKey),
         );
         expect(emptyOrnamentRect.top, greaterThanOrEqualTo(0.0));
         expect(emptyOrnamentRect.bottom, lessThan(100.0));
@@ -1142,11 +1169,8 @@ void main() {
         RamadanPreviewMode.instance.setEnabled(false);
         await tester.pumpAndSettle();
 
-        expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
-        expect(
-          find.byKey(RamadanPagePatternLayer.topOrnamentKey),
-          findsNothing,
-        );
+        expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
+        expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );
@@ -1209,7 +1233,7 @@ void main() {
           find.byKey(RamadanPlannerContextBanner.duringBannerKey),
           findsNothing,
         );
-        expect(find.byKey(RamadanPagePatternLayer.patternKey), findsOneWidget);
+        expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -1385,10 +1409,7 @@ void main() {
             find.byKey(RamadanBannerIllustration.illustrationKey),
             findsNWidgets(2),
           );
-          expect(
-            find.byKey(RamadanPagePatternLayer.patternKey),
-            findsOneWidget,
-          );
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
           expect(tester.takeException(), isNull);
 
           await tester.tap(closeFinder);
@@ -1457,6 +1478,7 @@ void main() {
                 BlocProvider<LocaleCubit>.value(value: localeCubit),
               ],
               child: _buildRamadanShellApp(
+                routeName: AppRouter.planPath,
                 brightness: brightness,
                 textScale: 1.0,
                 child: const KhatamPlanPage(),
@@ -1507,10 +1529,7 @@ void main() {
             ),
             findsOneWidget,
           );
-          expect(
-            find.byKey(RamadanPagePatternLayer.patternKey),
-            findsOneWidget,
-          );
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
 
           final duringBadgeFinder = find.descendant(
             of: duringFinder,
@@ -1595,6 +1614,7 @@ void main() {
                 BlocProvider<LocaleCubit>.value(value: localeCubit),
               ],
               child: _buildRamadanShellApp(
+                routeName: AppRouter.planPath,
                 brightness: brightness,
                 textScale: 1.0,
                 child: const KhatamPlanPage(),
@@ -1642,10 +1662,7 @@ void main() {
             ),
             findsOneWidget,
           );
-          expect(
-            find.byKey(RamadanPagePatternLayer.patternKey),
-            findsOneWidget,
-          );
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
 
           final presenceBadgeFinder = find.descendant(
             of: find.descendant(
@@ -1918,6 +1935,7 @@ void main() {
                 BlocProvider<LocaleCubit>.value(value: localeCubit),
               ],
               child: _buildRamadanShellApp(
+                routeName: AppRouter.planPath,
                 brightness: brightness,
                 textScale: 1.0,
                 child: const KhatamPlanPage(),
@@ -1926,9 +1944,7 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          final ornamentFinder = find.byKey(
-            RamadanPagePatternLayer.topOrnamentKey,
-          );
+          final ornamentFinder = find.byKey(RamadanRouteSurface.topOrnamentKey);
           expect(ornamentFinder, findsOneWidget);
           final ornamentRect = tester.getRect(ornamentFinder);
           expect(ornamentRect.top, greaterThanOrEqualTo(0.0));

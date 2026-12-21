@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart' hide State;
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/ramadan_brand.dart';
@@ -14,6 +15,7 @@ import 'package:qurafy_app/core/design_system/ramadan_ornaments.dart';
 import 'package:qurafy_app/core/design_system/ramadan_theme.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/core/widgets/avatar/qf_avatar.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
@@ -62,24 +64,33 @@ void _configureNarrowViewport(WidgetTester tester) {
 }
 
 /// Membungkus [home] dengan pola [MaterialApp.builder] yang identik dengan
-/// `main.dart`: latar dasar halaman selalu dipasang, dan saat
-/// [RamadanPreviewMode] aktif, [RamadanTheme.themeFor] serta
-/// [RamadanAppBackground] dipasang (pola di belakang konten, ornamen atas di
-/// foreground); saat mati, tidak ada pola latar maupun ornamen atas global.
+/// `main.dart`: tanpa background global di belakang Navigator — saat
+/// [RamadanPreviewMode] aktif cukup [Theme] dengan [RamadanTheme.themeFor]
+/// sehingga setiap rute mendapatkan [RamadanRouteSurface] buram melalui
+/// [PageTransitionsTheme]; saat mati merender aplikasi normal langsung.
 Widget _buildPreviewShellApp({
   required Widget home,
+  String routeName = '/',
   Brightness brightness = Brightness.light,
   Locale locale = const Locale('id'),
   double textScale = 1.3,
   EdgeInsets? viewPadding,
+  TargetPlatform? platform,
 }) {
+  final lightTheme = platform == null
+      ? QurafyTheme.light
+      : QurafyTheme.light.copyWith(platform: platform);
+  final darkTheme = platform == null
+      ? QurafyTheme.dark
+      : QurafyTheme.dark.copyWith(platform: platform);
+
   return MaterialApp(
     debugShowCheckedModeBanner: false,
     locale: locale,
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
-    theme: QurafyTheme.light,
-    darkTheme: QurafyTheme.dark,
+    theme: lightTheme,
+    darkTheme: darkTheme,
     themeMode: brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
     builder: (context, child) {
       final mediaQuery = MediaQuery.of(context);
@@ -93,33 +104,45 @@ Widget _buildPreviewShellApp({
         child: ValueListenableBuilder<bool>(
           valueListenable: RamadanPreviewMode.instance,
           builder: (context, isRamadanPreview, _) {
-            final baseTheme = Theme.of(context);
-            final baseColor = baseTheme.brightness == Brightness.dark
-                ? QurafyColors.dark.paper
-                : QurafyColors.light.paper;
             if (!isRamadanPreview) {
-              return ColoredBox(color: baseColor, child: scaled);
+              return scaled;
             }
             return Theme(
-              data: RamadanTheme.themeFor(baseTheme),
-              child: RamadanAppBackground(baseColor: baseColor, child: scaled),
+              data: RamadanTheme.themeFor(Theme.of(context)),
+              child: scaled,
             );
           },
         ),
       );
     },
-    home: home,
+    home: routeName == '/' ? home : null,
+    onGenerateRoute: routeName == '/'
+        ? null
+        : (_) => MaterialPageRoute<void>(
+            settings: RouteSettings(name: routeName),
+            builder: (_) => home,
+          ),
+    onGenerateInitialRoutes: routeName == '/'
+        ? null
+        : (_) => [
+            MaterialPageRoute<void>(
+              settings: RouteSettings(name: routeName),
+              builder: (_) => home,
+            ),
+          ],
   );
 }
 
 /// Memeriksa batas posisi ornamen atas foreground berada sepenuhnya di dalam
-/// viewport [viewportWidth] di pojok kanan atas dekat [topPadding].
+/// viewport [viewportWidth] di pojok kanan atas dekat [topPadding], serta
+/// memverifikasi kunci varian apabila [expectedVariant] diberikan.
 void _expectTopOrnamentInBounds(
   WidgetTester tester, {
   double viewportWidth = 320.0,
   double topPadding = 0.0,
+  RamadanTopOrnamentVariant? expectedVariant,
 }) {
-  final ornamentFinder = find.byKey(RamadanPagePatternLayer.topOrnamentKey);
+  final ornamentFinder = find.byKey(RamadanRouteSurface.topOrnamentKey);
   expect(ornamentFinder, findsOneWidget);
   final rect = tester.getRect(ornamentFinder);
   expect(rect.width, RamadanTheme.topOrnamentWidth);
@@ -140,6 +163,28 @@ void _expectTopOrnamentInBounds(
     find.ancestor(of: ornamentFinder, matching: find.byType(RepaintBoundary)),
     findsWidgets,
   );
+  if (expectedVariant != null) {
+    expect(
+      find.byKey(RamadanTopOrnament.keyForVariant(expectedVariant)),
+      findsOneWidget,
+    );
+  }
+}
+
+/// Memeriksa lapisan warna dasar buram [RamadanRouteSurface.baseColorKey]
+/// terpasang dengan warna `paper` solid sesuai [brightness].
+void _expectOpaqueBaseSurface(
+  WidgetTester tester, {
+  required Brightness brightness,
+}) {
+  final expectedPaper = brightness == Brightness.dark
+      ? QurafyColors.dark.paper
+      : QurafyColors.light.paper;
+  final baseFinder = find.byKey(RamadanRouteSurface.baseColorKey);
+  expect(baseFinder, findsOneWidget);
+  final coloredBox = tester.widget<ColoredBox>(baseFinder);
+  expect(coloredBox.color, expectedPaper);
+  expect(coloredBox.color.a, 1.0);
 }
 
 /// Shell uji [HomeScreen] yang dapat berpindah tab, menggulir daftar, menekan
@@ -363,7 +408,7 @@ void main() {
     });
   });
 
-  group('Bukti piksel RamadanAppBackground di belakang kartu buram & ornamen atas', () {
+  group('Bukti piksel RamadanRouteSurface di belakang kartu buram & ornamen atas', () {
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets(
         'pola & ornamen atas tampil di area latar negatif ${brightness.name}, kartu buram murni tanpa pola, dan hilang total saat preview nonaktif',
@@ -494,22 +539,19 @@ void main() {
           expect(bgOffBefore.diffPixels, 0);
           expect(cardOffBefore.diffPixels, 0);
           expect(topOffBefore.diffPixels, 0);
-          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
-          expect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
-            findsNothing,
-          );
+          expect(find.byKey(RamadanRouteSurface.baseColorKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsNothing);
 
           RamadanPreviewMode.instance.setEnabled(true);
           await tester.pumpAndSettle();
 
-          expect(
-            find.byKey(RamadanPagePatternLayer.patternKey),
-            findsOneWidget,
-          );
-          expect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
-            findsOneWidget,
+          _expectOpaqueBaseSurface(tester, brightness: brightness);
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
+          _expectTopOrnamentInBounds(
+            tester,
+            viewportWidth: 320.0,
+            expectedVariant: RamadanTopOrnamentVariant.home,
           );
 
           final bgOn = await inspectRegion(
@@ -549,11 +591,8 @@ void main() {
           expect(bgOffAfter.diffPixels, 0);
           expect(cardOffAfter.diffPixels, 0);
           expect(topOffAfter.diffPixels, 0);
-          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
-          expect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
-            findsNothing,
-          );
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsNothing);
           expect(tester.takeException(), isNull);
         },
       );
@@ -646,7 +685,7 @@ void main() {
             topPadding: safeTop,
           );
           final ornamentRect = tester.getRect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            find.byKey(RamadanRouteSurface.topOrnamentKey),
           );
           final leftHalf = Rect.fromLTWH(
             ornamentRect.left,
@@ -775,7 +814,7 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.byKey(RamadanLanternCluster.clusterKey), findsNothing);
-          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
           expect(
             find.byKey(const ValueKey('ramadan_page_corner_ornament')),
             findsNothing,
@@ -794,13 +833,10 @@ void main() {
           _expectTopOrnamentInBounds(tester, viewportWidth: 320.0);
           final bellRect = tester.getRect(find.byIcon(LucideIcons.bell));
           final topOrnamentRect = tester.getRect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            find.byKey(RamadanRouteSurface.topOrnamentKey),
           );
           expect(bellRect.right, lessThanOrEqualTo(topOrnamentRect.left));
-          expect(
-            find.byKey(RamadanPagePatternLayer.patternKey),
-            findsOneWidget,
-          );
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
           expect(
             find.byKey(const ValueKey('ramadan_page_corner_ornament')),
             findsNothing,
@@ -823,19 +859,13 @@ void main() {
           scrollController.jumpTo(0.0);
           await tester.pumpAndSettle();
           expect(find.byKey(RamadanLanternCluster.clusterKey), findsOneWidget);
-          expect(
-            find.byKey(RamadanPagePatternLayer.patternKey),
-            findsOneWidget,
-          );
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
 
           RamadanPreviewMode.instance.setEnabled(false);
           await tester.pumpAndSettle();
           expect(find.byKey(RamadanLanternCluster.clusterKey), findsNothing);
-          expect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
-            findsNothing,
-          );
-          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
           expect(tester.takeException(), isNull);
         },
       );
@@ -872,7 +902,7 @@ void main() {
             find.byKey(const ValueKey('ramadan_ambient_overlay')),
             findsNothing,
           );
-          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
           expect(
             find.byKey(const ValueKey('ramadan_page_corner_ornament')),
             findsNothing,
@@ -906,10 +936,10 @@ void main() {
             find.byKey(const ValueKey('ramadan_page_corner_ornament')),
             findsNothing,
           );
-          final patternFinder = find.byKey(RamadanPagePatternLayer.patternKey);
+          final patternFinder = find.byKey(RamadanRouteSurface.patternKey);
           expect(patternFinder, findsOneWidget);
           final topOrnamentFinder = find.byKey(
-            RamadanPagePatternLayer.topOrnamentKey,
+            RamadanRouteSurface.topOrnamentKey,
           );
           expect(topOrnamentFinder, findsOneWidget);
           final topOrnamentRect = tester.getRect(topOrnamentFinder);
@@ -1025,11 +1055,8 @@ void main() {
           RamadanPreviewMode.instance.setEnabled(false);
           await tester.pumpAndSettle();
 
-          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
-          expect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
-            findsNothing,
-          );
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsNothing);
           expect(find.byType(RamadanBrandMark), findsNothing);
           expect(find.byKey(RamadanBrandMark.markKey), findsNothing);
           expect(
@@ -1068,6 +1095,7 @@ void main() {
             BlocProvider<MilestoneCubit>.value(
               value: cubit,
               child: _buildPreviewShellApp(
+                routeName: AppRouter.milestonesPath,
                 brightness: brightness,
                 home: const MilestonePage(),
               ),
@@ -1079,11 +1107,13 @@ void main() {
             find.byKey(const ValueKey('ramadan_ambient_overlay')),
             findsNothing,
           );
-          expect(
-            find.byKey(RamadanPagePatternLayer.patternKey),
-            findsOneWidget,
+          _expectOpaqueBaseSurface(tester, brightness: brightness);
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
+          _expectTopOrnamentInBounds(
+            tester,
+            viewportWidth: 320.0,
+            expectedVariant: RamadanTopOrnamentVariant.milestone,
           );
-          _expectTopOrnamentInBounds(tester, viewportWidth: 320.0);
           expect(
             find.byKey(const ValueKey('ramadan_page_corner_ornament')),
             findsNothing,
@@ -1111,11 +1141,8 @@ void main() {
 
           RamadanPreviewMode.instance.setEnabled(false);
           await tester.pumpAndSettle();
-          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
-          expect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
-            findsNothing,
-          );
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsNothing);
           expect(tester.takeException(), isNull);
         },
       );
@@ -1137,6 +1164,7 @@ void main() {
 
           await tester.pumpWidget(
             _buildPreviewShellApp(
+              routeName: AppRouter.quranReaderPath,
               brightness: brightness,
               home: _SimpleReaderPlannerPage(
                 scrollController: scrollController,
@@ -1151,16 +1179,18 @@ void main() {
             find.byKey(const ValueKey('ramadan_ambient_overlay')),
             findsNothing,
           );
-          expect(
-            find.byKey(RamadanPagePatternLayer.patternKey),
-            findsOneWidget,
+          _expectOpaqueBaseSurface(tester, brightness: brightness);
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
+          _expectTopOrnamentInBounds(
+            tester,
+            viewportWidth: 320.0,
+            expectedVariant: RamadanTopOrnamentVariant.reader,
           );
-          _expectTopOrnamentInBounds(tester, viewportWidth: 320.0);
           final readerActionRect = tester.getRect(
             find.byKey(const ValueKey('reader_header_action')),
           );
           final topOrnamentRect = tester.getRect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            find.byKey(RamadanRouteSurface.topOrnamentKey),
           );
           expect(
             readerActionRect.right,
@@ -1198,11 +1228,8 @@ void main() {
 
           RamadanPreviewMode.instance.setEnabled(false);
           await tester.pumpAndSettle();
-          expect(find.byKey(RamadanPagePatternLayer.patternKey), findsNothing);
-          expect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
-            findsNothing,
-          );
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsNothing);
           expect(tester.takeException(), isNull);
         },
       );
@@ -1218,6 +1245,7 @@ void main() {
 
           await tester.pumpWidget(
             _buildPreviewShellApp(
+              routeName: AppRouter.quranReaderPath,
               brightness: brightness,
               home: Scaffold(
                 body: CustomScrollView(
@@ -1240,9 +1268,13 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          _expectTopOrnamentInBounds(tester, viewportWidth: 320.0);
+          _expectTopOrnamentInBounds(
+            tester,
+            viewportWidth: 320.0,
+            expectedVariant: RamadanTopOrnamentVariant.reader,
+          );
           final ornamentRect = tester.getRect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            find.byKey(RamadanRouteSurface.topOrnamentKey),
           );
           final prefsButton = find.byIcon(LucideIcons.slidersHorizontal);
           final tajweedButton = find.byIcon(LucideIcons.info);
@@ -1274,6 +1306,7 @@ void main() {
 
           await tester.pumpWidget(
             _buildPreviewShellApp(
+              routeName: AppRouter.planPath,
               brightness: brightness,
               home: Builder(
                 builder: (context) => Scaffold(
@@ -1335,7 +1368,7 @@ void main() {
 
           _expectTopOrnamentInBounds(tester, viewportWidth: 320.0);
           final ornamentRect = tester.getRect(
-            find.byKey(RamadanPagePatternLayer.topOrnamentKey),
+            find.byKey(RamadanRouteSurface.topOrnamentKey),
           );
           final moreButton = find.byKey(const ValueKey('planner_more_action'));
           expect(
@@ -1361,6 +1394,633 @@ void main() {
           await tester.tap(find.text('Ubah Target'));
           await tester.pumpAndSettle();
           expect(menuSelected, 1);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  });
+
+  group('Varian ornamen top berbeda per halaman (bukti piksel & kunci)', () {
+    for (final brightness in [Brightness.light, Brightness.dark]) {
+      testWidgets(
+        'enam varian RamadanTopOrnament menggambar komposisi piksel berbeda satu sama lain pada ${brightness.name}',
+        (tester) async {
+          _configureNarrowViewport(tester);
+          final basePaper = brightness == Brightness.dark
+              ? QurafyColors.dark.paper
+              : QurafyColors.light.paper;
+          final expectedR = (basePaper.r * 255.0).round();
+          final expectedG = (basePaper.g * 255.0).round();
+          final expectedB = (basePaper.b * 255.0).round();
+
+          final captures = <RamadanTopOrnamentVariant, Uint8List>{};
+
+          for (final variant in RamadanTopOrnamentVariant.values) {
+            final captureKey = GlobalKey();
+            await tester.pumpWidget(
+              MaterialApp(
+                debugShowCheckedModeBanner: false,
+                theme: brightness == Brightness.dark
+                    ? QurafyTheme.dark
+                    : QurafyTheme.light,
+                home: Center(
+                  child: RepaintBoundary(
+                    key: captureKey,
+                    child: ColoredBox(
+                      color: basePaper,
+                      child: RamadanTopOrnament(
+                        variant: variant,
+                        onDarkBackdrop: brightness == Brightness.dark,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+
+            expect(
+              find.byKey(RamadanTopOrnament.keyForVariant(variant)),
+              findsOneWidget,
+            );
+            final boundary = tester.renderObject<RenderRepaintBoundary>(
+              find.byKey(captureKey),
+            );
+            final bytes = (await tester.runAsync(() async {
+              final image = await boundary.toImage(pixelRatio: 1.0);
+              try {
+                final byteData = await image.toByteData(
+                  format: ui.ImageByteFormat.rawRgba,
+                );
+                return byteData!.buffer.asUint8List();
+              } finally {
+                image.dispose();
+              }
+            }))!;
+
+            var paintedPixels = 0;
+            for (var i = 0; i < bytes.length; i += 4) {
+              if ((bytes[i] - expectedR).abs() > 8 ||
+                  (bytes[i + 1] - expectedG).abs() > 8 ||
+                  (bytes[i + 2] - expectedB).abs() > 8) {
+                paintedPixels++;
+              }
+            }
+            expect(paintedPixels, greaterThan(40));
+            captures[variant] = bytes;
+          }
+
+          final variants = RamadanTopOrnamentVariant.values;
+          for (var i = 0; i < variants.length; i++) {
+            for (var j = i + 1; j < variants.length; j++) {
+              final a = captures[variants[i]]!;
+              final b = captures[variants[j]]!;
+              var diffs = 0;
+              for (var k = 0; k < a.length; k += 4) {
+                if ((a[k] - b[k]).abs() > 8 ||
+                    (a[k + 1] - b[k + 1]).abs() > 8 ||
+                    (a[k + 2] - b[k + 2]).abs() > 8) {
+                  diffs++;
+                }
+              }
+              expect(
+                diffs,
+                greaterThan(25),
+                reason:
+                    'Varian ${variants[i].name} dan ${variants[j].name} harus berbeda secara visual',
+              );
+            }
+          }
+        },
+      );
+    }
+  });
+
+  group('Transisi push/pop GoRouter & StatefulShellRoute bebas ghosting', () {
+    for (final brightness in [Brightness.light, Brightness.dark]) {
+      testWidgets(
+        'StatefulShellRoute IndexedStack merender satu permukaan buram & varian ornamen berbeda di tiap tab (Home/Reader/Planner/Group/Settings) tanpa ornamen ganda pada ${brightness.name} 320dp 1.3x',
+        (tester) async {
+          _configureNarrowViewport(tester);
+          RamadanPreviewMode.instance.setEnabled(false);
+
+          final router = GoRouter(
+            initialLocation: AppRouter.dashboardPath,
+            routes: [
+              StatefulShellRoute.indexedStack(
+                pageBuilder: (context, state, navigationShell) =>
+                    MaterialPage<void>(
+                      key: state.pageKey,
+                      name: RamadanRouteSurface.shellHostRouteName,
+                      child: HomeScreen(
+                        currentIndex: navigationShell.currentIndex,
+                        onTabSelected: (index) => navigationShell.goBranch(
+                          index,
+                          initialLocation:
+                              index == navigationShell.currentIndex,
+                        ),
+                        child: navigationShell,
+                      ),
+                    ),
+                branches: [
+                  StatefulShellBranch(
+                    routes: [
+                      GoRoute(
+                        path: AppRouter.dashboardPath,
+                        pageBuilder: (context, state) => NoTransitionPage(
+                          name: AppRouter.dashboardPath,
+                          child: AppRouter.ramadanPage(
+                            Scaffold(
+                              appBar: AppBar(title: const Text('Beranda')),
+                              body: const Center(child: Text('TAB_HOME')),
+                            ),
+                            AppRouter.dashboardPath,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  StatefulShellBranch(
+                    routes: [
+                      GoRoute(
+                        path: AppRouter.surahPath,
+                        pageBuilder: (context, state) => NoTransitionPage(
+                          name: AppRouter.surahPath,
+                          child: AppRouter.ramadanPage(
+                            Scaffold(
+                              appBar: AppBar(title: const Text('Surah')),
+                              body: const Center(child: Text('TAB_SURAH')),
+                            ),
+                            AppRouter.surahPath,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  StatefulShellBranch(
+                    routes: [
+                      GoRoute(
+                        path: AppRouter.planPath,
+                        pageBuilder: (context, state) => NoTransitionPage(
+                          name: AppRouter.planPath,
+                          child: AppRouter.ramadanPage(
+                            Scaffold(
+                              appBar: AppBar(title: const Text('Rencana')),
+                              body: const Center(child: Text('TAB_PLAN')),
+                            ),
+                            AppRouter.planPath,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  StatefulShellBranch(
+                    routes: [
+                      GoRoute(
+                        path: AppRouter.khatamGroupListPath,
+                        pageBuilder: (context, state) => NoTransitionPage(
+                          name: AppRouter.khatamGroupListPath,
+                          child: AppRouter.ramadanPage(
+                            Scaffold(
+                              appBar: AppBar(title: const Text('Bareng')),
+                              body: const Center(child: Text('TAB_GROUP')),
+                            ),
+                            AppRouter.khatamGroupListPath,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  StatefulShellBranch(
+                    routes: [
+                      GoRoute(
+                        path: AppRouter.settingsPath,
+                        pageBuilder: (context, state) => NoTransitionPage(
+                          name: AppRouter.settingsPath,
+                          child: AppRouter.ramadanPage(
+                            Scaffold(
+                              appBar: AppBar(title: const Text('Pengaturan')),
+                              body: const Center(child: Text('TAB_SETTINGS')),
+                            ),
+                            AppRouter.settingsPath,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          );
+          addTearDown(router.dispose);
+
+          await tester.pumpWidget(
+            MaterialApp.router(
+              debugShowCheckedModeBanner: false,
+              locale: const Locale('id'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              theme: QurafyTheme.light,
+              darkTheme: QurafyTheme.dark,
+              themeMode: brightness == Brightness.dark
+                  ? ThemeMode.dark
+                  : ThemeMode.light,
+              routerConfig: router,
+              builder: (context, child) {
+                final mq = MediaQuery.of(context);
+                final scaled = MediaQuery(
+                  data: mq.copyWith(textScaler: const TextScaler.linear(1.3)),
+                  child: child ?? const SizedBox.shrink(),
+                );
+                return ValueListenableBuilder<bool>(
+                  valueListenable: RamadanPreviewMode.instance,
+                  builder: (context, isRamadanPreview, _) {
+                    if (!isRamadanPreview) return scaled;
+                    return Theme(
+                      data: RamadanTheme.themeFor(Theme.of(context)),
+                      child: scaled,
+                    );
+                  },
+                );
+              },
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(RamadanRouteSurface.baseColorKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsNothing);
+
+          RamadanPreviewMode.instance.setEnabled(true);
+          await tester.pumpAndSettle();
+
+          final expectedTabs = <(String, RamadanTopOrnamentVariant)>[
+            (AppRouter.dashboardPath, RamadanTopOrnamentVariant.home),
+            (AppRouter.surahPath, RamadanTopOrnamentVariant.reader),
+            (AppRouter.planPath, RamadanTopOrnamentVariant.planner),
+            (AppRouter.khatamGroupListPath, RamadanTopOrnamentVariant.generic),
+            (AppRouter.settingsPath, RamadanTopOrnamentVariant.settings),
+          ];
+
+          for (final (path, expectedVariant) in expectedTabs) {
+            router.go(path);
+            await tester.pumpAndSettle();
+
+            _expectOpaqueBaseSurface(tester, brightness: brightness);
+            expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
+            _expectTopOrnamentInBounds(
+              tester,
+              viewportWidth: 320.0,
+              expectedVariant: expectedVariant,
+            );
+            expect(tester.takeException(), isNull);
+          }
+
+          RamadanPreviewMode.instance.setEnabled(false);
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(RamadanRouteSurface.baseColorKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.patternKey), findsNothing);
+          expect(find.byKey(RamadanRouteSurface.topOrnamentKey), findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets(
+        'push/pop GoRouter (MaterialPage & CustomTransitionPage) menjaga permukaan rute kedua buram penuh tanpa ghosting rute pertama selama dan sesudah transisi pada ${brightness.name}',
+        (tester) async {
+          _configureNarrowViewport(tester);
+          RamadanPreviewMode.instance.setEnabled(true);
+
+          final captureKey = GlobalKey();
+          const routeOneProbe = Color(0xFFFF00FF);
+          final basePaper = brightness == Brightness.dark
+              ? QurafyColors.dark.paper
+              : QurafyColors.light.paper;
+          final cardSurface = brightness == Brightness.dark
+              ? QurafyColors.dark.surface
+              : Colors.white;
+
+          Future<({int diffPixels, int maxDelta, int probePixels})>
+          inspectRegion({
+            required Rect region,
+            required Color expectedColor,
+          }) async {
+            final boundary = tester.renderObject<RenderRepaintBoundary>(
+              find.byKey(captureKey),
+            );
+            final ({Uint8List rgba, int width}) frame = (await tester.runAsync(
+              () async {
+                final image = await boundary.toImage(pixelRatio: 1.0);
+                try {
+                  final byteData = await image.toByteData(
+                    format: ui.ImageByteFormat.rawRgba,
+                  );
+                  return (
+                    rgba: byteData!.buffer.asUint8List(),
+                    width: image.width,
+                  );
+                } finally {
+                  image.dispose();
+                }
+              },
+            ))!;
+
+            final expectedR = (expectedColor.r * 255.0).round();
+            final expectedG = (expectedColor.g * 255.0).round();
+            final expectedB = (expectedColor.b * 255.0).round();
+
+            var diffPixels = 0;
+            var maxDelta = 0;
+            var probePixels = 0;
+            for (var y = region.top.floor(); y < region.bottom.floor(); y++) {
+              for (var x = region.left.floor(); x < region.right.floor(); x++) {
+                final idx = (y * frame.width + x) * 4;
+                final r = frame.rgba[idx];
+                final g = frame.rgba[idx + 1];
+                final b = frame.rgba[idx + 2];
+                if (r > 210 && g < 45 && b > 210) {
+                  probePixels++;
+                }
+                final dr = (r - expectedR).abs();
+                final dg = (g - expectedG).abs();
+                final db = (b - expectedB).abs();
+                final delta = dr > dg
+                    ? (dr > db ? dr : db)
+                    : (dg > db ? dg : db);
+                if (delta > 0) {
+                  diffPixels++;
+                  if (delta > maxDelta) {
+                    maxDelta = delta;
+                  }
+                }
+              }
+            }
+            return (
+              diffPixels: diffPixels,
+              maxDelta: maxDelta,
+              probePixels: probePixels,
+            );
+          }
+
+          var dialogConfirmed = 0;
+          var sheetConfirmed = 0;
+
+          final router = GoRouter(
+            initialLocation: AppRouter.dashboardPath,
+            routes: [
+              GoRoute(
+                path: AppRouter.dashboardPath,
+                builder: (context, state) => Scaffold(
+                  appBar: AppBar(title: const Text('Beranda')),
+                  body: Stack(
+                    children: [
+                      const Positioned.fill(
+                        child: ColoredBox(color: routeOneProbe),
+                      ),
+                      Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ElevatedButton(
+                              key: const ValueKey('push_planner_route'),
+                              onPressed: () =>
+                                  context.push(AppRouter.createPlanPath),
+                              child: const Text('Buat Rencana'),
+                            ),
+                            ElevatedButton(
+                              key: const ValueKey('push_promo_route'),
+                              onPressed: () =>
+                                  context.push(AppRouter.proPromotionPath),
+                              child: const Text('Promo'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: AppRouter.createPlanPath,
+                builder: (context, state) => Scaffold(
+                  backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                  appBar: AppBar(title: const Text('Buat Rencana')),
+                  body: Stack(
+                    children: [
+                      Positioned(
+                        left: 24.0,
+                        top: 60.0,
+                        width: 272.0,
+                        height: 160.0,
+                        child: QfSurfaceCard(
+                          color: cardSurface,
+                          shadow: const [],
+                          border: Border.all(
+                            color: Colors.transparent,
+                            width: 0.0,
+                          ),
+                          radius: 0.0,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              TextButton(
+                                key: const ValueKey('route2_dialog_btn'),
+                                onPressed: () => showDialog<void>(
+                                  context: context,
+                                  builder: (dialogContext) => AlertDialog(
+                                    title: const Text('Info'),
+                                    actions: [
+                                      TextButton(
+                                        key: const ValueKey('route2_dialog_ok'),
+                                        onPressed: () {
+                                          dialogConfirmed++;
+                                          Navigator.of(dialogContext).pop();
+                                        },
+                                        child: const Text('Tutup'),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                child: const Text('Dialog'),
+                              ),
+                              TextButton(
+                                key: const ValueKey('route2_sheet_btn'),
+                                onPressed: () => showModalBottomSheet<void>(
+                                  context: context,
+                                  builder: (sheetContext) => SafeArea(
+                                    child: TextButton(
+                                      key: const ValueKey('route2_sheet_ok'),
+                                      onPressed: () {
+                                        sheetConfirmed++;
+                                        Navigator.of(sheetContext).pop();
+                                      },
+                                      child: const Text('Selesai'),
+                                    ),
+                                  ),
+                                ),
+                                child: const Text('Sheet'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: AppRouter.proPromotionPath,
+                pageBuilder: (context, state) =>
+                    AppRouter.buildProPromotionPage(
+                      pageKey: state.pageKey,
+                      routeName: AppRouter.proPromotionPath,
+                      child: Scaffold(
+                        appBar: AppBar(title: const Text('Qurafy Pro')),
+                        body: const Center(child: Text('PROMO_BODY')),
+                      ),
+                    ),
+              ),
+            ],
+          );
+          addTearDown(router.dispose);
+
+          await tester.pumpWidget(
+            RepaintBoundary(
+              key: captureKey,
+              child: MaterialApp.router(
+                debugShowCheckedModeBanner: false,
+                locale: const Locale('id'),
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                theme: QurafyTheme.light.copyWith(platform: TargetPlatform.iOS),
+                darkTheme: QurafyTheme.dark.copyWith(
+                  platform: TargetPlatform.iOS,
+                ),
+                themeMode: brightness == Brightness.dark
+                    ? ThemeMode.dark
+                    : ThemeMode.light,
+                routerConfig: router,
+                builder: (context, child) {
+                  return ValueListenableBuilder<bool>(
+                    valueListenable: RamadanPreviewMode.instance,
+                    builder: (context, isRamadanPreview, _) {
+                      final inner = child ?? const SizedBox.shrink();
+                      if (!isRamadanPreview) return inner;
+                      return Theme(
+                        data: RamadanTheme.themeFor(Theme.of(context)),
+                        child: inner,
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          _expectTopOrnamentInBounds(
+            tester,
+            viewportWidth: 320.0,
+            expectedVariant: RamadanTopOrnamentVariant.home,
+          );
+
+          await tester.tap(find.byKey(const ValueKey('push_planner_route')));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 180));
+
+          final midTransitionRightStrip = await inspectRegion(
+            region: const Rect.fromLTWH(220.0, 420.0, 80.0, 200.0),
+            expectedColor: basePaper,
+          );
+          expect(midTransitionRightStrip.probePixels, 0);
+          expect(tester.takeException(), isNull);
+
+          await tester.pumpAndSettle();
+
+          _expectOpaqueBaseSurface(tester, brightness: brightness);
+          _expectTopOrnamentInBounds(
+            tester,
+            viewportWidth: 320.0,
+            expectedVariant: RamadanTopOrnamentVariant.planner,
+          );
+          expect(
+            find.byKey(
+              RamadanTopOrnament.keyForVariant(RamadanTopOrnamentVariant.home),
+            ),
+            findsNothing,
+          );
+
+          final settledBackground = await inspectRegion(
+            region: const Rect.fromLTWH(20.0, 420.0, 280.0, 300.0),
+            expectedColor: basePaper,
+          );
+          final settledCardCorner = await inspectRegion(
+            region: const Rect.fromLTWH(32.0, 130.0, 40.0, 40.0),
+            expectedColor: cardSurface,
+          );
+          expect(settledBackground.probePixels, 0);
+          expect(settledBackground.diffPixels, greaterThan(300));
+          expect(settledCardCorner.probePixels, 0);
+          expect(settledCardCorner.diffPixels, 0);
+
+          await tester.tap(find.byKey(const ValueKey('route2_dialog_btn')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('route2_dialog_ok')));
+          await tester.pumpAndSettle();
+          expect(dialogConfirmed, 1);
+
+          await tester.tap(find.byKey(const ValueKey('route2_sheet_btn')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('route2_sheet_ok')));
+          await tester.pumpAndSettle();
+          expect(sheetConfirmed, 1);
+
+          router.pop();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 150));
+          expect(tester.takeException(), isNull);
+          await tester.pumpAndSettle();
+
+          _expectTopOrnamentInBounds(
+            tester,
+            viewportWidth: 320.0,
+            expectedVariant: RamadanTopOrnamentVariant.home,
+          );
+          expect(
+            find.byKey(
+              RamadanTopOrnament.keyForVariant(
+                RamadanTopOrnamentVariant.planner,
+              ),
+            ),
+            findsNothing,
+          );
+
+          await tester.tap(find.byKey(const ValueKey('push_promo_route')));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 160));
+          expect(tester.takeException(), isNull);
+          await tester.pumpAndSettle();
+
+          _expectOpaqueBaseSurface(tester, brightness: brightness);
+          _expectTopOrnamentInBounds(
+            tester,
+            viewportWidth: 320.0,
+            expectedVariant: RamadanTopOrnamentVariant.generic,
+          );
+          final promoBackground = await inspectRegion(
+            region: const Rect.fromLTWH(20.0, 460.0, 280.0, 240.0),
+            expectedColor: basePaper,
+          );
+          expect(promoBackground.probePixels, 0);
+
+          router.pop();
+          await tester.pumpAndSettle();
+          _expectTopOrnamentInBounds(
+            tester,
+            viewportWidth: 320.0,
+            expectedVariant: RamadanTopOrnamentVariant.home,
+          );
           expect(tester.takeException(), isNull);
         },
       );

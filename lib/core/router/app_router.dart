@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
 
+import '../design_system/ramadan_ornaments.dart';
 import '../di/injection.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
@@ -202,15 +203,32 @@ class AppRouter {
   static String destinationAfterAuth(EntitlementState entitlement) =>
       entitlement.isPro ? dashboardPath : proPromotionPath;
 
+  /// Membungkus halaman rute kustom ([NoTransitionPage] /
+  /// [CustomTransitionPage]) dengan permukaan buram per rute
+  /// [RamadanRouteSurface] yang hanya aktif saat tema Ramadan menyala.
+  static Widget ramadanPage(
+    Widget child,
+    String routeName, {
+    bool? onDarkBackdrop,
+  }) {
+    return RamadanRouteSurface(
+      routeName: routeName,
+      onDarkBackdrop: onDarkBackdrop,
+      child: child,
+    );
+  }
+
   /// Membangun halaman modal penuh dengan transisi muncul dari bawah ke atas
   /// (`Offset(0, 1)` → `Offset.zero`), menghormati `disableAnimations` (§6).
   static CustomTransitionPage<void> buildProPromotionPage({
     required LocalKey pageKey,
     required Widget child,
+    String? routeName,
   }) {
     return CustomTransitionPage<void>(
       key: pageKey,
-      child: child,
+      name: routeName,
+      child: RamadanRouteSurface(routeName: routeName, child: child),
       fullscreenDialog: true,
       transitionDuration: const Duration(milliseconds: 340),
       reverseTransitionDuration: const Duration(milliseconds: 260),
@@ -405,7 +423,12 @@ class AppRouter {
         },
         pageBuilder: (context, state) => CustomTransitionPage<void>(
           key: state.pageKey,
-          child: const MediaPlayerPage(),
+          name: mediaPlayerPath,
+          child: ramadanPage(
+            const MediaPlayerPage(),
+            mediaPlayerPath,
+            onDarkBackdrop: true,
+          ),
           transitionDuration: const Duration(milliseconds: 320),
           reverseTransitionDuration: const Duration(milliseconds: 240),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -784,6 +807,7 @@ class AppRouter {
         parentNavigatorKey: navigatorKey,
         pageBuilder: (context, state) => buildProPromotionPage(
           pageKey: state.pageKey,
+          routeName: subscriptionPlansPath,
           child: const SubscriptionPlansPage(),
         ),
       ),
@@ -796,6 +820,7 @@ class AppRouter {
         parentNavigatorKey: navigatorKey,
         pageBuilder: (context, state) => buildProPromotionPage(
           pageKey: state.pageKey,
+          routeName: supportQurafyPath,
           child: const SupportQurafyCheckoutPage(),
         ),
       ),
@@ -803,6 +828,7 @@ class AppRouter {
         path: proPromotionPath,
         pageBuilder: (context, state) => buildProPromotionPage(
           pageKey: state.pageKey,
+          routeName: proPromotionPath,
           child: ProPromotionPage(onDismiss: () => context.go(dashboardPath)),
         ),
       ),
@@ -888,19 +914,23 @@ class AppRouter {
         },
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) {
-          return BlocProvider(
-            key: ValueKey('khatam_plan_bloc_${AppRouter.authUserKey}'),
-            create: (_) => getIt<KhatamPlanBloc>(),
-            child: HomeScreen(
-              currentIndex: navigationShell.currentIndex,
-              onTabSelected: (index) {
-                navigationShell.goBranch(
-                  index,
-                  initialLocation: index == navigationShell.currentIndex,
-                );
-              },
-              child: navigationShell,
+        pageBuilder: (context, state, navigationShell) {
+          return MaterialPage<void>(
+            key: state.pageKey,
+            name: RamadanRouteSurface.shellHostRouteName,
+            child: BlocProvider(
+              key: ValueKey('khatam_plan_bloc_${AppRouter.authUserKey}'),
+              create: (_) => getIt<KhatamPlanBloc>(),
+              child: HomeScreen(
+                currentIndex: navigationShell.currentIndex,
+                onTabSelected: (index) {
+                  navigationShell.goBranch(
+                    index,
+                    initialLocation: index == navigationShell.currentIndex,
+                  );
+                },
+                child: navigationShell,
+              ),
             ),
           );
         },
@@ -911,7 +941,8 @@ class AppRouter {
                 path: dashboardPath,
                 pageBuilder: (context, state) => NoTransitionPage(
                   key: ValueKey('dashboard_${AppRouter.authUserKey}'),
-                  child: const HomePage(),
+                  name: dashboardPath,
+                  child: ramadanPage(const HomePage(), dashboardPath),
                 ),
               ),
             ],
@@ -920,8 +951,10 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: surahPath,
-                pageBuilder: (context, state) =>
-                    const NoTransitionPage(child: SurahPage()),
+                pageBuilder: (context, state) => NoTransitionPage(
+                  name: surahPath,
+                  child: ramadanPage(const SurahPage(), surahPath),
+                ),
               ),
             ],
           ),
@@ -936,24 +969,30 @@ class AppRouter {
                       state.uri.queryParameters['startReading'];
                   return NoTransitionPage(
                     key: const ValueKey('khatam_plan'),
-                    child: KhatamPlanPage(
-                      initialShowRecovery: showRecovery,
-                      startReadingToken: startReading,
+                    name: planPath,
+                    child: ramadanPage(
+                      KhatamPlanPage(
+                        initialShowRecovery: showRecovery,
+                        startReadingToken: startReading,
+                      ),
+                      planPath,
                     ),
                   );
                 },
               ),
             ],
           ),
-          // Urutan branch harus sama persis dengan urutan item bottom bar
-          // (`HomeScreen`): 0 Beranda, 1 Baca, 2 Rencana, 3 Bareng, 4 Akun.
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: khatamGroupListPath,
-                pageBuilder: (context, state) => const NoTransitionPage(
-                  key: ValueKey('khatam_group_home'),
-                  child: KhatamGroupHomePage(),
+                pageBuilder: (context, state) => NoTransitionPage(
+                  key: const ValueKey('khatam_group_home'),
+                  name: khatamGroupListPath,
+                  child: ramadanPage(
+                    const KhatamGroupHomePage(),
+                    khatamGroupListPath,
+                  ),
                 ),
               ),
             ],
@@ -962,8 +1001,10 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: settingsPath,
-                pageBuilder: (context, state) =>
-                    const NoTransitionPage(child: SettingsPage()),
+                pageBuilder: (context, state) => NoTransitionPage(
+                  name: settingsPath,
+                  child: ramadanPage(const SettingsPage(), settingsPath),
+                ),
               ),
             ],
           ),
