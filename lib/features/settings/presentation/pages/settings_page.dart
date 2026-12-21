@@ -4,8 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/design_system/ramadan_brand.dart';
-import '../../../../core/design_system/ramadan_ornaments.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/localization/app_language.dart';
 import '../../../../core/localization/locale_cubit.dart';
@@ -556,9 +554,6 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                           ValueListenableBuilder<bool>(
                             valueListenable: RamadanPreviewMode.instance,
                             builder: (context, isRamadanPreview, _) {
-                              final showOrnament =
-                                  isRamadanPreview &&
-                                  RamadanThemeMarker.isActiveIn(context);
                               return SettingsItem(
                                 key: const ValueKey(
                                   'settings_ramadan_theme_item',
@@ -566,26 +561,13 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                                 icon: LucideIcons.moonStar,
                                 title: l10n.settingsRamadanThemeTitle,
                                 subtitle: l10n.settingsRamadanThemeSubtitle,
-                                trailingWidget: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (showOrnament) ...[
-                                      const RamadanLanternStarAccent(
-                                        size: 28.0,
-                                      ),
-                                      const SizedBox(width: 4.0),
-                                    ],
-                                    Switch.adaptive(
-                                      key: const ValueKey(
-                                        'settings_ramadan_theme_switch',
-                                      ),
-                                      value: isRamadanPreview,
-                                      activeTrackColor: context.colors.accent,
-                                      onChanged: RamadanPreviewMode
-                                          .instance
-                                          .setEnabled,
-                                    ),
-                                  ],
+                                trailingWidget: Switch.adaptive(
+                                  key: const ValueKey(
+                                    'settings_ramadan_theme_switch',
+                                  ),
+                                  value: isRamadanPreview,
+                                  activeTrackColor: context.colors.accent,
+                                  onChanged: RamadanPreviewMode.instance.setEnabled,
                                 ),
                                 onTap: RamadanPreviewMode.instance.toggle,
                               );

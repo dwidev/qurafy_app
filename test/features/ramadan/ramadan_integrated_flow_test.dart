@@ -460,7 +460,7 @@ void main() {
           );
           expect(
             find.byKey(RamadanLanternStarAccent.accentKey),
-            findsOneWidget,
+            findsNothing,
           );
           expect(find.byKey(RamadanRouteSurface.baseColorKey), findsOneWidget);
           expect(find.byKey(RamadanRouteSurface.patternKey), findsOneWidget);
@@ -580,7 +580,7 @@ void main() {
           );
           expect(
             find.byKey(RamadanLanternStarAccent.accentKey),
-            findsOneWidget,
+            findsNothing,
           );
           expect(find.text('Khatam saat Ramadan'), findsOneWidget);
           expect(find.text('Kamu akan khatam saat Ramadan.'), findsOneWidget);
@@ -780,7 +780,7 @@ void main() {
               of: summaryCardFinder,
               matching: find.byKey(RamadanLanternStarAccent.accentKey),
             ),
-            findsOneWidget,
+            findsNothing,
           );
           expect(find.text('Khatam saat Ramadan'), findsOneWidget);
           expect(find.text('Khatam Ramadan 1448 H'), findsOneWidget);

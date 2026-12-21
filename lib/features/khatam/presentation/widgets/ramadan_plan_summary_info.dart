@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/ramadan_brand.dart';
-import '../../../../core/design_system/ramadan_ornaments.dart';
 import '../../../../core/design_system/ramadan_theme.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
@@ -15,9 +14,8 @@ import '../../../ramadan/domain/entities/ramadan_plan_timing.dart';
 ///
 /// Mengklasifikasikan [startDate] dan [targetDate] secara otomatis melalui
 /// [RamadanPlanTiming.resolve], menampilkan status timing Ramadan, pratinjau
-/// [TrophyBadge] saat bersinggungan dengan Ramadan 1448 H, serta aksen lentera
-/// dan bintang ketika tema Ramadan sedang aktif — tanpa kartu atau section
-/// terpisah.
+/// [TrophyBadge] saat bersinggungan dengan Ramadan 1448 H — tanpa kartu atau
+/// section terpisah.
 class RamadanPlanSummaryInfo extends StatelessWidget {
   static const Key dynamicInfoKey = ValueKey('ramadan_plan_dynamic_info');
   static const Key timingDuringKey = ValueKey('ramadan_plan_timing_during');
@@ -38,9 +36,8 @@ class RamadanPlanSummaryInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final l10n = context.l10n;
     final ornament = RamadanOrnamentPalette.of(context);
-    final showOrnament = RamadanThemeMarker.isActiveIn(context);
+    final l10n = context.l10n;
 
     final timing = RamadanPlanTiming.resolve(
       startDate: startDate,
@@ -120,10 +117,6 @@ class RamadanPlanSummaryInfo extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (showOrnament) ...[
-                    const SizedBox(width: QurafySpacing.space2),
-                    const RamadanLanternStarAccent(size: 38.0),
-                  ],
                 ],
               ),
               const SizedBox(height: 4.0),

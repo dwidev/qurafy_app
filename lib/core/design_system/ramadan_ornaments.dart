@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -258,13 +257,14 @@ class RamadanLanternStarAccent extends StatelessWidget {
   }
 }
 
-/// Latar belakang bulan sabit dan bintang berkelap-kelip halus yang tersebar
-/// di semua sisi layar (kiri, kanan, atas, bawah) saat Mode Ramadan aktif.
+/// Latar belakang bulan sabit dan bintang statis yang tersebar di semua sisi
+/// layar (kiri, kanan, atas, bawah) saat Mode Ramadan aktif.
 ///
-/// Digambar DI BELAKANG konten sehingga kartu buram tetap bersih. Animasi
-/// hanya berlangsung singkat lalu berhenti sejenak (finite + jeda) agar aman
-/// bagi `pumpAndSettle`, dan dinonaktifkan saat pengguna memilih kurangi gerak.
-class RamadanTwinkleBackdrop extends StatefulWidget {
+/// Digambar DI BELAKANG konten sehingga kartu buram tetap bersih. Tanpa
+/// animasi, dibungkus [IgnorePointer], [ExcludeSemantics], dan
+/// [RepaintBoundary] agar aman untuk interaksi, pembaca layar, dan reduce
+/// motion.
+class RamadanTwinkleBackdrop extends StatelessWidget {
   static const Key backdropKey = RamadanRouteSurface.twinkleKey;
 
   final bool isDark;
@@ -279,80 +279,14 @@ class RamadanTwinkleBackdrop extends StatefulWidget {
   });
 
   @override
-  State<RamadanTwinkleBackdrop> createState() => _RamadanTwinkleBackdropState();
-}
-
-class _RamadanTwinkleBackdropState extends State<RamadanTwinkleBackdrop>
-    with SingleTickerProviderStateMixin {
-  static const Duration _twinkleDuration = Duration(milliseconds: 2400);
-  static const Duration _restDuration = Duration(milliseconds: 1200);
-
-  late final AnimationController _controller;
-  Timer? _restTimer;
-  bool _reduceMotion = false;
-  bool _started = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(vsync: this, duration: _twinkleDuration)
-      ..addStatusListener(_onStatusChanged);
-  }
-
-  void _onStatusChanged(AnimationStatus status) {
-    if (status != AnimationStatus.completed) return;
-    _scheduleRestart();
-  }
-
-  void _scheduleRestart() {
-    _restTimer?.cancel();
-    if (!mounted || _reduceMotion) return;
-    _restTimer = Timer(_restDuration, () {
-      if (!mounted || _reduceMotion) return;
-      // Nilai 1 dan 0 identik secara visual (kurva kosinus periodik).
-      _controller.forward(from: 0.0);
-    });
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduce =
-        MediaQuery.disableAnimationsOf(context) ||
-        MediaQuery.accessibleNavigationOf(context);
-    if (reduce) {
-      _reduceMotion = true;
-      _restTimer?.cancel();
-      _restTimer = null;
-      _controller.stop();
-      return;
-    }
-    if (_reduceMotion) {
-      _reduceMotion = false;
-    }
-    if (!_started) {
-      _started = true;
-      _controller.forward(from: 0.0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _restTimer?.cancel();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return SizedBox.expand(
       key: RamadanTwinkleBackdrop.backdropKey,
       child: CustomPaint(
         painter: _RamadanTwinklePainter(
-          isDark: widget.isDark,
-          goldColor: widget.goldColor,
-          emeraldColor: widget.emeraldColor,
-          progress: _controller,
+          isDark: isDark,
+          goldColor: goldColor,
+          emeraldColor: emeraldColor,
         ),
       ),
     );
@@ -403,24 +337,22 @@ class _RamadanTwinklePainter extends CustomPainter {
   final bool isDark;
   final Color goldColor;
   final Color emeraldColor;
-  final Animation<double> progress;
 
-  _RamadanTwinklePainter({
+  const _RamadanTwinklePainter({
     required this.isDark,
     required this.goldColor,
     required this.emeraldColor,
-    required this.progress,
-  }) : super(repaint: progress);
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final t = progress.value;
+    const t = 0.35;
     final unit = (size.shortestSide * 0.018).clamp(4.0, 8.0);
 
     for (final item in _items) {
       final wave = 0.5 - 0.5 * math.cos(2 * math.pi * (t + item.phase));
-      final alpha = item.baseAlpha * (0.28 + 0.72 * wave);
+      final alpha = item.baseAlpha * (0.42 + 0.58 * wave);
       final baseColor = item.emerald ? emeraldColor : goldColor;
       final color = baseColor.withValues(alpha: isDark ? alpha.clamp(0, 0.9) : alpha * 0.86);
       final radius = unit * item.sizeFactor;
