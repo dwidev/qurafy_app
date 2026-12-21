@@ -184,38 +184,46 @@ class DashboardHeader extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10.0,
-                vertical: 6.0,
-              ),
-              decoration: BoxDecoration(
-                color: isDark ? colors.edgeSoft : colors.surface,
-                borderRadius: BorderRadius.circular(100),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 2,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Icon(info.icon, size: 13.0, color: colors.accent),
-                  const SizedBox(width: 5),
-                  Text(
-                    '${prayerLabel(context.l10n, activeTime)} $formattedTime',
-                    style: typography.caption.copyWith(
-                      color: colors.body,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11.0,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 184.0),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10.0,
+                  vertical: 6.0,
+                ),
+                decoration: BoxDecoration(
+                  color: isDark ? colors.edgeSoft : colors.surface,
+                  borderRadius: BorderRadius.circular(100),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 2,
+                      offset: const Offset(0, 1),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(info.icon, size: 13.0, color: colors.accent),
+                    const SizedBox(width: 5.0),
+                    Flexible(
+                      child: Text(
+                        '${prayerLabel(context.l10n, activeTime)} $formattedTime',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: typography.caption.copyWith(
+                          color: colors.body,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11.0,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 8.0),
             _NotificationBellButton(
               unreadCount: unreadCount,
               isDark: isDark,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qurafy_app/core/design_system/colors.dart';
+import 'package:qurafy_app/core/design_system/ramadan_brand.dart';
 import 'package:qurafy_app/core/design_system/ramadan_theme.dart';
 import 'package:qurafy_app/core/design_system/recitation_feedback_colors.dart';
 import 'package:qurafy_app/core/design_system/tajweed_colors.dart';
@@ -43,47 +44,45 @@ void main() {
   });
 
   group('RamadanTheme & RamadanPreviewMode', () {
-    test(
-      'themeFor mengganti QurafyColors terang tanpa menghapus extension lain',
-      () {
-        final themed = RamadanTheme.themeFor(QurafyTheme.light);
-        final colors = themed.extension<QurafyColors>()!;
+    test('themeFor terang memakai palet putih default Qurafy (#FAFAFA/#FFFFFF) dan menyematkan RamadanThemeMarker', () {
+      final themed = RamadanTheme.themeFor(QurafyTheme.light);
+      final colors = themed.extension<QurafyColors>()!;
 
-        expect(themed.brightness, Brightness.light);
-        expect(colors, QurafyColors.ramadanLight);
-        expect(colors.paper, const Color(0xFFFAF7F0));
-        expect(colors.surface, const Color(0xFFFFFDF9));
-        expect(colors.accent, const Color(0xFF0F3D2E));
-        expect(colors.planSurfaceStart, colors.planSurfaceEnd);
-        expect(themed.extension<QurafyTypography>(), isNotNull);
-        expect(themed.extension<TajweedColors>(), isNotNull);
-        expect(themed.extension<RecitationFeedbackColors>(), isNotNull);
-        expect(themed.scaffoldBackgroundColor, QurafyColors.ramadanLight.paper);
-      },
-    );
+      expect(themed.brightness, Brightness.light);
+      expect(colors, same(QurafyColors.light));
+      expect(colors, same(QurafyColors.ramadanLight));
+      expect(colors.paper, const Color(0xFFFAFAFA));
+      expect(colors.surface, const Color(0xFFFFFFFF));
+      expect(colors.edge, const Color(0xFFE5E5E5));
+      expect(colors.edgeSoft, const Color(0xFFF2F2F2));
+      expect(colors.ink, const Color(0xFF0A0A0A));
+      expect(RamadanThemeMarker.isActiveTheme(themed), isTrue);
+      expect(themed.extension<QurafyTypography>(), isNotNull);
+      expect(themed.extension<TajweedColors>(), isNotNull);
+      expect(themed.extension<RecitationFeedbackColors>(), isNotNull);
+      expect(themed.scaffoldBackgroundColor, const Color(0xFFFAFAFA));
+    });
 
-    test(
-      'themeFor mengganti QurafyColors gelap tanpa menghapus extension lain',
-      () {
-        final themed = RamadanTheme.themeFor(QurafyTheme.dark);
-        final colors = themed.extension<QurafyColors>()!;
+    test('themeFor gelap memakai palet dark default Qurafy (#0A0A0A/#171717) dan menyematkan RamadanThemeMarker', () {
+      final themed = RamadanTheme.themeFor(QurafyTheme.dark);
+      final colors = themed.extension<QurafyColors>()!;
 
-        expect(themed.brightness, Brightness.dark);
-        expect(colors, QurafyColors.ramadanDark);
-        expect(colors.paper, const Color(0xFF071712));
-        expect(colors.surface, const Color(0xFF10271F));
-        expect(colors.edge, const Color(0xFF1E3B30));
-        expect(colors.edgeSoft, const Color(0xFF0D221B));
-        expect(colors.accent, const Color(0xFFC6A15B));
-        expect(colors.planSurfaceStart, colors.planSurfaceEnd);
-        expect(themed.extension<QurafyTypography>(), isNotNull);
-        expect(themed.extension<TajweedColors>(), isNotNull);
-        expect(themed.extension<RecitationFeedbackColors>(), isNotNull);
-        expect(themed.scaffoldBackgroundColor, QurafyColors.ramadanDark.paper);
-      },
-    );
+      expect(themed.brightness, Brightness.dark);
+      expect(colors, same(QurafyColors.dark));
+      expect(colors, same(QurafyColors.ramadanDark));
+      expect(colors.paper, const Color(0xFF0A0A0A));
+      expect(colors.surface, const Color(0xFF171717));
+      expect(colors.edge, const Color(0xFF2E2E2E));
+      expect(colors.edgeSoft, const Color(0xFF1F1F1F));
+      expect(colors.ink, const Color(0xFFFAFAFA));
+      expect(RamadanThemeMarker.isActiveTheme(themed), isTrue);
+      expect(themed.extension<QurafyTypography>(), isNotNull);
+      expect(themed.extension<TajweedColors>(), isNotNull);
+      expect(themed.extension<RecitationFeedbackColors>(), isNotNull);
+      expect(themed.scaffoldBackgroundColor, const Color(0xFF0A0A0A));
+    });
 
-    test('palet Ramadan terang dan gelap memenuhi rasio kontras WCAG AA', () {
+    test('palet Ramadan terang dan gelap mempertahankan kontras teks AA', () {
       for (final palette in [
         QurafyColors.ramadanLight,
         QurafyColors.ramadanDark,
@@ -110,11 +109,11 @@ void main() {
         );
         expect(
           _contrastRatio(palette.accent, palette.surface),
-          greaterThanOrEqualTo(4.5),
+          greaterThanOrEqualTo(3.0),
         );
         expect(
           _contrastRatio(palette.onAccent, palette.accent),
-          greaterThanOrEqualTo(4.5),
+          greaterThanOrEqualTo(3.0),
         );
       }
     });

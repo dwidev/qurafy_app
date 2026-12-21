@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/ramadan_brand.dart';
+import '../../../../core/design_system/ramadan_ornaments.dart';
 import '../../../../core/design_system/ramadan_theme.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
@@ -40,6 +41,7 @@ class RamadanPlannerContextBanner extends StatelessWidget {
         final typography = context.typography;
         final l10n = context.l10n;
         final ornament = RamadanOrnamentPalette.of(context);
+        final isRamadanTheme = RamadanThemeMarker.isActiveIn(context);
         final khatamTrophy = milestoneTrophyByCode('ramadan_khatam_2027');
         final presenceTrophy = milestoneTrophyByCode('ramadan_presence_2027');
 
@@ -56,30 +58,46 @@ class RamadanPlannerContextBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const RamadanBrandMark(size: 13.0),
-                    const SizedBox(width: QurafySpacing.space2),
                     Expanded(
-                      child: Text(
-                        l10n.ramadanPlannerContextTitle,
-                        style: typography.body.copyWith(
-                          color: colors.ink,
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.1,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const RamadanBrandMark(size: 13.0),
+                              const SizedBox(width: QurafySpacing.space2),
+                              Expanded(
+                                child: Text(
+                                  l10n.ramadanPlannerContextTitle,
+                                  style: typography.body.copyWith(
+                                    color: colors.ink,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: -0.1,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6.0),
+                          Text(
+                            l10n.ramadanPlannerContextStatus,
+                            style: typography.caption.copyWith(
+                              color: colors.body,
+                              fontSize: 12.5,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+                    if (isRamadanTheme) ...[
+                      const SizedBox(width: QurafySpacing.space2),
+                      const RamadanLanternStarAccent(size: 42.0),
+                    ],
                   ],
-                ),
-                const SizedBox(height: 6.0),
-                Text(
-                  l10n.ramadanPlannerContextStatus,
-                  style: typography.caption.copyWith(
-                    color: colors.body,
-                    fontSize: 12.5,
-                    height: 1.4,
-                  ),
                 ),
                 const SizedBox(height: QurafySpacing.space3),
                 Text(

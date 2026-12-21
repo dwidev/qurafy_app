@@ -5,12 +5,16 @@ import 'colors.dart';
 import 'ramadan_brand.dart';
 import 'typography.dart';
 
-/// Palet aksen halus Mode Ramadan (muted antique gold dan deep emerald) yang
-/// melengkapi [QurafyColors] tanpa menambah warna mencolok.
+/// Palet aksen halus Mode Ramadan (muted antique gold dan emerald) yang dipakai
+/// khusus pada ornamen, lencana, dan elemen Ramadan — bukan untuk mewarnai
+/// seluruh latar halaman.
 class RamadanOrnamentPalette {
   final Color gold;
   final Color goldSoft;
   final Color goldBorder;
+  final Color emerald;
+  final Color emeraldSoft;
+  final Color emeraldBorder;
   final Color ketupatLight;
   final Color ketupatDark;
   final Color crescent;
@@ -20,6 +24,9 @@ class RamadanOrnamentPalette {
     required this.gold,
     required this.goldSoft,
     required this.goldBorder,
+    required this.emerald,
+    required this.emeraldSoft,
+    required this.emeraldBorder,
     required this.ketupatLight,
     required this.ketupatDark,
     required this.crescent,
@@ -28,22 +35,28 @@ class RamadanOrnamentPalette {
 
   static final RamadanOrnamentPalette light = RamadanOrnamentPalette(
     gold: const Color(0xFFB08A45),
-    goldSoft: const Color(0xFFF5EFE3),
-    goldBorder: const Color(0xFFC6A15B).withValues(alpha: 0.34),
+    goldSoft: const Color(0xFFFBF8F1),
+    goldBorder: const Color(0xFFC6A15B).withValues(alpha: 0.38),
+    emerald: const Color(0xFF145A43),
+    emeraldSoft: const Color(0xFF145A43).withValues(alpha: 0.07),
+    emeraldBorder: const Color(0xFF145A43).withValues(alpha: 0.28),
     ketupatLight: const Color(0xFF145A43),
     ketupatDark: const Color(0xFF0F3D2E),
     crescent: const Color(0xFFB08A45),
-    star: const Color(0xFF0F3D2E),
+    star: const Color(0xFF145A43),
   );
 
   static final RamadanOrnamentPalette dark = RamadanOrnamentPalette(
     gold: const Color(0xFFC6A15B),
     goldSoft: const Color(0xFFC6A15B).withValues(alpha: 0.12),
-    goldBorder: const Color(0xFFC6A15B).withValues(alpha: 0.26),
+    goldBorder: const Color(0xFFC6A15B).withValues(alpha: 0.30),
+    emerald: const Color(0xFF34D399),
+    emeraldSoft: const Color(0xFF34D399).withValues(alpha: 0.12),
+    emeraldBorder: const Color(0xFF34D399).withValues(alpha: 0.28),
     ketupatLight: const Color(0xFFC6A15B),
     ketupatDark: const Color(0xFF145A43),
     crescent: const Color(0xFFC6A15B),
-    star: const Color(0xFFF4EFE4),
+    star: const Color(0xFF34D399),
   );
 
   /// Mengembalikan palet aksen Ramadan sesuai brightness tema aktif.
@@ -53,34 +66,23 @@ class RamadanOrnamentPalette {
   }
 }
 
-/// Helper tema Mode Ramadan 1448 H yang mengganti [QurafyColors] pada
-/// [ThemeData] aktif dengan gaya datar, hairline emas redup, dan tombol
-/// berkontras AA tanpa gradasi atau glow tambahan.
+/// Helper tema Mode Ramadan 1448 H yang mempertahankan latar putih/gelap
+/// bawaan Qurafy sembari menyematkan [RamadanThemeMarker] agar ornamen dan
+/// elemen Ramadan terkurasi aktif secara konsisten.
 class RamadanTheme {
   RamadanTheme._();
 
-  /// Menghasilkan salinan [base] dengan palet Ramadan, [RamadanThemeMarker],
-  /// hairline AppBar/divider emas redup, kartu datar, serta tombol utama
-  /// zamrud/emas yang konsisten di mode terang maupun gelap.
+  /// Menghasilkan salinan [base] dengan palet permukaan bawaan Qurafy
+  /// ([QurafyColors.ramadanLight] / [QurafyColors.ramadanDark]), penanda
+  /// [RamadanThemeMarker.active], serta hairline dan kartu datar netral.
   static ThemeData themeFor(ThemeData base) {
     final isDark = base.brightness == Brightness.dark;
     final colors = isDark
         ? QurafyColors.ramadanDark
         : QurafyColors.ramadanLight;
-    final ornament = isDark
-        ? RamadanOrnamentPalette.dark
-        : RamadanOrnamentPalette.light;
     final typography =
         base.extension<QurafyTypography>() ?? QurafyTypography.standard;
-    final appBarHairline = ornament.goldBorder.withValues(
-      alpha: isDark ? 0.24 : 0.38,
-    );
-    final hairlineBase = isDark ? colors.edge : colors.edgeSoft;
-    final dividerColor = Color.alphaBlend(
-      ornament.goldBorder.withValues(alpha: isDark ? 0.16 : 0.24),
-      hairlineBase,
-    );
-    final cardBorderColor = isDark ? colors.edge : colors.edgeSoft;
+    final hairlineColor = isDark ? colors.edge : colors.edgeSoft;
 
     final updatedExtensions = base.extensions.values
         .where((ext) => ext is! QurafyColors && ext is! RamadanThemeMarker)
@@ -108,7 +110,7 @@ class RamadanTheme {
           color: colors.ink,
           fontSize: 18.0,
         ),
-        shape: Border(bottom: BorderSide(color: appBarHairline, width: 0.8)),
+        shape: Border(bottom: BorderSide(color: hairlineColor, width: 0.8)),
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
@@ -121,12 +123,12 @@ class RamadanTheme {
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          side: BorderSide(color: cardBorderColor, width: 1.0),
+          side: BorderSide(color: hairlineColor, width: 1.0),
           borderRadius: BorderRadius.circular(8.0),
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: dividerColor,
+        color: hairlineColor,
         thickness: 1.0,
         space: 1.0,
       ),
@@ -136,7 +138,7 @@ class RamadanTheme {
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          side: BorderSide(color: cardBorderColor, width: 1.0),
+          side: BorderSide(color: hairlineColor, width: 1.0),
           borderRadius: BorderRadius.circular(14.0),
         ),
         textStyle: typography.body.copyWith(color: colors.ink),

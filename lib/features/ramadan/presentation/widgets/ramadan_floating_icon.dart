@@ -337,8 +337,8 @@ class _RamadanFloatingBubbleLayerState
 }
 
 /// Visual gelembung bulat 56dp bersih: lingkaran datar zamrud pekat dengan
-/// hairline emas antik redup, bayangan lembut tunggal, dan satu emblem minimal
-/// bulan sabit + bintang berwarna gading & emas.
+/// hairline emas antik redup, bayangan lembut tunggal, dan emblem minimal
+/// lentera gantung, bulan sabit, serta bintang kecil berwarna gading & emas.
 class _RamadanFloatingBubbleVisual extends StatelessWidget {
   const _RamadanFloatingBubbleVisual();
 
@@ -354,7 +354,7 @@ class _RamadanFloatingBubbleVisual extends StatelessWidget {
         shape: BoxShape.circle,
         color: emeraldSurface,
         border: Border.all(
-          color: mutedGold.withValues(alpha: isDark ? 0.58 : 0.65),
+          color: mutedGold.withValues(alpha: isDark ? 0.62 : 0.68),
           width: 1.0,
         ),
         boxShadow: [
@@ -368,10 +368,11 @@ class _RamadanFloatingBubbleVisual extends StatelessWidget {
       child: const Center(
         child: RepaintBoundary(
           child: SizedBox(
-            width: 24.0,
-            height: 24.0,
+            width: 28.0,
+            height: 28.0,
             child: CustomPaint(
               painter: _RamadanFloatingEmblemPainter(
+                lanternColor: mutedGold,
                 crescentColor: warmIvory,
                 starColor: mutedGold,
               ),
@@ -383,13 +384,15 @@ class _RamadanFloatingBubbleVisual extends StatelessWidget {
   }
 }
 
-/// Pelukis vektor minimal satu bulan sabit dan satu bintang empat sudut
-/// untuk isi gelembung 56dp tanpa glow, lentera, atau kilau berlebih.
+/// Pelukis vektor minimal untuk isi gelembung 56dp: satu lentera gantung
+/// geometris kecil dipadukan bulan sabit dan bintang empat sudut tanpa glow.
 class _RamadanFloatingEmblemPainter extends CustomPainter {
+  final Color lanternColor;
   final Color crescentColor;
   final Color starColor;
 
   const _RamadanFloatingEmblemPainter({
+    required this.lanternColor,
     required this.crescentColor,
     required this.starColor,
   });
@@ -400,9 +403,9 @@ class _RamadanFloatingEmblemPainter extends CustomPainter {
 
     final w = size.width;
     final h = size.height;
-    final moonCenter = Offset(w * 0.43, h * 0.54);
-    final moonRadius = w * 0.36;
 
+    final moonCenter = Offset(w * 0.28, h * 0.36);
+    final moonRadius = w * 0.20;
     final outerMoon = Path()
       ..addOval(Rect.fromCircle(center: moonCenter, radius: moonRadius));
     final innerMoon = Path()
@@ -410,7 +413,7 @@ class _RamadanFloatingEmblemPainter extends CustomPainter {
         Rect.fromCircle(
           center: Offset(
             moonCenter.dx + moonRadius * 0.44,
-            moonCenter.dy - moonRadius * 0.26,
+            moonCenter.dy - moonRadius * 0.24,
           ),
           radius: moonRadius * 0.84,
         ),
@@ -420,14 +423,76 @@ class _RamadanFloatingEmblemPainter extends CustomPainter {
       outerMoon,
       innerMoon,
     );
-
     canvas.drawPath(crescentPath, Paint()..color = crescentColor);
+
     _drawFourPointStar(
       canvas,
-      Offset(w * 0.77, h * 0.28),
-      w * 0.16,
+      Offset(w * 0.36, h * 0.72),
+      w * 0.085,
       Paint()..color = starColor,
     );
+
+    _drawMiniLantern(canvas, w, h);
+  }
+
+  /// Menggambar satu lentera gantung geometris ringkas di sisi kanan emblem.
+  void _drawMiniLantern(Canvas canvas, double w, double h) {
+    final cx = w * 0.68;
+    final halfW = w * 0.16;
+    final cordTopY = h * 0.06;
+    final ringY = h * 0.24;
+    final shoulderY = h * 0.38;
+    final waistY = h * 0.72;
+    final baseY = h * 0.82;
+    final finialY = h * 0.92;
+
+    final stroke = Paint()
+      ..color = lanternColor
+      ..strokeWidth = 1.25
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+
+    final windowFill = Paint()
+      ..color = crescentColor.withValues(alpha: 0.20)
+      ..style = PaintingStyle.fill;
+
+    canvas.drawLine(Offset(cx, cordTopY), Offset(cx, ringY - 1.5), stroke);
+    canvas.drawCircle(Offset(cx, ringY), 1.5, stroke);
+
+    final dome = Path()
+      ..moveTo(cx - halfW * 0.76, shoulderY)
+      ..quadraticBezierTo(cx, ringY + 1.5, cx + halfW * 0.76, shoulderY)
+      ..close();
+    canvas.drawPath(dome, windowFill);
+    canvas.drawPath(dome, stroke);
+
+    final body = Path()
+      ..moveTo(cx - halfW, shoulderY)
+      ..lineTo(cx + halfW, shoulderY)
+      ..lineTo(cx + halfW * 0.72, waistY)
+      ..lineTo(cx - halfW * 0.72, waistY)
+      ..close();
+    canvas.drawPath(body, windowFill);
+    canvas.drawPath(body, stroke);
+
+    canvas.drawLine(
+      Offset(cx, shoulderY + 1.5),
+      Offset(cx, waistY - 1.5),
+      Paint()
+        ..color = crescentColor.withValues(alpha: 0.75)
+        ..strokeWidth = 0.9
+        ..strokeCap = StrokeCap.round,
+    );
+
+    final base = Path()
+      ..moveTo(cx - halfW * 0.56, waistY)
+      ..lineTo(cx + halfW * 0.56, waistY)
+      ..lineTo(cx + halfW * 0.28, baseY)
+      ..lineTo(cx - halfW * 0.28, baseY)
+      ..close();
+    canvas.drawPath(base, stroke);
+    canvas.drawLine(Offset(cx, baseY), Offset(cx, finialY), stroke);
   }
 
   /// Menggambar satu bintang empat sudut proporsional pada [center].
@@ -470,7 +535,8 @@ class _RamadanFloatingEmblemPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RamadanFloatingEmblemPainter oldDelegate) {
-    return oldDelegate.crescentColor != crescentColor ||
+    return oldDelegate.lanternColor != lanternColor ||
+        oldDelegate.crescentColor != crescentColor ||
         oldDelegate.starColor != starColor;
   }
 }

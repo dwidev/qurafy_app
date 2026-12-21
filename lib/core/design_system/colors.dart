@@ -146,71 +146,16 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     planSurfaceBorder: const Color(0xFF2E2E2E).withValues(alpha: 0.6),
   );
 
-  /// Palet terang Mode Ramadan 1448 H: gading hangat, zamrud pekat, dan aksen
-  /// emas antik redup dengan permukaan datar dan kontras teks WCAG AA.
-  static final QurafyColors ramadanLight = QurafyColors(
-    paper: const Color(0xFFFAF7F0),
-    surface: const Color(0xFFFFFDF9),
-    edge: const Color(0xFFE5DEC9),
-    edgeSoft: const Color(0xFFF2ECE0),
-    ink: const Color(0xFF14211C),
-    body: const Color(0xFF24332D),
-    muted: const Color(0xFF54645C),
-    faint: const Color(0xFF7E8E86),
-    accent: const Color(0xFF0F3D2E),
-    accentSoft: Color.alphaBlend(
-      const Color(0xFF0F3D2E).withValues(alpha: 0.09),
-      const Color(0xFFFFFDF9),
-    ),
-    accentFaint: Color.alphaBlend(
-      const Color(0xFF0F3D2E).withValues(alpha: 0.045),
-      const Color(0xFFFFFDF9),
-    ),
-    onAccent: const Color(0xFFFFFDF9),
-    chart: const Color(0xFF145A43),
-    accentDeep: const Color(0xFF145A43),
-    heroGradientStart: const Color(0xFFF5EFE3),
-    heroGradientEnd: const Color(0xFFFAF7F0),
-    miss: Color.alphaBlend(
-      const Color(0xFF54645C).withValues(alpha: 0.08),
-      const Color(0xFFFFFDF9),
-    ),
-    danger: const Color(0xFFDC2626),
-    warning: const Color(0xFF8A6A2C),
-    planSurfaceStart: const Color(0xFF0F3D2E),
-    planSurfaceEnd: const Color(0xFF0F3D2E),
-    planSurfaceBorder: const Color(0xFFC6A15B).withValues(alpha: 0.30),
-  );
+  /// Palet terang Mode Ramadan 1448 H: mempertahankan latar putih bersih
+  /// (`#FAFAFA`/`#FFFFFF`) dan garis tipis abu bawaan Qurafy agar antarmuka
+  /// tidak terasa pucat; aksen zamrud dan emas antik dipakai khusus pada
+  /// ornamen serta elemen Ramadan.
+  static final QurafyColors ramadanLight = light;
 
-  /// Palet gelap Mode Ramadan 1448 H: hijau malam pekat, permukaan datar
-  /// tenang, teks gading lembut, dan aksen emas antik redup berkontras AA.
-  static final QurafyColors ramadanDark = QurafyColors(
-    paper: const Color(0xFF071712),
-    surface: const Color(0xFF10271F),
-    edge: const Color(0xFF1E3B30),
-    edgeSoft: const Color(0xFF0D221B),
-    ink: const Color(0xFFF4EFE4),
-    body: const Color(0xFFDCD5C7),
-    muted: const Color(0xFF9FB3A8),
-    faint: const Color(0xFF6B8175),
-    accent: const Color(0xFFC6A15B),
-    accentSoft: const Color(0xFFC6A15B).withValues(alpha: 0.14),
-    accentFaint: const Color(0xFFC6A15B).withValues(alpha: 0.07),
-    onAccent: const Color(0xFF071712),
-    chart: const Color(0xFFC6A15B),
-    accentDeep: const Color(0xFF145A43),
-    heroGradientStart: const Color(0xFF0B1F18),
-    heroGradientEnd: const Color(0xFF071712),
-    miss: Color.alphaBlend(
-      const Color(0xFF9FB3A8).withValues(alpha: 0.10),
-      const Color(0xFF10271F),
-    ),
-    danger: const Color(0xFFF87171),
-    warning: const Color(0xFFC6A15B),
-    planSurfaceStart: const Color(0xFF0B1F18),
-    planSurfaceEnd: const Color(0xFF0B1F18),
-    planSurfaceBorder: const Color(0xFFC6A15B).withValues(alpha: 0.28),
-  );
+  /// Palet gelap Mode Ramadan 1448 H: mempertahankan latar gelap bawaan Qurafy
+  /// (`#0A0A0A`/`#171717`); aksen zamrud dan emas antik dipakai khusus pada
+  /// ornamen serta elemen Ramadan.
+  static final QurafyColors ramadanDark = dark;
 
   @override
   QurafyColors copyWith({

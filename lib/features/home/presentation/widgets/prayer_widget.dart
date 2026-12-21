@@ -2,6 +2,8 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:qurafy_app/core/design_system/ramadan_brand.dart';
+import 'package:qurafy_app/core/design_system/ramadan_ornaments.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
@@ -76,18 +78,20 @@ class HomePrayerSliverAppBar extends StatelessWidget {
     // "berhenti" di situ, membuat patahan di batas bawah header. Dengan memilih
     // token target sesuai brightness, header langsung memakai warna final.
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final isRamadan = RamadanThemeMarker.isActiveIn(context);
     final badgeTotal =
         unreadCount ??
         context.select<NotificationBadgeBloc, int>((bloc) => bloc.state.total);
 
     return SliverPersistentHeader(
-      key: ValueKey<bool>(isDarkMode),
+      key: ValueKey<(bool, bool)>((isDarkMode, isRamadan)),
       pinned: true,
       delegate: HomePrayerHeaderDelegate(
         statusBarHeight: statusBarHeight,
         showGreeting: showGreeting,
         unreadCount: badgeTotal,
         isDarkMode: isDarkMode,
+        isRamadan: isRamadan,
       ),
     );
   }
@@ -104,9 +108,14 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
   /// [build] supaya token yang dipakai selalu yang terbaru.
   final bool isDarkMode;
 
+  /// Status aktif penanda tema Ramadan agar ornamen tajuk langsung tampil atau
+  /// hilang saat pratinjau diubah tanpa perlu menggulir.
+  final bool isRamadan;
+
   const HomePrayerHeaderDelegate({
     required this.statusBarHeight,
     required this.isDarkMode,
+    this.isRamadan = false,
     this.showGreeting = true,
     this.unreadCount = 0,
   });
@@ -119,16 +128,11 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(covariant HomePrayerHeaderDelegate oldDelegate) {
-    // `isDarkMode` wajib ikut dibandingkan. `SliverPersistentHeader` menyimpan
-    // delegate lama selama shouldRebuild mengembalikan false, dan `build` baru
-    // dipanggil lagi saat sliver di-layout ulang — yaitu saat digulir. Tanpa
-    // perbandingan ini, ganti tema (terang ↔ gelap) meninggalkan header dengan
-    // warna lama sampai user menggulir; gejalanya persis "rusak dulu, habis
-    // scroll baru benar".
     return oldDelegate.statusBarHeight != statusBarHeight ||
         oldDelegate.showGreeting != showGreeting ||
         oldDelegate.unreadCount != unreadCount ||
-        oldDelegate.isDarkMode != isDarkMode;
+        oldDelegate.isDarkMode != isDarkMode ||
+        oldDelegate.isRamadan != isRamadan;
   }
 
   @override
@@ -167,6 +171,25 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
+                    if (isRamadan &&
+                        (showGreeting ? greetingOpacity : stripOpacity) > 0.0)
+                      Positioned(
+                        top: showGreeting
+                            ? statusBarHeight + 106.0
+                            : statusBarHeight,
+                        right: QurafySpacing.space3,
+                        child: Opacity(
+                          opacity: showGreeting
+                              ? greetingOpacity
+                              : stripOpacity,
+                          child: RamadanLanternCluster(
+                            width: showGreeting ? 108.0 : 84.0,
+                            height: showGreeting ? 82.0 : 60.0,
+                            opacity: showGreeting ? 0.92 : 0.72,
+                            onDarkBackdrop: isDark,
+                          ),
+                        ),
+                      ),
                     if (showGreeting && greetingOpacity > 0.0)
                       Positioned(
                         top: statusBarHeight + 118.0,
@@ -304,6 +327,29 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
                             maxHeight: active == PrayerType.subuh
                                 ? 80.0
                                 : 160.0,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  if (isRamadan &&
+                      (showGreeting ? greetingOpacity : stripOpacity) > 0.0)
+                    Positioned(
+                      top: showGreeting
+                          ? statusBarHeight + 106.0
+                          : statusBarHeight,
+                      right: QurafySpacing.space3,
+                      child: Opacity(
+                        opacity: showGreeting ? greetingOpacity : stripOpacity,
+                        child: Transform.translate(
+                          offset: showGreeting ? greetingOffset : stripOffset,
+                          child: RamadanLanternCluster(
+                            width: showGreeting ? 108.0 : 84.0,
+                            height: showGreeting ? 82.0 : 60.0,
+                            opacity: showGreeting ? 0.92 : 0.72,
+                            onDarkBackdrop: showGreeting
+                                ? greetingOnDark
+                                : (isDarkBg || isDark),
                           ),
                         ),
                       ),

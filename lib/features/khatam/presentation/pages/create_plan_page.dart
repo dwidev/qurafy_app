@@ -30,7 +30,7 @@ import '../bloc/khatam_plan/khatam_plan_state.dart';
 import '../utils/date_picker_helper.dart';
 import '../utils/khatam_plan_templates.dart';
 import '../utils/plan_formatters.dart';
-import '../widgets/ramadan_create_plan_section.dart';
+import '../widgets/ramadan_plan_summary_info.dart';
 
 typedef StartMode = KhatamStartMode;
 
@@ -502,23 +502,6 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             ),
             const SizedBox(height: QurafySpacing.space5),
 
-            ValueListenableBuilder<bool>(
-              valueListenable: RamadanPreviewMode.instance,
-              builder: (context, isRamadanPreview, _) {
-                if (!isRamadanPreview && !widget.initialRamadanFlow) {
-                  return const SizedBox.shrink();
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: QurafySpacing.space4),
-                  child: RamadanCreatePlanSection(
-                    startDate: _startDate,
-                    targetDate: _targetDate,
-                    targetDays: _targetDays,
-                  ),
-                );
-              },
-            ),
-
             _PlanTemplateStrip(
               selectedDurationDays: _targetDays,
               currentName: _nameController.text,
@@ -718,6 +701,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             const SizedBox(height: QurafySpacing.space4),
 
             QfFormCard(
+              key: const ValueKey('khatam_create_summary_card'),
               title: l10n.khatamCreateSummarySection,
               children: [
                 _SummaryRow(
@@ -744,6 +728,24 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                   value: l10n.khatamApproxPagesShort(
                     summary.pagesPerDay > 0 ? summary.pagesPerDay.ceil() : 1,
                   ),
+                ),
+                ValueListenableBuilder<bool>(
+                  valueListenable: RamadanPreviewMode.instance,
+                  builder: (context, isRamadanPreview, _) {
+                    if (!isRamadanPreview && !widget.initialRamadanFlow) {
+                      return const SizedBox.shrink();
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const QfCardDivider(),
+                        RamadanPlanSummaryInfo(
+                          startDate: _startDate,
+                          targetDate: _targetDate,
+                        ),
+                      ],
+                    );
+                  },
                 ),
                 const QfCardDivider(),
                 Row(

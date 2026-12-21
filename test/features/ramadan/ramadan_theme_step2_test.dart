@@ -1,3 +1,4 @@
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,21 +6,45 @@ import 'package:fpdart/fpdart.dart' hide State;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/ramadan_brand.dart';
+import 'package:qurafy_app/core/design_system/ramadan_ornaments.dart';
 import 'package:qurafy_app/core/design_system/ramadan_theme.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/core/widgets/avatar/qf_avatar.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
+import 'package:qurafy_app/features/auth/domain/entities/user.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:qurafy_app/features/dashboard/home_screen.dart';
+import 'package:qurafy_app/features/home/presentation/widgets/prayer_time_model.dart';
+import 'package:qurafy_app/features/home/presentation/widgets/prayer_widget.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_progress.dart';
 import 'package:qurafy_app/features/milestone/domain/usecases/get_milestones_use_case.dart';
 import 'package:qurafy_app/features/milestone/presentation/cubit/milestone_cubit.dart';
 import 'package:qurafy_app/features/milestone/presentation/pages/milestone_page.dart';
+import 'package:qurafy_app/features/notification/domain/entities/notification_unread_count.dart';
+import 'package:qurafy_app/features/notification/presentation/bloc/notification_badge_bloc.dart';
+import 'package:qurafy_app/features/notification/presentation/bloc/notification_badge_event.dart';
+import 'package:qurafy_app/features/notification/presentation/bloc/notification_badge_state.dart';
+import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
+import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_event.dart';
+import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_state.dart';
 import 'package:qurafy_app/features/ramadan/presentation/state/ramadan_preview_mode.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 class _MockGetMilestonesUseCase extends Mock implements GetMilestonesUseCase {}
+
+class _MockPrayerTimeBloc extends MockBloc<PrayerTimeEvent, PrayerTimeState>
+    implements PrayerTimeBloc {}
+
+class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
+    implements AuthBloc {}
+
+class _MockNotificationBadgeBloc
+    extends MockBloc<NotificationBadgeEvent, NotificationBadgeState>
+    implements NotificationBadgeBloc {}
 
 /// Mengonfigurasi viewport sempit 320dp dengan kepadatan 1.0 dan memulihkannya
 /// otomatis setelah pengujian selesai.
@@ -229,22 +254,25 @@ void main() {
     RamadanPreviewMode.instance.reset();
   });
 
-  group('RamadanThemeMarker & polesan datar RamadanTheme.themeFor', () {
+  group('RamadanThemeMarker & latar default RamadanTheme.themeFor', () {
     test('tema standar tidak membawa RamadanThemeMarker', () {
       expect(RamadanThemeMarker.isActiveTheme(QurafyTheme.light), isFalse);
       expect(RamadanThemeMarker.isActiveTheme(QurafyTheme.dark), isFalse);
     });
 
-    test('themeFor menyematkan RamadanThemeMarker, hairline AppBar, card datar, tombol AA, dan idempoten', () {
+    test('themeFor menyematkan RamadanThemeMarker sambil mempertahankan latar putih/gelap default dan idempoten', () {
       for (final base in [QurafyTheme.light, QurafyTheme.dark]) {
         final themed = RamadanTheme.themeFor(base);
         final reThemed = RamadanTheme.themeFor(themed);
         final expectedColors = base.brightness == Brightness.dark
-            ? QurafyColors.ramadanDark
-            : QurafyColors.ramadanLight;
+            ? QurafyColors.dark
+            : QurafyColors.light;
 
         expect(RamadanThemeMarker.isActiveTheme(themed), isTrue);
         expect(RamadanThemeMarker.isActiveTheme(reThemed), isTrue);
+        expect(themed.scaffoldBackgroundColor, expectedColors.paper);
+        expect(themed.colorScheme.surface, expectedColors.surface);
+        expect(themed.appBarTheme.backgroundColor, expectedColors.paper);
         expect(themed.appBarTheme.shape, isA<Border>());
         expect(
           (themed.appBarTheme.shape as Border).bottom.width,
@@ -266,10 +294,126 @@ void main() {
     });
   });
 
+  group('HomePrayerSliverAppBar dengan ornamen RamadanLanternCluster', () {
+    for (final brightness in [Brightness.light, Brightness.dark]) {
+      testWidgets(
+        'RamadanLanternCluster tampil di tajuk Home saat preview aktif, hilang saat mati, dan bebas overflow pada ${brightness.name} 320dp 1.3x',
+        (tester) async {
+          _configureNarrowViewport(tester);
+
+          final prayerBloc = _MockPrayerTimeBloc();
+          final authBloc = _MockAuthBloc();
+          final badgeBloc = _MockNotificationBadgeBloc();
+          final scrollController = ScrollController();
+
+          final now = DateTime(2027, 2, 15, 12, 0);
+          final schedule = PrayerSchedule(
+            locationName: 'Jakarta, ID',
+            subuh: DateTime(2027, 2, 15, 4, 38),
+            terbit: DateTime(2027, 2, 15, 5, 55),
+            dzuhur: DateTime(2027, 2, 15, 12, 6),
+            ashar: DateTime(2027, 2, 15, 15, 18),
+            maghrib: DateTime(2027, 2, 15, 18, 12),
+            isya: DateTime(2027, 2, 15, 19, 25),
+            nextPrayer: PrayerType.ashar,
+            nextPrayerName: 'Ashar',
+            nextPrayerTime: DateTime(2027, 2, 15, 15, 18),
+            timeRemainingToNext: const Duration(hours: 3, minutes: 12),
+          );
+
+          when(
+            () => prayerBloc.state,
+          ).thenReturn(PrayerTimeLoaded(schedule: schedule, lastUpdated: now));
+          when(() => authBloc.state).thenReturn(
+            const Authenticated(
+              user: User(
+                id: 'u-1',
+                firebaseUid: 'fb-1',
+                name: 'Ahmad',
+                email: 'ahmad@qurafy.app',
+              ),
+            ),
+          );
+          when(() => badgeBloc.state).thenReturn(
+            const NotificationBadgeState(
+              unreadCount: NotificationUnreadCount(total: 2),
+            ),
+          );
+
+          addTearDown(() async {
+            scrollController.dispose();
+            await prayerBloc.close();
+            await authBloc.close();
+            await badgeBloc.close();
+          });
+
+          await tester.pumpWidget(
+            MultiBlocProvider(
+              providers: [
+                BlocProvider<PrayerTimeBloc>.value(value: prayerBloc),
+                BlocProvider<AuthBloc>.value(value: authBloc),
+                BlocProvider<NotificationBadgeBloc>.value(value: badgeBloc),
+              ],
+              child: _buildPreviewShellApp(
+                brightness: brightness,
+                home: Scaffold(
+                  body: CustomScrollView(
+                    controller: scrollController,
+                    slivers: const [
+                      HomePrayerSliverAppBar(showGreeting: true),
+                      SliverToBoxAdapter(child: SizedBox(height: 1200.0)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(RamadanLanternCluster.clusterKey), findsNothing);
+          expect(tester.takeException(), isNull);
+
+          RamadanPreviewMode.instance.setEnabled(true);
+          await tester.pumpAndSettle();
+
+          final expectedPaper = brightness == Brightness.dark
+              ? const Color(0xFF0A0A0A)
+              : const Color(0xFFFAFAFA);
+          final scaffoldCtx = tester.element(find.byType(Scaffold));
+          expect(Theme.of(scaffoldCtx).scaffoldBackgroundColor, expectedPaper);
+          expect(find.byKey(RamadanLanternCluster.clusterKey), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byType(HomePrayerSliverAppBar),
+              matching: find.byKey(RamadanLanternCluster.clusterKey),
+            ),
+            findsOneWidget,
+          );
+          expect(find.text('Jakarta, ID'), findsOneWidget);
+          expect(find.text('Ahmad'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+
+          scrollController.jumpTo(260.0);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+
+          scrollController.jumpTo(0.0);
+          await tester.pumpAndSettle();
+          expect(find.byKey(RamadanLanternCluster.clusterKey), findsOneWidget);
+
+          RamadanPreviewMode.instance.setEnabled(false);
+          await tester.pumpAndSettle();
+          expect(find.byKey(RamadanLanternCluster.clusterKey), findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  });
+
   group('HomeScreen shell, QfSectionLabel polos, dan navigasi Ramadan', () {
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets(
-        'tanpa overlay global, QfSectionLabel tetap polos, satu RamadanBrandMark mengikuti tab aktif, dan interaksi aman pada ${brightness.name} 320dp 1.3x',
+        'tanpa overlay global, QfSectionLabel tetap polos, satu RamadanBrandMark mengikuti tab aktif, latar tetap putih/gelap default, dan interaksi aman pada ${brightness.name} 320dp 1.3x',
         (tester) async {
           _configureNarrowViewport(tester);
 
@@ -297,6 +441,8 @@ void main() {
             findsNothing,
           );
           expect(find.byKey(RamadanBrandMark.markKey), findsNothing);
+          expect(find.byKey(RamadanLanternCluster.clusterKey), findsNothing);
+          expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
           expect(
             find.byKey(HomeScreen.ramadanNavActiveAccentKey),
             findsNothing,
@@ -306,6 +452,15 @@ void main() {
           RamadanPreviewMode.instance.setEnabled(true);
           await tester.pumpAndSettle();
 
+          final expectedPaper = brightness == Brightness.dark
+              ? const Color(0xFF0A0A0A)
+              : const Color(0xFFFAFAFA);
+          final expectedSurface = brightness == Brightness.dark
+              ? const Color(0xFF171717)
+              : const Color(0xFFFFFFFF);
+          final homeCtx = tester.element(find.byType(HomeScreen));
+          expect(homeCtx.colors.paper, expectedPaper);
+          expect(homeCtx.colors.surface, expectedSurface);
           expect(
             find.byKey(const ValueKey('ramadan_ambient_overlay')),
             findsNothing,
@@ -320,7 +475,7 @@ void main() {
           expect(
             find.descendant(
               of: find.byType(QfSectionLabel),
-              matching: find.byKey(RamadanBrandMark.markKey),
+              matching: find.byType(RamadanLanternStarAccent),
             ),
             findsNothing,
           );
@@ -391,7 +546,7 @@ void main() {
   group('MilestonePage dengan tema Ramadan preview pada 320dp + textScale 1.3', () {
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets(
-        'MilestonePage tetap tenang tanpa overlay maupun mark QfSectionLabel dan bebas overflow pada ${brightness.name}',
+        'MilestonePage tetap tenang tanpa overlay maupun ornamen QfSectionLabel dan bebas overflow pada ${brightness.name}',
         (tester) async {
           _configureNarrowViewport(tester);
           RamadanPreviewMode.instance.setEnabled(true);
@@ -425,6 +580,8 @@ void main() {
             find.byKey(const ValueKey('ramadan_ambient_overlay')),
             findsNothing,
           );
+          expect(find.byKey(RamadanLanternCluster.clusterKey), findsNothing);
+          expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
           expect(
             find.descendant(
               of: find.byType(QfSectionLabel),
@@ -451,7 +608,7 @@ void main() {
   group('Reader/Planner & Pengaturan dengan tema Ramadan pada 320dp + textScale 1.3', () {
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets(
-        'Reader/Planner tenang tanpa overlay atau mark section, tombol & scroll mulus pada ${brightness.name}',
+        'Reader/Planner tenang tanpa overlay atau ornamen section, tombol & scroll mulus pada ${brightness.name}',
         (tester) async {
           _configureNarrowViewport(tester);
           RamadanPreviewMode.instance.setEnabled(true);
@@ -476,6 +633,8 @@ void main() {
             findsNothing,
           );
           expect(find.byType(RamadanBrandMark), findsNothing);
+          expect(find.byKey(RamadanLanternCluster.clusterKey), findsNothing);
+          expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
           expect(
             find.descendant(
               of: find.byType(QfSectionLabel),

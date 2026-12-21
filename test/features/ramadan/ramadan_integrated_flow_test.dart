@@ -9,12 +9,14 @@ import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/ramadan_brand.dart';
+import 'package:qurafy_app/core/design_system/ramadan_ornaments.dart';
 import 'package:qurafy_app/core/design_system/ramadan_theme.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/localization/app_language.dart';
 import 'package:qurafy_app/core/localization/locale_cubit.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/services/system_notification_presenter.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_form_card.dart';
 import 'package:qurafy_app/core/widgets/chips/qf_pill.dart';
 import 'package:qurafy_app/features/auth/domain/entities/user.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -44,7 +46,7 @@ import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
 import 'package:qurafy_app/features/khatam/presentation/pages/create_plan_page.dart';
 import 'package:qurafy_app/features/khatam/presentation/pages/khatam_plan_page.dart';
-import 'package:qurafy_app/features/khatam/presentation/widgets/ramadan_create_plan_section.dart';
+import 'package:qurafy_app/features/khatam/presentation/widgets/ramadan_plan_summary_info.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/ramadan_planner_context_banner.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_progress.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
@@ -312,7 +314,7 @@ void main() {
   group('Toggle Tema Ramadan 1448 H di SettingsPage', () {
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets(
-        'mengaktifkan dan menonaktifkan RamadanPreviewMode + tema global tanpa overflow pada ${brightness.name} 320dp 1.3x',
+        'mengaktifkan dan menonaktifkan RamadanPreviewMode + latar putih/gelap default serta aksen ornamen tanpa overflow pada ${brightness.name} 320dp 1.3x',
         (tester) async {
           _configureNarrowViewport(tester);
 
@@ -398,6 +400,7 @@ void main() {
             findsOneWidget,
           );
           expect(RamadanPreviewMode.instance.isEnabled, isFalse);
+          expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
 
           BuildContext settingsContext() =>
               tester.element(find.byType(SettingsPage));
@@ -409,13 +412,17 @@ void main() {
           await tester.pumpAndSettle();
 
           final expectedColors = brightness == Brightness.dark
-              ? QurafyColors.ramadanDark
-              : QurafyColors.ramadanLight;
+              ? QurafyColors.dark
+              : QurafyColors.light;
           expect(RamadanPreviewMode.instance.isEnabled, isTrue);
           expect(RamadanThemeMarker.isActiveIn(settingsContext()), isTrue);
           expect(
             Theme.of(settingsContext()).extension<QurafyColors>(),
-            expectedColors,
+            same(expectedColors),
+          );
+          expect(
+            find.byKey(RamadanLanternStarAccent.accentKey),
+            findsOneWidget,
           );
           expect(find.byType(SettingsPage), findsOneWidget);
           expect(tester.takeException(), isNull);
@@ -425,15 +432,16 @@ void main() {
 
           expect(RamadanPreviewMode.instance.isEnabled, isFalse);
           expect(RamadanThemeMarker.isActiveIn(settingsContext()), isFalse);
+          expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
           expect(tester.takeException(), isNull);
         },
       );
     }
   });
 
-  group('Integrasi CreatePlanPage dengan konteks Ramadan', () {
+  group('Integrasi CreatePlanPage Ringkasan dengan konteks Ramadan', () {
     testWidgets(
-      'di luar pratinjau dan bukan ramadanFlow, CreatePlanPage tidak menampilkan section Ramadan',
+      'di luar pratinjau dan bukan ramadanFlow, Ringkasan CreatePlanPage sama persis tanpa info maupun ornamen Ramadan',
       (tester) async {
         _configureNarrowViewport(tester);
         final (planBloc, _) = _buildCreatePlanBloc();
@@ -458,30 +466,33 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        final summaryCardFinder = find.byKey(
+          const ValueKey('khatam_create_summary_card'),
+        );
+        await tester.scrollUntilVisible(
+          summaryCardFinder,
+          240.0,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+
+        expect(summaryCardFinder, findsOneWidget);
+        expect(find.byKey(RamadanPlanSummaryInfo.dynamicInfoKey), findsNothing);
         expect(
-          find.byKey(RamadanCreatePlanSection.dynamicInfoKey),
+          find.byKey(RamadanPlanSummaryInfo.timingDuringKey),
           findsNothing,
         );
-        expect(
-          find.byKey(RamadanCreatePlanSection.timingDuringKey),
-          findsNothing,
-        );
-        expect(
-          find.byKey(RamadanCreatePlanSection.timingAfterKey),
-          findsNothing,
-        );
-        expect(
-          find.byKey(RamadanCreatePlanSection.timingNoneKey),
-          findsNothing,
-        );
-        expect(find.byKey(RamadanCreatePlanSection.badgeKey), findsNothing);
+        expect(find.byKey(RamadanPlanSummaryInfo.timingAfterKey), findsNothing);
+        expect(find.byKey(RamadanPlanSummaryInfo.timingNoneKey), findsNothing);
+        expect(find.byKey(RamadanPlanSummaryInfo.badgeKey), findsNothing);
+        expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );
 
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets(
-        'RamadanCreatePlanSection merender status during, after, dan none otomatis tanpa overflow pada ${brightness.name} 320dp 1.3x',
+        'RamadanPlanSummaryInfo inline merender status during, after, dan none otomatis tanpa overflow pada ${brightness.name} 320dp 1.3x',
         (tester) async {
           _configureNarrowViewport(tester);
           RamadanPreviewMode.instance.setEnabled(true);
@@ -492,10 +503,14 @@ void main() {
               child: Scaffold(
                 body: SingleChildScrollView(
                   padding: const EdgeInsets.all(16.0),
-                  child: RamadanCreatePlanSection(
-                    startDate: DateTime(2027, 2, 10),
-                    targetDate: DateTime(2027, 2, 24),
-                    targetDays: 15,
+                  child: QfFormCard(
+                    title: 'Ringkasan',
+                    children: [
+                      RamadanPlanSummaryInfo(
+                        startDate: DateTime(2027, 2, 10),
+                        targetDate: DateTime(2027, 2, 24),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -504,20 +519,21 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(
-            find.byKey(RamadanCreatePlanSection.dynamicInfoKey),
+            find.byKey(RamadanPlanSummaryInfo.dynamicInfoKey),
             findsOneWidget,
           );
           expect(
-            find.byKey(RamadanCreatePlanSection.timingDuringKey),
+            find.byKey(RamadanPlanSummaryInfo.timingDuringKey),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(RamadanLanternStarAccent.accentKey),
             findsOneWidget,
           );
           expect(find.text('Khatam saat Ramadan'), findsOneWidget);
           expect(find.text('Kamu akan khatam saat Ramadan.'), findsOneWidget);
-          expect(find.textContaining('15 hari'), findsOneWidget);
 
-          final duringBadgeFinder = find.byKey(
-            RamadanCreatePlanSection.badgeKey,
-          );
+          final duringBadgeFinder = find.byKey(RamadanPlanSummaryInfo.badgeKey);
           expect(duringBadgeFinder, findsOneWidget);
           expect(
             find.descendant(
@@ -549,10 +565,14 @@ void main() {
               child: Scaffold(
                 body: SingleChildScrollView(
                   padding: const EdgeInsets.all(16.0),
-                  child: RamadanCreatePlanSection(
-                    startDate: DateTime(2027, 2, 8),
-                    targetDate: DateTime(2027, 5, 8),
-                    targetDays: 90,
+                  child: QfFormCard(
+                    title: 'Ringkasan',
+                    children: [
+                      RamadanPlanSummaryInfo(
+                        startDate: DateTime(2027, 2, 8),
+                        targetDate: DateTime(2027, 5, 8),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -561,7 +581,7 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(
-            find.byKey(RamadanCreatePlanSection.timingAfterKey),
+            find.byKey(RamadanPlanSummaryInfo.timingAfterKey),
             findsOneWidget,
           );
           expect(find.text('Khatam setelah Ramadan'), findsOneWidget);
@@ -571,11 +591,8 @@ void main() {
             ),
             findsOneWidget,
           );
-          expect(find.textContaining('90 hari'), findsOneWidget);
 
-          final afterBadgeFinder = find.byKey(
-            RamadanCreatePlanSection.badgeKey,
-          );
+          final afterBadgeFinder = find.byKey(RamadanPlanSummaryInfo.badgeKey);
           expect(afterBadgeFinder, findsOneWidget);
           expect(
             find.descendant(
@@ -607,10 +624,14 @@ void main() {
               child: Scaffold(
                 body: SingleChildScrollView(
                   padding: const EdgeInsets.all(16.0),
-                  child: RamadanCreatePlanSection(
-                    startDate: DateTime(2027, 3, 15),
-                    targetDate: DateTime(2027, 4, 13),
-                    targetDays: 30,
+                  child: QfFormCard(
+                    title: 'Ringkasan',
+                    children: [
+                      RamadanPlanSummaryInfo(
+                        startDate: DateTime(2027, 3, 15),
+                        targetDate: DateTime(2027, 4, 13),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -619,18 +640,18 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(
-            find.byKey(RamadanCreatePlanSection.timingNoneKey),
+            find.byKey(RamadanPlanSummaryInfo.timingNoneKey),
             findsOneWidget,
           );
           expect(find.text('Di luar Ramadan'), findsOneWidget);
-          expect(find.byKey(RamadanCreatePlanSection.badgeKey), findsNothing);
+          expect(find.byKey(RamadanPlanSummaryInfo.badgeKey), findsNothing);
           expect(find.byType(TrophyBadge), findsNothing);
           expect(tester.takeException(), isNull);
         },
       );
 
       testWidgets(
-        'CreatePlanPage ramadanFlow memperbarui status otomatis saat durasi diubah dan submit flow existing tetap jalan pada ${brightness.name} 320dp 1.3x',
+        'CreatePlanPage melebur info timing Ramadan di dalam kartu Ringkasan, reaktif terhadap durasi & template, dan submit tetap jalan pada ${brightness.name} 320dp 1.3x',
         (tester) async {
           _configureNarrowViewport(tester);
           RamadanPreviewMode.instance.setEnabled(true);
@@ -677,12 +698,36 @@ void main() {
             find.byKey(const ValueKey('ramadan_plan_option_after')),
             findsNothing,
           );
+
+          final summaryCardFinder = find.byKey(
+            const ValueKey('khatam_create_summary_card'),
+          );
+          await tester.scrollUntilVisible(
+            summaryCardFinder,
+            240.0,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+
           expect(
-            find.byKey(RamadanCreatePlanSection.dynamicInfoKey),
+            find.descendant(
+              of: summaryCardFinder,
+              matching: find.byKey(RamadanPlanSummaryInfo.dynamicInfoKey),
+            ),
             findsOneWidget,
           );
           expect(
-            find.byKey(RamadanCreatePlanSection.timingDuringKey),
+            find.descendant(
+              of: summaryCardFinder,
+              matching: find.byKey(RamadanPlanSummaryInfo.timingDuringKey),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: summaryCardFinder,
+              matching: find.byKey(RamadanLanternStarAccent.accentKey),
+            ),
             findsOneWidget,
           );
           expect(find.text('Khatam saat Ramadan'), findsOneWidget);
@@ -690,7 +735,7 @@ void main() {
 
           final initialTrophy = tester.widget<TrophyBadge>(
             find.descendant(
-              of: find.byKey(RamadanCreatePlanSection.badgeKey),
+              of: find.byKey(RamadanPlanSummaryInfo.badgeKey),
               matching: find.byType(TrophyBadge),
             ),
           );
@@ -700,7 +745,7 @@ void main() {
           final pill90 = find.widgetWithText(QfPill, '90 hari');
           await tester.scrollUntilVisible(
             pill90,
-            180.0,
+            -220.0,
             scrollable: find.byType(Scrollable).first,
           );
           await tester.pumpAndSettle();
@@ -708,14 +753,17 @@ void main() {
           await tester.pumpAndSettle();
 
           await tester.scrollUntilVisible(
-            find.byKey(RamadanCreatePlanSection.dynamicInfoKey),
-            -200.0,
+            find.byKey(RamadanPlanSummaryInfo.dynamicInfoKey),
+            240.0,
             scrollable: find.byType(Scrollable).first,
           );
           await tester.pumpAndSettle();
 
           expect(
-            find.byKey(RamadanCreatePlanSection.timingAfterKey),
+            find.descendant(
+              of: summaryCardFinder,
+              matching: find.byKey(RamadanPlanSummaryInfo.timingAfterKey),
+            ),
             findsOneWidget,
           );
           expect(find.text('Khatam setelah Ramadan'), findsOneWidget);
@@ -728,48 +776,38 @@ void main() {
           expect(find.text('Ramadan 1448 H'), findsOneWidget);
           final afterTrophy = tester.widget<TrophyBadge>(
             find.descendant(
-              of: find.byKey(RamadanCreatePlanSection.badgeKey),
+              of: find.byKey(RamadanPlanSummaryInfo.badgeKey),
               matching: find.byType(TrophyBadge),
             ),
           );
           expect(afterTrophy.shape, TrophyShape.ketupat);
           expect(afterTrophy.achieved, isTrue);
 
-          final pill30 = find.widgetWithText(QfPill, '30 hari');
+          final template30 = find.text('Khatam Sebulan');
           await tester.scrollUntilVisible(
-            pill30,
-            180.0,
+            template30,
+            -240.0,
             scrollable: find.byType(Scrollable).first,
           );
           await tester.pumpAndSettle();
-          await tester.tap(pill30);
+          await tester.tap(template30);
           await tester.pumpAndSettle();
 
           await tester.scrollUntilVisible(
-            find.byKey(RamadanCreatePlanSection.dynamicInfoKey),
-            -200.0,
+            find.byKey(RamadanPlanSummaryInfo.dynamicInfoKey),
+            240.0,
             scrollable: find.byType(Scrollable).first,
           );
           await tester.pumpAndSettle();
 
           expect(
-            find.byKey(RamadanCreatePlanSection.timingDuringKey),
+            find.descendant(
+              of: summaryCardFinder,
+              matching: find.byKey(RamadanPlanSummaryInfo.timingDuringKey),
+            ),
             findsOneWidget,
           );
           expect(find.text('Khatam Ramadan 1448 H'), findsOneWidget);
-
-          final nameFieldFinder = find.byType(TextField);
-          await tester.scrollUntilVisible(
-            nameFieldFinder,
-            200.0,
-            scrollable: find.byType(Scrollable).first,
-          );
-          await tester.pumpAndSettle();
-          await tester.enterText(
-            nameFieldFinder.first,
-            'Khatam Ramadan 1448 H',
-          );
-          await tester.pump();
 
           final submitFinder = find.text('Buat Rencana Khatam');
           await tester.scrollUntilVisible(
@@ -790,7 +828,7 @@ void main() {
     }
 
     testWidgets(
-      'mengubah tanggal mulai ke luar Ramadan lewat date picker otomatis mengubah kartu ke netral tanpa badge',
+      'mengubah tanggal mulai ke luar Ramadan lewat date picker otomatis mengubah status di Ringkasan ke netral tanpa badge',
       (tester) async {
         _configureNarrowViewport(tester, size: const Size(420.0, 900.0));
         final (planBloc, _) = _buildCreatePlanBloc();
@@ -819,16 +857,30 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        final summaryCardFinder = find.byKey(
+          const ValueKey('khatam_create_summary_card'),
+        );
+        await tester.scrollUntilVisible(
+          summaryCardFinder,
+          240.0,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+
         expect(
-          find.byKey(RamadanCreatePlanSection.timingDuringKey),
+          find.descendant(
+            of: summaryCardFinder,
+            matching: find.byKey(RamadanPlanSummaryInfo.timingDuringKey),
+          ),
           findsOneWidget,
         );
-        expect(find.byKey(RamadanCreatePlanSection.badgeKey), findsOneWidget);
+        expect(find.byKey(RamadanPlanSummaryInfo.badgeKey), findsOneWidget);
+        expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
 
         final startField = find.text('Mulai membaca');
         await tester.scrollUntilVisible(
           startField,
-          180.0,
+          -220.0,
           scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
@@ -848,25 +900,28 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.scrollUntilVisible(
-          find.byKey(RamadanCreatePlanSection.dynamicInfoKey),
-          -200.0,
+          find.byKey(RamadanPlanSummaryInfo.dynamicInfoKey),
+          240.0,
           scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
 
         expect(
-          find.byKey(RamadanCreatePlanSection.timingNoneKey),
+          find.descendant(
+            of: summaryCardFinder,
+            matching: find.byKey(RamadanPlanSummaryInfo.timingNoneKey),
+          ),
           findsOneWidget,
         );
         expect(find.text('Di luar Ramadan'), findsOneWidget);
-        expect(find.byKey(RamadanCreatePlanSection.badgeKey), findsNothing);
+        expect(find.byKey(RamadanPlanSummaryInfo.badgeKey), findsNothing);
         expect(find.byType(TrophyBadge), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );
 
     testWidgets(
-      'saat RamadanPreviewMode aktif tanpa ramadanFlow, section tetap tampil mengikuti tanggal form aktual',
+      'saat RamadanPreviewMode aktif tanpa ramadanFlow, Ringkasan memuat status Ramadan mengikuti tanggal form aktual',
       (tester) async {
         _configureNarrowViewport(tester);
         RamadanPreviewMode.instance.setEnabled(true);
@@ -902,19 +957,38 @@ void main() {
         );
         final expectedKey = switch (expectedTiming) {
           RamadanPlanTiming.duringRamadan =>
-            RamadanCreatePlanSection.timingDuringKey,
+            RamadanPlanSummaryInfo.timingDuringKey,
           RamadanPlanTiming.afterRamadan =>
-            RamadanCreatePlanSection.timingAfterKey,
-          RamadanPlanTiming.none => RamadanCreatePlanSection.timingNoneKey,
+            RamadanPlanSummaryInfo.timingAfterKey,
+          RamadanPlanTiming.none => RamadanPlanSummaryInfo.timingNoneKey,
         };
 
+        final summaryCardFinder = find.byKey(
+          const ValueKey('khatam_create_summary_card'),
+        );
+        await tester.scrollUntilVisible(
+          summaryCardFinder,
+          240.0,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+
         expect(
-          find.byKey(RamadanCreatePlanSection.dynamicInfoKey),
+          find.descendant(
+            of: summaryCardFinder,
+            matching: find.byKey(RamadanPlanSummaryInfo.dynamicInfoKey),
+          ),
           findsOneWidget,
         );
-        expect(find.byKey(expectedKey), findsOneWidget);
+        expect(
+          find.descendant(
+            of: summaryCardFinder,
+            matching: find.byKey(expectedKey),
+          ),
+          findsOneWidget,
+        );
         if (expectedTiming == RamadanPlanTiming.none) {
-          expect(find.byKey(RamadanCreatePlanSection.badgeKey), findsNothing);
+          expect(find.byKey(RamadanPlanSummaryInfo.badgeKey), findsNothing);
           expect(find.byType(TrophyBadge), findsNothing);
         }
         expect(tester.takeException(), isNull);
@@ -924,7 +998,7 @@ void main() {
 
   group('RamadanPlannerContextBanner di KhatamPlanPage', () {
     testWidgets(
-      'tersembunyi saat preview nonaktif dan tampil di atas empty/loaded KhatamPlanPage saat aktif',
+      'tersembunyi saat preview nonaktif dan tampil dengan aksen lentera-bintang di atas empty/loaded KhatamPlanPage saat aktif',
       (tester) async {
         _configureNarrowViewport(tester);
 
@@ -966,6 +1040,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byKey(RamadanPlannerContextBanner.bannerKey), findsNothing);
+        expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
 
         RamadanPreviewMode.instance.setEnabled(true);
         await tester.pumpAndSettle();
@@ -974,6 +1049,7 @@ void main() {
           find.byKey(RamadanPlannerContextBanner.bannerKey),
           findsOneWidget,
         );
+        expect(find.byKey(RamadanLanternStarAccent.accentKey), findsOneWidget);
         expect(
           find.text(
             'Hari ke-12 Ramadan 1448 H · 8 dari 30 juz · Istiqamah 7 hari',
@@ -983,6 +1059,13 @@ void main() {
         expect(find.text('Khatam Ramadan 1448 H'), findsOneWidget);
         expect(find.text('Ramadan 1448 H'), findsOneWidget);
         expect(find.text('Atur rencana Ramadan'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        RamadanPreviewMode.instance.setEnabled(false);
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(RamadanPlannerContextBanner.bannerKey), findsNothing);
+        expect(find.byKey(RamadanLanternStarAccent.accentKey), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );
@@ -1015,6 +1098,10 @@ void main() {
           );
           final ctaFinder = find.byKey(RamadanPlannerContextBanner.ctaKey);
           expect(bannerFinder, findsOneWidget);
+          expect(
+            find.byKey(RamadanLanternStarAccent.accentKey),
+            findsOneWidget,
+          );
           expect(ctaFinder, findsOneWidget);
           expect(tester.getSize(ctaFinder).height, greaterThanOrEqualTo(48.0));
           expect(tester.takeException(), isNull);
@@ -1103,6 +1190,10 @@ void main() {
           );
           final ctaFinder = find.byKey(RamadanPlannerContextBanner.ctaKey);
           expect(bannerFinder, findsOneWidget);
+          expect(
+            find.byKey(RamadanLanternStarAccent.accentKey),
+            findsOneWidget,
+          );
           expect(ctaFinder, findsOneWidget);
           expect(tester.getSize(ctaFinder).height, greaterThanOrEqualTo(48.0));
           expect(tester.takeException(), isNull);
