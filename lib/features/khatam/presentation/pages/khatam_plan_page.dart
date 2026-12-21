@@ -30,7 +30,6 @@ import '../../../share_card/domain/entities/share_card_session_reference.dart';
 import '../../domain/entities/schedule_filter.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
 import '../bloc/khatam_plan/khatam_plan_event.dart';
-import '../utils/plan_formatters.dart';
 import '../bloc/khatam_plan/khatam_plan_state.dart';
 import '../reader/khatam_schedule_completion.dart';
 import 'haid_pause_page.dart';
@@ -837,22 +836,6 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                     // sisi kiri/kanan layar tanpa margin.
                                     RamadanPlannerContextBanner(
                                       plan: plan,
-                                      onSaveTarget: (targetDate) {
-                                        context.read<KhatamPlanBloc>().add(
-                                          RegenerateKhatamPlanEvent(
-                                            planId: plan.id,
-                                            targetDate: formatIsoDate(
-                                              targetDate,
-                                            ),
-                                            operation:
-                                                RegenerateOperation.targetChange,
-                                            language: context
-                                                .read<LocaleCubit>()
-                                                .state
-                                                .code,
-                                          ),
-                                        );
-                                      },
                                       margin: EdgeInsets.zero,
                                     ),
 

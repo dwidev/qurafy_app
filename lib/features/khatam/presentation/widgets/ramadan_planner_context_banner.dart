@@ -52,13 +52,11 @@ class RamadanPlannerContextBanner extends StatefulWidget {
   static void resetDismissed() {}
 
   final KhatamPlan? plan;
-  final ValueChanged<DateTime>? onSaveTarget;
   final EdgeInsetsGeometry margin;
 
   const RamadanPlannerContextBanner({
     super.key,
     required this.plan,
-    this.onSaveTarget,
     this.margin = EdgeInsets.zero,
   });
 
@@ -135,7 +133,6 @@ class _RamadanPlannerContextBannerState
       child: _RamadanPlannerOverlay(
         plan: plan,
         initialAfter: timing == RamadanPlanTiming.afterRamadan,
-        onSaveTarget: widget.onSaveTarget,
       ),
     );
     _showing = false;
@@ -153,12 +150,10 @@ class _RamadanPlannerContextBannerState
 class _RamadanPlannerOverlay extends StatefulWidget {
   final KhatamPlan plan;
   final bool initialAfter;
-  final ValueChanged<DateTime>? onSaveTarget;
 
   const _RamadanPlannerOverlay({
     required this.plan,
     required this.initialAfter,
-    this.onSaveTarget,
   });
 
   @override
@@ -219,12 +214,9 @@ class _RamadanPlannerOverlayState extends State<_RamadanPlannerOverlay> {
 
   void _close() => Navigator.of(context).pop();
 
+  // Dummy UI dulu: tombol simpan hanya menutup overlay tanpa memanggil API.
   void _handleSaveTarget() {
-    final date = _selectedDate;
     Navigator.of(context).pop();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      widget.onSaveTarget?.call(date);
-    });
   }
 
   @override
