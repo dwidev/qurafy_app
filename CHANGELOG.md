@@ -5,6 +5,12 @@ Versi mengikuti `version:` di `pubspec.yaml` (`X.Y.Z+N`), dan tag git selalu `v<
 
 ## [Unreleased]
 
+## [1.0.1+16] - belum dirilis
+
+Perbaikan iOS: kembalikan FlutterSecureStorage ke Keychain default
+(`KeychainAccessibility.unlocked`) karena `first_unlock_this_device`
+menyebabkan `CACHE_ERROR`/login gagal di iOS.
+
 ## [1.0.0+15] - belum dirilis
 
 Build ulang setelah pembaruan secret Basic Auth prod di CI: APK/AAB prod
