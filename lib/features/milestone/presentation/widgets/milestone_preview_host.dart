@@ -5,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../domain/entities/milestone_trophy.dart';
 import '../cubit/milestone_cubit.dart';
@@ -49,10 +51,20 @@ class _MilestonePreviewHostState extends State<MilestonePreviewHost> {
       );
     }
 
-    if (!_loadRequested && cubit.state is MilestoneInitial) {
+    if (!_loadRequested &&
+        cubit.state is MilestoneInitial &&
+        _isAuthenticated()) {
       _loadRequested = true;
       cubit.load();
     }
+  }
+
+  /// Hanya muat milestone saat sesi aktif. Saat logout `AuthBloc` menjadi
+  /// `Unauthenticated`/`AuthLoading` sebelum token dihapus; reset
+  /// [MilestoneCubit] tidak boleh memicu `load()` lagi agar tidak ada request
+  /// yang terlanjur dikirim tanpa token (401).
+  bool _isAuthenticated() {
+    return context.read<AuthBloc>().state is Authenticated;
   }
 
   @override
@@ -68,7 +80,7 @@ class _MilestonePreviewHostState extends State<MilestonePreviewHost> {
       listener: (context, state) {
         // Reset saat logout/ganti akun mengembalikan state ke Initial; muat
         // ulang supaya angka akun baru tidak menunggu layar dibuka ulang.
-        if (state is MilestoneInitial) {
+        if (state is MilestoneInitial && _isAuthenticated()) {
           _loadRequested = true;
           cubit.load();
         }
