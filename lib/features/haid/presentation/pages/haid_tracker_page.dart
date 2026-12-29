@@ -19,6 +19,9 @@ import '../widgets/haid_hero_card.dart';
 import '../widgets/haid_metrics_strip.dart';
 import '../widgets/haid_preferences_sheet.dart';
 import '../widgets/haid_activation_overlay.dart';
+import '../../../khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
+import '../../../khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
+import '../../../khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
 import '../../../khatam/presentation/widgets/haid_finish_target_dialog.dart';
 
 /// Halaman tracker haid dengan basis identitas visual Qurafy yang bersih dan
@@ -51,15 +54,59 @@ class _HaidTrackerPageState extends State<HaidTrackerPage> {
     unawaited(cubit.load());
   }
 
+  Future<bool> _hasActiveKhatamPlan() async {
+    final planBloc = context.read<KhatamPlanBloc?>();
+    if (planBloc == null) return true;
+    final current = planBloc.state;
+    if (current is KhatamPlanLoaded) return true;
+    if (current is KhatamPlanEmpty) return false;
+    final completer = Completer<void>();
+    planBloc.add(
+      LoadActivePlanOverviewEvent(
+        language: Localizations.localeOf(context).languageCode,
+        completer: completer,
+      ),
+    );
+    try {
+      await completer.future.timeout(const Duration(seconds: 5));
+    } catch (_) {}
+    return planBloc.state is! KhatamPlanEmpty;
+  }
+
   Future<void> _endHaid(HaidCubit cubit) async {
     if (cubit.state.isLoading) return;
-    final shiftDays = cubit.state.activeDurationUntil(DateTime.now());
+    final active = cubit.state.activePeriod;
+    final now = DateTime.now();
+    // Siklus 1 hari (mulai & selesai di hari yang sama) tidak valid: batalkan
+    // periode tanpa dialog target dan tanpa mengubah rencana khatam.
+    if (active != null &&
+        HaidPauseCalculator.dateOnly(active.startedOn) ==
+            HaidPauseCalculator.dateOnly(now)) {
+      final ok = await cubit.deleteCycle(active);
+      if (!ok && mounted) {
+        QfSnackBar.error(context, context.l10n.haidFinishFailed);
+      }
+      return;
+    }
+    final hasPlan = await _hasActiveKhatamPlan();
+    if (!mounted) return;
+    final language = Localizations.localeOf(context).languageCode;
+    if (!hasPlan) {
+      final ok = await cubit.endHaid(
+        HaidPlanAdjustment.keep,
+        language: language,
+      );
+      if (!ok && mounted) {
+        QfSnackBar.error(context, context.l10n.haidFinishFailed);
+      }
+      return;
+    }
+    final shiftDays = cubit.state.activeDurationUntil(now);
     final adjustment = await HaidFinishTargetDialog.show(
       context,
       data: HaidFinishTargetDialogData(haidDays: shiftDays),
     );
     if (adjustment == null || !mounted) return;
-    final language = Localizations.localeOf(context).languageCode;
     final ok = await cubit.endHaid(switch (adjustment) {
       HaidTargetAdjustment.keepOriginalTarget => HaidPlanAdjustment.keep,
       HaidTargetAdjustment.shiftTarget => HaidPlanAdjustment.shift,

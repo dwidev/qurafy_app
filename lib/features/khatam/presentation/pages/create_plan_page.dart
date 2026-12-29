@@ -19,6 +19,7 @@ import '../../../../core/widgets/inputs/qf_text_field.dart';
 import '../../../../core/widgets/inputs/qf_segmented_tabs.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
+import '../../../haid/presentation/bloc/haid_cubit.dart';
 import '../../../quran/domain/entities/position.dart';
 import '../../domain/repositories/khatam_repository.dart';
 import '../../domain/utils/khatam_plan_calculator.dart';
@@ -57,11 +58,30 @@ class CreatePlanPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    DateTime? haidSuggestedStart;
+    try {
+      final haidState = context.read<HaidCubit?>()?.state;
+      if (haidState != null && haidState.isActive) {
+        final today = todayDate();
+        final end = haidState.estimatedEnd ?? today;
+        final afterEnd = DateTime(
+          end.year,
+          end.month,
+          end.day,
+        ).add(const Duration(days: 1));
+        final tomorrow = today.add(const Duration(days: 1));
+        haidSuggestedStart = afterEnd.isBefore(tomorrow)
+            ? tomorrow
+            : afterEnd;
+      }
+    } catch (_) {}
+
     return BlocProvider.value(
       value: khatamPlanBloc,
       child: _CreatePlanPageView(
         initialName: initialName,
         initialDurationDays: initialDurationDays,
+        haidSuggestedStart: haidSuggestedStart,
       ),
     );
   }
@@ -71,7 +91,15 @@ class _CreatePlanPageView extends StatefulWidget {
   final String? initialName;
   final int? initialDurationDays;
 
-  const _CreatePlanPageView({this.initialName, this.initialDurationDays});
+  /// Rekomendasi tanggal mulai bila user sedang haid: setelah perkiraan haid
+  /// selesai. `null` saat tidak haid.
+  final DateTime? haidSuggestedStart;
+
+  const _CreatePlanPageView({
+    this.initialName,
+    this.initialDurationDays,
+    this.haidSuggestedStart,
+  });
 
   @override
   State<_CreatePlanPageView> createState() => _CreatePlanPageViewState();
@@ -111,7 +139,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
     // contoh referensi, bukan isian otomatis yang terasa dibuat mesin.
     _nameController = TextEditingController(text: widget.initialName ?? '');
 
-    _startDate = today;
+    _startDate = widget.haidSuggestedStart ?? today;
     _targetDays = planDurationPresets.first;
     _targetDate = targetDateForDays(_startDate, _targetDays);
     // Tidak ada pill durasi yang terpilih saat halaman dibuka; user memilih
@@ -485,6 +513,47 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                 height: 1.5,
               ),
             ),
+            if (widget.haidSuggestedStart != null) ...[
+              const SizedBox(height: QurafySpacing.space4),
+              Container(
+                key: const ValueKey('khatam_create_haid_notice'),
+                padding: const EdgeInsets.all(12.0),
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend(
+                    colors.accent.withValues(alpha: 0.07),
+                    colors.surface,
+                  ),
+                  borderRadius: BorderRadius.circular(14.0),
+                  border: Border.all(color: colors.edgeSoft, width: 1.0),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      LucideIcons.droplet,
+                      size: 16.0,
+                      color: colors.accent,
+                    ),
+                    const SizedBox(width: 10.0),
+                    Expanded(
+                      child: Text(
+                        l10n.khatamCreateHaidNotice(
+                          formatLocalizedLongDate(
+                            context,
+                            widget.haidSuggestedStart!,
+                          ),
+                        ),
+                        style: typography.body.copyWith(
+                          color: colors.body,
+                          fontSize: 12.5,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: QurafySpacing.space5),
 
             _PlanTemplateStrip(
