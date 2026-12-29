@@ -5,12 +5,13 @@ import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/haid_palette.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
+import 'package:qurafy_app/features/haid/domain/entities/haid_pause.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/haid_finish_target_dialog.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 Widget _wrapHost({
   required HaidFinishTargetDialogData data,
-  required ValueChanged<HaidTargetAdjustment?> onResult,
+  required ValueChanged<HaidFinishSelection?> onResult,
   bool dark = false,
   Locale locale = const Locale('id'),
   double textScale = 1.0,
@@ -64,7 +65,7 @@ void main() {
     testWidgets('requires explicit selection before enabling confirm action', (
       tester,
     ) async {
-      HaidTargetAdjustment? picked;
+      HaidFinishSelection? picked;
       await tester.pumpWidget(
         _wrapHost(data: sampleData, onResult: (v) => picked = v),
       );
@@ -105,13 +106,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(picked, HaidTargetAdjustment.keepOriginalTarget);
+      expect(picked?.adjustment, HaidTargetAdjustment.keepOriginalTarget);
+      expect(picked?.resumeOn, HaidResumeOn.tomorrow);
     });
 
     testWidgets('returns shiftTarget when user picks Mundurkan target', (
       tester,
     ) async {
-      HaidTargetAdjustment? picked;
+      HaidFinishSelection? picked;
       await tester.pumpWidget(
         _wrapHost(data: sampleData, onResult: (v) => picked = v),
       );
@@ -133,12 +135,49 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(picked, HaidTargetAdjustment.shiftTarget);
+      expect(picked?.adjustment, HaidTargetAdjustment.shiftTarget);
+      expect(picked?.resumeOn, HaidResumeOn.tomorrow);
+    });
+
+    testWidgets('returns resumeOn today when user picks Hari ini', (
+      tester,
+    ) async {
+      HaidFinishSelection? picked;
+      await tester.pumpWidget(
+        _wrapHost(data: sampleData, onResult: (v) => picked = v),
+      );
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lanjut baca mulai'), findsOneWidget);
+      expect(find.text('Hari ini'), findsOneWidget);
+      expect(find.text('Besok'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('haid_finish_option_shift')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('haid_finish_resume_today')),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('haid_finish_resume_today')),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('haid_finish_confirm_button')),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('haid_finish_confirm_button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(picked?.adjustment, HaidTargetAdjustment.shiftTarget);
+      expect(picked?.resumeOn, HaidResumeOn.today);
     });
 
     testWidgets('returns null when user taps cancel', (tester) async {
       var callbackInvoked = false;
-      HaidTargetAdjustment? picked;
+      HaidFinishSelection? picked;
       await tester.pumpWidget(
         _wrapHost(
           data: sampleData,
@@ -179,6 +218,9 @@ void main() {
       expect(find.text('Adjust khatam target'), findsOneWidget);
       expect(find.text('Keep original target'), findsOneWidget);
       expect(find.text('Shift target date'), findsOneWidget);
+      expect(find.text('Resume reading from'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('Tomorrow'), findsOneWidget);
       expect(find.text('End period'), findsOneWidget);
       expect(find.text('Cancel'), findsOneWidget);
     });

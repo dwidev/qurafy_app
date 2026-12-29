@@ -28,6 +28,7 @@ abstract class HaidRepository {
     required String id,
     required DateTime endedOn,
     required HaidPlanAdjustment planAdjustment,
+    HaidResumeOn resumeOn = HaidResumeOn.tomorrow,
   });
 
   Future<void> deletePeriod(String id);

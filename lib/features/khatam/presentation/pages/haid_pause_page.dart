@@ -33,7 +33,7 @@ class HaidPausePage extends StatelessWidget {
     if (haid.isLoading || !haid.isActive) return;
     final today = DateTime.now();
     final haidDays = haid.activeDurationUntil(today);
-    final adjustment = await HaidFinishTargetDialog.show(
+    final selection = await HaidFinishTargetDialog.show(
       context,
       data: HaidFinishTargetDialogData(
         haidDays: haidDays,
@@ -42,13 +42,17 @@ class HaidPausePage extends StatelessWidget {
         shiftedTargetDate: plan?.targetDate.add(Duration(days: haidDays)),
       ),
     );
-    if (adjustment == null || !context.mounted) return;
+    if (selection == null || !context.mounted) return;
 
     final language = Localizations.localeOf(context).languageCode;
-    final ok = await context.read<HaidCubit>().endHaid(switch (adjustment) {
-      HaidTargetAdjustment.keepOriginalTarget => HaidPlanAdjustment.keep,
-      HaidTargetAdjustment.shiftTarget => HaidPlanAdjustment.shift,
-    }, language: language);
+    final ok = await context.read<HaidCubit>().endHaid(
+      switch (selection.adjustment) {
+        HaidTargetAdjustment.keepOriginalTarget => HaidPlanAdjustment.keep,
+        HaidTargetAdjustment.shiftTarget => HaidPlanAdjustment.shift,
+      },
+      resumeOn: selection.resumeOn,
+      language: language,
+    );
     if (!ok && context.mounted) {
       QfSnackBar.error(context, context.l10n.haidFinishFailed);
     }

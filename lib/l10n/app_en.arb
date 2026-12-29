@@ -6136,5 +6136,10 @@
   "haidNotifEndedEarlyTitle": "Alhamdulillah, your period has ended",
   "haidNotifEndedEarlyBody": "You marked your period finished earlier. Your khatam plan is ready to continue — one page today already counts.",
   "notifActionOpenHaidPause": "Open Haid Pause",
-  "haidFinishFailed": "Couldn't mark your period as finished. Try again."
+  "haidFinishFailed": "Couldn't mark your period as finished. Try again.",
+  "haidFinishResumeLabel": "Resume reading from",
+  "haidFinishResumeTodayTitle": "Today",
+  "haidFinishResumeTodayDesc": "Reading schedule starts today",
+  "haidFinishResumeTomorrowTitle": "Tomorrow",
+  "haidFinishResumeTomorrowDesc": "Reading schedule starts tomorrow"
 }

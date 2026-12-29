@@ -54,16 +54,20 @@ class _HaidTrackerPageState extends State<HaidTrackerPage> {
   Future<void> _endHaid(HaidCubit cubit) async {
     if (cubit.state.isLoading) return;
     final shiftDays = cubit.state.activeDurationUntil(DateTime.now());
-    final adjustment = await HaidFinishTargetDialog.show(
+    final selection = await HaidFinishTargetDialog.show(
       context,
       data: HaidFinishTargetDialogData(haidDays: shiftDays),
     );
-    if (adjustment == null || !mounted) return;
+    if (selection == null || !mounted) return;
     final language = Localizations.localeOf(context).languageCode;
-    final ok = await cubit.endHaid(switch (adjustment) {
-      HaidTargetAdjustment.keepOriginalTarget => HaidPlanAdjustment.keep,
-      HaidTargetAdjustment.shiftTarget => HaidPlanAdjustment.shift,
-    }, language: language);
+    final ok = await cubit.endHaid(
+      switch (selection.adjustment) {
+        HaidTargetAdjustment.keepOriginalTarget => HaidPlanAdjustment.keep,
+        HaidTargetAdjustment.shiftTarget => HaidPlanAdjustment.shift,
+      },
+      resumeOn: selection.resumeOn,
+      language: language,
+    );
     if (!ok && mounted) {
       QfSnackBar.error(context, context.l10n.haidFinishFailed);
     }

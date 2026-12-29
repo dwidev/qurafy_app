@@ -15,6 +15,16 @@ enum HaidPlanAdjustment {
   const HaidPlanAdjustment(this.wireValue);
 }
 
+/// Pilihan kapan jadwal khatam dilanjutkan setelah haid selesai.
+enum HaidResumeOn {
+  today('today'),
+  tomorrow('tomorrow');
+
+  final String wireValue;
+
+  const HaidResumeOn(this.wireValue);
+}
+
 /// Hasil API selesai haid: periode yang ditutup server.
 class HaidEndResult extends Equatable {
   final HaidPeriod period;

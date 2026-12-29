@@ -15,6 +15,7 @@ class FakeHaidRepository implements HaidRepository {
   bool fail = false;
   Completer<void>? getPeriodsGate;
   HaidPlanAdjustment? lastPlanAdjustment;
+  HaidResumeOn? lastResumeOn;
   DateTime? lastEndedOn;
   int _nextId = 1;
 
@@ -75,10 +76,12 @@ class FakeHaidRepository implements HaidRepository {
     required String id,
     required DateTime endedOn,
     required HaidPlanAdjustment planAdjustment,
+    HaidResumeOn resumeOn = HaidResumeOn.tomorrow,
   }) async {
     _record('end');
     lastEndedOn = dateOnly(endedOn);
     lastPlanAdjustment = planAdjustment;
+    lastResumeOn = resumeOn;
     final index = periods.indexWhere((period) => period.id == id);
     if (index < 0) throw StateError('period not found');
     final current = periods[index];
