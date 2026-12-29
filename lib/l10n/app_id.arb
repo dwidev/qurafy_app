@@ -2764,5 +2764,12 @@
   "haidNotifEndedEarlyTitle": "Alhamdulillah, haid sudah selesai",
   "haidNotifEndedEarlyBody": "Kamu menandai haid selesai lebih cepat. Rencana khatam sudah siap dilanjutkan — satu halaman hari ini sudah berarti.",
   "notifActionOpenHaidPause": "Buka Haid Pause",
-  "haidFinishFailed": "Gagal menandai haid selesai. Coba lagi."
-}
+  "haidFinishFailed": "Gagal menandai haid selesai. Coba lagi.",
+  "khatamCreateHaidNotice": "Kamu sedang haid. Tanggal mulai direkomendasikan setelah haid selesai, yaitu {date}.",
+  "@khatamCreateHaidNotice": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }}

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 import 'package:fpdart/fpdart.dart';
@@ -8,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/services/system_notification_presenter.dart';
+import 'package:qurafy_app/features/haid/presentation/bloc/haid_cubit.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedules_pagination.dart';
 import 'package:qurafy_app/features/khatam/domain/services/khatam_notification_center.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.dart';
@@ -24,6 +26,9 @@ import 'package:qurafy_app/features/khatam/domain/usecases/watch_session_created
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 import 'package:qurafy_app/features/khatam/presentation/pages/create_plan_page.dart';
 import 'package:qurafy_app/features/khatam/presentation/utils/plan_formatters.dart';
+
+import '../../../haid/fake_haid_repository.dart';
+import '../../../haid/haid_tracker_page_test.dart' show createHaidCubit;
 
 class MockGetPlanOverviewUseCase extends Mock
     implements GetPlanOverviewUseCase {}
@@ -336,6 +341,33 @@ void main() {
         .controller;
     expect(controller?.text, 'Khatam Sebulan');
   });
+
+  testWidgets(
+    'saat haid aktif tanggal mulai direkomendasikan setelah perkiraan haid selesai',
+    (tester) async {
+      final repository = FakeHaidRepository();
+      repository.seedActive(todayDate());
+      final cubit = createHaidCubit(repository)
+        ..applySettings(
+          enabled: true,
+          quranNoticeEnabled: true,
+          periodLengthDays: 5,
+        );
+      await cubit.load();
+      addTearDown(cubit.close);
+
+      await _pumpCreatePlan(tester, haidCubit: cubit);
+
+      final today = todayDate();
+      final expectedStart = today.add(const Duration(days: 5));
+      expect(
+        find.byKey(const ValueKey('khatam_create_haid_notice')),
+        findsOneWidget,
+      );
+      expect(find.textContaining(formatLongDate(expectedStart)), findsWidgets);
+      expect(find.text(formatLongDate(today)), findsNothing);
+    },
+  );
 }
 
 Future<void> _pumpCreatePlan(
@@ -343,6 +375,7 @@ Future<void> _pumpCreatePlan(
   String? initialName,
   int? initialDurationDays,
   ThemeData? theme,
+  HaidCubit? haidCubit,
 }) async {
   tester.view.physicalSize = const Size(1080, 3600);
   tester.view.devicePixelRatio = 3.0;
@@ -366,11 +399,20 @@ Future<void> _pumpCreatePlan(
         behavior: HitTestBehavior.translucent,
         child: child ?? const SizedBox.shrink(),
       ),
-      home: CreatePlanPage(
-        khatamPlanBloc: GetIt.instance<KhatamPlanBloc>(),
-        initialName: initialName,
-        initialDurationDays: initialDurationDays,
-      ),
+      home: haidCubit == null
+          ? CreatePlanPage(
+              khatamPlanBloc: GetIt.instance<KhatamPlanBloc>(),
+              initialName: initialName,
+              initialDurationDays: initialDurationDays,
+            )
+          : BlocProvider<HaidCubit>.value(
+              value: haidCubit,
+              child: CreatePlanPage(
+                khatamPlanBloc: GetIt.instance<KhatamPlanBloc>(),
+                initialName: initialName,
+                initialDurationDays: initialDurationDays,
+              ),
+            ),
     ),
   );
 }

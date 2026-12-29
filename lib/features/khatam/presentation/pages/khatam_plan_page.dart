@@ -486,15 +486,12 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
         );
       },
       builder: (context, haidState) {
-        if (haidState.isActive) {
-          return const HaidPausePage();
-        }
-        return _buildPlanner(context);
+        return _buildPlanner(context, haidState);
       },
     );
   }
 
-  Widget _buildPlanner(BuildContext context) {
+  Widget _buildPlanner(BuildContext context, HaidState haidState) {
     final colors = context.colors;
     final typography = context.typography;
 
@@ -511,6 +508,12 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
         _handlePlanActionFeedback(state);
       },
       builder: (context, state) {
+        // Haid Pause hanya menggantikan planner bila memang ada rencana aktif.
+        // Tanpa rencana, user tetap melihat empty state dan bisa membuat plan
+        // dengan rekomendasi mulai setelah haid selesai.
+        if (haidState.isActive && state is KhatamPlanLoaded) {
+          return const HaidPausePage();
+        }
         final plan = state is KhatamPlanLoaded ? state.plan : null;
         final overview = state is KhatamPlanLoaded ? state.overview : null;
         final hasActivePlan = plan != null;
