@@ -8,6 +8,8 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/qf_error_view.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 import '../cubit/milestone_cubit.dart';
 import '../cubit/milestone_state.dart';
 import '../widgets/milestone_trophy_tile.dart';
@@ -31,6 +33,7 @@ class _MilestoneActivityPageState extends State<MilestoneActivityPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_loaded) return;
+    if (context.read<AuthBloc>().state is! Authenticated) return;
     _loaded = true;
     context.read<MilestoneCubit>().load();
   }

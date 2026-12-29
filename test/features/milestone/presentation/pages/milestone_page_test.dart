@@ -2,9 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
+import 'package:qurafy_app/features/auth/domain/entities/user.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_progress.dart';
 import 'package:qurafy_app/features/milestone/domain/entities/milestone_trophy.dart';
 import 'package:qurafy_app/features/milestone/domain/usecases/get_milestones_use_case.dart';
@@ -16,27 +21,33 @@ import 'package:qurafy_app/l10n/generated/app_localizations.dart';
 
 class MockGetMilestonesUseCase extends Mock implements GetMilestonesUseCase {}
 
+class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
+
 /// Membungkus [MilestonePage] dengan locale, tema, dan text scale tertentu.
 Widget _buildMilestoneApp({
   required MilestoneCubit cubit,
+  required MockAuthBloc authBloc,
   Locale locale = const Locale('id'),
   double textScale = 1.3,
 }) {
   return BlocProvider<MilestoneCubit>.value(
     value: cubit,
-    child: MaterialApp(
-      locale: locale,
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      theme: QurafyTheme.light,
-      builder: (context, child) {
-        final mediaQuery = MediaQuery.of(context);
-        return MediaQuery(
-          data: mediaQuery.copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
-        );
-      },
-      home: const MilestonePage(),
+    child: BlocProvider<AuthBloc>.value(
+      value: authBloc,
+      child: MaterialApp(
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: QurafyTheme.light,
+        builder: (context, child) {
+          final mediaQuery = MediaQuery.of(context);
+          return MediaQuery(
+            data: mediaQuery.copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          );
+        },
+        home: const MilestonePage(),
+      ),
     ),
   );
 }
@@ -51,10 +62,22 @@ Finder _tileByCode(String code) {
 void main() {
   late MockGetMilestonesUseCase useCase;
   late MilestoneCubit cubit;
+  late MockAuthBloc authBloc;
 
   setUp(() {
     useCase = MockGetMilestonesUseCase();
     cubit = MilestoneCubit(useCase);
+    authBloc = MockAuthBloc();
+    when(() => authBloc.state).thenReturn(
+      const Authenticated(
+        user: User(
+          id: 'user-1',
+          firebaseUid: 'firebase-1',
+          name: 'Ahmad',
+          email: 'test@qurafy.com',
+        ),
+      ),
+    );
   });
 
   tearDown(() async {
@@ -78,7 +101,9 @@ void main() {
       when(() => useCase(const NoParams()))
           .thenAnswer((_) async => const Right(progress));
 
-      await tester.pumpWidget(_buildMilestoneApp(cubit: cubit));
+      await tester.pumpWidget(
+        _buildMilestoneApp(cubit: cubit, authBloc: authBloc),
+      );
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(
@@ -172,7 +197,11 @@ void main() {
           .thenAnswer((_) async => const Right(progress));
 
       await tester.pumpWidget(
-        _buildMilestoneApp(cubit: cubit, locale: const Locale('en')),
+        _buildMilestoneApp(
+          cubit: cubit,
+          authBloc: authBloc,
+          locale: const Locale('en'),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -222,7 +251,9 @@ void main() {
       when(() => useCase(const NoParams()))
           .thenAnswer((_) async => const Right(progress));
 
-      await tester.pumpWidget(_buildMilestoneApp(cubit: cubit));
+      await tester.pumpWidget(
+        _buildMilestoneApp(cubit: cubit, authBloc: authBloc),
+      );
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(
