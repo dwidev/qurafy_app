@@ -32,19 +32,41 @@ class HaidPausePage extends StatelessWidget {
   ) async {
     if (haid.isLoading || !haid.isActive) return;
     final today = DateTime.now();
+    final active = haid.activePeriod;
+    // Siklus 1 hari (mulai & selesai hari yang sama) tidak valid: batalkan.
+    if (active != null &&
+        HaidPauseCalculator.dateOnly(active.startedOn) ==
+            HaidPauseCalculator.dateOnly(today)) {
+      final ok = await context.read<HaidCubit>().deleteCycle(active);
+      if (!ok && context.mounted) {
+        QfSnackBar.error(context, context.l10n.haidFinishFailed);
+      }
+      return;
+    }
+    final language = Localizations.localeOf(context).languageCode;
+    // Tanpa rencana aktif, selesai haid langsung tanpa dialog atur target.
+    if (plan == null) {
+      final ok = await context.read<HaidCubit>().endHaid(
+        HaidPlanAdjustment.keep,
+        language: language,
+      );
+      if (!ok && context.mounted) {
+        QfSnackBar.error(context, context.l10n.haidFinishFailed);
+      }
+      return;
+    }
     final haidDays = haid.activeDurationUntil(today);
     final adjustment = await HaidFinishTargetDialog.show(
       context,
       data: HaidFinishTargetDialogData(
         haidDays: haidDays,
-        planName: plan?.name,
-        originalTargetDate: plan?.targetDate,
-        shiftedTargetDate: plan?.targetDate.add(Duration(days: haidDays)),
+        planName: plan.name,
+        originalTargetDate: plan.targetDate,
+        shiftedTargetDate: plan.targetDate.add(Duration(days: haidDays)),
       ),
     );
     if (adjustment == null || !context.mounted) return;
 
-    final language = Localizations.localeOf(context).languageCode;
     final ok = await context.read<HaidCubit>().endHaid(switch (adjustment) {
       HaidTargetAdjustment.keepOriginalTarget => HaidPlanAdjustment.keep,
       HaidTargetAdjustment.shiftTarget => HaidPlanAdjustment.shift,

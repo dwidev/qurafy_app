@@ -7,6 +7,7 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_plan_surface.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
+import 'package:qurafy_app/features/haid/domain/entities/haid_pause.dart';
 import 'package:qurafy_app/features/haid/domain/entities/haid_summary.dart';
 import 'package:qurafy_app/features/haid/presentation/services/haid_notification_center.dart';
 import 'package:qurafy_app/features/haid/domain/usecases/end_haid_period_use_case.dart';
@@ -20,6 +21,8 @@ import 'package:qurafy_app/features/haid/domain/usecases/get_haid_summary_use_ca
 import 'package:qurafy_app/features/haid/domain/usecases/update_haid_period_use_case.dart';
 import 'package:qurafy_app/features/haid/presentation/bloc/haid_cubit.dart';
 import 'package:qurafy_app/features/haid/presentation/pages/haid_tracker_page.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
 import 'package:qurafy_app/features/haid/presentation/widgets/haid_home_banner.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
@@ -31,6 +34,8 @@ import 'fake_haid_repository.dart';
 
 class _MockHaidNotificationCenter extends Mock
     implements HaidNotificationCenter {}
+
+class _MockKhatamPlanBloc extends Mock implements KhatamPlanBloc {}
 
 HaidCubit createHaidCubit(FakeHaidRepository repository) {
   final notificationCenter = _MockHaidNotificationCenter();
@@ -58,9 +63,11 @@ Widget _wrap(
   bool disableAnimations = false,
   bool dark = false,
   Locale locale = const Locale('id'),
+  KhatamPlanBloc? planBloc,
 }) {
   return MultiBlocProvider(
     providers: [
+      if (planBloc != null) BlocProvider<KhatamPlanBloc>.value(value: planBloc),
       BlocProvider<SettingsBloc>(
         create: (_) {
           final fakeSettings = FakeHaidSettingsRepository();
@@ -216,11 +223,11 @@ void main() {
     testWidgets(
       'ending period returns to light hero and appends chronicle card',
       (tester) async {
+        repository.seedActive(DateTime.now().subtract(const Duration(days: 2)));
+        await cubit.load();
         await tester.pumpWidget(_wrap(HaidTrackerPage(cubit: cubit)));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Mulai haid'));
-        await tester.pumpAndSettle();
         await tester.tap(find.text('Selesai haid'));
         await tester.pumpAndSettle();
         expect(find.text('Atur target khatam'), findsOneWidget);
@@ -243,8 +250,51 @@ void main() {
         expect(find.text('Tidak sedang haid'), findsOneWidget);
 
         await tester.scrollUntilVisible(find.text('3 tercatat'), 150.0);
-        expect(find.text('1 hari'), findsOneWidget);
+        expect(find.text('3 hari'), findsOneWidget);
         expect(find.text('3 tercatat'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'mulai dan selesai haid di hari yang sama membatalkan periode tanpa dialog target',
+      (tester) async {
+        await tester.pumpWidget(_wrap(HaidTrackerPage(cubit: cubit)));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Mulai haid'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Selesai haid'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Atur target khatam'), findsNothing);
+        expect(find.text('Tidak sedang haid'), findsOneWidget);
+        expect(repository.periods, hasLength(2));
+        expect(repository.events.contains('delete'), isTrue);
+        expect(repository.events.contains('end'), isFalse);
+      },
+    );
+
+    testWidgets(
+      'tanpa rencana khatam aktif, selesai haid langsung tanpa dialog atur target',
+      (tester) async {
+        repository.seedActive(DateTime.now().subtract(const Duration(days: 2)));
+        await cubit.load();
+        final planBloc = _MockKhatamPlanBloc();
+        when(() => planBloc.state).thenReturn(const KhatamPlanEmpty());
+        when(() => planBloc.stream).thenAnswer((_) => const Stream.empty());
+
+        await tester.pumpWidget(
+          _wrap(HaidTrackerPage(cubit: cubit), planBloc: planBloc),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Selesai haid'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Atur target khatam'), findsNothing);
+        expect(find.text('Tidak sedang haid'), findsOneWidget);
+        expect(repository.lastPlanAdjustment, HaidPlanAdjustment.keep);
+        expect(cubit.state.isActive, isFalse);
       },
     );
 

@@ -314,7 +314,10 @@ class AppRouter {
       ),
       GoRoute(
         path: haidTrackerPath,
-        builder: (context, state) => const HaidTrackerPage(),
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<KhatamPlanBloc>(),
+          child: const HaidTrackerPage(),
+        ),
       ),
       GoRoute(path: qiblaPath, builder: (context, state) => const QiblaPage()),
       GoRoute(
