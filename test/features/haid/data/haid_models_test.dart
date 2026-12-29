@@ -53,13 +53,23 @@ void main() {
       expect(json, {'endedOn': '2026-12-06'});
     });
 
-    test('selesai haid mengirim endedOn dan planChoice', () {
+    test('selesai haid mengirim endedOn, planChoice, dan resumeOn', () {
       final json = EndHaidPeriodRequestModel.fromDomain(
         endedOn: DateTime(2026, 12, 14),
         planChoice: 'shift',
+        resumeOn: 'today',
       ).toJson();
 
-      expect(json, {'endedOn': '2026-12-14', 'planChoice': 'shift'});
+      expect(json, {
+        'endedOn': '2026-12-14',
+        'planChoice': 'shift',
+        'resumeOn': 'today',
+      });
+      final defaultJson = EndHaidPeriodRequestModel.fromDomain(
+        endedOn: DateTime(2026, 12, 14),
+        planChoice: 'keep',
+      ).toJson();
+      expect(defaultJson['resumeOn'], 'tomorrow');
     });
   });
 

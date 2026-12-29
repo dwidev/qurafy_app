@@ -135,6 +135,7 @@ class HaidCubit extends Cubit<HaidState> implements HaidStatusReader {
   /// ditampilkan mengikuti pola notifikasi selesai jeda manual.
   Future<bool> endHaid(
     HaidPlanAdjustment adjustment, {
+    HaidResumeOn resumeOn = HaidResumeOn.tomorrow,
     String language = 'id',
   }) async {
     final active = state.activePeriod;
@@ -154,6 +155,7 @@ class HaidCubit extends Cubit<HaidState> implements HaidStatusReader {
         id: active.id,
         endedOn: today,
         planAdjustment: adjustment,
+        resumeOn: resumeOn,
       ),
     );
     if (isClosed || generation != _generation) return false;

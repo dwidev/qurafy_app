@@ -146,6 +146,7 @@ void main() {
       expect(repository.events, ['end', 'getPeriods', 'getSummary']);
       expect(repository.periods.single.endedOn, isNotNull);
       expect(repository.lastPlanAdjustment, HaidPlanAdjustment.shift);
+      expect(repository.lastResumeOn, HaidResumeOn.tomorrow);
       verify(() => notificationCenter.endedEarly(language: 'id')).called(1);
     });
 
@@ -153,9 +154,14 @@ void main() {
       cubit.applySettings(enabled: true, quranNoticeEnabled: true);
       await cubit.startToday();
 
-      await cubit.endHaid(HaidPlanAdjustment.keep, language: 'id');
+      await cubit.endHaid(
+        HaidPlanAdjustment.keep,
+        resumeOn: HaidResumeOn.today,
+        language: 'id',
+      );
 
       expect(repository.lastPlanAdjustment, HaidPlanAdjustment.keep);
+      expect(repository.lastResumeOn, HaidResumeOn.today);
       verify(() => notificationCenter.endedEarly(language: 'id')).called(1);
     });
 

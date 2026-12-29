@@ -9,15 +9,17 @@ class EndHaidPeriodParams extends Equatable {
   final String id;
   final DateTime endedOn;
   final HaidPlanAdjustment planAdjustment;
+  final HaidResumeOn resumeOn;
 
   const EndHaidPeriodParams({
     required this.id,
     required this.endedOn,
     required this.planAdjustment,
+    this.resumeOn = HaidResumeOn.tomorrow,
   });
 
   @override
-  List<Object?> get props => [id, endedOn, planAdjustment];
+  List<Object?> get props => [id, endedOn, planAdjustment, resumeOn];
 }
 
 @injectable
@@ -32,6 +34,7 @@ class EndHaidPeriodUseCase extends UseCase<HaidEndResult, EndHaidPeriodParams> {
       id: params.id,
       endedOn: params.endedOn,
       planAdjustment: params.planAdjustment,
+      resumeOn: params.resumeOn,
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/haid_palette.dart';
+import '../../../haid/domain/entities/haid_pause.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
@@ -15,6 +16,20 @@ enum HaidTargetAdjustment {
 
   /// Memundurkan tanggal target sesuai lama haid; porsi bacaan harian tetap.
   shiftTarget,
+}
+
+/// Hasil dialog selesai haid: penyesuaian target + kapan jadwal dilanjutkan.
+class HaidFinishSelection extends Equatable {
+  final HaidTargetAdjustment adjustment;
+  final HaidResumeOn resumeOn;
+
+  const HaidFinishSelection({
+    required this.adjustment,
+    required this.resumeOn,
+  });
+
+  @override
+  List<Object?> get props => [adjustment, resumeOn];
 }
 
 /// Data kontekstual yang ditampilkan pada popup pilihan penyesuaian target
@@ -65,11 +80,11 @@ class HaidFinishTargetDialog extends StatefulWidget {
   const HaidFinishTargetDialog({super.key, required this.data});
 
   /// Membuka popup pilihan target dan mengembalikan pilihan pengguna.
-  static Future<HaidTargetAdjustment?> show(
+  static Future<HaidFinishSelection?> show(
     BuildContext context, {
     required HaidFinishTargetDialogData data,
   }) {
-    return showDialog<HaidTargetAdjustment>(
+    return showDialog<HaidFinishSelection>(
       context: context,
       barrierDismissible: true,
       builder: (_) => HaidFinishTargetDialog(data: data),
@@ -82,15 +97,22 @@ class HaidFinishTargetDialog extends StatefulWidget {
 
 class _HaidFinishTargetDialogState extends State<HaidFinishTargetDialog> {
   HaidTargetAdjustment? _selected;
+  HaidResumeOn _resumeOn = HaidResumeOn.tomorrow;
 
   void _select(HaidTargetAdjustment value) {
     setState(() => _selected = value);
   }
 
+  void _selectResumeOn(HaidResumeOn value) {
+    setState(() => _resumeOn = value);
+  }
+
   void _confirm() {
     final choice = _selected;
     if (choice == null) return;
-    Navigator.of(context).pop(choice);
+    Navigator.of(context).pop(
+      HaidFinishSelection(adjustment: choice, resumeOn: _resumeOn),
+    );
   }
 
   @override
@@ -244,6 +266,42 @@ class _HaidFinishTargetDialogState extends State<HaidFinishTargetDialog> {
                       : null,
                   onTap: () => _select(HaidTargetAdjustment.shiftTarget),
                 ),
+                const SizedBox(height: QurafySpacing.space4),
+                Text(
+                  l10n.haidFinishResumeLabel,
+                  style: typography.body.copyWith(
+                    color: colors.ink,
+                    fontSize: 14.0,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: QurafySpacing.space2),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _ResumeDayCard(
+                          key: const ValueKey('haid_finish_resume_today'),
+                          title: l10n.haidFinishResumeTodayTitle,
+                          description: l10n.haidFinishResumeTodayDesc,
+                          isSelected: _resumeOn == HaidResumeOn.today,
+                          onTap: () => _selectResumeOn(HaidResumeOn.today),
+                        ),
+                      ),
+                      const SizedBox(width: QurafySpacing.space3),
+                      Expanded(
+                        child: _ResumeDayCard(
+                          key: const ValueKey('haid_finish_resume_tomorrow'),
+                          title: l10n.haidFinishResumeTomorrowTitle,
+                          description: l10n.haidFinishResumeTomorrowDesc,
+                          isSelected: _resumeOn == HaidResumeOn.tomorrow,
+                          onTap: () => _selectResumeOn(HaidResumeOn.tomorrow),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 if (_selected == null) ...[
                   const SizedBox(height: QurafySpacing.space3),
                   Text(
@@ -340,6 +398,117 @@ LinearGradient _unselectedOptionGradient(BuildContext context) {
     colors.surface,
   );
   return _rightToLeftFadeGradient(rightColor: softPink, leftColor: softPink);
+}
+
+/// Kartu pilihan kapan jadwal dilanjutkan (Hari ini / Besok).
+class _ResumeDayCard extends StatelessWidget {
+  final String title;
+  final String description;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _ResumeDayCard({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final palette = HaidPalette.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final radius = BorderRadius.circular(14.0);
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Ink(
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? Color.alphaBlend(
+                      palette.periodAccent.withValues(
+                        alpha: isDark ? 0.28 : 0.20,
+                      ),
+                      colors.surface,
+                    )
+                  : Color.alphaBlend(
+                      palette.periodAccent.withValues(
+                        alpha: isDark ? 0.08 : 0.06,
+                      ),
+                      colors.surface,
+                    ),
+              borderRadius: radius,
+              border: Border.all(
+                color: isSelected
+                    ? palette.periodAccent
+                    : colors.edgeSoft,
+                width: isSelected ? 1.2 : 1.0,
+              ),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 64.0),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12.0,
+                  vertical: 10.0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          isSelected
+                              ? LucideIcons.checkCircle2
+                              : LucideIcons.circle,
+                          size: 15.0,
+                          color: isSelected
+                              ? palette.periodAccent
+                              : colors.muted,
+                        ),
+                        const SizedBox(width: 6.0),
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: typography.body.copyWith(
+                              color: colors.ink,
+                              fontSize: 14.0,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4.0),
+                    Text(
+                      description,
+                      style: typography.caption.copyWith(
+                        color: colors.muted,
+                        fontSize: 11.5,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Kartu opsi pilihan tunggal tanpa border dengan gradasi kanan ke kiri saat

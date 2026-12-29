@@ -2764,5 +2764,10 @@
   "haidNotifEndedEarlyTitle": "Alhamdulillah, haid sudah selesai",
   "haidNotifEndedEarlyBody": "Kamu menandai haid selesai lebih cepat. Rencana khatam sudah siap dilanjutkan — satu halaman hari ini sudah berarti.",
   "notifActionOpenHaidPause": "Buka Haid Pause",
-  "haidFinishFailed": "Gagal menandai haid selesai. Coba lagi."
+  "haidFinishFailed": "Gagal menandai haid selesai. Coba lagi.",
+  "haidFinishResumeLabel": "Lanjut baca mulai",
+  "haidFinishResumeTodayTitle": "Hari ini",
+  "haidFinishResumeTodayDesc": "Jadwal tilawah dimulai hari ini",
+  "haidFinishResumeTomorrowTitle": "Besok",
+  "haidFinishResumeTomorrowDesc": "Jadwal tilawah dimulai besok"
 }

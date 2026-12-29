@@ -62,12 +62,14 @@ class HaidRepositoryImpl implements HaidRepository {
     required String id,
     required DateTime endedOn,
     required HaidPlanAdjustment planAdjustment,
+    HaidResumeOn resumeOn = HaidResumeOn.tomorrow,
   }) {
     return _remoteDataSource.endPeriod(
       id,
       EndHaidPeriodRequestModel.fromDomain(
         endedOn: endedOn,
         planChoice: planAdjustment.wireValue,
+        resumeOn: resumeOn.wireValue,
       ),
     );
   }
