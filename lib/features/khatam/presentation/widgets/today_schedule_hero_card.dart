@@ -69,11 +69,21 @@ class TodayScheduleHeroCard extends StatelessWidget {
     );
   }
 
+  DateTime? _nextResumeDate() {
+    final today = DateTime.now();
+    final day = DateTime(today.year, today.month, today.day);
+    final upcoming = (overview?.schedules ?? const <KhatamSchedule>[])
+        .where((s) => s.scheduledDate.isAfter(day))
+        .toList();
+    if (upcoming.isEmpty) return null;
+    upcoming.sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
+    return upcoming.first.scheduledDate;
+  }
+
   @override
   Widget build(BuildContext context) {
     final typography = context.typography;
     final l10n = context.l10n;
-
     // Plan `upcoming` belum punya jadwal hari ini — jangan tampilkan
     // "Memuat jadwal..." atau metrik bawaan (1–1, Juz 1, ~15 mnt) yang menyesatkan.
     if (plan.isUpcoming) {
@@ -81,6 +91,12 @@ class TodayScheduleHeroCard extends StatelessWidget {
         startDate: plan.startDate,
         onCountdownComplete: onCountdownComplete,
       );
+    }
+
+    // Plan sudah termuat tapi hari ini tidak ada jadwal (mis. hari haid selesai
+    // dan jadwal dihapus lalu dimulai lagi H+1): bukan "Memuat jadwal...".
+    if (schedule == null) {
+      return _RestAfterHaidSurface(resumeDate: _nextResumeDate());
     }
 
     final scheduleVerseRange =
@@ -476,6 +492,68 @@ class _UnlockedMilestoneCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Kartu "hari ini" saat plan aktif tetapi hari ini tidak ada jadwal (hari
+/// haid selesai): tenang dan jujur tanpa CTA baca yang menyesatkan.
+class _RestAfterHaidSurface extends StatelessWidget {
+  final DateTime? resumeDate;
+
+  const _RestAfterHaidSurface({this.resumeDate});
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
+    final l10n = context.l10n;
+
+    return QfPlanSurface(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(100),
+            ),
+            child: Text(
+              l10n.khatamHeroHaidRestUpper,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 10.0,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            l10n.khatamHeroHaidRestTitle,
+            style: typography.heading.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 21.0,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            resumeDate == null
+                ? l10n.khatamHeroHaidRestSubtitleNoDate
+                : l10n.khatamHeroHaidRestSubtitle(
+                    formatLocalizedShortDate(context, resumeDate!),
+                  ),
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.75),
+              fontSize: 13.0,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }

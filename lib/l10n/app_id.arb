@@ -1738,6 +1738,17 @@
   "khatamHeroDayStatus": "Hari ke-{day} · {status}",
   "khatamHeroFirstReadingStarts": "Bacaan pertamamu dimulai pada {date}.",
   "khatamHeroLoadingSchedule": "Memuat jadwal...",
+  "khatamHeroHaidRestUpper": "HAID SELESAI",
+  "khatamHeroHaidRestTitle": "Haid selesai — jadwal tilawahmu lanjut besok",
+  "khatamHeroHaidRestSubtitle": "Jadwal berikutnya dimulai {date}.",
+  "@khatamHeroHaidRestSubtitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamHeroHaidRestSubtitleNoDate": "Jadwal tilawahmu akan segera dilanjutkan.",
   "khatamHeroNeedsAdjustment": "Jadwal terlewat · perlu penyesuaian",
   "khatamHeroNewAchievements": "{count, plural, other{{count} pencapaian baru}}",
   "khatamHeroNoScheduleTitle": "Jadwal harianmu belum tersedia",

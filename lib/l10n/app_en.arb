@@ -3558,6 +3558,17 @@
     }
   },
   "khatamHeroLoadingSchedule": "Loading schedule...",
+  "khatamHeroHaidRestUpper": "PERIOD ENDED",
+  "khatamHeroHaidRestTitle": "Period ended — your tilawah schedule continues tomorrow",
+  "khatamHeroHaidRestSubtitle": "Your next schedule starts on {date}.",
+  "@khatamHeroHaidRestSubtitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "khatamHeroHaidRestSubtitleNoDate": "Your tilawah schedule will resume soon.",
   "khatamHeroNeedsAdjustment": "Missed schedule · needs adjustment",
   "khatamHeroNewAchievements": "{count, plural, =1{1 new achievement} other{{count} new achievements}}",
   "@khatamHeroNewAchievements": {

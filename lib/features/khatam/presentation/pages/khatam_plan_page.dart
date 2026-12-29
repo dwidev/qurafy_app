@@ -14,6 +14,7 @@ import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_error_view.dart';
 import '../../../../core/widgets/qf_consistency_heatmap.dart';
+import '../utils/khatam_heatmap_days.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
@@ -552,49 +553,17 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
           today: DateTime.now(),
         );
 
-        final heatmapDays = consistencyData.isNotEmpty
-            ? consistencyData.asMap().entries.map((entry) {
-                final i = entry.key;
-                final c = entry.value;
-                QfHeatmapDayStatus status;
-                if (completedDateKeys.contains(c.date)) {
-                  status = QfHeatmapDayStatus.completed;
-                } else if (haidDateKeys.contains(c.date)) {
-                  status = QfHeatmapDayStatus.haid;
-                } else {
-                  switch (c.status) {
-                    case 'completed':
-                      status = QfHeatmapDayStatus.completed;
-                      break;
-                    case 'missed':
-                      status = QfHeatmapDayStatus.missed;
-                      break;
-                    case 'paused':
-                      status = QfHeatmapDayStatus.paused;
-                      break;
-                    case 'today':
-                    case 'upcoming':
-                    default:
-                      status = QfHeatmapDayStatus.upcoming;
-                      break;
-                  }
-                }
-                return QfHeatmapDay(
-                  status: status,
-                  isToday: c.status == 'today',
-                  date: DateTime.tryParse(c.date),
-                  dayNumber: i + 1,
-                );
-              }).toList()
-            : List.generate(
-                totalDays,
-                (i) => QfHeatmapDay(
-                  status: i < daysDone
-                      ? QfHeatmapDayStatus.completed
-                      : QfHeatmapDayStatus.upcoming,
-                  isToday: i == daysDone,
-                  dayNumber: i + 1,
-                ),
+        final heatmapDays = plan == null
+            ? const <QfHeatmapDay>[]
+            : buildKhatamHeatmapDays(
+                consistency: consistencyData,
+                completedDateKeys: completedDateKeys,
+                haidDateKeys: haidDateKeys,
+                rangeStart: plan.startDate,
+                rangeEnd: plan.targetDate,
+                totalDays: totalDays,
+                daysDone: daysDone,
+                today: DateTime.now(),
               );
 
         final summary = overview?.schedulesSummary;
